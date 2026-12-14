@@ -43,15 +43,21 @@ export function Canvas({
   theme,
   resolved,
   inspect,
+  textOnly,
+  onTextOnly,
   actions,
   renderKey,
   onRenderDiagnostic,
+  compact,
   footer,
 }: {
   model: Model;
   theme: Theme;
   resolved: "light" | "dark";
   inspect: boolean;
+  textOnly: boolean;
+  onTextOnly: (v: boolean) => void;
+  compact: boolean;
   actions: Record<string, HostAction>;
   renderKey: string;
   onRenderDiagnostic: (d: Diagnostic) => void;
@@ -61,13 +67,35 @@ export function Canvas({
   const stage = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const stageWidth = useWidth(stage);
+  // The inspector floats between the preview header and the timeline: publish both edges.
+  const foot = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const f = foot.current;
+    const h = head.current;
+    const pane = f?.closest<HTMLElement>(".preview-pane");
+    if (!f || !h || !pane) return;
+    const set = () => {
+      const box = pane.getBoundingClientRect();
+      pane.style.setProperty("--drawer-top", `${Math.round(h.getBoundingClientRect().bottom - box.top + 10)}px`);
+      pane.style.setProperty("--drawer-bottom", `${Math.round(box.bottom - f.getBoundingClientRect().top + 10)}px`);
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(f);
+    ro.observe(h);
+    return () => ro.disconnect();
+  }, []);
   const max = Math.max(320, stageWidth - 48);
   const effective = width === 0 ? max : Math.min(width, max);
   const [hover, setHover] = useState<(Selection & { type: string; box: Box }) | undefined>();
   const { message, scenario, position, steps } = model;
-  const status = message ? (message.status === "streaming" ? "Streaming" : message.status === "error" ? "Error" : "Complete") : position === 0 ? "Waiting" : "No message";
+  // Stream state and outcome are separate facts: a stream can complete with refusals.
+  const status = message ? (message.status === "streaming" ? "Streaming" : message.status === "error" ? "Stream error" : "Stream complete") : position === 0 ? "Not started" : "No message";
   const nodeCount = model.frames.reduce((n, f) => n + Object.keys(f.nodes).length, 0);
-  const refused = model.diagnostics.filter((e) => e.d.severity === "error").length;
+  const refusedCount = model.refused.length;
+  const otherErrors = model.diagnostics.filter((e) => e.d.severity === "error" && !model.refused.some((r) => r.surfaceId === e.d.surfaceId)).length;
+  const warnings = model.diagnostics.filter((e) => e.d.severity === "warning").length;
 
   const onMove = (e: ReactPointerEvent) => {
     if (!inspect || !sheet.current) return;
@@ -76,6 +104,8 @@ export function Canvas({
     const box = boxOf(sheet.current, nodeElement(sheet.current, s));
     setHover(box ? { ...s, box } : undefined);
   };
+  const hoverNode = hover ? model.frames.find((f) => f.surfaceId === hover.surfaceId)?.nodes[hover.nodeId] : undefined;
+  const hoverPath = hoverNode?.bindings[0]?.dataPointer;
 
   const drag = (e: ReactPointerEvent<HTMLDivElement>) => {
     const startX = e.clientX;
@@ -95,18 +125,38 @@ export function Canvas({
 
   return (
     <section className="preview" aria-label="Preview">
-      <div className="preview-head">
+      <div className="preview-head" ref={head}>
         <span className="preview-label">Preview</span>
         <span className="live" data-status={message?.status ?? "none"}>
           <span className="dot" aria-hidden="true" />
           {status}
         </span>
-        <span className="stats mono" aria-label="Summary">
-          {model.steps.length} events · {model.frames.length} {model.frames.length === 1 ? "surface" : "surfaces"} · {nodeCount} nodes
-          {refused > 0 ? <span className="bad"> · {refused} refused</span> : null}
+        {position > 0 ? (
+          refusedCount + otherErrors > 0 ? (
+            <button type="button" className="outcome" data-tone="bad" onClick={() => model.showDock("diagnostics")} title="Open Issues">
+              {refusedCount > 0 ? `${refusedCount} ${refusedCount === 1 ? "surface" : "surfaces"} refused` : `${otherErrors} refused`}
+            </button>
+          ) : warnings > 0 ? (
+            <button type="button" className="outcome" data-tone="warn" onClick={() => model.showDock("diagnostics")} title="Open Issues">
+              {warnings} {warnings === 1 ? "warning" : "warnings"}
+            </button>
+          ) : (
+            <span className="outcome" data-tone="ok">All accepted</span>
+          )
+        ) : null}
+        <span className="stats">
+          <span className="num">{model.frames.length}</span> {model.frames.length === 1 ? "surface" : "surfaces"} · <span className="num">{nodeCount}</span> nodes
         </span>
         <span className="spacer" />
-        <span className="readout mono" aria-live="polite">{effective}px</span>
+        <div className="seg" role="group" aria-label="Preview content">
+          <button type="button" aria-pressed={!textOnly} onClick={() => onTextOnly(false)} title="Render surfaces with the catalog">
+            Rich
+          </button>
+          <button type="button" aria-pressed={textOnly} onClick={() => onTextOnly(true)} title="Only the text a client without the catalog would show (T)">
+            Text
+          </button>
+        </div>
+        <span className="readout num" aria-hidden="true">{effective}px</span>
         <div className="seg" role="group" aria-label="Preview width">
           {PRESETS.map((p) => (
             <button key={p.label} type="button" aria-pressed={width === p.width} onClick={() => setWidth(p.width)}>
@@ -123,6 +173,7 @@ export function Canvas({
             data-theme={resolved}
             onPointerMove={onMove}
             onPointerLeave={() => setHover(undefined)}
+            onPointerDown={(e) => e.pointerType !== "mouse" && onMove(e)}
             onClickCapture={(e) => {
               if (!inspect) return;
               const s = selectionFrom(e.target);
@@ -135,22 +186,47 @@ export function Canvas({
               <p className="sheet-error">This scenario could not be turned into events: {scenario.error}</p>
             ) : position === 0 ? (
               <div className="sheet-empty">
-                <span className="typing" aria-hidden="true"><i /><i /><i /></span>
-                Waiting for the first event
+                <p className="start-title">{model.example.title}</p>
+                <p className="quiet">{model.example.summary}</p>
+                <p className="start-cta">
+                  Press <kbd>Space</kbd> to replay {steps.length} events
+                </p>
               </div>
             ) : (
-              <ParergonProvider theme={theme} actions={actions} onDiagnostic={onRenderDiagnostic}>
-                <ParergonMessage
-                  key={renderKey}
-                  store={model.store}
-                  messageId={scenario.messageId}
-                  mode={scenario.mode}
-                  {...(scenario.descriptors ? { descriptors: scenario.descriptors } : {})}
-                  onDiagnostic={onRenderDiagnostic}
-                />
-              </ParergonProvider>
+              <>
+                <ParergonProvider theme={theme} actions={actions} onDiagnostic={onRenderDiagnostic}>
+                  <ParergonMessage
+                    key={renderKey}
+                    store={model.store}
+                    messageId={scenario.messageId}
+                    mode={textOnly ? "markdown" : scenario.mode}
+                    {...(scenario.descriptors ? { descriptors: scenario.descriptors } : {})}
+                    onDiagnostic={onRenderDiagnostic}
+                  />
+                </ParergonProvider>
+                {textOnly
+                  ? null
+                  : model.refused.map((r) => {
+                      const reasons = r.diagnostics.filter((d) => d.severity === "error" && d.code !== "surface.invalid").length;
+                      return (
+                        <div key={r.surfaceId} className="refused-slot">
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 13h-13zM8 6v3.5M8 11.2v.3" /></svg>
+                          <span>
+                            Surface <code>#{r.surfaceId}</code> refused{reasons > 0 ? ` · ${reasons} ${reasons === 1 ? "reason" : "reasons"}` : ""}. Nothing from it rendered.
+                          </span>
+                          <span className="spacer" />
+                          <button type="button" className="link" onClick={() => model.select({ surfaceId: r.surfaceId, nodeId: r.surfaceId, refused: true })}>
+                            Why
+                          </button>
+                          <button type="button" className="link num" onClick={() => model.setPosition(r.at + 1)}>
+                            Event #{r.at + 1}
+                          </button>
+                        </div>
+                      );
+                    })}
+              </>
             )}
-            <Outline sheet={sheet} selection={model.selection} kind="selected" deps={`${renderKey}:${position}:${effective}`} />
+            <Outline sheet={sheet} selection={model.selection?.refused ? undefined : model.selection} kind="selected" deps={`${renderKey}:${position}:${effective}:${textOnly}`} follow={compact} />
             {changed.map((c) => (
               <Outline key={`${position}:${c.surfaceId}:${c.nodeId}`} sheet={sheet} selection={c} kind="flash" deps={`${renderKey}:${position}:${effective}`} />
             ))}
@@ -158,6 +234,8 @@ export function Canvas({
               <div className="xray" style={hover.box} aria-hidden="true">
                 <span className="xray-tag">
                   {hover.type} <span>#{hover.nodeId}</span>
+                  {hoverPath !== undefined ? <span>{hoverPath || "/"}</span> : null}
+                  {hoverNode && hoverNode.status !== "ok" ? <em>{hoverNode.status === "pending" ? "loading" : hoverNode.status}</em> : null}
                 </span>
               </div>
             ) : null}
@@ -165,12 +243,13 @@ export function Canvas({
           <div className="frame-handle" role="presentation" onPointerDown={drag} title="Drag to resize the preview" />
         </div>
       </div>
-      <div className="preview-foot">{footer}</div>
+      <div className="preview-foot" ref={foot}>{footer}</div>
     </section>
   );
 }
 
-function Outline({ sheet, selection, kind, deps }: { sheet: RefObject<HTMLDivElement | null>; selection: Selection | undefined; kind: "selected" | "flash"; deps: string }) {
+function Outline({ sheet, selection, kind, deps, follow = false }: { sheet: RefObject<HTMLDivElement | null>; selection: Selection | undefined; kind: "selected" | "flash"; deps: string; follow?: boolean }) {
+  const el = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | undefined>();
   // Glide only when the selection moves; reflows and resizes snap.
   const [glide, setGlide] = useState(false);
@@ -205,8 +284,12 @@ function Outline({ sheet, selection, kind, deps }: { sheet: RefObject<HTMLDivEle
       clearTimeout(t);
     };
   }, [sheet, selection?.surfaceId, selection?.nodeId, deps]);
+  // On a phone the inspector sheet covers the lower half: keep the selected node in view above it.
+  useEffect(() => {
+    if (follow && box) el.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [follow, key, box !== undefined]);
   if (!box || !selection) return null;
-  return <div className={`outline ${kind}${glide ? " glide" : ""}`} style={box} aria-hidden="true" />;
+  return <div ref={el} className={`outline ${kind}${glide ? " glide" : ""}`} style={box} aria-hidden="true" />;
 }
 
 export function useWidth(ref: RefObject<HTMLElement | null>): number {
