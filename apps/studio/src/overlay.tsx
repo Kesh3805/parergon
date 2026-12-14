@@ -68,7 +68,11 @@ export function Outline({ sheet, selection, kind, deps, follow = false }: { shee
   }, [sheet, selection?.surfaceId, selection?.nodeId, deps]);
   // On a phone the inspector sheet covers the lower half: keep the selected node in view above it.
   useEffect(() => {
-    if (follow && box) el.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const log = el.current?.closest<HTMLElement>(".chat-log");
+    if (follow && box && el.current && log) {
+      const top = el.current.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 16;
+      log.scrollTo({ top, behavior: "smooth" });
+    }
   }, [follow, key, box !== undefined]);
   if (!box || !selection) return null;
   return <div ref={el} className={`outline ${kind}${glide ? " glide" : ""}`} style={box} aria-hidden="true" />;

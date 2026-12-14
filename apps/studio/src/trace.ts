@@ -65,7 +65,7 @@ const envelope = (messageId: string, seq: number) => ({ v: 1 as const, messageId
  * Split text the way a model streams it: a few words per delta. Chunks end on
  * whitespace, so the replay also exercises partial Markdown tokens.
  */
-export function chunkText(text: string, target = 14): string[] {
+export function chunkText(text: string, target = 6): string[] {
   const words = text.match(/\S+\s*|\s+/g) ?? [text];
   const out: string[] = [];
   let cur = "";
@@ -84,7 +84,7 @@ export function chunkText(text: string, target = 14): string[] {
 export function delayBefore(event: StreamEvent | undefined): number {
   switch (event?.type) {
     case "text.delta":
-      return 28;
+      return 22;
     case "message.start":
       return 180;
     case "message.end":
