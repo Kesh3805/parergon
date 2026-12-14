@@ -1,0 +1,49 @@
+# Parergon
+
+An intelligent presentation SDK for streaming AI responses: agent output becomes native, accessible UI inside your chat product, grounded in data your host trusts.
+
+- Product baseline: [PARERGON_PRD.md](PARERGON_PRD.md)
+- Architecture and plan: [docs/genesis/PROJECT_GENESIS.md](docs/genesis/PROJECT_GENESIS.md)
+- Decisions: [docs/decisions.md](docs/decisions.md) · Traceability: [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md) · Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
+- Studio design: [docs/studio/DESIGN.md](docs/studio/DESIGN.md)
+
+## Workspace
+
+| Package | What it is |
+|---|---|
+| `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 30 built-in components, sanitized lazy Markdown (GFM + KaTeX), first-party SVG charts with table fallbacks, host actions, themes |
+| `apps/studio` | Studio: replay any scenario event by event, inspect where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
+
+## Use it
+
+```tsx
+import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import "@parergon/react/styles.css";
+import "katex/dist/katex.min.css"; // only if answers contain maths
+
+<ParergonProvider theme="system" actions={{ change_plan: { handler: changePlan, confirm: "Switch plans?" } }}>
+  <ParergonMessage message={text} data={toolResult} descriptors={[{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }]} />
+</ParergonProvider>
+```
+
+For streaming, create a store with the same catalogue the provider renders, feed it events from your transport, and render by id:
+
+```tsx
+import { createEngineStore, defaultCatalog, registryFromCatalog } from "@parergon/react";
+const store = createEngineStore({ registry: registryFromCatalog(defaultCatalog) });
+transport.on("event", (e) => store.dispatch([e]));
+<ParergonMessage store={store} messageId={id} />;
+```
+
+The default theme inherits the host's font; override any `--prg-*` token on `.prg-message` to brand it.
+
+## Develop
+
+```
+pnpm install
+pnpm verify                 # typecheck + tests + build + size budget
+pnpm -C apps/studio dev     # Studio on http://localhost:5178
+```
+
+Names, npm scope and licence are placeholders pending decision (see genesis report §15). Nothing is published.
