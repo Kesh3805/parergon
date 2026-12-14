@@ -1,0 +1,137 @@
+/**
+ * One example per built-in component, written as a surface spec and rendered through the real
+ * engine (validation, bindings, policy), never as a hand-built React tree. Data is sample data.
+ */
+import type { JsonValue } from "@parergon/core";
+
+type Props = { readonly [key: string]: JsonValue };
+interface FixtureNode {
+  readonly type: string;
+  readonly props: Props;
+  readonly children?: readonly FixtureNode[];
+}
+export interface Fixture {
+  /** One line on what the component is for. */
+  readonly use: string;
+  readonly node: FixtureNode;
+  readonly data?: JsonValue;
+  /** Shown under the example when it does not render the way a reader might expect. */
+  readonly note?: string;
+}
+
+const text = (t: string, tone?: string): FixtureNode => ({ type: "Text", props: tone ? { text: t, tone } : { text: t } });
+const bind = (path: string): JsonValue => ({ path });
+
+const monthly = [
+  { month: "2026-01", revenue: 182000 },
+  { month: "2026-02", revenue: 175500 },
+  { month: "2026-03", revenue: 201250 },
+  { month: "2026-04", revenue: 214900 },
+];
+const share = [
+  { region: "North", revenue: 412000 },
+  { region: "South", revenue: 288000 },
+  { region: "West", revenue: 174000 },
+];
+
+export const FIXTURES: { readonly [type: string]: Fixture } = {
+  Markdown: { use: "Streaming-safe Markdown inside a surface.", node: { type: "Markdown", props: { text: "Revenue rose **4%**. Watch:\n\n- the West region\n- refunds in `2026-03`" } } },
+  Heading: { use: "A section heading at level 2, 3 or 4.", node: { type: "Heading", props: { text: "Quarterly review", level: 2 } } },
+  Text: { use: "A paragraph, with a default, muted or strong tone.", node: text("Revenue rose 4% on the prior quarter, led by the North region.") },
+  Callout: { use: "A note that must stand out: info, success, warning or danger.", node: { type: "Callout", props: { title: "Sample data", text: "These figures are illustrative.", tone: "warning" } } },
+  Citation: { use: "Credit a source; links are checked against the URL policy.", node: { type: "Citation", props: { label: "Q1 finance report", source: "Finance team" } } },
+  CodeBlock: { use: "Code with a language label and a copy button.", node: { type: "CodeBlock", props: { title: "Install", language: "sh", code: "pnpm add @parergon/react @parergon/core" } } },
+
+  Stack: { use: "Children in a column with a set gap.", node: { type: "Stack", props: { gap: "sm" }, children: [text("First"), text("Second"), text("Third")] } },
+  Row: { use: "Children side by side; wraps when narrow.", node: { type: "Row", props: { gap: "md", align: "center" }, children: [text("Left", "strong"), text("Middle"), text("Right", "muted")] } },
+  Grid: {
+    use: "Equal columns that collapse on small containers.",
+    data: { revenue: 774050, orders: 1284, refunds: 12, nps: 61 },
+    node: {
+      type: "Grid",
+      props: { columns: 2 },
+      children: [
+        { type: "Kpi", props: { label: "Revenue", unit: "USD", value: bind("/revenue") } },
+        { type: "Kpi", props: { label: "Orders", value: bind("/orders") } },
+        { type: "Kpi", props: { label: "Refunds", value: bind("/refunds") } },
+        { type: "Kpi", props: { label: "NPS", value: bind("/nps") } },
+      ],
+    },
+  },
+  Card: { use: "A bordered group with an optional title.", node: { type: "Card", props: { title: "Deploy 412" }, children: [text("Shipped to 100% of traffic at 14:02.")] } },
+  Section: { use: "A titled region without a border.", node: { type: "Section", props: { title: "Highlights" }, children: [text("North grew fastest this quarter.")] } },
+  Tabs: { use: "Switch between children; the choice is local state.", node: { type: "Tabs", props: { labels: ["Summary", "Detail"], stateKey: "tab" }, children: [text("Revenue is up 4%."), text("North +9%, South +1%, West −2%.")] } },
+  Accordion: { use: "Native disclosure for secondary detail.", node: { type: "Accordion", props: { title: "How this was calculated" }, children: [text("Sum of settled invoices, net of refunds.")] } },
+  Divider: { use: "A rule between groups.", node: { type: "Stack", props: { gap: "sm" }, children: [text("Above"), { type: "Divider", props: {} }, text("Below")] } },
+
+  Kpi: { use: "One number with a label, unit and change. The value must be bound to data.", data: { revenue: 774050, delta: 31200 }, node: { type: "Kpi", props: { label: "Quarter revenue", unit: "USD", value: bind("/revenue"), delta: bind("/delta"), deltaLabel: "vs last quarter" } } },
+  Table: {
+    use: "Rows bound to data, with typed, aligned columns.",
+    data: { monthly },
+    node: { type: "Table", props: { caption: "Monthly revenue", rows: bind("/monthly"), columns: [{ key: "month", label: "Month" }, { key: "revenue", label: "Revenue", unit: "USD", align: "end" }] } },
+  },
+  KeyValue: { use: "Labelled fields of one record.", data: { deploy: { id: "412", region: "eu-west", p95: 182 } }, node: { type: "KeyValue", props: { title: "Deploy", data: bind("/deploy"), fields: [{ key: "id", label: "Deploy" }, { key: "region", label: "Region" }, { key: "p95", label: "p95 latency", unit: "ms" }] } } },
+  Progress: { use: "Progress toward a total.", data: { done: 5 }, node: { type: "Progress", props: { label: "Migration", value: bind("/done"), max: 8 } } },
+  LineChart: { use: "Change over time; the table is one click away.", data: { monthly }, node: { type: "LineChart", props: { title: "Monthly revenue", unit: "USD", x: "month", y: ["revenue"], data: bind("/monthly") } } },
+  BarChart: { use: "Compare magnitudes across categories.", data: { share }, node: { type: "BarChart", props: { title: "Revenue by region", unit: "USD", x: "region", y: ["revenue"], data: bind("/share") } } },
+  DonutChart: { use: "Parts of a whole, for a few categories.", data: { share }, node: { type: "DonutChart", props: { title: "Share of revenue", unit: "USD", label: "region", value: "revenue", data: bind("/share") } } },
+  Sparkline: { use: "A trend in a line of text.", data: { monthly }, node: { type: "Sparkline", props: { label: "Revenue trend", y: "revenue", data: bind("/monthly") } } },
+
+  Select: { use: "Pick one option; the value is local state other nodes can filter on.", node: { type: "Select", props: { label: "Region", stateKey: "region", options: ["North", "South", "West"], defaultValue: "North" } } },
+  Slider: { use: "A number in a range, kept as local state.", node: { type: "Slider", props: { label: "Discount", stateKey: "discount", min: 0, max: 30, step: 5, defaultValue: 10, unit: "%" } } },
+  Checkbox: { use: "A yes or no, kept as local state.", node: { type: "Checkbox", props: { label: "Include refunds", stateKey: "refunds", defaultValue: true } } },
+  Button: { use: "Calls a host action the host registered.", node: { type: "Button", props: { label: "Export report", variant: "primary", onPress: { action: "catalog.demo", payload: { from: "Button" } } } } },
+  Form: {
+    use: "Groups inputs and submits their values to a host action.",
+    node: {
+      type: "Form",
+      props: { title: "Notify me", submitLabel: "Save", onSubmit: { action: "catalog.demo", payload: { from: "Form" } } },
+      children: [
+        { type: "Select", props: { label: "Channel", stateKey: "channel", options: ["Email", "Slack"], defaultValue: "Email" } },
+        { type: "Checkbox", props: { label: "Weekly digest", stateKey: "digest" } },
+      ],
+    },
+  },
+
+  Image: {
+    use: "An image with required alt text; the source must pass the URL policy.",
+    node: { type: "Image", props: { src: "https://example.com/revenue.png", alt: "Revenue by month, rising from January to April", caption: "Figure 1" } },
+    note: "Shown as its alt text: the Studio allows no image origins, so the default URL policy blocks the source.",
+  },
+  Checklist: {
+    use: "Tasks with a done count.",
+    data: { tasks: [{ label: "Freeze schema", done: true }, { label: "Run migration", done: true }, { label: "Backfill data", done: false }] },
+    node: { type: "Checklist", props: { title: "Launch", items: bind("/tasks"), labelKey: "label", doneKey: "done" } },
+  },
+  Timeline: {
+    use: "Dated milestones in order.",
+    data: { milestones: [{ label: "Alpha", date: "2026-09-01" }, { label: "Beta", date: "2026-11-15" }, { label: "1.0", date: "2027-02-01" }] },
+    node: { type: "Timeline", props: { title: "Release plan", items: bind("/milestones"), labelKey: "label", dateKey: "date" } },
+  },
+};
+
+/** The fixture as a planned message: a single surface, node ids derived from position. */
+export function fixtureMessage(type: string, fixture: Fixture): { message: JsonValue; data: JsonValue } {
+  const nodes: { [id: string]: JsonValue } = {};
+  let n = 0;
+  const add = (node: FixtureNode): string => {
+    const id = n === 0 ? "root" : `n${n}`;
+    n++;
+    const children = node.children?.map(add);
+    nodes[id] = { id, type: node.type, props: node.props, ...(children ? { children } : {}) };
+    return id;
+  };
+  add(fixture.node);
+  const surfaceId = type.toLowerCase();
+  return {
+    data: fixture.data ?? {},
+    message: { id: `catalog-${surfaceId}`, status: "complete", parts: [{ type: "surface", id: surfaceId, surface: { id: surfaceId, revision: 0, rootId: "root", nodes } }] },
+  };
+}
+
+/** The spec a model would send, for the "Spec" view. */
+export function fixtureSpec(type: string, fixture: Fixture): string {
+  const { message } = fixtureMessage(type, fixture);
+  const part = (message as { parts: { surface: JsonValue }[] }).parts[0]!;
+  return JSON.stringify(fixture.data ? { data: fixture.data, surface: part.surface } : { surface: part.surface }, null, 2);
+}
