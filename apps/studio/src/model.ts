@@ -1,10 +1,12 @@
 import { computeFrame, type Diagnostic, type EngineStore, type Frame, type Message, type Registry } from "@parergon/core";
 import type { Example } from "./examples.js";
-import { COMPOSED_SURFACE_ID, surfacesOf, type Composition, type Scenario, type Step } from "./trace.js";
+import { COMPOSED_SURFACE_ID, surfacesOf, type Composition, type RefusedSurface, type Scenario, type Step } from "./trace.js";
 
 export interface Selection {
   readonly surfaceId: string;
   readonly nodeId: string;
+  /** Set when the selection points into a surface the engine refused (not rendered). */
+  readonly refused?: true;
 }
 
 export interface DiagnosticEntry {
@@ -18,6 +20,10 @@ export interface DiagnosticEntry {
 
 export interface ActionEntry {
   readonly id: number;
+  /** The scenario whose preview made the call. */
+  readonly scenario: string;
+  /** Playhead position when the call was made. */
+  readonly at: number;
   readonly action: string;
   readonly payload: unknown;
   readonly startedAt: number;
@@ -36,11 +42,15 @@ export interface Model {
   readonly message: Message | undefined;
   readonly composition: Composition | undefined;
   readonly frames: readonly Frame[];
+  /** Surfaces offered by an applied event and refused. */
+  readonly refused: readonly RefusedSurface[];
   readonly diagnostics: readonly DiagnosticEntry[];
   readonly selection: Selection | undefined;
   readonly select: (s: Selection | undefined) => void;
   readonly registered: readonly string[];
+  /** Actions called by this scenario's preview. */
   readonly actions: readonly ActionEntry[];
+  readonly clearActions: () => void;
   readonly revealInSource: (nodeId: string) => void;
   readonly showDock: (tab: DockTab) => void;
 }

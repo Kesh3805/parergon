@@ -26,11 +26,30 @@ export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: D
     actions: model.actions.length,
     events: model.steps.length,
   };
+  const worst = model.diagnostics.some((d) => d.d.severity === "error") ? "bad" : model.diagnostics.some((d) => d.d.severity === "warning") ? "warn" : undefined;
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const strip = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const check = () => setOverflow({ start: el.scrollLeft > 2, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, []);
   const [bar, setBar] = useState<{ x: number; w: number }>({ x: 0, w: 0 });
   useLayoutEffect(() => {
     const el = refs.current[tab];
-    if (el) setBar({ x: el.offsetLeft, w: el.offsetWidth });
+    if (el) {
+      setBar({ x: el.offsetLeft, w: el.offsetWidth });
+      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }, [tab, counts.diagnostics, counts.actions, counts.events]);
   const onKey = (e: React.KeyboardEvent) => {
     const i = tabs.indexOf(tab);
@@ -43,7 +62,7 @@ export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: D
   };
   return (
     <section className="spec" aria-label="Scenario details">
-      <div className="dock-tabs" role="tablist" aria-label="Details" onKeyDown={onKey}>
+      <div className="dock-tabs" ref={strip} role="tablist" aria-label="Details" onKeyDown={onKey} data-more-start={overflow.start || undefined} data-more-end={overflow.end || undefined}>
         {tabs.map((t) => (
           <button
             key={t}
@@ -59,7 +78,7 @@ export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: D
             onClick={() => onTab(t)}
           >
             {TAB_LABEL[t]}
-            {counts[t] ? <span className="count" data-bad={t === "diagnostics" || undefined}>{counts[t]}</span> : null}
+            {counts[t] ? <span className="count" data-tone={t === "diagnostics" ? worst : undefined}>{counts[t]}</span> : null}
           </button>
         ))}
         <span className="tab-bar" aria-hidden="true" style={{ transform: `translateX(${bar.x}px)`, width: bar.w }} />
@@ -131,10 +150,8 @@ function SourcePanel({ value, onChange, parsed, edited, onDiscard, payload, onIn
 
 function EventsPanel({ model }: { model: Model }) {
   const { steps, position } = model;
-  const [picked, setPicked] = useState<number | undefined>();
-  const current = picked ?? Math.max(0, position - 1);
-  useEffect(() => setPicked(undefined), [position]);
-  const step = steps[current];
+  const current = Math.max(0, position - 1);
+  const step = position > 0 ? steps[current] : undefined;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     list.current?.querySelector(`[data-i="${current}"]`)?.scrollIntoView({ block: "nearest" });
@@ -144,27 +161,27 @@ function EventsPanel({ model }: { model: Model }) {
     <div className="split">
       <ol className="event-list" ref={list} aria-label="Events">
         {steps.map((s) => (
-          <li key={s.index} data-i={s.index} data-future={s.index >= position || undefined} aria-current={s.index === current ? "true" : undefined}>
-            <button type="button" onClick={() => setPicked(s.index)} onDoubleClick={() => model.setPosition(s.index + 1)}>
+          <li key={s.index} data-i={s.index} data-future={s.index >= position || undefined} aria-current={step && s.index === current ? "step" : undefined}>
+            <button type="button" onClick={() => model.setPosition(s.index + 1)} title="Move the playhead to this event">
               <span className="ev-n">#{s.index + 1}</span>
               <span className="ev-type" data-track={trackOf(s.event)}>{s.event.type}</span>
-              <span className="ev-label">{eventLabel(s.event)}</span>
               {s.refused ? <span className="ev-flag">Refused</span> : null}
+              <span className="ev-label">{eventLabel(s.event)}</span>
             </button>
           </li>
         ))}
       </ol>
-      {step ? (
+      {!step ? (
+        <div className="event-detail">
+          <Empty title="Nothing applied yet">Press Space to replay, or click an event to move the playhead to it.</Empty>
+        </div>
+      ) : (
         <div className="event-detail">
           <div className="toolbar">
             <b>
               #{step.index + 1} {step.event.type}
             </b>
-            <span className="quiet">{step.index >= position ? "Not applied yet" : step.index === position - 1 ? "Applied last" : "Applied"}</span>
-            <span className="spacer" />
-            <button type="button" onClick={() => model.setPosition(step.index + 1)} disabled={step.index + 1 === position}>
-              Move playhead here
-            </button>
+            <span className="quiet">Applied last</span>
           </div>
           <div className="effects">
             {step.diagnostics.length > 0 ? (
@@ -190,9 +207,9 @@ function EventsPanel({ model }: { model: Model }) {
               </p>
             ) : null}
           </div>
-          <pre className="json" tabIndex={0} aria-label="Event as JSON">{JSON.stringify(step.event, null, 2)}</pre>
+          <pre className="json" tabIndex={0} role="region" aria-label="Event as JSON">{JSON.stringify(step.event, null, 2)}</pre>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -306,7 +323,15 @@ function DiagnosticsPanel({ model }: { model: Model }) {
         </div>
         <span className="quiet">Up to event {model.position}</span>
       </div>
-      {list.length === 0 ? model.diagnostics.length === 0 ? <Empty title="All clear">Every event was accepted and every bound value resolved.</Empty> : <Empty title="Nothing here">No diagnostics at this severity.</Empty> : <DiagList entries={list} model={model} />}
+      {list.length > 0 ? (
+        <DiagList entries={list} model={model} />
+      ) : model.position === 0 ? (
+        <Empty title="Nothing applied yet">Issues appear as events are applied. Press Space to replay.</Empty>
+      ) : model.diagnostics.length === 0 ? (
+        <Empty title="All clear">{model.position < model.steps.length ? `Every event so far was accepted. ${model.steps.length - model.position} still to apply.` : "Every event was accepted and every bound value resolved."}</Empty>
+      ) : (
+        <Empty title="Nothing here">No diagnostics at this severity.</Empty>
+      )}
     </div>
   );
 }
@@ -320,11 +345,20 @@ function ActionsPanel({ model }: { model: Model }) {
     );
   }
   return (
+    <div className="actions-panel">
+      <div className="toolbar">
+        <span className="quiet">Calls from this scenario's preview. Nothing leaves the page.</span>
+        <span className="spacer" />
+        <button type="button" onClick={model.clearActions}>
+          Clear
+        </button>
+      </div>
     <table className="log">
       <thead>
         <tr>
           <th scope="col">#</th>
           <th scope="col">Action</th>
+          <th scope="col">At</th>
           <th scope="col">Payload</th>
           <th scope="col">Outcome</th>
           <th scope="col">Duration</th>
@@ -335,6 +369,11 @@ function ActionsPanel({ model }: { model: Model }) {
           <tr key={a.id}>
             <td className="mono">{a.id}</td>
             <td><code>{a.action}</code></td>
+            <td className="mono">
+              <button type="button" className="link mono" onClick={() => model.setPosition(a.at)}>
+                event {a.at}
+              </button>
+            </td>
             <td className="mono">{preview(a.payload, 60)}</td>
             <td><span className="vstate" data-state={a.outcome === "done" ? "present" : a.outcome === "failed" ? "invalid" : "loading"}>{a.outcome === "running" ? "running" : a.outcome}</span> {a.result ? <span className="quiet">{a.result}</span> : null}</td>
             <td className="mono">{a.durationMs !== undefined ? `${a.durationMs} ms` : "…"}</td>
@@ -342,6 +381,7 @@ function ActionsPanel({ model }: { model: Model }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -371,7 +411,7 @@ function ExportPanel({ model }: { model: Model }) {
         <span className="spacer" />
         <CopyButton text={text} label="Copy" />
       </div>
-      <pre className="json code-out" tabIndex={0} aria-label="Exported code">{text}</pre>
+      <pre className="json code-out" tabIndex={0} role="region" aria-label="Exported code">{text}</pre>
     </div>
   );
 }
