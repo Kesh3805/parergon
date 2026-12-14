@@ -284,3 +284,26 @@ export function trackOf(event: StreamEvent): Track {
   if (event.type === "data.patch") return "data";
   return "life";
 }
+
+export interface RefusedSurface {
+  readonly surfaceId: string;
+  /** The event that was refused. */
+  readonly at: number;
+  /** The rejected spec, when the event carried a whole surface. */
+  readonly surface: Surface | undefined;
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+/** Surfaces that were offered by an applied event and refused, and are not present in the message. */
+export function refusedSurfaces(steps: readonly Step[], position: number, message: Message | undefined): RefusedSurface[] {
+  const present = new Set(surfacesOf(message).map((s) => s.id));
+  const out = new Map<string, RefusedSurface>();
+  for (const step of steps.slice(0, position)) {
+    if (!step.refused) continue;
+    const e = step.event;
+    const surfaceId = e.type === "surface.snapshot" ? e.surface.id : e.type === "surface.patch" ? e.surfaceId : undefined;
+    if (surfaceId === undefined || present.has(surfaceId)) continue;
+    out.set(surfaceId, { surfaceId, at: step.index, surface: e.type === "surface.snapshot" ? e.surface : undefined, diagnostics: step.diagnostics });
+  }
+  return [...out.values()];
+}
