@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { JsonEditor, type CursorInfo, type EditorHandle } from "./editor.js";
 import { exportScenario, type ExportKind } from "./exporters.js";
 import { canInject, FAULTS, type Fault } from "./inject.js";
 import type { DockTab, Model } from "./model.js";
 import { preview } from "./model.js";
 import { DiagList, Empty, NodesPanel, ToolGrounding } from "./panels.js";
+import { revealWithin } from "./scroll.js";
 import { Timeline, type Speed } from "./timeline.js";
 import { eventLabel, related, trackOf } from "./trace.js";
 
@@ -49,8 +50,12 @@ export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed }: 
     const el = refs.current[tab];
     if (el) {
       setBar({ x: el.offsetLeft, w: el.offsetWidth });
-      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      revealWithin(strip.current, el, "x");
     }
+  }, [tab]);
+  useLayoutEffect(() => {
+    const el = refs.current[tab];
+    if (el) setBar((b) => (b.x === el.offsetLeft && b.w === el.offsetWidth ? b : { x: el.offsetLeft, w: el.offsetWidth }));
   }, [tab, counts.diagnostics, counts.actions, counts.events]);
   const onKey = (e: React.KeyboardEvent) => {
     const i = tabs.indexOf(tab);
@@ -149,14 +154,32 @@ function SourcePanel({ value, onChange, parsed, edited, onDiscard, payload, onIn
   );
 }
 
+/** One row per event; memoised so a moving playhead re-renders two rows, not the whole list. */
+const EventRow = memo(function EventRow({ step: s, future, current, onPick }: { step: Model["steps"][number]; future: boolean; current: boolean; onPick: (n: number) => void }) {
+  return (
+    <li data-i={s.index} data-future={future || undefined} aria-current={current ? "step" : undefined}>
+      <button type="button" onClick={() => onPick(s.index + 1)} title="Move the playhead to this event">
+        <span className="ev-n">#{s.index + 1}</span>
+        <span className="ev-type" data-track={trackOf(s.event)}>{s.event.type}</span>
+        {s.refused ? <span className="ev-flag">Refused</span> : null}
+        <span className="ev-label">{eventLabel(s.event)}</span>
+      </button>
+    </li>
+  );
+});
+
 function EventsPanel({ model, live, speed, onSpeed }: { model: Model; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const { steps, position } = model;
   const current = Math.max(0, position - 1);
   const step = position > 0 ? steps[current] : undefined;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    list.current?.querySelector(`[data-i="${current}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [current]);
+    // While an answer streams the list stays put (reading layout on every event cost more than the
+    // answer's own render); it catches up once, when streaming stops, and on every manual step.
+    if (live) return;
+    const t = setTimeout(() => revealWithin(list.current, list.current?.querySelector(`[data-i="${current}"]`)), 0);
+    return () => clearTimeout(t);
+  }, [current, live]);
   if (steps.length === 0) return <Empty title="No events">This scenario could not be turned into protocol events.</Empty>;
   return (
     <div className="events-panel">
@@ -164,14 +187,7 @@ function EventsPanel({ model, live, speed, onSpeed }: { model: Model; live: bool
     <div className="split">
       <ol className="event-list" ref={list} aria-label="Events">
         {steps.map((s) => (
-          <li key={s.index} data-i={s.index} data-future={s.index >= position || undefined} aria-current={step && s.index === current ? "step" : undefined}>
-            <button type="button" onClick={() => model.setPosition(s.index + 1)} title="Move the playhead to this event">
-              <span className="ev-n">#{s.index + 1}</span>
-              <span className="ev-type" data-track={trackOf(s.event)}>{s.event.type}</span>
-              {s.refused ? <span className="ev-flag">Refused</span> : null}
-              <span className="ev-label">{eventLabel(s.event)}</span>
-            </button>
-          </li>
+          <EventRow key={s.index} step={s} future={s.index >= position} current={step !== undefined && s.index === current} onPick={model.setPosition} />
         ))}
       </ol>
       {!step ? (
