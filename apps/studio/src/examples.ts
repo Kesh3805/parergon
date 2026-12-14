@@ -10,6 +10,10 @@ interface Base {
   readonly group: "Text" | "Automatic" | "Planned" | "Streaming" | "Safety" | "Adapters";
   readonly title: string;
   readonly summary: string;
+  /** What the user asks in the chat to get this answer. */
+  readonly prompt: string;
+  /** Words that route a typed question to this recorded answer (the Studio runs offline). */
+  readonly keywords: readonly string[];
 }
 
 export interface MessageExample extends Base {
@@ -48,6 +52,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "message",
     title: "Plain answer",
     summary: "Text stays text: Markdown with a table, code and maths, sanitized.",
+    prompt: "Why did our build get slower?",
+    keywords: ["build","slow","slower","type","check","typescript","compile","markdown","code","math","table"],
     payload: {
       mode: "markdown",
       message:
@@ -60,6 +66,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "message",
     title: "Revenue overview",
     summary: "Automatic mode: the host describes its data; deterministic rules choose KPIs and a trend chart. No values come from the model.",
+    prompt: "How is the quarter going?",
+    keywords: ["quarter","overview","kpi","trend","automatic","summary","so far","going"],
     payload: {
       message: "Here is the quarter so far (sample data).",
       data: { total: 774050, orders: 3184, refunds: 0, monthly: [{ month: "2026-01", revenue: 278400 }, { month: "2026-02", revenue: 175500 }, { month: "2026-03", revenue: 320150 }] },
@@ -77,6 +85,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "message",
     title: "Regional dashboard",
     summary: "Planned mode: a validated spec with one filter driving a KPI, a chart and a table locally, with no model round-trip.",
+    prompt: "Show revenue by region",
+    keywords: ["revenue","region","dashboard","north","south","filter","chart","monthly"],
     payload: {
       mode: "planned",
       data: { monthly },
@@ -124,6 +134,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "stream",
     title: "Tool result arrives mid-answer",
     summary: "Replay a stream event by event: text streams, a surface appears with a value still loading, then a data patch fills it in.",
+    prompt: "Did the last deploy regress latency?",
+    keywords: ["deploy","latency","p95","error","rate","regress","release","tool"],
     payload: {
       events: [
         { ...env("stream"), seq: 0, type: "message.start", data: { latency: null }, annotations: { "/latency": "loading" } },
@@ -156,6 +168,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "message",
     title: "Rejected spec",
     summary: "An invented number, an unsafe link and an unknown component. Parergon refuses each, explains why, and keeps the prose.",
+    prompt: "Summarize revenue growth with a source link",
+    keywords: ["growth","source","link","unsafe","embed","html","rejected","invalid","refuse"],
     payload: {
       mode: "planned",
       data: { revenue: 774050 },
@@ -189,6 +203,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "message",
     title: "Host action with confirmation",
     summary: "Buttons can only call actions the host registered. Switch to Pro asks for confirmation, shows progress and blocks double submits; the unregistered delete button is refused on its own surface.",
+    prompt: "Can I upgrade to the Pro plan?",
+    keywords: ["plan","pro","upgrade","starter","billing","sso","audit","delete","workspace","button","action"],
     actions: ["change_plan"],
     payload: {
       mode: "planned",
@@ -231,6 +247,8 @@ export const EXAMPLES: readonly Example[] = [
     kind: "ai-sdk",
     title: "AI SDK message",
     summary: "A UIMessage with a trusted tool result becomes grounded data; descriptors turn it into a table. Untrusted tools are never grounded.",
+    prompt: "Which support tickets are still open?",
+    keywords: ["ticket","tickets","support","open","issue","priority","ai sdk","sdk"],
     payload: {
       trustedTools: ["searchTickets"],
       descriptors: [{ path: "/tools/call_1/tickets", kind: "table", label: "Open tickets", key: "id" }],
