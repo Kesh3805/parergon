@@ -5,6 +5,7 @@ import { canInject, FAULTS, type Fault } from "./inject.js";
 import type { DockTab, Model } from "./model.js";
 import { preview } from "./model.js";
 import { DiagList, Empty, NodesPanel, ToolGrounding } from "./panels.js";
+import { Timeline, type Speed } from "./timeline.js";
 import { eventLabel, related, trackOf } from "./trace.js";
 
 interface SourceProps {
@@ -20,7 +21,7 @@ interface SourceProps {
 
 const TAB_LABEL: Record<DockTab, string> = { source: "Source", nodes: "Nodes", events: "Events", data: "Data", diagnostics: "Issues", actions: "Actions", export: "Export" };
 
-export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps }) {
+export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed }: { model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const counts: Partial<Record<DockTab, number>> = {
     diagnostics: model.diagnostics.filter((d) => d.d.severity !== "info").length,
     actions: model.actions.length,
@@ -85,7 +86,7 @@ export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: D
       </div>
       <div className="dock-body" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === "source" ? <SourcePanel {...source} /> : null}
-        {tab === "events" ? <EventsPanel model={model} /> : null}
+        {tab === "events" ? <EventsPanel model={model} live={live} speed={speed} onSpeed={onSpeed} /> : null}
         {tab === "data" ? <DataPanel model={model} /> : null}
         {tab === "diagnostics" ? <DiagnosticsPanel model={model} /> : null}
         {tab === "actions" ? <ActionsPanel model={model} /> : null}
@@ -148,7 +149,7 @@ function SourcePanel({ value, onChange, parsed, edited, onDiscard, payload, onIn
   );
 }
 
-function EventsPanel({ model }: { model: Model }) {
+function EventsPanel({ model, live, speed, onSpeed }: { model: Model; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const { steps, position } = model;
   const current = Math.max(0, position - 1);
   const step = position > 0 ? steps[current] : undefined;
@@ -158,6 +159,8 @@ function EventsPanel({ model }: { model: Model }) {
   }, [current]);
   if (steps.length === 0) return <Empty title="No events">This scenario could not be turned into protocol events.</Empty>;
   return (
+    <div className="events-panel">
+    <Timeline model={model} live={live} speed={speed} onSpeed={onSpeed} />
     <div className="split">
       <ol className="event-list" ref={list} aria-label="Events">
         {steps.map((s) => (
@@ -173,7 +176,7 @@ function EventsPanel({ model }: { model: Model }) {
       </ol>
       {!step ? (
         <div className="event-detail">
-          <Empty title="Nothing applied yet">Press Space to replay, or click an event to move the playhead to it.</Empty>
+          <Empty title="Nothing applied yet">The answer has not started. Click an event, or drag along the timeline, to see the state after it.</Empty>
         </div>
       ) : (
         <div className="event-detail">
@@ -210,6 +213,7 @@ function EventsPanel({ model }: { model: Model }) {
           <pre className="json" tabIndex={0} role="region" aria-label="Event as JSON">{JSON.stringify(step.event, null, 2)}</pre>
         </div>
       )}
+    </div>
     </div>
   );
 }
@@ -326,7 +330,7 @@ function DiagnosticsPanel({ model }: { model: Model }) {
       {list.length > 0 ? (
         <DiagList entries={list} model={model} />
       ) : model.position === 0 ? (
-        <Empty title="Nothing applied yet">Issues appear as events are applied. Press Space to replay.</Empty>
+        <Empty title="Nothing applied yet">Issues appear as the answer's events are applied.</Empty>
       ) : model.diagnostics.length === 0 ? (
         <Empty title="All clear">{model.position < model.steps.length ? `Every event so far was accepted. ${model.steps.length - model.position} still to apply.` : "Every event was accepted and every bound value resolved."}</Empty>
       ) : (

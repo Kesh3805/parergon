@@ -4,13 +4,14 @@ export const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test
 
 const KEYS: readonly (readonly [string, string])[] = [
   [IS_MAC ? "⌘ K" : "Ctrl K", "Search scenarios and commands"],
-  ["Space", "Play or pause the replay"],
-  ["← →", "Step one event back or forward"],
+  ["/", "Write a message"],
+  ["Enter", "Send (Shift Enter adds a line)"],
+  ["← →", "Step the answer in the devtools back or forward one event"],
   ["Home End", "First or last event (timeline focused)"],
   ["N P", "Next or previous refusal"],
-  ["S", "Cycle replay speed: 0.25×, 1×, 4×, instant"],
-  ["I", "Inspect mode: hover the preview, click a node"],
-  ["T", "Text-only preview: what a client without the catalog shows"],
+  ["S", "Answer streaming speed: 0.25×, 1×, 4×, instant"],
+  ["I", "Inspect mode: hover an answer, click a node"],
+  ["T", "Text-only answers: what a client without the catalog shows"],
   ["Esc", "Leave inspect mode and close the inspector"],
   ["?", "This list"],
 ];

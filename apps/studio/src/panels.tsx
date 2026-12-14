@@ -1,83 +1,12 @@
 import { applyPipe, resolvePointer, type Diagnostic, type Frame, type FrameNode, type PipeOp, type Surface } from "@parergon/core";
 import { formatNumber } from "./format.js";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { EXAMPLES, type Example } from "./examples.js";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { hintFor } from "./hints.js";
 import { at, isComposed, preview, type DiagnosticEntry, type Model, type Selection } from "./model.js";
 import { lastWriter, type RefusedSurface } from "./trace.js";
 
-/** Example groups, kept for the palette. */
-export const GROUPS = ["Text", "Automatic", "Planned", "Streaming", "Safety", "Adapters"] as const;
 
-/** The picker shows three sections; the example's own group becomes a trailing tag. */
-const SECTIONS: readonly { label: string; groups: readonly Example["group"][] }[] = [
-  { label: "Rendering", groups: ["Text", "Automatic", "Planned"] },
-  { label: "Streaming and inputs", groups: ["Streaming", "Adapters"] },
-  { label: "Safety", groups: ["Safety"] },
-];
 const SEVERITY: Record<string, string> = { error: "Refused", warning: "Warning", info: "Note" };
-
-/** Header scenario switcher: a popover menu, keyboard navigable. */
-export function ScenarioPicker({ current, edited, onPick }: { current: string; edited: ReadonlySet<string>; onPick: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const example = EXAMPLES.find((e) => e.id === current) ?? EXAMPLES[0]!;
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("pointerdown", away);
-    root.current?.querySelector<HTMLElement>('[role=menuitemradio][aria-checked="true"]')?.focus();
-    return () => window.removeEventListener("pointerdown", away);
-  }, [open]);
-  const onKey = (e: KeyboardEvent) => {
-    const items = [...(root.current?.querySelectorAll<HTMLElement>("[role=menuitemradio]") ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "Escape") {
-      setOpen(false);
-      root.current?.querySelector<HTMLElement>(".picker-btn")?.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
-    }
-  };
-  return (
-    <div className="picker" ref={root} onKeyDown={onKey} onBlur={(e) => !root.current?.contains(e.relatedTarget as Node) && setOpen(false)}>
-      <button type="button" className="picker-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="picker-group">{example.group}</span>
-        <span className="picker-title">{example.title}</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="chev"><path d="M4 6l4 4 4-4" /></svg>
-      </button>
-      <div className="picker-menu" role="menu" aria-label="Scenarios" data-open={open || undefined} inert={!open}>
-        {SECTIONS.map((sec) => (
-          <div key={sec.label} role="group" aria-label={sec.label} className="picker-section">
-            <div className="picker-label" aria-hidden="true">{sec.label}</div>
-            {EXAMPLES.filter((e) => sec.groups.includes(e.group)).map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={e.id === current}
-                tabIndex={-1}
-                onClick={() => {
-                  onPick(e.id);
-                  setOpen(false);
-                  root.current?.querySelector<HTMLElement>(".picker-btn")?.focus();
-                }}
-              >
-                <span className="pm-title">
-                  {e.title}
-                  <span className="tag">{e.group}</span>
-                  {edited.has(e.id) ? <span className="edited">edited</span> : null}
-                </span>
-                <span className="pm-sub">{e.summary}</span>
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 type Row = {
   key: string;
@@ -181,7 +110,7 @@ export function NodesPanel({ model }: { model: Model }) {
     <div className="nodes">
       {model.composition ? <CompositionCard model={model} /> : null}
       {rows.length === 0 ? (
-        <Empty title={model.position === 0 ? "Nothing yet" : "Text only"}>{model.position === 0 ? "No events have been applied. Press Space to replay." : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
+        <Empty title={model.position === 0 ? "Nothing yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
       ) : (
         <ul className="tree-list" role="tree" aria-label="Surface nodes" ref={list} onKeyDown={onKey}>
           {rows.map((r, i) => (

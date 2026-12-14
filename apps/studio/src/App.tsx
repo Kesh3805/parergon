@@ -1,25 +1,28 @@
 import type { Diagnostic } from "@parergon/core";
 import { defaultCatalog, registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { Canvas, useMedia } from "./canvas.js";
+import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useStickToBottom, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
-import { EXAMPLES, type Example } from "./examples.js";
+import { EXAMPLES } from "./examples.js";
 import { inject, type Fault } from "./inject.js";
 import { diagKey, framesOf, mergeDiagnostics, type ActionEntry, type DockTab, type Model, type Selection } from "./model.js";
+import { useMedia } from "./overlay.js";
 import { Palette, type Command } from "./palette.js";
-import { GROUPS, Inspector, ScenarioPicker } from "./panels.js";
+import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts } from "./shortcuts.js";
-import { SPEEDS, Timeline, type Speed } from "./timeline.js";
+import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
 const registry = registryFromCatalog(defaultCatalog);
 const REGISTERED = ["change_plan"] as const;
 const policy = { actions: [...REGISTERED] };
 const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnostics", "actions", "export"];
-/** The first view: a scenario with surfaces, bindings, local state and a chart. */
+/** The first question: an answer with surfaces, bindings, local state and a chart. */
 const FIRST = "planned";
-const STORE_KEY = "parergon.studio.v2";
+const STORE_KEY = "parergon.studio.v3";
+/** A beat before the first event, as a model takes a moment to start answering. */
+const THINK_MS = 420;
 
 function hash(text: string): string {
   let h = 0;
@@ -28,11 +31,10 @@ function hash(text: string): string {
 }
 
 interface Saved {
+  speed?: Speed;
   theme?: Theme;
   split?: number;
-  speed?: Speed;
   tab?: DockTab;
-  edits?: Record<string, string>;
 }
 function loadSaved(): Saved {
   try {
@@ -42,7 +44,7 @@ function loadSaved(): Saved {
   }
 }
 
-/** #s=<scenario>&p=<position>&n=<surface>/<node> */
+/** #s=<scenario>&p=<event>&n=<surface>/<node> */
 function readHash(): { s?: string; p?: number; sel?: Selection } {
   const q = new URLSearchParams(location.hash.slice(1));
   const s = q.get("s") ?? undefined;
@@ -66,86 +68,158 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.closest(".cm-editor") !== null;
 }
 
+let turnSeq = 0;
+function makeTurn(prompt: string): Turn {
+  const id = `t${++turnSeq}`;
+  const matched = matchPrompt(prompt);
+  const example = matched ?? offlineExample(`offline-${id}`);
+  return { id, prompt, example, payload: example.payload, matched: matched !== undefined };
+}
+
+/** Each answer gets its own message id, so two answers to the same question never share DOM ids. */
+function runOf(turn: Turn): Run {
+  const base = scenarioOf(turn.example, turn.payload);
+  const scenario = { ...base, messageId: turn.id, events: base.events.map((e) => ({ ...e, messageId: turn.id })) };
+  return { turn, scenario, steps: recordTrace(scenario, registry, policy) };
+}
+
 export function App() {
   const boot = useMemo(() => ({ saved: loadSaved(), link: readHash() }), []);
-  const [exampleId, setExampleId] = useState<string>(boot.link.s ?? FIRST);
-  const [edits, setEdits] = useState<Record<string, string>>(boot.saved.edits ?? {});
-  const [lastValid, setLastValid] = useState<Record<string, unknown>>({});
+  const [turns, setTurns] = useState<Turn[]>(() => {
+    const first = EXAMPLES.find((e) => e.id === (boot.link.s ?? FIRST)) ?? EXAMPLES[0]!;
+    return [makeTurn(first.prompt)];
+  });
+  const [positions, setPositions] = useState<Record<string, number>>(() => ({ [turns[0]!.id]: boot.link.p ?? 0 }));
+  const [streamingId, setStreamingId] = useState<string | undefined>(() => (boot.link.p === undefined ? turns[0]!.id : undefined));
+  const [activeId, setActiveId] = useState<string>(() => turns[0]!.id);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [theme, setTheme] = useState<Theme>(boot.saved.theme ?? "light");
   const [inspect, setInspect] = useState(false);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
-  const [tab, setTab] = useState<DockTab>(boot.saved.tab ?? "events");
-  const [split, setSplit] = useState(boot.saved.split ?? 42);
-  const [speed, setSpeed] = useState<Speed>(boot.saved.speed ?? 1);
+  const [tab, setTab] = useState<DockTab>(boot.saved.tab ?? "nodes");
+  const [split, setSplit] = useState(boot.saved.split ?? 54);
   const [textOnly, setTextOnly] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<Speed>(boot.saved.speed ?? 1);
+  const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
   const [actions, setActions] = useState<ActionEntry[]>([]);
-  const [undo, setUndo] = useState<{ id: string; text: string } | undefined>();
+  const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
   const compact = useMedia("(max-width: 900px)");
   const resolved = useResolvedTheme(theme);
   const editor = useRef<EditorHandle>(null);
+  const log = useStickToBottom();
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ theme, split, speed, tab, edits } satisfies Saved));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ theme, split, tab, speed } satisfies Saved));
     } catch {
       /* storage blocked or full: the Studio still works, it just forgets */
     }
-  }, [theme, split, speed, tab, edits]);
+  }, [theme, split, tab, speed]);
 
-  const example: Example = EXAMPLES.find((e) => e.id === exampleId) ?? EXAMPLES[0]!;
-  const original = useMemo(() => JSON.stringify(example.payload, null, 2), [example]);
-  const source = edits[example.id] ?? original;
-  const parsed = useMemo(() => {
-    try {
-      return { ok: true as const, value: JSON.parse(source) as unknown };
-    } catch (error) {
-      return { ok: false as const, error: error instanceof Error ? error.message : "Invalid JSON" };
-    }
-  }, [source]);
+  // One run per turn object; a new question never rebuilds the answers above it.
+  const cache = useRef(new WeakMap<Turn, Run>());
+  const runs = useMemo(
+    () =>
+      turns.map((t) => {
+        const hit = cache.current.get(t);
+        if (hit) return hit;
+        const run = runOf(t);
+        cache.current.set(t, run);
+        return run;
+      }),
+    [turns],
+  );
+  const posOf = useCallback((r: Run) => Math.min(positions[r.turn.id] ?? r.steps.length, r.steps.length), [positions]);
+
+  // The streaming clock: only the newest answer streams, at the pace a model would.
   useEffect(() => {
-    if (parsed.ok) setLastValid((all) => (all[example.id] === parsed.value ? all : { ...all, [example.id]: parsed.value }));
-  }, [parsed, example.id]);
-  const payload = parsed.ok ? parsed.value : (lastValid[example.id] ?? example.payload);
-  const scenarioKey = `${example.id}:${hash(JSON.stringify(payload))}`;
+    if (!streamingId) return;
+    const run = runs.find((r) => r.turn.id === streamingId);
+    if (!run) return setStreamingId(undefined);
+    const pos = posOf(run);
+    if (pos >= run.steps.length) return setStreamingId(undefined);
+    if (speed === "instant") {
+      setPositions((p) => ({ ...p, [streamingId]: run.steps.length }));
+      return;
+    }
+    const delay = ((pos === 0 ? THINK_MS : 0) + delayBefore(run.steps[pos]?.event)) / speed;
+    const t = setTimeout(() => setPositions((p) => ({ ...p, [streamingId]: pos + 1 })), delay);
+    return () => clearTimeout(t);
+  }, [streamingId, runs, posOf, speed]);
 
-  const scenario = useMemo(() => scenarioOf(example, payload), [example, payload]);
-  const steps = useMemo(() => recordTrace(scenario, registry, policy), [scenario]);
+  const finishStreaming = useCallback(() => {
+    if (!streamingId) return;
+    setPositions((p) => ({ ...p, [streamingId]: Number.MAX_SAFE_INTEGER }));
+    setStreamingId(undefined);
+  }, [streamingId]);
 
-  // Playhead and selection belong to one scenario version. The first view opens at the start
-  // (or at the permalink's position); any other version opens at the end.
-  const opening = useRef<{ key: string; n: number } | null>(null);
-  if (opening.current === null) opening.current = { key: scenarioKey, n: boot.link.p ?? 0 };
-  const [pos, setPos] = useState<{ key: string; n: number }>({ key: "", n: 0 });
-  const position = Math.min(pos.key === scenarioKey ? pos.n : opening.current.key === scenarioKey ? opening.current.n : steps.length, steps.length);
-  const movePlayhead = useCallback((n: number) => setPos({ key: scenarioKey, n: Math.max(0, Math.min(steps.length, n)) }), [scenarioKey, steps.length]);
+  const ask = useCallback(
+    (prompt: string) => {
+      finishStreaming();
+      const turn = makeTurn(prompt);
+      setTurns((all) => [...all, turn]);
+      setPositions((p) => ({ ...p, [turn.id]: 0 }));
+      setStreamingId(turn.id);
+      setActiveId(turn.id);
+      log.pin();
+    },
+    [finishStreaming, log],
+  );
+  const replay = useCallback(
+    (id: string) => {
+      finishStreaming();
+      setPositions((p) => ({ ...p, [id]: 0 }));
+      setStreamingId(id);
+      setActiveId(id);
+    },
+    [finishStreaming],
+  );
+  const newChat = useCallback(() => {
+    setStreamingId(undefined);
+    setTurns([]);
+    setPositions({});
+    setDrafts({});
+    setActions([]);
+    setTimeout(() => document.getElementById("composer")?.focus(), 0);
+  }, []);
+
+  // The answer the devtools describe.
+  const run = runs.find((r) => r.turn.id === activeId) ?? runs[runs.length - 1];
+  const turn = run?.turn;
+  const scenario = run?.scenario;
+  const steps = run?.steps ?? [];
+  const position = run ? posOf(run) : 0;
+  const live = run !== undefined && streamingId === run.turn.id;
   const setPosition = useCallback(
     (n: number) => {
-      setPlaying(false);
-      movePlayhead(n);
+      if (!run) return;
+      if (streamingId === run.turn.id) setStreamingId(undefined);
+      setPositions((p) => ({ ...p, [run.turn.id]: Math.max(0, Math.min(run.steps.length, n)) }));
     },
-    [movePlayhead],
+    [run, streamingId],
   );
-  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>({ key: boot.link.s ?? FIRST, s: boot.link.sel });
-  const selection = sel.key === example.id ? sel.s : undefined;
-  const select = useCallback((s: Selection | undefined) => setSel({ key: example.id, s }), [example.id]);
+  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>({ key: turns[0]!.id, s: boot.link.sel });
+  const selection = turn && sel.key === turn.id ? sel.s : undefined;
+  const select = useCallback((s: Selection | undefined) => turn && setSel({ key: turn.id, s }), [turn]);
 
-  const store = useMemo(() => storeAt(scenario, position, registry, policy), [scenario, position]);
+  const emptyScenario = useMemo(() => scenarioOf(EXAMPLES[0]!, { message: "" }), []);
+  const store = useMemo(() => storeAt(scenario ?? emptyScenario, scenario ? position : 0, registry, policy), [scenario, emptyScenario, position]);
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
-  const message = useMemo(() => store.getMessage(scenario.messageId), [store, scenario.messageId, version]);
-  const composition = useMemo(() => compositionAt(scenario, message), [scenario, message]);
+  const message = useMemo(() => (scenario ? store.getMessage(scenario.messageId) : undefined), [store, scenario, version]);
+  const composition = useMemo(() => (scenario ? compositionAt(scenario, message) : undefined), [scenario, message]);
   const frames = useMemo(() => framesOf(store, message, composition, registry), [store, message, composition, version]);
   const refused = useMemo(() => refusedSurfaces(steps, position, message), [steps, position, message]);
 
-  // The permalink follows the view without adding history entries.
+  // The permalink follows the answer in the devtools.
   useEffect(() => {
-    const q = new URLSearchParams({ s: example.id, p: String(position) });
+    if (!turn) return history.replaceState(null, "", location.pathname);
+    const q = new URLSearchParams(turn.matched ? { s: turn.example.id, p: String(position) } : {});
     if (selection && !selection.refused) q.set("n", `${selection.surfaceId}/${selection.nodeId}`);
-    history.replaceState(null, "", `#${q.toString()}`);
-  }, [example.id, position, selection]);
+    history.replaceState(null, "", q.size ? `#${q.toString()}` : location.pathname);
+  }, [turn, position, selection]);
 
-  const renderScope = `${scenarioKey}:${position}`;
+  const renderScope = turn ? `${turn.id}:${hash(JSON.stringify(turn.payload))}:${position}` : "";
   const [rendered, setRendered] = useState<{ key: string; list: Diagnostic[] }>({ key: "", list: [] });
   const onRenderDiagnostic = useCallback(
     (d: Diagnostic) =>
@@ -159,81 +233,123 @@ export function App() {
   const renderDiags = rendered.key === renderScope ? rendered.list : [];
   const diagnostics = useMemo(() => mergeDiagnostics(steps, position, composition, frames, renderDiags), [steps, position, composition, frames, renderDiags]);
 
-  // Mock host handlers: every call is logged against the scenario and position that made it.
+  // Mock host handlers, one set per answer: every call is logged against the answer and event that made it.
   const counter = useRef(0);
-  const callSite = useRef({ scenario: example.id, at: position });
-  callSite.current = { scenario: example.id, at: position };
-  const hostActions = useMemo<Record<string, HostAction>>(
-    () => ({
+  const positionsRef = useRef(positions);
+  positionsRef.current = positions;
+  const handlers = useRef(new Map<string, Record<string, HostAction>>());
+  const actionsFor = useCallback((turnId: string) => {
+    const hit = handlers.current.get(turnId);
+    if (hit) return hit;
+    const made: Record<string, HostAction> = {
       change_plan: {
         confirm: "Switch this workspace to the Pro plan?",
         handler: (payload) => {
           const id = ++counter.current;
           const startedAt = performance.now();
-          const site = callSite.current;
-          setActions((log) => [...log, { id, scenario: site.scenario, at: site.at, action: "change_plan", payload, startedAt, outcome: "running" }]);
+          const at = positionsRef.current[turnId] ?? 0;
+          setActions((all) => [...all, { id, scenario: turnId, at, action: "change_plan", payload, startedAt, outcome: "running" }]);
           return new Promise((resolve) =>
             setTimeout(() => {
               const durationMs = Math.round(performance.now() - startedAt);
-              setActions((log) => log.map((a) => (a.id === id ? { ...a, outcome: "done", durationMs, result: "Plan changed (mock)" } : a)));
+              setActions((all) => all.map((a) => (a.id === id ? { ...a, outcome: "done", durationMs, result: "Plan changed (mock)" } : a)));
               resolve("ok");
             }, 900),
           );
         },
       },
-    }),
-    [],
-  );
-  const scenarioActions = useMemo(() => actions.filter((a) => a.scenario === example.id), [actions, example.id]);
-  const clearActions = useCallback(() => setActions((log) => log.filter((a) => a.scenario !== example.id)), [example.id]);
+    };
+    handlers.current.set(turnId, made);
+    return made;
+  }, []);
+  const turnActions = useMemo(() => actions.filter((a) => a.scenario === turn?.id), [actions, turn]);
+  const clearActions = useCallback(() => setActions((all) => all.filter((a) => a.scenario !== turn?.id)), [turn]);
 
   const showDock = useCallback((t: DockTab) => setTab(t), []);
   const revealInSource = useCallback((nodeId: string) => {
     setTab("source");
     setTimeout(() => editor.current?.reveal(`"id": ${JSON.stringify(nodeId)}`), 30);
   }, []);
+  const activate = useCallback((id: string, t?: DockTab) => {
+    setActiveId(id);
+    if (t) setTab(t);
+  }, []);
 
-  const model: Model = {
-    example,
-    scenario,
-    steps,
-    position,
-    setPosition,
-    store,
-    message,
-    composition,
-    frames,
-    refused,
-    diagnostics,
-    selection,
-    select,
-    registered: REGISTERED,
-    actions: scenarioActions,
-    clearActions,
-    revealInSource,
-    showDock,
+  const model: Model | undefined =
+    run && turn && scenario
+      ? {
+          example: turn.example,
+          scenario,
+          steps,
+          position,
+          setPosition,
+          store,
+          message,
+          composition,
+          frames,
+          refused,
+          diagnostics,
+          selection,
+          select,
+          registered: REGISTERED,
+          actions: turnActions,
+          clearActions,
+          revealInSource,
+          showDock,
+        }
+      : undefined;
+
+  // Source editing applies to the answer in the devtools; a valid edit re-renders it at its end.
+  const setPayload = useCallback((id: string, payload: unknown) => {
+    setTurns((all) => all.map((t) => (t.id === id ? { ...t, payload } : t)));
+    setPositions((p) => ({ ...p, [id]: Number.MAX_SAFE_INTEGER }));
+    setStreamingId((s) => (s === id ? undefined : s));
+  }, []);
+  const original = turn ? JSON.stringify(turn.example.payload, null, 2) : "";
+  const source = turn ? (drafts[turn.id] ?? JSON.stringify(turn.payload, null, 2)) : "";
+  const parsed = useMemo(() => {
+    try {
+      return { ok: true as const, value: JSON.parse(source) as unknown };
+    } catch (error) {
+      return { ok: false as const, error: error instanceof Error ? error.message : "Invalid JSON" };
+    }
+  }, [source]);
+  const onInject = (fault: Fault) => {
+    if (!turn) return;
+    const result = inject(turn.payload, fault);
+    if (!result) return;
+    setDrafts((all) => ({ ...all, [turn.id]: JSON.stringify(result.payload, null, 2) }));
+    setPayload(turn.id, result.payload);
+    setTimeout(() => editor.current?.reveal(`"id": ${JSON.stringify(result.nodeId)}`), 60);
   };
-
-  // Playback.
+  const sourceProps = {
+    value: source,
+    onChange: (v: string) => {
+      if (!turn) return;
+      setDrafts((all) => ({ ...all, [turn.id]: v }));
+      try {
+        setPayload(turn.id, JSON.parse(v));
+      } catch {
+        /* keep the last valid version rendered */
+      }
+    },
+    parsed: parsed.ok ? ({ ok: true } as const) : ({ ok: false, error: parsed.error } as const),
+    edited: turn !== undefined && JSON.stringify(turn.payload, null, 2) !== original,
+    onDiscard: () => {
+      if (!turn) return;
+      setUndo({ id: turn.id, payload: turn.payload });
+      setDrafts(({ [turn.id]: _, ...rest }) => rest);
+      setPayload(turn.id, turn.example.payload);
+    },
+    payload: turn?.payload,
+    onInject,
+    editor,
+  };
   useEffect(() => {
-    if (!playing) return;
-    if (position >= steps.length) {
-      setPlaying(false);
-      return;
-    }
-    if (speed === "instant") {
-      movePlayhead(steps.length);
-      return;
-    }
-    const t = setTimeout(() => movePlayhead(position + 1), delayBefore(steps[position]?.event) / speed);
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(undefined), 8000);
     return () => clearTimeout(t);
-  }, [playing, position, steps, speed, movePlayhead]);
-  const togglePlay = useCallback(() => {
-    if (playing) return setPlaying(false);
-    if (position >= steps.length) movePlayhead(0);
-    setPlaying(true);
-  }, [playing, position, steps.length, movePlayhead]);
-  const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
+  }, [undo]);
 
   const refusalSteps = useMemo(() => steps.filter((s) => s.refused).map((s) => s.index + 1), [steps]);
   const jumpRefusal = useCallback(
@@ -244,36 +360,24 @@ export function App() {
     [refusalSteps, position, setPosition],
   );
 
-  const pick = useCallback((id: string) => {
-    opening.current = { key: "", n: 0 };
-    setExampleId(id);
-    setPlaying(false);
-  }, []);
-
-  const onInject = (fault: Fault) => {
-    const result = inject(payload, fault);
-    if (!result) return;
-    setEdits((all) => ({ ...all, [example.id]: JSON.stringify(result.payload, null, 2) }));
-    setTimeout(() => editor.current?.reveal(`"id": ${JSON.stringify(result.nodeId)}`), 60);
-  };
-
   const commands = useMemo<Command[]>(
     () => [
-      ...GROUPS.flatMap((g) => EXAMPLES.filter((e) => e.group === g).map((e) => ({ id: `s-${e.id}`, label: e.title, group: g, run: () => pick(e.id) }))),
-      { id: "play", label: "Replay from the start", group: "Command", hint: "Space", run: () => (movePlayhead(0), setPlaying(true)) },
-      { id: "speed", label: "Change replay speed", group: "Command", hint: "S", run: cycleSpeed },
-      ...SPEEDS.map((s) => ({ id: `speed-${s}`, label: `Replay speed ${s === "instant" ? "instant" : `${s}×`}`, group: "Command", run: () => setSpeed(s) })),
+      ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => ask(e.prompt) })),
+      { id: "new", label: "New chat", group: "Command", run: newChat },
+      ...(turn ? [{ id: "replay", label: "Stream the answer in the devtools again", group: "Command", run: () => replay(turn.id) }] : []),
+      { id: "speed", label: "Change answer streaming speed", group: "Command", hint: "S", run: cycleSpeed },
+      ...SPEEDS.map((s) => ({ id: `speed-${s}`, label: `Stream answers at ${s === "instant" ? "instant speed" : `${s}×`}`, group: "Command", run: () => setSpeed(s) })),
       { id: "next-refusal", label: "Next refusal", group: "Command", hint: "N", run: () => jumpRefusal(1) },
       { id: "prev-refusal", label: "Previous refusal", group: "Command", hint: "P", run: () => jumpRefusal(-1) },
       { id: "inspect", label: "Toggle inspect mode", group: "Command", hint: "I", run: () => setInspect((v) => !v) },
-      { id: "text-only", label: "Toggle text-only preview", group: "Command", hint: "T", run: () => setTextOnly((v) => !v) },
+      { id: "text-only", label: "Toggle text-only answers", group: "Command", hint: "T", run: () => setTextOnly((v) => !v) },
       { id: "shortcuts", label: "Keyboard shortcuts", group: "Command", hint: "?", run: () => setHelp(true) },
       { id: "theme-light", label: "Light theme", group: "Command", run: () => setTheme("light") },
       { id: "theme-dark", label: "Dark theme", group: "Command", run: () => setTheme("dark") },
       { id: "theme-system", label: "System theme", group: "Command", run: () => setTheme("system") },
-      ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${t === "diagnostics" ? "issues" : t}`, group: "Panel", run: () => setTab(t) })),
+      ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${t === "diagnostics" ? "issues" : t}`, group: "Devtools", run: () => setTab(t) })),
     ],
-    [pick, movePlayhead, cycleSpeed, jumpRefusal],
+    [ask, newChat, replay, turn, jumpRefusal, cycleSpeed],
   );
 
   // Global shortcuts (never while typing).
@@ -287,17 +391,17 @@ export function App() {
       if (palette || help || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const inWidget = e.target instanceof HTMLElement && e.target.closest("[role=slider],[role=separator],[role=tablist],[role=tree],[role=menu],button,a") !== null;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (k === " " && !inWidget) {
-        e.preventDefault();
-        togglePlay();
-      } else if (k === "ArrowRight" && !inWidget) setPosition(position + 1);
+      if (k === "ArrowRight" && !inWidget) setPosition(position + 1);
       else if (k === "ArrowLeft" && !inWidget) setPosition(position - 1);
-      else if (k === "i") setInspect((v) => !v);
-      else if (k === "s") cycleSpeed();
+      else if (k === "/") {
+        e.preventDefault();
+        document.getElementById("composer")?.focus();
+      } else if (k === "i") setInspect((v) => !v);
       else if (k === "t") setTextOnly((v) => !v);
+      else if (k === "s") cycleSpeed();
       else if (k === "n") jumpRefusal(1);
       else if (k === "p") jumpRefusal(-1);
-      else if (e.key === "?" || (e.key === "/" && e.shiftKey)) setHelp(true);
+      else if (e.key === "?") setHelp(true);
       else if (k === "Escape") {
         setInspect(false);
         select(undefined);
@@ -305,7 +409,7 @@ export function App() {
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [palette, help, togglePlay, setPosition, position, select, cycleSpeed, jumpRefusal]);
+  }, [palette, help, setPosition, position, select, jumpRefusal, cycleSpeed]);
 
   const work = useRef<HTMLDivElement>(null);
   const resize = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -314,7 +418,7 @@ export function App() {
     if (!box) return;
     el.setPointerCapture(e.pointerId);
     document.documentElement.classList.add("resizing");
-    const move = (ev: PointerEvent) => setSplit(Math.round(Math.max(28, Math.min(64, ((ev.clientX - box.left) / box.width) * 100))));
+    const move = (ev: PointerEvent) => setSplit(Math.round(Math.max(36, Math.min(70, ((ev.clientX - box.left) / box.width) * 100))));
     const up = () => {
       document.documentElement.classList.remove("resizing");
       el.removeEventListener("pointermove", move);
@@ -324,44 +428,23 @@ export function App() {
     el.addEventListener("pointerup", up);
   };
   const resizeKey = (e: ReactKeyboardEvent) => {
-    const next = e.key === "ArrowLeft" ? split - 2 : e.key === "ArrowRight" ? split + 2 : e.key === "Home" ? 28 : e.key === "End" ? 64 : undefined;
+    const next = e.key === "ArrowLeft" ? split - 2 : e.key === "ArrowRight" ? split + 2 : e.key === "Home" ? 36 : e.key === "End" ? 70 : undefined;
     if (next === undefined) return;
     e.preventDefault();
-    setSplit(Math.max(28, Math.min(64, next)));
+    setSplit(Math.max(36, Math.min(70, next)));
   };
 
-  useEffect(() => {
-    if (!undo) return;
-    const t = setTimeout(() => setUndo(undefined), 8000);
-    return () => clearTimeout(t);
-  }, [undo]);
-
-  const sourceProps = {
-    value: source,
-    onChange: (v: string) => setEdits((all) => ({ ...all, [example.id]: v })),
-    parsed: parsed.ok ? ({ ok: true } as const) : ({ ok: false, error: parsed.error } as const),
-    edited: edits[example.id] !== undefined,
-    onDiscard: () => {
-      const text = edits[example.id];
-      if (text !== undefined) setUndo({ id: example.id, text });
-      setEdits(({ [example.id]: _, ...rest }) => rest);
-    },
-    payload,
-    onInject,
-    editor,
-  };
-
-  // One polite announcement per meaningful change, instead of announcing every number.
-  const end = position >= steps.length && steps.length > 0;
-  const announcement = scenario.error
-    ? "This scenario could not be turned into events."
-    : position === 0
-      ? `${example.title}. ${steps.length} events ready. Press Space to replay.`
-      : end
-        ? `Stream complete.${refused.length > 0 ? ` ${refused.length} ${refused.length === 1 ? "surface" : "surfaces"} refused.` : " Every event accepted."}`
-        : steps[position - 1]?.refused
-          ? `Event ${position} refused.`
-          : "";
+  // One polite announcement per answer, not one per token.
+  const streamingRun = runs.find((r) => r.turn.id === streamingId);
+  const lastRun = runs[runs.length - 1];
+  const lastRefused = lastRun ? refusedSurfaces(lastRun.steps, posOf(lastRun), undefined).length : 0;
+  const announcement = streamingRun
+    ? `Answering: ${streamingRun.turn.prompt}`
+    : lastRun
+      ? `Answer complete.${lastRefused > 0 ? ` ${lastRefused} ${lastRefused === 1 ? "surface" : "surfaces"} refused.` : ""}`
+      : "";
+  const asked = new Set(turns.map((t) => t.example.id));
+  const suggestions = turns.length === 0 ? [] : EXAMPLES.filter((e) => !asked.has(e.id));
 
   return (
     <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved}>
@@ -374,15 +457,17 @@ export function App() {
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>
         </h1>
-        <span className="divider" aria-hidden="true" />
-        <ScenarioPicker current={example.id} edited={new Set(Object.keys(edits))} onPick={pick} />
         <span className="spacer" />
-        <button type="button" className="cmdk" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K Meta+K" title={`Search scenarios and commands (${IS_MAC ? "⌘K" : "Ctrl K"})`}>
+        <button type="button" className="new-chat" onClick={newChat} disabled={turns.length === 0} aria-label="New chat" title="Start a new chat">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+          <span className="label">New chat</span>
+        </button>
+        <button type="button" className="cmdk" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K Meta+K" title={`Search questions and commands (${IS_MAC ? "⌘K" : "Ctrl K"})`}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5" /></svg>
           <span>Search</span>
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in the preview (I)">
+        <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10M6.5 6.5l4.5 1.8-1.9.7-.7 1.9z" /></svg>
           <span className="label">Inspect</span>
         </button>
@@ -399,39 +484,91 @@ export function App() {
       </header>
 
       <div className="work" ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
-        <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} />
+        <section className="chat" aria-label="Chat">
+          <div className="chat-head">
+            <span className="preview-label">Chat</span>
+            <span className="spacer" />
+            <div className="seg" role="group" aria-label="Answer content">
+              <button type="button" aria-pressed={!textOnly} onClick={() => setTextOnly(false)} title="Render surfaces with the catalog">
+                Rich
+              </button>
+              <button type="button" aria-pressed={textOnly} onClick={() => setTextOnly(true)} title="Only the text a client without the catalog would show (T)">
+                Text
+              </button>
+            </div>
+          </div>
+          <div className="chat-log" ref={log.ref}>
+            <div className="chat-inner">
+              {turns.length === 0 ? (
+                <ChatEmpty onAsk={ask} />
+              ) : (
+                <ol className="turns" aria-label="Conversation">
+                  {runs.map((r) => {
+                    const isActive = r.turn.id === turn?.id;
+                    return (
+                      <ChatTurn
+                        key={r.turn.id}
+                        run={r}
+                        position={posOf(r)}
+                        streaming={streamingId === r.turn.id}
+                        active={isActive}
+                        inspect={inspect}
+                        textOnly={textOnly}
+                        theme={theme}
+                        resolved={resolved}
+                        actions={actionsFor(r.turn.id)}
+                        registry={registry}
+                        policy={policy}
+                        selection={isActive ? selection : undefined}
+                        follow={compact}
+                        onSelect={(s) => setSel({ key: r.turn.id, s })}
+                        onActivate={(t) => activate(r.turn.id, t)}
+                        onReplay={() => replay(r.turn.id)}
+                        onRenderDiagnostic={isActive ? onRenderDiagnostic : undefined}
+                      />
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          </div>
+          <Composer onSend={ask} suggestions={suggestions} busy={streamingId !== undefined} />
+        </section>
         {compact ? null : (
           <div
             className="split-handle"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize details and preview"
-            aria-valuemin={28}
-            aria-valuemax={64}
+            aria-label="Resize chat and devtools"
+            aria-valuemin={36}
+            aria-valuemax={70}
             aria-valuenow={split}
             tabIndex={0}
             onPointerDown={resize}
             onKeyDown={resizeKey}
-            onDoubleClick={() => setSplit(42)}
+            onDoubleClick={() => setSplit(54)}
           />
         )}
-        <main className="preview-pane" data-drawer={selection && !compact ? true : undefined}>
-          <Canvas
-            model={model}
-            theme={theme}
-            resolved={resolved}
-            inspect={inspect}
-            textOnly={textOnly}
-            onTextOnly={setTextOnly}
-            actions={hostActions}
-            renderKey={scenarioKey}
-            onRenderDiagnostic={onRenderDiagnostic}
-            compact={compact}
-            footer={<Timeline model={model} playing={playing} onPlay={togglePlay} speed={speed} onSpeed={setSpeed} />}
-          />
-          <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
-            <Inspector model={model} />
-          </aside>
+        <main className="devtools" aria-label="Devtools" data-drawer={selection && !compact ? true : undefined}>
+          {model && turn ? (
+            <>
+              <div className="devtools-head">
+                <span className="preview-label">Devtools</span>
+                <span className="devtools-subject" title={turn.prompt}>
+                  {turn.prompt}
+                </span>
+              </div>
+              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={live} speed={speed} onSpeed={setSpeed} />
+              <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
+                <Inspector model={model} />
+              </aside>
+            </>
+          ) : (
+            <div className="devtools-empty">
+              <p className="empty-title">Nothing to inspect yet</p>
+              <p className="quiet">Ask a question. Its events, nodes, data and issues appear here as the answer streams.</p>
+            </div>
+          )}
         </main>
       </div>
 
@@ -445,7 +582,7 @@ export function App() {
             type="button"
             className="link"
             onClick={() => {
-              setEdits((all) => ({ ...all, [undo.id]: undo.text }));
+              setPayload(undo.id, undo.payload);
               setUndo(undefined);
             }}
           >
