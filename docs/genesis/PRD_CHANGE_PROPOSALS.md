@@ -13,3 +13,9 @@
 | PC-7 | §7, §10 | Standardise component naming as `Kpi` (PascalCase acronyms). | §7 says `KPI`, §10 says `Kpi`. |
 | PC-9 | §10 | Allow `surface.patch` to carry `dataOps` applied atomically with node ops; add `dataRevision` to messages and optional `baseDataRevision` to `data.patch`. | Prevents torn data/surface frames (external review R3). |
 | PC-8 | §14 | Define p95 event-to-commit at two points: reducer commit and React commit. | "Commit" is ambiguous. |
+
+## Open proposals (not approved, not applied)
+
+| ID | PRD section | Proposal | Rationale |
+|---|---|---|---|
+| PC-10 | §12 Studio | Allow the four Studio spaces (Examples, Playground, Catalog, Diagnostics) to be one workspace: Examples as a scenario picker, Playground as the editor, preview and timeline, Diagnostics as an Issues panel plus inspector, and Catalog as a panel. The requirement for each space's capability stays. | One playhead drives every view, so splitting them into separate spaces would separate the editor from the trace it explains. The Catalog panel is not built yet; this proposal does not waive it. |
