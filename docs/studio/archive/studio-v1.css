@@ -1,0 +1,597 @@
+/* Parergon Studio: the mat and the margin (docs/studio/DESIGN.md). */
+:root {
+  --mat: #dde2e8;
+  --rail: #e8ebef;
+  --sheet: #ffffff;
+  --ink: #1c1f23;
+  --quiet: #4f5866;
+  --line: #c4cbd4;
+  --control-line: #7d8693;
+  --accent: #2f5bd3;
+  --on-accent: #ffffff;
+  --error: #b42318;
+  --warning: #8a5a00;
+  --info: #2f5bd3;
+  --target: 44px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  color-scheme: light;
+}
+
+.studio[data-theme="dark"] {
+  --mat: #0b0d10;
+  --rail: #14171b;
+  --sheet: #121417;
+  --ink: #e8eaed;
+  --quiet: #a3abb6;
+  --line: #2c323a;
+  --control-line: #7a8390;
+  --accent: #8fb0ff;
+  --on-accent: #0b1430;
+  --error: #ff8a80;
+  --warning: #f0c060;
+  --info: #8fb0ff;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.studio {
+  min-height: 100vh;
+  background: var(--mat);
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header header"
+    "rail mat margin"
+    "editor editor editor";
+}
+
+.studio :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.studio button,
+.studio select {
+  font: inherit;
+  color: inherit;
+}
+
+.studio button {
+  min-height: var(--target);
+  padding: 0 var(--s4);
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--sheet);
+  cursor: pointer;
+}
+
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.studio button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* Header */
+.studio-header {
+  grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+  padding: var(--s4) var(--s6);
+  border-bottom: 1px solid var(--line);
+  background: var(--rail);
+}
+
+.studio-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.studio-lede {
+  margin: 0;
+  color: var(--quiet);
+}
+
+/* Rail */
+.rail {
+  grid-area: rail;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  padding: var(--s4) var(--s3);
+}
+
+.rail-select {
+  display: none;
+}
+
+.rail-group + .rail-group {
+  margin-top: var(--s4);
+}
+
+.rail h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--quiet);
+  padding: 0 var(--s3);
+  margin-bottom: var(--s1);
+}
+
+.rail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rail li button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  padding: 0 var(--s3);
+}
+
+.rail li button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.rail li button[aria-current="true"] {
+  border-left-color: var(--accent);
+  background: var(--sheet);
+  font-weight: 600;
+}
+
+.edited {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+/* Mat */
+.mat {
+  grid-area: mat;
+  min-width: 0;
+  padding: var(--s6);
+}
+
+.mat-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--s4);
+  margin-bottom: var(--s6);
+}
+
+.mat-head h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.mat-head p {
+  margin: var(--s1) 0 0;
+  color: var(--quiet);
+  max-width: 62ch;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.segmented {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.segmented legend {
+  font-size: 13px;
+  color: var(--quiet);
+  margin-bottom: var(--s1);
+  padding: 0;
+}
+
+.segmented label {
+  position: relative;
+  min-height: var(--target);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--s3);
+  border: 1px solid var(--control-line);
+  background: var(--sheet);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.segmented label + label {
+  border-left-width: 0;
+}
+
+.segmented label:first-of-type {
+  border-radius: 8px 0 0 8px;
+}
+
+.segmented label:last-of-type {
+  border-radius: 0 8px 8px 0;
+}
+
+.segmented label[data-checked] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.stage {
+  overflow-x: auto;
+  padding-bottom: var(--s4);
+}
+
+.frame {
+  margin: 0 auto;
+  max-width: none;
+}
+
+/* The sheet is the only bright surface: the work, on its mat. */
+.sheet {
+  position: relative;
+  background: var(--sheet);
+  padding: var(--s6);
+  min-height: 320px;
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px -18px rgb(15 23 42 / 0.35);
+}
+
+.studio[data-theme="dark"] .sheet {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.ruler {
+  position: relative;
+  height: 28px;
+  border-bottom: 1px solid var(--quiet);
+  color: var(--quiet);
+  font-size: 11px;
+}
+
+.ruler span {
+  position: absolute;
+  bottom: 0;
+  border-left: 1px solid var(--quiet);
+  padding-left: 3px;
+  line-height: 1;
+}
+
+.ruler .major {
+  height: 12px;
+}
+
+.ruler .minor {
+  height: 6px;
+}
+
+.ruler .ruler-width {
+  position: absolute;
+  right: 0;
+  left: auto;
+  top: 2px;
+  bottom: auto;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.highlight {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.specimen-error {
+  color: var(--error);
+}
+
+/* Stream replay */
+.stream-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding-bottom: var(--s4);
+  margin-bottom: var(--s4);
+  border-bottom: 1px dashed var(--line);
+}
+
+.stream-pos {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.stream-empty {
+  color: var(--quiet);
+}
+
+/* Margin: what Parergon decided, keyed to nodes */
+.margin {
+  grid-area: margin;
+  padding: var(--s6) var(--s4);
+  border-left: 1px solid var(--line);
+  background: var(--rail);
+  min-width: 0;
+}
+
+.margin h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: var(--s3);
+}
+
+.margin-empty {
+  color: var(--quiet);
+  margin: 0;
+}
+
+.diagnostics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.diagnostics li {
+  display: grid;
+  gap: var(--s1);
+  padding-left: var(--s3);
+  border-left: 3px solid var(--info);
+}
+
+.diagnostics li[data-severity="error"] {
+  border-left-color: var(--error);
+}
+
+.diagnostics li[data-severity="warning"] {
+  border-left-color: var(--warning);
+}
+
+.diagnostics .sev {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--info);
+}
+
+.diagnostics li[data-severity="error"] .sev {
+  color: var(--error);
+}
+
+.diagnostics li[data-severity="warning"] .sev {
+  color: var(--warning);
+}
+
+.diagnostics .msg {
+  overflow-wrap: anywhere;
+}
+
+.diagnostics .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.diagnostics code {
+  font-size: 12px;
+}
+
+.diagnostics button {
+  font-size: 13px;
+  padding: 0 var(--s3);
+}
+
+.diagnostics button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Editor */
+.editor {
+  grid-area: editor;
+  border-top: 1px solid var(--line);
+  background: var(--rail);
+  padding: var(--s3) var(--s6);
+}
+
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+
+.editor-head h2 {
+  font-size: inherit;
+}
+
+.editor-head h2 button {
+  font-weight: 600;
+}
+
+.editor-status {
+  flex: 1 1 240px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.editor-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.editor-label {
+  display: block;
+  font-size: 13px;
+  color: var(--quiet);
+  margin: var(--s3) 0 var(--s1);
+}
+
+.editor textarea {
+  width: 100%;
+  min-height: 320px;
+  resize: vertical;
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 2;
+  padding: var(--s3);
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.editor textarea[aria-invalid="true"] {
+  border-color: var(--error);
+  outline-color: var(--error);
+}
+
+/* Narrower screens: the margin moves under the mat. */
+@media (max-width: 1180px) {
+  .studio {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "rail mat"
+      "rail margin"
+      "editor editor";
+  }
+
+  .margin {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    padding: var(--s4) var(--s6) var(--s6);
+  }
+}
+
+/* Phones: one column; the rail becomes a select. */
+@media (max-width: 760px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "header"
+      "rail"
+      "mat"
+      "margin"
+      "editor";
+  }
+
+  .studio-header,
+  .mat,
+  .editor {
+    padding-left: var(--s4);
+    padding-right: var(--s4);
+  }
+
+  .rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: var(--s3) var(--s4);
+  }
+
+  .rail-list {
+    display: none;
+  }
+
+  .rail-select {
+    display: grid;
+    gap: var(--s1);
+    font-size: 13px;
+    color: var(--quiet);
+  }
+
+  .rail-select select {
+    min-height: var(--target);
+    border: 1px solid var(--control-line);
+    border-radius: 8px;
+    background: var(--sheet);
+    padding: 0 var(--s3);
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .mat-head h2 {
+    font-size: 20px;
+  }
+
+  .sheet {
+    padding: var(--s4);
+  }
+
+  .margin {
+    padding: var(--s4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
