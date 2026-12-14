@@ -30,44 +30,45 @@ Parergon's own layout, tokens and components were written for this project.
 ## Layout
 
 ```
-┌ header: logo · scenario picker ▾ ········· Search ⌃K · Inspect · ⌨ · ☀ ☾ ▭ ┐
-├──────────── spec pane ─────────────┬┬──────────── preview card ──────────────┤
-│ Source Nodes Events Data Issues …  ││ Preview ● Stream complete [1 refused]   │
-│ ─── sliding indicator              ││          Rich|Text   Fit 375 768 1024   │
-│ (CodeMirror / tree / lists)        ││ ┌ stage ──────────────────┌ drawer ───┐ │
-│                                    ││ │ rendered surface        │ Kpi #best │ │
-│                                    ││ │ [! Surface #bad refused]│ data→pipe │ │
-│                                    ││ └─────────────────────────└───────────┘ │
-│                                    ││ ‹ ▶ ›  Event 5 of 5  1 refusal  0.25× 1× │
-│                                    ││ Text      ▆▆ text ▆▆                    │
-│                                    ││ Surface          ▆ refused ▆  ┊         │
-│                                    ││ Data                              ┊     │
-│ ● Valid JSON · Original   Ln, Col  ││ Lifecycle ▆ start      ◆       ▆ end ┃  │
-│                                    ││ #5 message.end  complete                │
-└────────────────────────────────────┴┴────────────────────────────────────────┘
+┌ header: logo ··················· + New chat · Search ⌃K · Inspect · ⌨ · ☀ ☾ ▭ ┐
+├──────────────── chat ──────────────────┬┬──────────── devtools ──────────────┤
+│ Chat                        Rich|Text  ││ Devtools  Show revenue by region   │
+│                 ┌──────────────────────┐││ Source Nodes Events Data Issues …  │
+│                 │ Show revenue by region│││ ‹ › Event 8 of 8   0.25× 1× 4× Inst │
+│                 └──────────────────────┘││ Text      ▆ text ▆ text ▆           │
+│ (P) Revenue by region (sample data)…   ││ Surface              ▆ snapshot     │
+│     [Region ▾] [KPI] [KPI] [chart]     ││ Lifecycle ▆ start             ▆ end │
+│     [! Surface #bad refused · Why]     ││ #8 message.end complete             │
+│     8 events          In devtools Replay││ #1 message.start …    │ event JSON  │
+│ [suggested question] [suggested …]     ││                ┌ drawer: Kpi #sum ┐ │
+│ ┌ Ask about revenue, deploys… ──── ↑ ┐ ││                │ data → pipe → …  │ │
+│ Offline: recorded scenarios, no model  ││                └──────────────────┘ │
+└────────────────────────────────────────┴┴────────────────────────────────────┘
 ```
 
-- **First view.** The Studio opens on "Regional dashboard" (surfaces, bindings, local state and a chart) at event 0, with "Press Space to replay N events" in the sheet and the Events tab showing the whole trace. A permalink (`#s=<scenario>&p=<event>&n=<surface>/<node>`) restores scenario, playhead and selection; theme, split, speed, tab and edits persist in `localStorage`.
-- **Header.** Logo, a scenario picker popover (three sections: Rendering, Streaming and inputs, Safety, each item tagged with its group; arrow keys and Escape, focus returned on pick), the command palette (Ctrl K, ⌘K on macOS; focus returns where it was), an Inspect toggle (I), the keyboard shortcuts sheet (?) and theme icons.
-- **Spec pane.** These tabs share one sliding indicator:
-  - Source: CodeMirror JSON with lint, fault injection and a status line.
+- **A chat, not a player.** The left pane is a conversation. Each question gets an answer that streams into its own engine store event by event, through the same reducer path a live transport uses: forward steps dispatch only the new events, and the Parergon renderer draws the text, surfaces and refusals as they land. A short beat precedes the first event, then text arrives a few words at a time and structure lands with a pause, so an answer reads like a model streaming. There is no play or pause button. Every answer has Inspect (show it in the devtools) and Replay (stream it again).
+- **Offline, and it says so.** No model is called. Each scenario carries the question that leads to it and a few keywords (`examples.ts`). A typed question goes to the recorded answer whose keywords it mentions most. A question that matches nothing gets an honest reply that the Studio runs offline, with questions to try. The composer's footnote says the same.
+- **First view.** The Studio asks "Show revenue by region" on load, and the answer streams in. Suggested questions sit above the composer; an empty chat (New chat) shows them as cards. A permalink (`#s=<scenario>&p=<event>&n=<surface>/<node>`) restores the answer, event and selection without streaming. Theme, split, tab and speed persist in `localStorage`.
+- **Header.** Logo, New chat, the command palette (Ctrl K, ⌘K on macOS; it lists every question as "Ask", and focus returns where it was), Inspect (I), the keyboard shortcuts sheet (?) and theme icons.
+- **Devtools pane.** It describes one answer, named in its header: the newest, or the one whose Inspect you pressed or whose node you clicked. These tabs share one sliding indicator:
+  - Source: CodeMirror JSON for that answer's scenario, with lint, fault injection and a status line. A valid edit re-renders the answer in the chat.
   - Nodes: the role tree, with the automatic composition manifest when present.
-  - Events.
+  - Events: the timeline and the event list.
   - Data: a JSON tree with "read by" dependents and tool grounding.
   - Issues.
-  - Actions log.
+  - Actions log: calls made from that answer.
   - Export: React, JSONL or Vitest.
-- **Preview card.** Stream state ("Not started / Streaming / Stream complete / Stream error", neutral dot) is separate from the outcome: "All accepted" in green, or "N surfaces refused" / "N warnings" as a button that opens Issues. A Rich / Text toggle (T) shows what a client without the catalog renders. Width presets (Fit, 375, 768, 1024) and a drag handle.
-- **Refusals leave a trace.** A refused surface renders a red placeholder in the sheet ("Surface #bad refused · 3 reasons", with Why and the event link). Its nodes appear in the Nodes tree, faded and marked "not rendered", and are selectable. Issues nests each refused surface's causes under it, with a one-line fix per diagnostic code (`hints.ts`) and "Reveal in source" for nodes that never rendered.
-- **Timeline.** The card's footer: step, play and step controls (single-step chevrons), "Event N of M", the refusal count (N and P jump between refusals), and a speed control (0.25×, 1×, 4×, instant; S cycles). Four 26 px tracks carry 12 px labels with colour keys and tooltips. Wide marks print their event type, refused marks print "refused", and host action calls appear as diamonds on Lifecycle. A caption under the strip names the current event and, when refused, why.
-- **Inspector drawer.** It floats over the stage between the preview header and the timeline when a node is selected; the preview does not reflow. It holds:
+- **Timeline (Events tab).** Step chevrons, "Event N of M", the refusal count (N and P jump between refusals), "Streaming" while the answer streams or "Jump to end" after scrubbing, and the answer streaming speed (0.25×, 1×, 4×, instant; S cycles; PRD §12 "configurable speed"). Four 26 px tracks carry 12 px labels with colour keys and tooltips. Wide marks print their event type, refused marks print "refused", and host action calls appear as diamonds on Lifecycle. A caption names the current event. Dragging, or ← and →, moves that answer back in time; the chat shows "Viewing event N of M" under it.
+- **Refusals leave a trace.** A refused surface renders a red placeholder inside the answer ("Surface #bad refused · 3 reasons", with Why), and the answer's footer shows "1 surface refused", which opens Issues. Its nodes appear in the Nodes tree, faded and marked "not rendered", and are selectable. Issues nests each refused surface's causes under it, with a one-line fix per diagnostic code (`hints.ts`) and "Reveal in source" for nodes that never rendered.
+- **Inspect.** With Inspect on, hovering an answer shows an X-ray box and tag; clicking a node selects it, moves the devtools to that answer and opens the inspector drawer over the devtools. The drawer holds:
   - an ancestor breadcrumb (every crumb a 24 px button);
   - binding provenance as a flow: data → each pipe step with its intermediate value (state operands resolved, e.g. `state.region ("North") → 3 rows`) → value → shown (as the component formats it), plus "written by #k" (a jump);
   - local state, actions (registered or not), children, props and node diagnostics;
   - for a refused surface or node: why it was refused, with fixes, the offering event, and the props as sent.
-- **Split.** The pane split is resizable from 28–64 % by pointer or keyboard: it is a focusable `separator` (arrow keys in 2 % steps, Home and End, double-click resets).
-- **Compact (≤ 900 px).** The preview comes first and the spec pane follows. The picker takes the full width. The drawer becomes a bottom sheet at 46 % of the viewport with a grip that expands it to 86 %, and the selected node scrolls into view above it. Touch tags a node on press in inspect mode. Width presets, the split handle and track labels are hidden. Tabs, icon buttons and theme buttons are 44 px; the tab strip fades at an edge that has more tabs. Below 420 px the brand name is visually hidden and only the logo shows.
-- **Four spaces, one Studio.** PRD §12 describes four spaces: Examples, Playground, Catalog, Diagnostics. The Studio folds them into one workspace. Examples is the scenario picker. Playground is Source plus the preview and timeline. Diagnostics is the Issues tab plus the inspector. The Rich/Text toggle covers "compare text fallback and rich presentation". **Catalog is not built as a space yet:** nothing lists the registered components and their schemas. Branded themes are not built either. The consolidation is proposed as PC-10 in `docs/genesis/PRD_CHANGE_PROPOSALS.md`; the PRD is unchanged.
+- **Message ids.** Each answer is streamed under its own message id (`t1`, `t2`, …) so two answers to the same question never share DOM ids; Source shows the scenario as written, while Events and Export show the events as streamed.
+- **Split.** The chat/devtools split is resizable from 36–70 % by pointer or keyboard: it is a focusable `separator` (arrow keys in 2 % steps, Home and End, double-click resets).
+- **Compact (≤ 900 px).** The chat fills the screen first and the devtools follow below. The avatar column folds away. The drawer becomes a bottom sheet at 46 % of the viewport with a grip that expands it to 86 %, and the selected node scrolls into view above it. Touch tags a node on press in inspect mode. The split handle and track labels are hidden. Tabs, icon buttons, theme buttons and Send are 44 px; the tab strip fades at an edge that has more tabs. Below 420 px the brand name is visually hidden and only the logo shows.
+- **Four spaces, one Studio.** PRD §12 describes four spaces: Examples, Playground, Catalog, Diagnostics. The Studio folds them into one workspace. Examples is the chat's suggested questions and the palette's Ask list. Playground is the chat plus Source and the timeline. Diagnostics is the Issues tab plus the inspector. The Rich/Text toggle covers "compare text fallback and rich presentation". **Catalog is not built as a space yet:** nothing lists the registered components and their schemas. Branded themes are not built either. The consolidation is proposed as PC-10 in `docs/genesis/PRD_CHANGE_PROPOSALS.md`; the PRD is unchanged.
 
 ## Tokens
 
