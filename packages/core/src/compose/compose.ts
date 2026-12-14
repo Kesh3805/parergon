@@ -1,0 +1,318 @@
+/**
+ * Deterministic composition (PRD P05, §8): manifest → intent → a surface from a finite pattern
+ * library. Pure: identical inputs give deep-equal outputs (no clocks, no randomness; iteration
+ * follows descriptor order and data key order only).
+ *
+ * Patterns:
+ * - metrics: one → a single Kpi; several → a Grid of Kpi (at most `maxKpis` in total);
+ * - trend-eligible series → LineChart (it renders its own table fallback), or a Table when the
+ *   series has more than `maxChartPoints` rows;
+ * - breakdown-eligible answer table → DonutChart;
+ * - comparison-eligible table → BarChart (only with ≤ 12 rows, one shared unit and a unique
+ *   category field) followed by a Table; otherwise a Table alone;
+ * - record → KeyValue; plan list → Checklist (boolean status) or Timeline (date);
+ * - anything else presentable → Table.
+ * Answer blocks come first in descriptor order (the metric group sits where its first metric is);
+ * evidence blocks follow inside Section "Evidence". Every data value is a binding into host data;
+ * labels and units come from descriptors only.
+ */
+import { parsePointer } from "../bindings/pointer.js";
+import { diag, type Diagnostic, type DiagnosticContext } from "../protocol/diagnostics.js";
+import { isValidId } from "../protocol/guards.js";
+import { DEFAULT_LIMITS } from "../protocol/limits.js";
+import type { ComponentNode, Surface } from "../protocol/types.js";
+import { createRegistry, type Registry } from "../registry/registry.js";
+import { validateSurface } from "../validate/surface.js";
+import { categoryField, classifyIntent, dateField, doneField, isBreakdownEligible, isComparisonEligible, isPlanEligible, isTrendEligible, labelField } from "./intent.js";
+import { buildManifest } from "./manifest.js";
+import { composeRegistryDefinitions } from "./registry.js";
+import { DEFAULT_COMPOSE_BUDGETS, type ComposeBudgets, type DataDescriptor, type Intent, type Manifest, type ManifestEntry } from "./types.js";
+
+export interface ComposeInput {
+  readonly messageId: string;
+  readonly data: unknown;
+  readonly descriptors: readonly DataDescriptor[];
+  readonly text?: string;
+  readonly surfaceId?: string;
+  readonly budgets?: Partial<ComposeBudgets>;
+}
+
+export interface ComposeResult {
+  readonly surface: Surface | undefined;
+  readonly intent: Intent;
+  readonly manifest: Manifest;
+  /** Manifest diagnostics followed by composition diagnostics. */
+  readonly diagnostics: Diagnostic[];
+}
+
+export const DEFAULT_SURFACE_ID = "auto";
+export const MAX_BAR_CATEGORIES = 12;
+const MAX_COLUMNS = 50;
+const MAX_GRID_COLUMNS = 4;
+
+let registryCache: Registry | undefined;
+/** The registry matching composeRegistryDefinitions(), created on first use. */
+export function composeRegistry(): Registry {
+  registryCache ??= createRegistry(composeRegistryDefinitions());
+  return registryCache;
+}
+
+interface Block {
+  readonly id: string;
+  readonly type: string;
+  readonly props: Record<string, unknown>;
+  readonly children?: Block[];
+}
+
+function resolveBudgets(overrides: Partial<ComposeBudgets> | undefined): ComposeBudgets {
+  const pick = (key: keyof ComposeBudgets, min: number): number => {
+    const value = overrides?.[key];
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= min ? value : DEFAULT_COMPOSE_BUDGETS[key];
+  };
+  return { maxNodes: pick("maxNodes", 1), maxDepth: pick("maxDepth", 1), maxChartPoints: pick("maxChartPoints", 0), maxKpis: pick("maxKpis", 0) };
+}
+
+/** Descriptor label, else the last token of the descriptor's own path. */
+function labelOf(entry: ManifestEntry): string {
+  if (entry.label !== undefined) return entry.label;
+  const parsed = parsePointer(entry.path);
+  const last = parsed.ok ? parsed.tokens[parsed.tokens.length - 1] : undefined;
+  return last !== undefined && last.length > 0 ? last.slice(0, 200) : "Data";
+}
+
+/** Manifest entries only exist for parseable, unblocked pointers, so the path is bound verbatim. */
+const bind = (entry: ManifestEntry): { path: string } => ({ path: entry.path });
+
+const withUnit = (props: Record<string, unknown>, unit: string | undefined): Record<string, unknown> => (unit !== undefined ? { ...props, unit } : props);
+
+function kpi(entry: ManifestEntry): Block {
+  return { id: `d${entry.index}.kpi`, type: "Kpi", props: withUnit({ label: labelOf(entry), value: bind(entry) }, entry.unit) };
+}
+
+function table(entry: ManifestEntry): Block {
+  const measures = entry.measures ?? [];
+  const columns = (entry.fields ?? [])
+    .filter((f) => f.type === "number" || f.type === "string" || f.type === "boolean" || f.type === "date")
+    .slice(0, MAX_COLUMNS)
+    .map((f) => {
+      const column: Record<string, unknown> = { key: f.name, label: humanize(f.name) };
+      if (entry.unit !== undefined && measures.includes(f.name)) column["unit"] = entry.unit;
+      column["align"] = f.type === "number" ? "end" : "start";
+      return column;
+    });
+  const props: Record<string, unknown> = { caption: labelOf(entry), rows: bind(entry), columns };
+  if (entry.key !== undefined && entry.keyUnique === true) props["rowKey"] = entry.key;
+  return { id: `d${entry.index}.table`, type: "Table", props };
+}
+
+interface BlockContext {
+  readonly budgets: ComposeBudgets;
+  readonly diagnostics: Diagnostic[];
+  readonly base: DiagnosticContext;
+}
+
+function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
+  const rows = entry.rowCount ?? 0;
+  const tooManyPoints = rows > ctx.budgets.maxChartPoints;
+  const pointsNote = (): void => {
+    ctx.diagnostics.push(diag("data.invalid", "info", `Descriptor ${entry.index}: ${rows} rows exceed maxChartPoints; shown as a table`, { ...ctx.base, pointer: entry.path }));
+  };
+  switch (entry.kind) {
+    case "metric":
+      return [kpi(entry)];
+    case "record": {
+      const measures = entry.measures ?? [];
+      const fields = (entry.fields ?? [])
+        .filter((f) => f.type !== "other" && f.type !== "mixed")
+        .slice(0, MAX_COLUMNS)
+        .map((f) => (entry.unit !== undefined && measures.includes(f.name) ? { key: f.name, label: humanize(f.name), unit: entry.unit } : { key: f.name, label: humanize(f.name) }));
+      return [{ id: `d${entry.index}.kv`, type: "KeyValue", props: { title: labelOf(entry), data: bind(entry), fields } }];
+    }
+    case "list": {
+      if (isPlanEligible(entry)) {
+        const label = labelField(entry)!;
+        const done = doneField(entry);
+        if (done !== undefined) {
+          return [{ id: `d${entry.index}.checklist`, type: "Checklist", props: { title: labelOf(entry), items: bind(entry), labelKey: label, doneKey: done } }];
+        }
+        return [{ id: `d${entry.index}.timeline`, type: "Timeline", props: { title: labelOf(entry), items: bind(entry), labelKey: label, dateKey: dateField(entry)! } }];
+      }
+      return [table(entry)];
+    }
+    case "series": {
+      if (isTrendEligible(entry)) {
+        if (tooManyPoints) {
+          pointsNote();
+          return [table(entry)];
+        }
+        const props = withUnit({ title: labelOf(entry), data: bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])] }, entry.unit);
+        return [{ id: `d${entry.index}.line`, type: "LineChart", props: { ...props, xKind: "time" } }];
+      }
+      return [table(entry)];
+    }
+    case "table": {
+      const category = categoryField(entry);
+      if (isBreakdownEligible(entry) && !tooManyPoints) {
+        const props = withUnit({ title: labelOf(entry), data: bind(entry), label: category!, value: entry.measures![0]! }, entry.unit);
+        return [{ id: `d${entry.index}.donut`, type: "DonutChart", props }];
+      }
+      if (isComparisonEligible(entry)) {
+        const blocks: Block[] = [];
+        const sharedUnit = entry.unit !== undefined && entry.units === "uniform";
+        if (rows <= MAX_BAR_CATEGORIES && sharedUnit && category !== undefined) {
+          if (tooManyPoints) pointsNote();
+          else blocks.push({ id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, y: [...entry.measures!] }, entry.unit) });
+        }
+        blocks.push(table(entry));
+        return blocks;
+      }
+      return [table(entry)];
+    }
+  }
+}
+
+/** Builds the blocks for one role group; metrics gather at the position of the first metric. */
+function groupBlocks(entries: readonly ManifestEntry[], groupName: string, ctx: BlockContext): Block[] {
+  const blocks: Block[] = [];
+  const metrics = entries.filter((e) => e.kind === "metric");
+  let metricsPlaced = false;
+  for (const entry of entries) {
+    if (entry.kind === "metric") {
+      if (metricsPlaced) continue;
+      metricsPlaced = true;
+      if (metrics.length === 1) blocks.push(kpi(entry));
+      else blocks.push({ id: `${groupName}.grid`, type: "Grid", props: { columns: Math.min(metrics.length, MAX_GRID_COLUMNS) }, children: metrics.map(kpi) });
+      continue;
+    }
+    blocks.push(...entryBlocks(entry, ctx));
+  }
+  return blocks;
+}
+
+function assemble(answer: readonly Block[], evidence: readonly Block[]): Block | undefined {
+  const top: Block[] = [...answer];
+  if (evidence.length > 0) top.push({ id: "evidence", type: "Section", props: { title: "Evidence" }, children: [...evidence] });
+  if (top.length === 0) return undefined;
+  if (top.length === 1) return top[0];
+  return { id: "root", type: "Stack", props: { gap: "md" }, children: top };
+}
+
+const depthOf = (block: Block): number => 1 + Math.max(0, ...(block.children ?? []).map(depthOf));
+const countOf = (block: Block): number => 1 + (block.children ?? []).reduce((n, c) => n + countOf(c), 0);
+
+/** Replaces Grid blocks by their Kpi children (used when the depth budget is tight). */
+const unwrapGrids = (blocks: readonly Block[]): Block[] => blocks.flatMap((b) => (b.type === "Grid" ? (b.children ?? []) : [b]));
+
+/** Removes the last leaf of a group in place (from inside a trailing Grid first). */
+function popLast(blocks: Block[]): void {
+  const last = blocks[blocks.length - 1];
+  if (!last) return;
+  if (last.type === "Grid" && last.children && last.children.length > 2) {
+    blocks[blocks.length - 1] = { ...last, props: { columns: Math.min(last.children.length - 1, MAX_GRID_COLUMNS) }, children: last.children.slice(0, -1) };
+  } else if (last.type === "Grid" && last.children && last.children.length === 2) {
+    blocks[blocks.length - 1] = last.children[0]!;
+  } else blocks.pop();
+}
+
+function emit(block: Block, nodes: Record<string, ComponentNode>): void {
+  const children = block.children;
+  nodes[block.id] = children ? { id: block.id, type: block.type, props: block.props, children: children.map((c) => c.id) } : { id: block.id, type: block.type, props: block.props };
+  for (const child of children ?? []) emit(child, nodes);
+}
+
+const ACRONYMS = new Set(["id", "url", "uri", "api", "sku", "ip", "kpi", "sso"]);
+
+/**
+ * Field name → column label: "createdAt" / "created_at" → "Created at", "id" → "ID". Deterministic,
+ * and only reformats the field name the host already exposed; it never invents words.
+ */
+export function humanize(name: string): string {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w.toLowerCase()));
+  if (words.length === 0) return name;
+  const first = words[0]!;
+  words[0] = first === first.toUpperCase() ? first : first.charAt(0).toUpperCase() + first.slice(1);
+  return words.join(" ");
+}
+
+export function compose(input: ComposeInput): ComposeResult {
+  const budgets = resolveBudgets(input.budgets);
+  const surfaceId = input.surfaceId ?? DEFAULT_SURFACE_ID;
+  const messageId = typeof input.messageId === "string" ? input.messageId : "";
+  const base: DiagnosticContext = { ...(messageId !== "" ? { messageId } : {}), surfaceId };
+  const manifest = buildManifest(input.data, input.descriptors, base);
+  const text = input.text;
+  const intent = classifyIntent(manifest, typeof text === "string" ? { text } : {});
+  const diagnostics: Diagnostic[] = [...manifest.diagnostics];
+  const done = (surface: Surface | undefined): ComposeResult => ({ surface, intent, manifest, diagnostics });
+
+  if (intent === "TEXT_ONLY") return done(undefined);
+  if (!isValidId(surfaceId, DEFAULT_LIMITS)) {
+    diagnostics.push(diag("surface.invalid", "error", "Invalid surfaceId; no surface composed", base));
+    return done(undefined);
+  }
+
+  const usable = manifest.entries.filter((e) => e.usable);
+  // Kpi budget: answer metrics first, then evidence metrics, in descriptor order.
+  const metricOrder = [...usable.filter((e) => e.kind === "metric" && e.role === "answer"), ...usable.filter((e) => e.kind === "metric" && e.role === "evidence")];
+  const droppedMetrics = new Set(metricOrder.slice(budgets.maxKpis).map((e) => e.index));
+  if (droppedMetrics.size > 0) {
+    diagnostics.push(diag("surface.too-many-nodes", "warning", `${droppedMetrics.size} metric(s) exceed maxKpis and were not composed`, base));
+  }
+  const kept = usable.filter((e) => !droppedMetrics.has(e.index));
+  const ctx: BlockContext = { budgets, diagnostics, base };
+  let answer = groupBlocks(kept.filter((e) => e.role === "answer"), "answer", ctx);
+  let evidence = groupBlocks(kept.filter((e) => e.role === "evidence"), "evidence", ctx);
+
+  // Depth budget: unwrap grids, then drop evidence, then keep only the first answer block.
+  let root = assemble(answer, evidence);
+  if (root && depthOf(root) > budgets.maxDepth) {
+    answer = unwrapGrids(answer);
+    evidence = unwrapGrids(evidence);
+    root = assemble(answer, evidence);
+  }
+  if (root && depthOf(root) > budgets.maxDepth && evidence.length > 0) {
+    diagnostics.push(diag("surface.too-deep", "warning", "Evidence omitted to respect maxDepth", base));
+    evidence = [];
+    root = assemble(answer, evidence);
+  }
+  if (root && depthOf(root) > budgets.maxDepth) {
+    diagnostics.push(diag("surface.too-deep", "warning", "Only the first block is shown to respect maxDepth", base));
+    answer = answer.slice(0, 1);
+    root = assemble(answer, evidence);
+  }
+  if (root && depthOf(root) > budgets.maxDepth) root = undefined;
+
+  // Node budget: drop trailing evidence leaves, then trailing answer leaves.
+  let dropped = 0;
+  while (root && countOf(root) > budgets.maxNodes) {
+    if (evidence.length > 0) popLast(evidence);
+    else popLast(answer);
+    dropped++;
+    root = assemble(answer, evidence);
+  }
+  if (dropped > 0) diagnostics.push(diag("surface.too-many-nodes", "warning", `${dropped} block(s) omitted to respect maxNodes`, base));
+
+  if (!root) return done(undefined);
+  const nodes: Record<string, ComponentNode> = {};
+  emit(root, nodes);
+  const surface: Surface = { id: surfaceId, revision: 0, rootId: root.id, nodes };
+
+  // Self-check: the composer must only ever emit valid surfaces.
+  const check = validateSurface(surface, {
+    limits: { ...DEFAULT_LIMITS, maxNodes: Math.min(DEFAULT_LIMITS.maxNodes, budgets.maxNodes), maxDepth: Math.min(DEFAULT_LIMITS.maxDepth, budgets.maxDepth) },
+    registry: composeRegistry(),
+    allowStaged: false,
+    ...(messageId !== "" ? { messageId } : {}),
+  });
+  if (!check.ok) {
+    diagnostics.push(...check.diagnostics);
+    return done(undefined);
+  }
+  return done(surface);
+}
