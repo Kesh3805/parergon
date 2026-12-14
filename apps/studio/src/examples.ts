@@ -1,0 +1,260 @@
+/**
+ * Studio examples. All figures are sample data, labelled as such on the sheet; none describe a
+ * real company. Each example is plain JSON, editable in the Studio.
+ */
+import type { DataDescriptor, JsonValue, NormalizedMessageInput, StreamEvent, UIMessageLike } from "@parergon/core";
+import type { ParergonMode } from "@parergon/react";
+
+interface Base {
+  readonly id: string;
+  readonly group: "Text" | "Automatic" | "Planned" | "Streaming" | "Safety" | "Adapters";
+  readonly title: string;
+  readonly summary: string;
+}
+
+export interface MessageExample extends Base {
+  readonly kind: "message";
+  readonly payload: { readonly message: string | NormalizedMessageInput; readonly data?: JsonValue; readonly descriptors?: readonly DataDescriptor[]; readonly mode?: ParergonMode };
+  readonly actions?: readonly string[];
+}
+
+export interface StreamExample extends Base {
+  readonly kind: "stream";
+  readonly payload: { readonly events: readonly StreamEvent[] };
+}
+
+export interface AiSdkExample extends Base {
+  readonly kind: "ai-sdk";
+  readonly payload: { readonly uiMessage: UIMessageLike; readonly trustedTools: readonly string[]; readonly descriptors: readonly DataDescriptor[] };
+}
+
+export type Example = MessageExample | StreamExample | AiSdkExample;
+
+const monthly = [
+  { month: "2026-01", revenue: 182000, region: "North" },
+  { month: "2026-02", revenue: 175500, region: "North" },
+  { month: "2026-03", revenue: 201250, region: "North" },
+  { month: "2026-01", revenue: 96400, region: "South" },
+  { month: "2026-02", revenue: 0, region: "South" },
+  { month: "2026-03", revenue: 118900, region: "South" },
+];
+
+const env = (messageId: string) => ({ v: 1 as const, messageId, streamId: "studio" });
+
+export const EXAMPLES: readonly Example[] = [
+  {
+    id: "markdown",
+    group: "Text",
+    kind: "message",
+    title: "Plain answer",
+    summary: "Text stays text: Markdown with a table, code and maths, sanitized.",
+    payload: {
+      mode: "markdown",
+      message:
+        "## Why the build got slower\n\nThe regression came from the type checker, not bundling:\n\n| Step | Before | After |\n|---|---:|---:|\n| Type check | 41 s | 63 s |\n| Bundle | 12 s | 12 s |\n\nThe slow path is a deeply nested conditional type:\n\n```ts\ntype Deep<T> = T extends object ? { [K in keyof T]: Deep<T[K]> } : T;\n```\n\nCost grows roughly as $O(n^2)$ in the nesting depth.\n\n- [x] Reproduced locally\n- [ ] Split the type into two passes",
+    },
+  },
+  {
+    id: "automatic",
+    group: "Automatic",
+    kind: "message",
+    title: "Revenue overview",
+    summary: "Automatic mode: the host describes its data; deterministic rules choose KPIs and a trend chart. No values come from the model.",
+    payload: {
+      message: "Here is the quarter so far (sample data).",
+      data: { total: 774050, orders: 3184, refunds: 0, monthly: [{ month: "2026-01", revenue: 278400 }, { month: "2026-02", revenue: 175500 }, { month: "2026-03", revenue: 320150 }] },
+      descriptors: [
+        { path: "/total", kind: "metric", label: "Revenue", unit: "USD" },
+        { path: "/orders", kind: "metric", label: "Orders" },
+        { path: "/refunds", kind: "metric", label: "Refunds", unit: "USD" },
+        { path: "/monthly", kind: "series", label: "Monthly revenue", unit: "USD", time: { field: "month", grain: "month" }, measures: ["revenue"] },
+      ],
+    },
+  },
+  {
+    id: "planned",
+    group: "Planned",
+    kind: "message",
+    title: "Regional dashboard",
+    summary: "Planned mode: a validated spec with one filter driving a KPI, a chart and a table locally, with no model round-trip.",
+    payload: {
+      mode: "planned",
+      data: { monthly },
+      message: {
+        id: "planned",
+        status: "complete",
+        parts: [
+          { type: "text", id: "intro", text: "Revenue by region (sample data). Change the region to update every view." },
+          {
+            type: "surface",
+            id: "dash",
+            surface: {
+              id: "dash",
+              revision: 0,
+              rootId: "root",
+              nodes: {
+                root: { id: "root", type: "Stack", props: { gap: "md" }, children: ["region", "kpis", "trend", "table"] },
+                region: { id: "region", type: "Select", props: { label: "Region", stateKey: "region", options: ["North", "South"], defaultValue: "North" } },
+                kpis: { id: "kpis", type: "Grid", props: { columns: 2 }, children: ["sum", "best"] },
+                sum: { id: "sum", type: "Kpi", props: { label: "Quarter revenue", unit: "USD", value: { path: "/monthly", pipe: [{ filter: { field: "region", eq: { state: "region" } } }, { sum: "revenue" }] } } },
+                best: { id: "best", type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/monthly", pipe: [{ filter: { field: "region", eq: { state: "region" } } }, { max: "revenue" }] } } },
+                trend: { id: "trend", type: "LineChart", props: { title: "Monthly revenue", unit: "USD", x: "month", y: ["revenue"], data: { path: "/monthly", pipe: [{ filter: { field: "region", eq: { state: "region" } } }] } } },
+                table: {
+                  id: "table",
+                  type: "Table",
+                  props: {
+                    caption: "Monthly detail",
+                    columns: [
+                      { key: "month", label: "Month" },
+                      { key: "revenue", label: "Revenue", unit: "USD", align: "end" },
+                    ],
+                    rows: { path: "/monthly", pipe: [{ filter: { field: "region", eq: { state: "region" } } }] },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "stream",
+    group: "Streaming",
+    kind: "stream",
+    title: "Tool result arrives mid-answer",
+    summary: "Replay a stream event by event: text streams, a surface appears with a value still loading, then a data patch fills it in.",
+    payload: {
+      events: [
+        { ...env("stream"), seq: 0, type: "message.start", data: { latency: null }, annotations: { "/latency": "loading" } },
+        { ...env("stream"), seq: 1, type: "text.delta", partId: "t", delta: "Checking the last deploy" },
+        { ...env("stream"), seq: 2, type: "text.delta", partId: "t", delta: " against the previous one (sample data).\n\n" },
+        {
+          ...env("stream"),
+          seq: 3,
+          type: "surface.snapshot",
+          surface: {
+            id: "deploy",
+            revision: 0,
+            rootId: "root",
+            nodes: {
+              root: { id: "root", type: "Grid", props: { columns: 2 }, children: ["latency", "errors"] },
+              latency: { id: "latency", type: "Kpi", props: { label: "p95 latency", unit: "ms", value: { path: "/latency" } } },
+              errors: { id: "errors", type: "Kpi", props: { label: "Error rate", unit: "%", value: { path: "/errors" } } },
+            },
+          },
+        },
+        { ...env("stream"), seq: 4, type: "data.patch", ops: [{ op: "replace", path: "/latency", value: 212 }, { op: "add", path: "/errors", value: 0.4 }] },
+        { ...env("stream"), seq: 5, type: "text.delta", partId: "t", delta: "Latency is within the usual range; errors are slightly up." },
+        { ...env("stream"), seq: 6, type: "message.end" },
+      ],
+    },
+  },
+  {
+    id: "invalid",
+    group: "Safety",
+    kind: "message",
+    title: "Rejected spec",
+    summary: "An invented number, an unsafe link and an unknown component. Parergon refuses each, explains why, and keeps the prose.",
+    payload: {
+      mode: "planned",
+      data: { revenue: 774050 },
+      message: {
+        id: "invalid",
+        status: "complete",
+        parts: [
+          { type: "text", id: "t", text: "Revenue grew strongly this quarter." },
+          {
+            type: "surface",
+            id: "bad",
+            surface: {
+              id: "bad",
+              revision: 0,
+              rootId: "root",
+              nodes: {
+                root: { id: "root", type: "Stack", props: {}, children: ["kpi", "link", "widget"] },
+                kpi: { id: "kpi", type: "Kpi", props: { label: "Revenue", value: 4200000, unit: "USD" } },
+                link: { id: "link", type: "Citation", props: { label: "Source", href: "javascript:alert(1)" } },
+                widget: { id: "widget", type: "HtmlEmbed", props: { html: "<script>alert(1)</script>" } },
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "actions",
+    group: "Planned",
+    kind: "message",
+    title: "Host action with confirmation",
+    summary: "Buttons can only call actions the host registered. Switch to Pro asks for confirmation, shows progress and blocks double submits; the unregistered delete button is refused on its own surface.",
+    actions: ["change_plan"],
+    payload: {
+      mode: "planned",
+      message: {
+        id: "actions",
+        status: "complete",
+        parts: [
+          { type: "text", id: "t", text: "You are on the Starter plan. Pro adds audit logs and SSO." },
+          {
+            type: "surface",
+            id: "plan",
+            surface: {
+              id: "plan",
+              revision: 0,
+              rootId: "root",
+              nodes: {
+                root: { id: "root", type: "Button", props: { label: "Switch to Pro", variant: "primary", onPress: { action: "change_plan", payload: { plan: "pro" } } } },
+              },
+            },
+          },
+          {
+            type: "surface",
+            id: "danger",
+            surface: {
+              id: "danger",
+              revision: 0,
+              rootId: "delete",
+              nodes: {
+                delete: { id: "delete", type: "Button", props: { label: "Delete workspace", variant: "danger", onPress: { action: "delete_workspace" } } },
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "ai-sdk",
+    group: "Adapters",
+    kind: "ai-sdk",
+    title: "AI SDK message",
+    summary: "A UIMessage with a trusted tool result becomes grounded data; descriptors turn it into a table. Untrusted tools are never grounded.",
+    payload: {
+      trustedTools: ["searchTickets"],
+      descriptors: [{ path: "/tools/call_1/tickets", kind: "table", label: "Open tickets", key: "id" }],
+      uiMessage: {
+        id: "ai-sdk",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "Three tickets are still open (sample data):", state: "done" },
+          {
+            type: "tool-searchTickets",
+            toolCallId: "call_1",
+            state: "output-available",
+            input: { status: "open" },
+            output: {
+              tickets: [
+                { id: "T-104", title: "Export times out", priority: "high", age: 6 },
+                { id: "T-117", title: "SSO redirect loop", priority: "high", age: 2 },
+                { id: "T-121", title: "Typo in invoice email", priority: "low", age: 1 },
+              ],
+            },
+          },
+          { type: "tool-webSearch", toolCallId: "call_2", state: "output-available", input: { q: "pricing" }, output: { claim: "Revenue doubled" } },
+        ],
+      } as UIMessageLike,
+    },
+  },
+];
