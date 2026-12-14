@@ -18,4 +18,4 @@
 
 | ID | PRD section | Proposal | Rationale |
 |---|---|---|---|
-| PC-10 | §12 Studio | Allow the four Studio spaces (Examples, Playground, Catalog, Diagnostics) to be one workspace: Examples as a scenario picker, Playground as the editor, preview and timeline, Diagnostics as an Issues panel plus inspector, and Catalog as a panel. The requirement for each space's capability stays. | One playhead drives every view, so splitting them into separate spaces would separate the editor from the trace it explains. The Catalog panel is not built yet; this proposal does not waive it. |
+| PC-10 | §12 Studio | Allow the four Studio spaces (Examples, Playground, Catalog, Diagnostics) to be two: a Chat space (Examples as suggested questions, Playground as the chat with Source and the timeline, Diagnostics as the Issues tab plus the inspector) and a Catalog space. The requirement for each space's capability stays. | One playhead per answer drives every devtools view, so splitting them into separate spaces would separate the editor from the trace it explains. The Catalog space is built: every default component with a live engine-rendered example, its props and its contract. |
