@@ -1,0 +1,393 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { JsonEditor, type CursorInfo, type EditorHandle } from "./editor.js";
+import { exportScenario, type ExportKind } from "./exporters.js";
+import { canInject, FAULTS, type Fault } from "./inject.js";
+import type { DockTab, Model } from "./model.js";
+import { preview } from "./model.js";
+import { DiagList, Empty, NodesPanel, ToolGrounding } from "./panels.js";
+import { eventLabel, related, trackOf } from "./trace.js";
+
+interface SourceProps {
+  value: string;
+  onChange: (v: string) => void;
+  parsed: { ok: true } | { ok: false; error: string };
+  edited: boolean;
+  onDiscard: () => void;
+  payload: unknown;
+  onInject: (fault: Fault) => void;
+  editor: RefObject<EditorHandle | null>;
+}
+
+const TAB_LABEL: Record<DockTab, string> = { source: "Source", nodes: "Nodes", events: "Events", data: "Data", diagnostics: "Issues", actions: "Actions", export: "Export" };
+
+export function Dock({ model, tab, onTab, tabs, source }: { model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps }) {
+  const counts: Partial<Record<DockTab, number>> = {
+    diagnostics: model.diagnostics.filter((d) => d.d.severity !== "info").length,
+    actions: model.actions.length,
+    events: model.steps.length,
+  };
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [bar, setBar] = useState<{ x: number; w: number }>({ x: 0, w: 0 });
+  useLayoutEffect(() => {
+    const el = refs.current[tab];
+    if (el) setBar({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [tab, counts.diagnostics, counts.actions, counts.events]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const i = tabs.indexOf(tab);
+    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : undefined;
+    if (next === undefined) return;
+    e.preventDefault();
+    const t = tabs[(next + tabs.length) % tabs.length]!;
+    onTab(t);
+    refs.current[t]?.focus();
+  };
+  return (
+    <section className="spec" aria-label="Scenario details">
+      <div className="dock-tabs" role="tablist" aria-label="Details" onKeyDown={onKey}>
+        {tabs.map((t) => (
+          <button
+            key={t}
+            ref={(el) => {
+              refs.current[t] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={t === tab}
+            aria-controls={`panel-${t}`}
+            tabIndex={t === tab ? 0 : -1}
+            onClick={() => onTab(t)}
+          >
+            {TAB_LABEL[t]}
+            {counts[t] ? <span className="count" data-bad={t === "diagnostics" || undefined}>{counts[t]}</span> : null}
+          </button>
+        ))}
+        <span className="tab-bar" aria-hidden="true" style={{ transform: `translateX(${bar.x}px)`, width: bar.w }} />
+      </div>
+      <div className="dock-body" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "source" ? <SourcePanel {...source} /> : null}
+        {tab === "events" ? <EventsPanel model={model} /> : null}
+        {tab === "data" ? <DataPanel model={model} /> : null}
+        {tab === "diagnostics" ? <DiagnosticsPanel model={model} /> : null}
+        {tab === "actions" ? <ActionsPanel model={model} /> : null}
+        {tab === "export" ? <ExportPanel model={model} /> : null}
+        {tab === "nodes" ? <NodesPanel model={model} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function SourcePanel({ value, onChange, parsed, edited, onDiscard, payload, onInject, editor }: SourceProps) {
+  const [cursor, setCursor] = useState<CursorInfo>({ line: 1, col: 1 });
+  const [menu, setMenu] = useState(false);
+  const injectable = parsed.ok && canInject(payload);
+  return (
+    <div className="source">
+      <div className="toolbar">
+        <div className="menu-wrap">
+          <button type="button" aria-haspopup="menu" aria-expanded={menu} disabled={!injectable} onClick={() => setMenu((m) => !m)} title={injectable ? "Insert something the engine must refuse" : "This scenario has no planned surface to inject into"}>
+            Inject fault
+          </button>
+          {menu ? (
+            <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+              {FAULTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="menuitem"
+                  autoFocus={f === FAULTS[0]}
+                  onClick={() => {
+                    setMenu(false);
+                    onInject(f);
+                  }}
+                >
+                  <b>{f.label}</b>
+                  <span>{f.detail}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <button type="button" disabled={!edited} onClick={onDiscard}>
+          Discard edits
+        </button>
+        <span className="spacer" />
+        <CopyButton text={value} label="Copy JSON" />
+      </div>
+      <div className="editor-wrap">
+        <JsonEditor ref={editor} value={value} onChange={onChange} onCursor={setCursor} label="Scenario JSON" />
+      </div>
+      <div className="statusline" role="status">
+        {parsed.ok ? <span className="ok">Valid JSON</span> : <span className="bad">Invalid JSON: {parsed.error}. The preview keeps the last valid version.</span>}
+        <span>{edited ? "Edited" : "Original"}</span>
+        <span className="spacer" />
+        <span>
+          Ln {cursor.line}, Col {cursor.col}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function EventsPanel({ model }: { model: Model }) {
+  const { steps, position } = model;
+  const [picked, setPicked] = useState<number | undefined>();
+  const current = picked ?? Math.max(0, position - 1);
+  useEffect(() => setPicked(undefined), [position]);
+  const step = steps[current];
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector(`[data-i="${current}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [current]);
+  if (steps.length === 0) return <Empty title="No events">This scenario could not be turned into protocol events.</Empty>;
+  return (
+    <div className="split">
+      <ol className="event-list" ref={list} aria-label="Events">
+        {steps.map((s) => (
+          <li key={s.index} data-i={s.index} data-future={s.index >= position || undefined} aria-current={s.index === current ? "true" : undefined}>
+            <button type="button" onClick={() => setPicked(s.index)} onDoubleClick={() => model.setPosition(s.index + 1)}>
+              <span className="ev-n">#{s.index + 1}</span>
+              <span className="ev-type" data-track={trackOf(s.event)}>{s.event.type}</span>
+              <span className="ev-label">{eventLabel(s.event)}</span>
+              {s.refused ? <span className="ev-flag">Refused</span> : null}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {step ? (
+        <div className="event-detail">
+          <div className="toolbar">
+            <b>
+              #{step.index + 1} {step.event.type}
+            </b>
+            <span className="quiet">{step.index >= position ? "Not applied yet" : step.index === position - 1 ? "Applied last" : "Applied"}</span>
+            <span className="spacer" />
+            <button type="button" onClick={() => model.setPosition(step.index + 1)} disabled={step.index + 1 === position}>
+              Move playhead here
+            </button>
+          </div>
+          <div className="effects">
+            {step.diagnostics.length > 0 ? (
+              <p className="bad">
+                {step.refused ? "Refused" : "Accepted with notes"}: {step.diagnostics.map((d) => d.message).join("; ")}
+              </p>
+            ) : (
+              <p className="ok">Accepted</p>
+            )}
+            {step.wrote.length > 0 ? (
+              <p>
+                Wrote data {step.wrote.map((p) => <code key={p}>{p || "/"}</code>)}
+              </p>
+            ) : null}
+            {step.nodes.length > 0 ? (
+              <p>
+                Nodes{" "}
+                {step.nodes.map((n) => (
+                  <span key={`${n.surfaceId}:${n.nodeId}`} className="change" data-change={n.change}>
+                    {n.change === "added" ? "+" : n.change === "removed" ? "−" : "~"} {n.nodeId}
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </div>
+          <pre className="json" tabIndex={0} aria-label="Event as JSON">{JSON.stringify(step.event, null, 2)}</pre>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DataPanel({ model }: { model: Model }) {
+  const message = model.message;
+  const [picked, setPicked] = useState<string | undefined>();
+  const written = model.position > 0 ? (model.steps[model.position - 1]?.wrote ?? []) : [];
+  const dependents = useMemo(() => {
+    if (picked === undefined) return [];
+    const out: { surfaceId: string; nodeId: string; type: string; prop: string }[] = [];
+    for (const f of model.frames) for (const node of Object.values(f.nodes)) for (const b of node.bindings) if (related(picked, b.dataPointer)) out.push({ surfaceId: f.surfaceId, nodeId: node.id, type: node.type, prop: b.propPointer });
+    return out;
+  }, [picked, model.frames]);
+  if (!message || message.data === undefined)
+    return (
+      <>
+        <ToolGrounding model={model} />
+        <Empty title={model.position === 0 ? "Nothing yet" : "No host data"}>{model.position === 0 ? "No events have been applied. Press play." : "This message carries no host data, so nothing on it can be bound."}</Empty>
+      </>
+    );
+  const annotations = Object.entries(message.annotations);
+  return (
+    <div className="split">
+      <div className="data-tree" aria-label="Message data">
+        <JsonNode name="data" value={message.data} pointer="" written={written} picked={picked} onPick={setPicked} depth={0} />
+      </div>
+      <div className="event-detail pad">
+        <ToolGrounding model={model} />
+        <p className="quiet">Data revision {message.dataRevision}. Select a key to see which nodes read it.</p>
+        {annotations.length > 0 ? (
+          <p>
+            Annotations{" "}
+            {annotations.map(([p, s]) => (
+              <span key={p} className="vstate" data-state={s}>
+                {p || "/"} {s}
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {picked !== undefined ? (
+          <>
+            <h3 className="small-h">
+              Read by <code>{picked || "/"}</code>
+            </h3>
+            {dependents.length === 0 ? (
+              <p className="quiet">No node binds this value.</p>
+            ) : (
+              <ul className="plain">
+                {dependents.map((d) => (
+                  <li key={`${d.surfaceId}:${d.nodeId}:${d.prop}`}>
+                    <button type="button" className="link mono" onClick={() => model.select({ surfaceId: d.surfaceId, nodeId: d.nodeId })}>
+                      {d.type} #{d.nodeId}
+                    </button>{" "}
+                    <span className="quiet">{d.prop.slice(1)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function JsonNode({ name, value, pointer, written, picked, onPick, depth }: { name: string; value: unknown; pointer: string; written: readonly string[]; picked: string | undefined; onPick: (p: string) => void; depth: number }) {
+  const [open, setOpen] = useState(depth < 2);
+  const isObj = value !== null && typeof value === "object";
+  const entries = isObj ? (Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value as Record<string, unknown>)) : [];
+  const hot = written.some((w) => w !== "" && (w === pointer || w.startsWith(pointer + "/") || (pointer.startsWith(w + "/") && w !== "")));
+  return (
+    <div className="jn">
+      <div className={`jn-row${hot ? " hot" : ""}${picked === pointer ? " picked" : ""}`} style={{ paddingInlineStart: 8 + depth * 14 }}>
+        {isObj ? (
+          <button type="button" className="twisty" aria-label={open ? `Collapse ${name}` : `Expand ${name}`} onClick={() => setOpen((o) => !o)}>
+            {open ? "▾" : "▸"}
+          </button>
+        ) : (
+          <span className="twisty" aria-hidden="true" />
+        )}
+        <button type="button" className="jn-key" aria-pressed={picked === pointer} onClick={() => onPick(pointer)}>
+          {name}
+        </button>
+        <span className="jn-val">{isObj ? (Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`) : preview(value, 80)}</span>
+      </div>
+      {isObj && open ? (
+        <div>
+          {entries.slice(0, 200).map(([k, v]) => (
+            <JsonNode key={k} name={k} value={v} pointer={`${pointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`} written={written} picked={picked} onPick={onPick} depth={depth + 1} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DiagnosticsPanel({ model }: { model: Model }) {
+  const [filter, setFilter] = useState<"all" | "error" | "warning" | "info">("all");
+  const list = model.diagnostics.filter((e) => filter === "all" || e.d.severity === filter);
+  const count = (s: string) => model.diagnostics.filter((e) => e.d.severity === s).length;
+  return (
+    <div className="diag-panel">
+      <div className="toolbar">
+        <div className="seg" role="group" aria-label="Severity">
+          {(["all", "error", "warning", "info"] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f === "all" ? `All ${model.diagnostics.length}` : f === "error" ? `Refused ${count("error")}` : f === "warning" ? `Warnings ${count("warning")}` : `Notes ${count("info")}`}
+            </button>
+          ))}
+        </div>
+        <span className="quiet">Up to event {model.position}</span>
+      </div>
+      {list.length === 0 ? model.diagnostics.length === 0 ? <Empty title="All clear">Every event was accepted and every bound value resolved.</Empty> : <Empty title="Nothing here">No diagnostics at this severity.</Empty> : <DiagList entries={list} model={model} />}
+    </div>
+  );
+}
+
+function ActionsPanel({ model }: { model: Model }) {
+  if (model.actions.length === 0) {
+    return (
+      <Empty title="No actions yet">
+        Buttons in the preview call mock host handlers that are logged here; nothing leaves the page. Registered: {model.registered.map((a) => <code key={a}>{a}</code>)}
+      </Empty>
+    );
+  }
+  return (
+    <table className="log">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Action</th>
+          <th scope="col">Payload</th>
+          <th scope="col">Outcome</th>
+          <th scope="col">Duration</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...model.actions].reverse().map((a) => (
+          <tr key={a.id}>
+            <td className="mono">{a.id}</td>
+            <td><code>{a.action}</code></td>
+            <td className="mono">{preview(a.payload, 60)}</td>
+            <td><span className="vstate" data-state={a.outcome === "done" ? "present" : a.outcome === "failed" ? "invalid" : "loading"}>{a.outcome === "running" ? "running" : a.outcome}</span> {a.result ? <span className="quiet">{a.result}</span> : null}</td>
+            <td className="mono">{a.durationMs !== undefined ? `${a.durationMs} ms` : "…"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ExportPanel({ model }: { model: Model }) {
+  const [kind, setKind] = useState<ExportKind>("react");
+  const all = model.steps.flatMap((s) => s.diagnostics);
+  const text = exportScenario(kind, model.scenario, all, model.registered);
+  return (
+    <div className="source">
+      <div className="toolbar">
+        <div className="seg" role="group" aria-label="Format">
+          {(
+            [
+              ["react", "React"],
+              ["jsonl", "JSONL events"],
+              ["vitest", "Vitest test"],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <span className="quiet">
+          {kind === "vitest" ? "Pins the exact decisions the engine made." : kind === "jsonl" ? "One protocol event per line, ready to replay." : "The scenario as a host would wire it."}
+        </span>
+        <span className="spacer" />
+        <CopyButton text={text} label="Copy" />
+      </div>
+      <pre className="json code-out" tabIndex={0} aria-label="Exported code">{text}</pre>
+    </div>
+  );
+}
+
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (state === "idle") return;
+    const t = setTimeout(() => setState("idle"), 1800);
+    return () => clearTimeout(t);
+  }, [state]);
+  return (
+    <button type="button" onClick={() => navigator.clipboard.writeText(text).then(() => setState("copied"), () => setState("failed"))}>
+      {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+    </button>
+  );
+}
+
+export type { SourceProps, ReactNode };
