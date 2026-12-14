@@ -14,15 +14,24 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // Captured at first render, before focus moves into the palette (effects can run twice).
+  const [back] = useState(() => document.activeElement as HTMLElement | null);
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? commands.filter((c) => `${c.label} ${c.group}`.toLowerCase().includes(q)) : commands;
   }, [commands, query]);
   useEffect(() => {
+    // Return focus where it was, unless the command moved it somewhere on purpose.
     const d = dialog.current;
     if (d && !d.open) d.showModal();
     input.current?.focus();
-  }, []);
+    return () => {
+      setTimeout(() => {
+        const now = document.activeElement;
+        if ((!now || now === document.body) && back?.isConnected) back.focus();
+      }, 0);
+    };
+  }, [back]);
   useEffect(() => setActive(0), [query]);
   const run = (c: Command | undefined) => {
     if (!c) return;
