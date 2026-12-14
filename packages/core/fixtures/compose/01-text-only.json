@@ -1,0 +1,15 @@
+{
+  "description": "Prose with numbers but no descriptors stays text; KPI values are never inferred from prose",
+  "input": {
+    "messageId": "m-01-text-only",
+    "text": "Revenue grew to $1.2M this quarter, up 12%.",
+    "data": {
+      "revenue": 1200000
+    },
+    "descriptors": []
+  },
+  "expected": {
+    "intent": "TEXT_ONLY",
+    "nodeTypes": []
+  }
+}

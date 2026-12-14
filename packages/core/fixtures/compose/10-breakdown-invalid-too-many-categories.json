@@ -1,0 +1,62 @@
+{
+  "description": "More than 6 categories forbids a DonutChart; BarChart + Table instead",
+  "input": {
+    "messageId": "m-10-breakdown-invalid-too-many-categories",
+    "data": {
+      "langs": [
+        {
+          "lang": "ts",
+          "share": 30
+        },
+        {
+          "lang": "py",
+          "share": 20
+        },
+        {
+          "lang": "go",
+          "share": 15
+        },
+        {
+          "lang": "rs",
+          "share": 10
+        },
+        {
+          "lang": "java",
+          "share": 10
+        },
+        {
+          "lang": "c",
+          "share": 5
+        },
+        {
+          "lang": "rb",
+          "share": 5
+        },
+        {
+          "lang": "php",
+          "share": 5
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/langs",
+        "kind": "table",
+        "label": "Share by language",
+        "unit": "%",
+        "key": "lang",
+        "measures": [
+          "share"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "intent": "COMPARISON",
+    "nodeTypes": [
+      "Stack",
+      "BarChart",
+      "Table"
+    ]
+  }
+}

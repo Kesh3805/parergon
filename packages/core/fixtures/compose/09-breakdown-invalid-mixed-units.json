@@ -1,0 +1,42 @@
+{
+  "description": "Rows with differing units are neither a breakdown nor comparable; a Table is shown",
+  "input": {
+    "messageId": "m-09-breakdown-invalid-mixed-units",
+    "data": {
+      "usage": [
+        {
+          "item": "Storage",
+          "amount": 40,
+          "unit": "GB"
+        },
+        {
+          "item": "Compute",
+          "amount": 12,
+          "unit": "hours"
+        },
+        {
+          "item": "Egress",
+          "amount": 5,
+          "unit": "GB"
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/usage",
+        "kind": "table",
+        "label": "Usage",
+        "key": "item",
+        "measures": [
+          "amount"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "intent": "DETAIL",
+    "nodeTypes": [
+      "Table"
+    ]
+  }
+}

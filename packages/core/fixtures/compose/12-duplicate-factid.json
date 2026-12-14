@@ -1,0 +1,47 @@
+{
+  "description": "Descriptors sharing a factId are deduplicated (first kept, warning)",
+  "input": {
+    "messageId": "m-12-duplicate-factid",
+    "data": {
+      "summary": {
+        "revenue": 100
+      },
+      "detail": {
+        "revenue": 100
+      },
+      "orders": 7
+    },
+    "descriptors": [
+      {
+        "path": "/summary/revenue",
+        "kind": "metric",
+        "label": "Revenue",
+        "unit": "USD",
+        "factId": "rev-2026-03"
+      },
+      {
+        "path": "/detail/revenue",
+        "kind": "metric",
+        "label": "Revenue (detail)",
+        "unit": "USD",
+        "factId": "rev-2026-03"
+      },
+      {
+        "path": "/orders",
+        "kind": "metric",
+        "label": "Orders"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "METRIC",
+    "nodeTypes": [
+      "Grid",
+      "Kpi",
+      "Kpi"
+    ],
+    "diagnosticCodes": [
+      "data.invalid"
+    ]
+  }
+}

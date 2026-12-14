@@ -1,0 +1,35 @@
+{
+  "description": "Prose answer with only evidence data is EXPLAIN; the data is shown as evidence",
+  "input": {
+    "messageId": "m-16-explain-evidence-only",
+    "text": "Latency improved because of the new cache.",
+    "data": {
+      "latency": [
+        {
+          "service": "api",
+          "p95": 120
+        },
+        {
+          "service": "web",
+          "p95": 180
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/latency",
+        "kind": "table",
+        "label": "p95 latency",
+        "role": "evidence",
+        "key": "service"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "EXPLAIN",
+    "nodeTypes": [
+      "Section",
+      "Table"
+    ]
+  }
+}

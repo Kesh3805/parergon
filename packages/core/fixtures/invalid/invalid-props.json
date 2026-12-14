@@ -1,0 +1,1 @@
+{"description":"Literal prop of wrong type","expect":"props.invalid","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Text","props":{"text":42}}}}}

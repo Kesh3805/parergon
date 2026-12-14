@@ -1,0 +1,22 @@
+{
+  "description": "A zero metric is presented, never treated as missing",
+  "input": {
+    "messageId": "m-15-zero-metric",
+    "data": {
+      "incidents": 0
+    },
+    "descriptors": [
+      {
+        "path": "/incidents",
+        "kind": "metric",
+        "label": "Open incidents"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "METRIC",
+    "nodeTypes": [
+      "Kpi"
+    ]
+  }
+}

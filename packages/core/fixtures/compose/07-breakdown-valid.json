@@ -1,0 +1,45 @@
+{
+  "description": "Non-negative single-measure parts of a whole (≤ 6, one unit) become a DonutChart",
+  "input": {
+    "messageId": "m-07-breakdown-valid",
+    "data": {
+      "channels": [
+        {
+          "channel": "Search",
+          "share": 45
+        },
+        {
+          "channel": "Social",
+          "share": 25
+        },
+        {
+          "channel": "Email",
+          "share": 20
+        },
+        {
+          "channel": "Direct",
+          "share": 10
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/channels",
+        "kind": "table",
+        "label": "Traffic share by channel",
+        "unit": "%",
+        "key": "channel",
+        "measures": [
+          "share"
+        ],
+        "role": "answer"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "BREAKDOWN",
+    "nodeTypes": [
+      "DonutChart"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"description":"Model authored a KPI value instead of binding it","expect":"binding.required","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Kpi","props":{"label":"Revenue","value":4200000}}}}}
