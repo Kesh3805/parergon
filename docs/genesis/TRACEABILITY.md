@@ -1,0 +1,55 @@
+# Requirements Traceability Matrix
+
+Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
+A level is only recorded after the corresponding test **passed** in this repository.
+
+**Last run:** 14 Dec 2026, Node 24.19.0, Vitest 5.1.2. Core 10 files / 152 tests passed. React 1 file / 19 tests passed (jsdom + Testing Library + axe-core); in the full `pnpm verify` run the React Vitest worker timed out while starting (no test executed), and `vitest run` in `packages/react` then passed 19/19 on its own. `pnpm typecheck`, `pnpm build` and `pnpm size` exit 0. Size (Vite 8.4.2, minified + gzip): core full entry 20.46 KB; core + react initial 30.53 KB (PRD ≤ 45 KB: PASS); lazy Markdown + KaTeX 143.23 KB. **Browser verified** means checked interactively in a Chromium browser on the Studio v2 dev server at 1440 and 375 px, light and dark, with real key presses for the scenario picker and playhead, and axe-core 4.14.1 run in the page (contrast included): 0 violations across 100 runs (7 scenarios × 7 panel tabs × 2 themes, inspector drawer open where the scenario has nodes, plus the open picker and command palette). The pane was not on screen during this run, so CSS animations were fast-forwarded for screenshots; motion was checked by its end states, not watched. Nothing is benchmarked, screen-reader tested by a person, React-18 smoke tested, or independently reviewed.
+
+## P0
+
+| ID | Requirement | Implementation unit | Acceptance tests | Status |
+|---|---|---|---|---|
+| P01 | Markdown renderer (GFM, math, safe HTML, incomplete tokens) | `react/markdown` (unified → remark-gfm/math → rehype-sanitize → rehype-katex, lazy); `core/stream/text.ts` | `render.test.tsx › Markdown mode` (raw HTML dropped, unsafe links, blocked remote images, partial tokens, lazy fallback); `stream.property.test.ts` | **unit**, **browser** (Studio: table, code, KaTeX, task list) |
+| P02 | Incremental streaming (order, UTF-8 splits, duplicates) | `core/stream/reducer.ts`, `core/stream/text.ts`, `react` StoreMessage | `reducer.test.ts`, `stream.property.test.ts`, `fixtures.test.ts`, `render.test.tsx › Streaming via store` (stable DOM for finished blocks) | **unit**, **integ**, **browser** (Studio replay; duplicate dispatch surfaced as `stream.duplicate`) |
+| P03 | Typed catalog (schema, impl, fallback, a11y contract) | `core/registry`; `react/catalog` (30 components) | `validate.test.ts › registry`; `render.test.tsx › full catalog fixture` | **unit**, **integ** |
+| P04 | Data bindings (RFC 6901, diagnostics, 0 preserved) | `core/bindings` (pointer, resolve, pipe) | `bindings.test.ts`, `interaction.test.ts`, `stream.property.test.ts`; zero preserved in `render.test.tsx` | **unit**, **browser** ($0 month in Studio) |
+| P05 | Deterministic composition | `core/compose` | `compose.test.ts` (17 golden fixtures), `compose.property.test.ts` (random + seeded coverage) | **unit**, **browser** (Revenue overview) |
+| P06 | Declarative layout validation | `core/validate` | `validate.test.ts`, `fixtures/invalid/*`, `render.test.tsx › rejects an invalid spec` | **unit**, **browser** (Rejected spec: invented number, `javascript:` URL, unknown type) |
+| P07 | Interactive state survives appends, resets on identity change | `core/stream` local state + pipes; `react` Select/Slider/Checkbox/Tabs | `interaction.test.ts`; `render.test.tsx › one filter updates every related visual`, `preserves local state…`, tabs keyboard | **unit**, **integ**, **browser** (Regional dashboard filter) |
+| P08 | Host actions (typed payload, states, confirmation) | `core/registry` action refs; `react` `useNodeActions` | `render.test.tsx › dispatches registered actions…`, `refuses unregistered actions…` | **unit**, **browser** (confirm → Working… (disabled) → Done) |
+| P09 | Design system (themes, tokens, container queries) | `react/styles.css` | contrast computed for every text/control token pair (≥ 4.5:1 text, ≥ 3:1 controls); chart palettes validated (dataviz validator) | **browser** (light/dark, axe contrast); no visual-regression suite |
+| P10 | Error isolation | `react` NodeBoundary; `core` per-surface rejection (ADR-016) | `render.test.tsx › contains a throwing component`; `reducer.test.ts › error isolation in non-streaming input` | **unit**, **integ**, **browser** |
+| P11 | Playground | `apps/studio` (Studio v2: every scenario replayed as a protocol event trace through the real store; time travel, binding provenance, fault injection, exports) | manual browser review (this run); the exported Vitest test for "Rejected spec" was run and passed; no Playwright suite yet | **browser** (manual) |
+| P12 | Packaging (ESM, types, tree-shaking, React 18/19 smoke) | package manifests; `scripts/size.mjs` (core, react) | `pnpm size` | partial: ESM + types + size measured; React 18 smoke **not done**; not published |
+
+## Streaming invariants → tests
+
+| Invariant | Test |
+|---|---|
+| S1 order | `stream.property.test.ts › any permutation within buffer yields same state` |
+| S2 idempotence | `stream.property.test.ts › duplicates are no-ops` |
+| S3 conflict | `reducer.test.ts › conflicting duplicate emits diagnostic` |
+| S4 bounded gaps | `reducer.test.ts › buffer overflow requires resync` |
+| S5 revision CAS | `reducer.test.ts › stale baseRevision rejected` |
+| S6 atomicity | `reducer.test.ts › invalid batch leaves state unchanged` |
+| S7 validity | `validate.test.ts` |
+| S8 finality | `reducer.test.ts › events after end rejected` |
+| S9 text integrity | `stream.property.test.ts › arbitrary chunking`, UTF-8 byte-split property |
+| S10 determinism | `stream.property.test.ts`, `fixtures.test.ts` (golden) |
+| S11 release | `reducer.test.ts › removed nodes reported` |
+| S12 isolation | `reducer.test.ts › isolates messages and streams` |
+| S13 frame consistency | `reducer.test.ts › applies patch + dataOps atomically`, `› keeps frame nodes by reference` |
+
+## PRD §14 metrics → plan
+
+| Metric | Measurement | Phase |
+|---|---|---|
+| Core ≤45 KB gzip | `pnpm size` (gzip of built ESM) | 1 onward |
+| p95 <50 ms | benchmark harness, reducer + React Profiler | 6 |
+| No lost input state | 100-append Playwright test | 4 |
+| Validation | `fixtures/invalid/*` all rejected | 1 onward |
+| Accessibility | axe-core in Playwright | 2 onward |
+| Data grounding | golden fixtures compare rendered vs host data | 3 |
+| Layout | Playwright widths 320/480/768/1200 | 2 onward |
+| Presentation | 60 labelled cases | 3/6 |
+| Integration | 3 external developers | 6 |
