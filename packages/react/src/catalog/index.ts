@@ -9,5 +9,5 @@ import { textEntries } from "./text.js";
 export const defaultCatalog: Catalog = Object.freeze({ ...textEntries, ...layoutEntries, ...dataEntries, ...interactiveEntries, ...mediaEntries });
 
 export { formatCell, formatNumber } from "./format.js";
-export { s, type Schema } from "./schema.js";
+export { describeSchema, s, type Schema, type SchemaInfo } from "./schema.js";
 export { DataTable } from "./data.js";
