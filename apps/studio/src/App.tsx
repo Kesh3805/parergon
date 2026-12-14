@@ -1,6 +1,6 @@
 import type { Diagnostic } from "@parergon/core";
 import { defaultCatalog, registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useStickToBottom, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
@@ -11,6 +11,7 @@ import { useMedia } from "./overlay.js";
 import { Palette, type Command } from "./palette.js";
 import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts } from "./shortcuts.js";
+import { Catalog } from "./catalog.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
@@ -45,8 +46,10 @@ function loadSaved(): Saved {
 }
 
 /** #s=<scenario>&p=<event>&n=<surface>/<node> */
-function readHash(): { s?: string; p?: number; sel?: Selection } {
+function readHash(): { s?: string; p?: number; sel?: Selection; c?: string } {
   const q = new URLSearchParams(location.hash.slice(1));
+  const c = q.get("c");
+  if (c && defaultCatalog[c]) return { c };
   const s = q.get("s") ?? undefined;
   const p = q.get("p");
   const n = q.get("n");
@@ -66,6 +69,25 @@ function useResolvedTheme(theme: Theme): "light" | "dark" {
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.closest(".cm-editor") !== null;
+}
+
+/**
+ * While an answer streams, the devtools follow it a few times a second at low priority, so the
+ * chat keeps every frame. When nothing streams they follow exactly.
+ */
+function useThrottled<T>(value: T, active: boolean, ms: number): T {
+  const [held, setHeld] = useState(value);
+  const last = useRef(0);
+  useEffect(() => {
+    if (!active) return;
+    const wait = Math.max(0, ms - (performance.now() - last.current));
+    const t = setTimeout(() => {
+      last.current = performance.now();
+      startTransition(() => setHeld(value));
+    }, wait);
+    return () => clearTimeout(t);
+  }, [value, active, ms]);
+  return active ? held : value;
 }
 
 let turnSeq = 0;
@@ -99,6 +121,8 @@ export function App() {
   const [help, setHelp] = useState(false);
   const [tab, setTab] = useState<DockTab>(boot.saved.tab ?? "nodes");
   const [split, setSplit] = useState(boot.saved.split ?? 54);
+  const [space, setSpace] = useState<"chat" | "catalog">(boot.link.c ? "catalog" : "chat");
+  const [component, setComponent] = useState<string | undefined>(boot.link.c);
   const [textOnly, setTextOnly] = useState(false);
   const [speed, setSpeed] = useState<Speed>(boot.saved.speed ?? 1);
   const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
@@ -189,8 +213,9 @@ export function App() {
   const turn = run?.turn;
   const scenario = run?.scenario;
   const steps = run?.steps ?? [];
-  const position = run ? posOf(run) : 0;
+  const livePosition = run ? posOf(run) : 0;
   const live = run !== undefined && streamingId === run.turn.id;
+  const position = useThrottled(livePosition, live, 250);
   const setPosition = useCallback(
     (n: number) => {
       if (!run) return;
@@ -213,13 +238,14 @@ export function App() {
 
   // The permalink follows the answer in the devtools.
   useEffect(() => {
+    if (space === "catalog") return history.replaceState(null, "", `#c=${component ?? "Kpi"}`);
     if (!turn) return history.replaceState(null, "", location.pathname);
     const q = new URLSearchParams(turn.matched ? { s: turn.example.id, p: String(position) } : {});
     if (selection && !selection.refused) q.set("n", `${selection.surfaceId}/${selection.nodeId}`);
     history.replaceState(null, "", q.size ? `#${q.toString()}` : location.pathname);
-  }, [turn, position, selection]);
+  }, [turn, position, selection, space, component]);
 
-  const renderScope = turn ? `${turn.id}:${hash(JSON.stringify(turn.payload))}:${position}` : "";
+  const renderScope = turn ? `${turn.id}:${hash(JSON.stringify(turn.payload))}:${livePosition}` : "";
   const [rendered, setRendered] = useState<{ key: string; list: Diagnostic[] }>({ key: "", list: [] });
   const onRenderDiagnostic = useCallback(
     (d: Diagnostic) =>
@@ -270,6 +296,7 @@ export function App() {
     setTab("source");
     setTimeout(() => editor.current?.reveal(`"id": ${JSON.stringify(nodeId)}`), 30);
   }, []);
+  const selectIn = useCallback((id: string, s: Selection | undefined) => setSel({ key: id, s }), []);
   const activate = useCallback((id: string, t?: DockTab) => {
     setActiveId(id);
     if (t) setTab(t);
@@ -362,8 +389,10 @@ export function App() {
 
   const commands = useMemo<Command[]>(
     () => [
-      ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => ask(e.prompt) })),
-      { id: "new", label: "New chat", group: "Command", run: newChat },
+      ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => { setSpace("chat"); ask(e.prompt); } })),
+      { id: "new", label: "New chat", group: "Command", run: () => { setSpace("chat"); newChat(); } },
+      space === "chat" ? { id: "space-catalog", label: "Open the component catalog", group: "Command", run: () => setSpace("catalog") } : { id: "space-chat", label: "Back to the chat", group: "Command", run: () => setSpace("chat") },
+      ...Object.keys(defaultCatalog).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
       ...(turn ? [{ id: "replay", label: "Stream the answer in the devtools again", group: "Command", run: () => replay(turn.id) }] : []),
       { id: "speed", label: "Change answer streaming speed", group: "Command", hint: "S", run: cycleSpeed },
       ...SPEEDS.map((s) => ({ id: `speed-${s}`, label: `Stream answers at ${s === "instant" ? "instant speed" : `${s}×`}`, group: "Command", run: () => setSpeed(s) })),
@@ -377,7 +406,7 @@ export function App() {
       { id: "theme-system", label: "System theme", group: "Command", run: () => setTheme("system") },
       ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${t === "diagnostics" ? "issues" : t}`, group: "Devtools", run: () => setTab(t) })),
     ],
-    [ask, newChat, replay, turn, jumpRefusal, cycleSpeed],
+    [ask, newChat, replay, turn, jumpRefusal, cycleSpeed, space],
   );
 
   // Global shortcuts (never while typing).
@@ -389,6 +418,10 @@ export function App() {
         return;
       }
       if (palette || help || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (space === "catalog") {
+        if (e.key === "?" || (e.key === "/" && e.shiftKey)) setHelp(true);
+        return;
+      }
       const inWidget = e.target instanceof HTMLElement && e.target.closest("[role=slider],[role=separator],[role=tablist],[role=tree],[role=menu],button,a") !== null;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === "ArrowRight" && !inWidget) setPosition(position + 1);
@@ -409,7 +442,7 @@ export function App() {
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [palette, help, setPosition, position, select, jumpRefusal, cycleSpeed]);
+  }, [palette, help, setPosition, position, select, jumpRefusal, cycleSpeed, space]);
 
   const work = useRef<HTMLDivElement>(null);
   const resize = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -457,20 +490,32 @@ export function App() {
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>
         </h1>
+        <nav className="spaces" aria-label="Studio spaces">
+          <button type="button" aria-current={space === "chat" ? "page" : undefined} onClick={() => setSpace("chat")}>
+            Chat
+          </button>
+          <button type="button" aria-current={space === "catalog" ? "page" : undefined} onClick={() => setSpace("catalog")}>
+            Catalog
+          </button>
+        </nav>
         <span className="spacer" />
+        {space === "chat" ? (
         <button type="button" className="new-chat" onClick={newChat} disabled={turns.length === 0} aria-label="New chat" title="Start a new chat">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
           <span className="label">New chat</span>
         </button>
+        ) : null}
         <button type="button" className="cmdk" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K Meta+K" title={`Search questions and commands (${IS_MAC ? "⌘K" : "Ctrl K"})`}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5" /></svg>
           <span>Search</span>
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
+        {space === "chat" ? (
         <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10M6.5 6.5l4.5 1.8-1.9.7-.7 1.9z" /></svg>
           <span className="label">Inspect</span>
         </button>
+        ) : null}
         <button type="button" className="icon ghost help-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setHelp(true)}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h13v7h-13zM4 7h1M7 7h2M11 7h1M5 9.2h6" /></svg>
         </button>
@@ -483,7 +528,12 @@ export function App() {
         </div>
       </header>
 
-      <div className="work" ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
+      {space === "catalog" ? (
+        <div className="work catalog-work">
+          <Catalog theme={theme} initial={component} onPick={setComponent} />
+        </div>
+      ) : null}
+      <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
         <section className="chat" aria-label="Chat">
           <div className="chat-head">
             <span className="preview-label">Chat</span>
@@ -521,9 +571,9 @@ export function App() {
                         policy={policy}
                         selection={isActive ? selection : undefined}
                         follow={compact}
-                        onSelect={(s) => setSel({ key: r.turn.id, s })}
-                        onActivate={(t) => activate(r.turn.id, t)}
-                        onReplay={() => replay(r.turn.id)}
+                        onSelect={selectIn}
+                        onActivate={activate}
+                        onReplay={replay}
                         onRenderDiagnostic={isActive ? onRenderDiagnostic : undefined}
                       />
                     );
@@ -532,6 +582,11 @@ export function App() {
               )}
             </div>
           </div>
+          {log.away ? (
+            <button type="button" className="to-bottom" onClick={log.toBottom} aria-label="Scroll to the latest message">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" /></svg>
+            </button>
+          ) : null}
           <Composer onSend={ask} suggestions={suggestions} busy={streamingId !== undefined} />
         </section>
         {compact ? null : (
