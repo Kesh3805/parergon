@@ -1,0 +1,81 @@
+# Architecture Decision Records
+
+Format: context → decision → alternatives → consequences. Status: **Accepted** (in force), **Proposed** (needs approval, see the genesis report §15), **Deferred**.
+
+## ADR-001 — Greenfield conventions · Accepted
+pnpm workspaces; ESM only; `"type": "module"`; TypeScript strict with `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess` and `verbatimModuleSyntax`; `module: nodenext` (relative imports carry `.js`); target ES2022 so consumers need no downlevelling for modern browsers and Node ≥18.
+
+## ADR-002 — Two published packages, subpath exports · Accepted
+`@parergon/core` (framework-free) and `@parergon/react`. Layers from the brief (protocol, runtime, catalog, markdown, charts, adapters) are subpaths. **Alternative:** 9 packages. Rejected for now: version-skew and release overhead without a consumer needing them independently. **Trigger to split:** a standalone consumer (non-JS implementation, server planner) or a dependency that can't be optional.
+
+## ADR-003 — Core has zero runtime dependencies · Accepted
+Core is the part every consumer pays for and the part with the strictest determinism requirements. It contains a JSON Pointer implementation (~60 lines), an RFC 6902 subset (~80 lines) and canonical JSON (~30 lines) instead of pulling in packages. **Consequence:** we own these, so they get property tests.
+
+## ADR-004 — Standard Schema for component props; hand-written guards for the protocol · Accepted (14 Dec 2026)
+The protocol schema is fixed and internal, so hand-written guards are smallest and fastest and give precise diagnostics. Component prop schemas are author-supplied, so core accepts any `StandardSchemaV1` (Zod 4, Valibot 1, ArkType) and **requires synchronous validation**: an async result is a registry error, because commits must be atomic and synchronous. **Alternatives:** Zod in core (bundle cost on every consumer; couples the ecosystem); JSON Schema + Ajv (Ajv compiles with `new Function`, which conflicts with strict CSP and with our no-eval stance). JSON Schema *export* for planners is provided later via each library's own converter.
+
+## ADR-005 — Flat node map, strict tree · Accepted
+Surfaces are `{ id, revision, rootId, nodes: Record<id, node> }`, isomorphic to A2UI's adjacency list. A node has at most one parent, cycles are rejected and the root has no parent. *Revised after external review R2:* while the stream is open, unreachable nodes are **staged**: validated individually and counted in budgets, but not rendered. A later batch may attach them. At `message.end`, remaining orphans are removed with a `surface.orphan-removed` warning. The reachable subgraph must be a strict tree at every commit. **Why a strict tree:** local state, focus and accessibility tree identity all need a unique path per node. **Alternative:** DAG sharing (rejected: ambiguous state ownership).
+
+## ADR-006 — Typed node operations for surfaces; RFC 6902 subset for data · Accepted
+`surface.patch.ops`: `upsert` (whole node), `remove` (node id), `setRoot`. `data.patch.ops`: RFC 6902 `add | replace | remove | test`. `move` and `copy` are excluded (rarely produced; they complicate path validation). **Why split:** surface ops map 1:1 to graph validation and state release; data patches must interoperate with AG-UI `STATE_DELTA` and A2UI `updateDataModel`.
+
+## ADR-007 — Pure reducer + thin store · Accepted
+`reduce(state, event, ctx) → { state, diagnostics, changes }` is pure and deterministic. The store adds `subscribe`/`getSnapshot` for `useSyncExternalStore` and does no other work. **Alternatives:** Redux/Zustand/signals (see report §5.3).
+
+## ADR-008 — Commit validation + resolved frames · Accepted (14 Dec 2026) · *revised after external review R1, R7*
+**Commit** checks shape, registered type, literal-only props against the schema, binding placement, action names, URLs and budgets. Failure rejects the batch. **After each commit** (and each data change), the store derives a **resolved frame**: for every *reachable, dirty* node, bindings are resolved and resolved props are checked against the schema. The node gets `status: "ok" | "pending" | "degraded"` deterministically, independent of React. Renderers only read frames. Schemas are pass/fail: renderers get the host values, never schema-transformed output. *Superseded design:* validating at render time (rejected: violates atomicity, depends on what's mounted, costs render time).
+
+## ADR-009 — Value states via annotations · Accepted (14 Dec 2026)
+Resolution yields `present | null | missing | loading | suppressed | invalid`. `loading` and `suppressed` come from host annotations `{ [pointer]: "loading" | "suppressed" }`, applied to that pointer and its descendants, with the longest prefix winning. `0`, `false` and `""` are always `present`.
+
+**Amendment (14 Dec 2026, found in Studio browser review):** `loading` annotations were sticky: a value marked loading at `message.start` stayed "pending" after a `data.patch` delivered it, and forever after `message.end`. Now (a) a data op (in `data.patch` or `surface.patch.dataOps`) that writes at, above or below an annotated pointer clears that pointer's `loading` annotation; `test` ops write nothing; and (b) `message.end` clears any remaining `loading` annotations, so a value that never arrived resolves from data (typically `missing`, shown as "Not available") instead of loading forever. `suppressed` is a policy decision and is never cleared by data or finality. Covered by `test/reducer.test.ts` ("value-state annotations over a stream"); the analytics fixture had encoded the bug (it expected the delivered `users` KPI to stay `pending`); its expectation is now `ok` with the delivered value.
+
+## ADR-010 — Duplicate detection by canonical fingerprint window · Accepted
+The store keeps *references* to the last `limits.dedupeWindow` applied events per stream. Canonical JSON comparison runs only when a duplicate seq arrives, so the hot path stays cheap (external review R11). A re-delivered seq inside the window is compared: equal → no-op, unequal → `stream.duplicate-conflict`. Outside the window → `stream.stale-event` (info), ignored.
+
+## ADR-011 — Finality and host revision · Accepted
+`message.end` sets `status: "complete"` and closes the stream. Further stream events are rejected. `revise(messageId, ops)` is a host-only store method that runs the same validators and is recorded in the replay log as a `host.revise` entry (R9). `resync(messageId, snapshot, nextSeq)` is the recovery path from `resync-required` (R10).
+
+## ADR-015 — Atomic data + surface batches · Accepted (14 Dec 2026, PRD v1.1)
+`surface.patch` may carry `dataOps` (RFC 6902 subset), applied in the same commit as its node ops. Messages carry `dataRevision`, and `data.patch` accepts an optional `baseDataRevision`. **Reason:** prevents frames where layout references data that arrives one event later (external review R3). Recorded as PC-9.
+
+## ADR-012 — Build with `tsc` until bundling is needed · Accepted
+Phase 1 emits per-file ESM + `.d.ts` via `tsc -b`. Per-file ESM tree-shakes well in consumer bundlers. tsdown/Rolldown is adopted when CSS or lazy chunks require it (expected in Phase 2) and recorded then.
+
+## ADR-013 — Charts: first-party SVG · Accepted (14 Dec 2026)
+Line, Bar, Donut and Sparkline are small first-party SVG components in `@parergon/react` (`src/charts`), not Recharts. **Why:** the whole initial bundle (core + react, React excluded) measures 30 KB gzip, with no chart dependency; every chart is deterministic (SSR-safe), has a computed text summary (`role="img"` label) and a data-table fallback, and falls back to the table over 500 points or more series than colours. **Palette:** six categorical slots per theme, validated with the dataviz skill's validator (lightness band, chroma floor, CVD and normal-vision separation, 3:1 contrast). The light teal initially failed the chroma floor and the whole dark set failed the dark lightness band; both were replaced and now pass every check. Colours are assigned in fixed order and never cycled; legends appear for 2+ series. **Not done:** hover tooltips/crosshair (recommended by the dataviz skill) and per-point keyboard focus. **Revisit if** hosts need zoom, brushing or very large series.
+
+## ADR-016 — Error isolation in non-streaming input · Accepted (14 Dec 2026)
+`normalizeMessage` used to reject the **whole message** when any one surface was invalid, so a single bad surface also hid valid surfaces (found in the Studio browser review: an unregistered "Delete" button hid a valid "Switch to Pro" button on a separate surface). The streaming reducer already rejected only the offending event. Now an invalid surface is dropped whole (surfaces stay atomic) with a `surface.invalid` diagnostic naming it, and the message's text and other surfaces are kept, as PRD P10 requires. Test: `reducer.test.ts › error isolation in non-streaming input`.
+
+## ADR-014 — Rust/WASM · Deferred
+Gate: a profiled hot path >30% of commit time at the target workload, after a TypeScript optimisation attempt. If adopted, the TS implementation remains the reference and differential tests run both implementations on the same fixtures.
+
+---
+
+## Technology decision matrix
+
+Scores: + good, 0 neutral, − poor, for this project's constraints.
+
+| Candidate | Perf | Bundle | Maintenance | Maturity | Compat | DX | Extensibility | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Hand-written protocol guards | + | + | 0 | n/a | + | 0 | 0 | **Adopt** (core) |
+| Zod 4 in core | 0 | − | + | + | + | + | + | Reject in core; supported via Standard Schema |
+| Valibot in core | + | + | + | 0 | + | 0 | + | Reject in core (coupling); supported |
+| Ajv / JSON Schema runtime | + | − | 0 | + | − (CSP: `new Function`) | 0 | + | Reject at runtime |
+| Standard Schema interface | + | + (types only) | + | 0 (young spec) | + | + | + | **Adopt** |
+| Custom store + uSES | + | + | 0 | + | + (React 18/19) | + | + | **Adopt** |
+| Zustand / Redux | 0 | 0 | + | + | + | + | 0 | Reject |
+| `tsc` emit | + | + | + | + | + | 0 | 0 | **Adopt** Phase 1 |
+| tsdown (Rolldown) | + | + | 0 (0.x) | 0 | + | + | + | Adopt when needed |
+| Vitest 5 | + | n/a | + | + | + | + | + | **Adopt** |
+| fast-check 4 | n/a | n/a | + | + | + | + | + | **Adopt** |
+| unified/remark/rehype | 0 | − | + | + | + | + | + | Adopt, lazy |
+| markdown-it / marked | + | + | + | + | 0 (HTML strings) | + | 0 | Reject (innerHTML path) |
+| Recharts | 0 | − | + | + | + | + | 0 | Evaluate Phase 3 |
+| ECharts | + | − | + | + | 0 | 0 | + | Reject (size, canvas a11y) |
+| Radix primitives | + | 0 | + | + | + | + | + | Adopt per-primitive |
+| Turborepo | + | n/a | 0 | + | + | 0 | 0 | Defer |
+| Rust/WASM | ? | − (wasm blob) | − | + | 0 | − | 0 | Defer (ADR-014) |
+| Apache Arrow | + (large data) | − | 0 | + | 0 | − | 0 | Defer |
