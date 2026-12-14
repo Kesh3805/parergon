@@ -4,7 +4,7 @@
  */
 import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
 import type { DockTab, Selection } from "./model.js";
 import { boxOf, nodeElement, Outline, selectionFrom, type Box } from "./overlay.js";
@@ -79,7 +79,8 @@ function useLiveStore(scenario: Scenario, position: number, registry: Registry, 
   return live.store;
 }
 
-export function ChatTurn({
+/** Memoised: while one answer streams, the answers above it do not re-render. */
+export const ChatTurn = memo(function ChatTurn({
   run,
   position,
   streaming,
@@ -111,12 +112,14 @@ export function ChatTurn({
   policy: Policy;
   selection: Selection | undefined;
   follow: boolean;
-  onSelect: (s: Selection | undefined) => void;
-  onActivate: (tab?: DockTab) => void;
-  onReplay: () => void;
+  onSelect: (turnId: string, s: Selection | undefined) => void;
+  onActivate: (turnId: string, tab?: DockTab) => void;
+  onReplay: (turnId: string) => void;
   onRenderDiagnostic: ((d: Diagnostic) => void) | undefined;
 }) {
   const { turn, scenario, steps } = run;
+  const select = (s: Selection | undefined) => onSelect(turn.id, s);
+  const activate = (tab?: DockTab) => onActivate(turn.id, tab);
   const store = useLiveStore(scenario, position, registry, policy);
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   const message = store.getMessage(scenario.messageId);
@@ -140,14 +143,10 @@ export function ChatTurn({
     <li className="turn">
       <p className="bubble">{turn.prompt}</p>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
-        <span className="avatar" aria-hidden="true">
-          <svg viewBox="0 0 20 20">
-            <path d="M7 14V6h3.6a2.6 2.6 0 0 1 0 5.2H7" />
-          </svg>
-        </span>
         <div className="answer-main">
           <div
             className={`sheet answer-body${inspect ? " inspecting" : ""}`}
+            data-streaming={streaming && shown ? "" : undefined}
             ref={sheet}
             data-theme={resolved}
             onPointerMove={onMove}
@@ -158,8 +157,8 @@ export function ChatTurn({
               const s = selectionFrom(e.target);
               e.preventDefault();
               e.stopPropagation();
-              onActivate();
-              onSelect(s ? { surfaceId: s.surfaceId, nodeId: s.nodeId } : undefined);
+              activate();
+              select(s ? { surfaceId: s.surfaceId, nodeId: s.nodeId } : undefined);
             }}
           >
             {scenario.error ? (
@@ -167,10 +166,8 @@ export function ChatTurn({
             ) : (
               <>
                 {!shown && !done ? (
-                  <span className="typing" role="status" aria-label="Answer is streaming">
-                    <i />
-                    <i />
-                    <i />
+                  <span className="thinking" role="status" aria-label="Answer is streaming">
+                    <span className="pulse" aria-hidden="true" />
                   </span>
                 ) : null}
                 {position > 0 ? (
@@ -200,8 +197,8 @@ export function ChatTurn({
                             type="button"
                             className="link"
                             onClick={() => {
-                              onActivate();
-                              onSelect({ surfaceId: r.surfaceId, nodeId: r.surfaceId, refused: true });
+                              activate();
+                              select({ surfaceId: r.surfaceId, nodeId: r.surfaceId, refused: true });
                             }}
                           >
                             Why
@@ -237,22 +234,51 @@ export function ChatTurn({
               <span>{steps.length} events</span>
             )}
             {refused.length > 0 ? (
-              <button type="button" className="meta-btn bad" onClick={() => onActivate("diagnostics")}>
+              <button type="button" className="meta-btn bad" onClick={() => activate("diagnostics")}>
                 {refused.length} {refused.length === 1 ? "surface" : "surfaces"} refused
               </button>
             ) : null}
             {!turn.matched ? <span>No recorded answer</span> : null}
             <span className="spacer" />
-            <button type="button" className="meta-btn" aria-pressed={active} onClick={() => onActivate(active ? undefined : "nodes")} title="Show this answer in the devtools">
-              {active ? "In devtools" : "Inspect"}
-            </button>
-            <button type="button" className="meta-btn" onClick={onReplay} disabled={streaming} title="Stream this answer again">
-              Replay
-            </button>
+            <span className="answer-actions">
+              <CopyButton target={sheet} disabled={streaming || !shown} />
+              <button type="button" className="act" onClick={() => onReplay(turn.id)} disabled={streaming} aria-label="Stream this answer again" title="Stream again">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6" /></svg>
+              </button>
+              <button type="button" className="act" aria-pressed={active} onClick={() => activate(active ? undefined : "nodes")} aria-label={active ? "Shown in the devtools" : "Show this answer in the devtools"} title={active ? "In devtools" : "Show in devtools"}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM9.5 3v10M11.5 6h1M11.5 8h1" /></svg>
+              </button>
+            </span>
           </div>
         </div>
       </article>
     </li>
+  );
+});
+
+function CopyButton({ target, disabled }: { target: React.RefObject<HTMLDivElement | null>; disabled: boolean }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (state === "idle") return;
+    const t = setTimeout(() => setState("idle"), 1600);
+    return () => clearTimeout(t);
+  }, [state]);
+  const label = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy answer";
+  return (
+    <button
+      type="button"
+      className="act"
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      onClick={() => navigator.clipboard.writeText(target.current?.innerText.trim() ?? "").then(() => setState("copied"), () => setState("failed"))}
+    >
+      {state === "copied" ? (
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h7v8h-7zM3.5 10.5v-8h7" /></svg>
+      )}
+    </button>
   );
 }
 
@@ -317,8 +343,8 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
 export function ChatEmpty({ onAsk }: { onAsk: (prompt: string) => void }) {
   return (
     <div className="chat-empty">
-      <p className="start-title">Ask for an answer that needs more than text</p>
-      <p className="quiet">Each answer streams through the Parergon engine. Charts, tables and controls appear only when the host's data and catalog allow them.</p>
+      <h2 className="start-title">What should the answer show?</h2>
+      <p className="quiet">Answers stream through the Parergon engine. Charts, tables and controls appear only when the host's data and catalog allow them.</p>
       <div className="suggest-grid">
         {EXAMPLES.map((e) => (
           <button key={e.id} type="button" className="suggest card" onClick={() => onAsk(e.prompt)}>
@@ -331,19 +357,29 @@ export function ChatEmpty({ onAsk }: { onAsk: (prompt: string) => void }) {
   );
 }
 
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Keep the log pinned to the bottom while answers grow, unless the reader scrolled up. */
 export function useStickToBottom() {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  const [away, setAway] = useState(false);
   useEffect(() => {
     const el = ref.current;
     const content = el?.firstElementChild;
     if (!el || !content) return;
+    // A smooth scroll in flight reads as "not at the bottom"; only a scroll up unpins.
+    let lastTop = el.scrollTop;
     const on = () => {
-      pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+      if (atBottom) pinned.current = true;
+      else if (el.scrollTop < lastTop - 4) pinned.current = false;
+      lastTop = el.scrollTop;
+      setAway(!pinned.current && el.scrollHeight - el.scrollTop - el.clientHeight > 200);
     };
+    // Glide to the new bottom instead of jumping: smooth scrolls retarget as the answer grows.
     const ro = new ResizeObserver(() => {
-      if (pinned.current) el.scrollTop = el.scrollHeight;
+      if (pinned.current) el.scrollTo({ top: el.scrollHeight, behavior: reduced() ? "auto" : "smooth" });
     });
     ro.observe(content);
     el.addEventListener("scroll", on, { passive: true });
@@ -354,8 +390,14 @@ export function useStickToBottom() {
   }, []);
   const pin = () => {
     pinned.current = true;
+    setAway(false);
     const el = ref.current;
     if (el) el.scrollTop = el.scrollHeight;
   };
-  return { ref, pin };
+  const toBottom = () => {
+    pinned.current = true;
+    setAway(false);
+    ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: reduced() ? "auto" : "smooth" });
+  };
+  return { ref, pin, away, toBottom };
 }

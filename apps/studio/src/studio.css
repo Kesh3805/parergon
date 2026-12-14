@@ -13,6 +13,7 @@
   --line: rgb(15 15 17 / 0.08);
   --line-2: rgb(15 15 17 / 0.13);
   --field: rgb(15 15 17 / 0.42);
+  --bubble: #f0f0f1;
   --hover: rgb(15 15 17 / 0.04);
   --press: rgb(15 15 17 / 0.07);
   --primary: #0f0f11;
@@ -61,6 +62,7 @@
   --line: rgb(255 255 255 / 0.07);
   --line-2: rgb(255 255 255 / 0.12);
   --field: rgb(255 255 255 / 0.38);
+  --bubble: #2a2a2e;
   --hover: rgb(255 255 255 / 0.04);
   --press: rgb(255 255 255 / 0.08);
   --primary: #ededf0;
@@ -112,13 +114,13 @@ html.resizing * {
   overflow: hidden;
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
-:where(.studio button:not(.sheet *)),
-:where(.studio input:not(.sheet *)),
-:where(.studio select:not(.sheet *)) {
+:where(.studio button:not(.sheet *, .catalog-stage *)),
+:where(.studio input:not(.sheet *, .catalog-stage *)),
+:where(.studio select:not(.sheet *, .catalog-stage *)) {
   font: inherit;
   color: inherit;
 }
-:where(.studio code:not(.sheet *)),
+:where(.studio code:not(.sheet *, .catalog-stage *)),
 .studio kbd,
 .mono {
   font-family: var(--mono);
@@ -155,14 +157,14 @@ html.resizing * {
 .bad {
   color: var(--refused);
 }
-:where(.studio :focus-visible:not(.sheet *)) {
+:where(.studio :focus-visible:not(.sheet *, .catalog-stage *)) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
 
 /* ---------- Controls ---------- */
-:where(.studio button:not(.sheet *)) {
+:where(.studio button:not(.sheet *, .catalog-stage *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -178,14 +180,14 @@ html.resizing * {
   white-space: nowrap;
   transition: background-color var(--quick) var(--ease), box-shadow var(--quick) var(--ease), color var(--quick) var(--ease), transform var(--quick) var(--ease), opacity var(--quick) var(--ease);
 }
-:where(.studio button:not(.sheet *)):hover:not(:disabled) {
+:where(.studio button:not(.sheet *, .catalog-stage *)):hover:not(:disabled) {
   background: var(--hover);
 }
-:where(.studio button:not(.sheet *)):active:not(:disabled) {
+:where(.studio button:not(.sheet *, .catalog-stage *)):active:not(:disabled) {
   transform: scale(0.98);
   background: var(--press);
 }
-:where(.studio button:not(.sheet *)):disabled {
+:where(.studio button:not(.sheet *, .catalog-stage *)):disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -213,7 +215,7 @@ html.resizing * {
   box-shadow: none;
   background: transparent;
 }
-:where(.studio svg:not(.sheet *)) {
+:where(.studio svg:not(.sheet *, .catalog-stage *)) {
   width: 15px;
   height: 15px;
   flex: none;
@@ -1793,7 +1795,7 @@ kbd {
   .studio {
     --row: 44px;
   }
-  :where(.studio button:not(.sheet *)) {
+  :where(.studio button:not(.sheet *, .catalog-stage *)) {
     min-height: 44px;
   }
   .studio button.icon,
@@ -1970,44 +1972,24 @@ kbd {
 }
 .bubble {
   justify-self: end;
-  max-width: min(80%, 560px);
+  max-width: min(72%, 560px);
   margin: 0;
-  padding: 10px 15px;
-  border-radius: 18px 18px 5px 18px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bubble);
   color: var(--ink);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
   animation: rise var(--slow) var(--ease) both;
 }
 .answer {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 14px;
+  min-width: 0;
   animation: fade-in var(--slow) var(--ease) 80ms both;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: var(--ink);
-}
-.avatar svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--bg);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .answer-main {
   min-width: 0;
-  padding-top: 3px;
 }
 .sheet.answer-body {
   min-height: 0;
@@ -2016,8 +1998,40 @@ kbd {
   background: none;
   box-shadow: none;
 }
-.answer-body > .typing {
-  padding: 8px 0;
+/* Before the first token: one breathing dot, as in ChatGPT. While text streams, the same dot
+   rides at the end of the latest paragraph. */
+.thinking {
+  display: block;
+  padding: 6px 0;
+}
+.pulse,
+.answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+.answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+  content: "";
+  margin-inline-start: 0.3em;
+  vertical-align: 0.02em;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(0.75); opacity: 0.55; }
+  50% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+    animation: none;
+  }
+}
+/* Answer type: the reading size of a chat, not of a tool panel. */
+.answer-body .prg-message {
+  font-size: 15px;
+  line-height: 1.7;
 }
 .answer-meta {
   display: flex;
@@ -2104,8 +2118,8 @@ kbd {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 7px 7px 7px 16px;
-  border-radius: 16px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 26px;
   background: var(--canvas);
   box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
   transition: box-shadow var(--quick) var(--ease);
@@ -2123,7 +2137,7 @@ kbd {
   resize: none;
   background: transparent;
   color: var(--ink);
-  font: 14px/1.45 var(--sans);
+  font: 15px/1.45 var(--sans);
 }
 .composer textarea::placeholder {
   color: var(--muted);
@@ -2132,11 +2146,11 @@ kbd {
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 11px;
+  border-radius: 50%;
   background: var(--ink);
   box-shadow: none;
   color: var(--bg);
@@ -2144,10 +2158,12 @@ kbd {
 }
 .studio .send:hover:not(:disabled) {
   background: var(--ink);
-  transform: translateY(-1px);
+  opacity: 0.85;
 }
 .studio .send:disabled {
-  opacity: 0.3;
+  background: var(--line-2);
+  color: var(--muted);
+  opacity: 1;
 }
 .send svg {
   width: 16px;
@@ -2287,4 +2303,442 @@ kbd {
 .studio .seg.speed button {
   min-width: 44px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Rendering cost: each answer is its own layout scope, and answers scrolled out of view skip
+   layout and paint entirely, so a long conversation streams as cheaply as a short one. */
+.turn {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+.answer,
+.devtools,
+.chat-head,
+.composer-wrap {
+  contain: layout style;
+}
+
+/* Spaces: Chat and Catalog */
+.work[hidden] {
+  display: none;
+}
+.spaces {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: 14px;
+}
+.studio .spaces button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: var(--muted);
+  font-weight: 500;
+  transition: color var(--quick) var(--ease), background-color var(--quick) var(--ease);
+}
+.studio .spaces button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.studio .spaces button[aria-current="page"] {
+  color: var(--ink);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Catalog */
+.catalog-work {
+  display: block;
+}
+.catalog {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.catalog-nav {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-inline-end: 1px solid var(--line);
+}
+.catalog-search {
+  position: relative;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.catalog-search svg {
+  position: absolute;
+  top: 50%;
+  left: 23px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.catalog-search input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 32px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: inherit;
+}
+.catalog-search input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-wash);
+}
+.catalog-list {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px 8px 16px;
+}
+.catalog-list h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 8px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.catalog-list h2 span {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-list ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio .catalog-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  justify-content: stretch;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  gap: 1px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  text-align: start;
+  transition: background-color var(--quick) var(--ease);
+}
+.studio .catalog-list button:hover {
+  background: var(--hover);
+}
+.studio .catalog-list button[aria-current="true"] {
+  background: var(--accent-wash);
+}
+.catalog-list b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.catalog-list button span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catalog-none {
+  padding: 16px 8px;
+  color: var(--muted);
+}
+.catalog-page {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px 48px;
+  animation: fade-in var(--fast) var(--ease);
+}
+.catalog-page > * {
+  max-width: 820px;
+}
+.catalog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 22px;
+}
+.catalog-head h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.catalog-head p {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.role-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.catalog-block {
+  margin-top: 26px;
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.block-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.block-head .quiet {
+  font-size: 12px;
+}
+.validity {
+  font-size: 12px;
+  font-weight: 500;
+}
+.validity.ok {
+  color: var(--ok);
+}
+.validity.bad {
+  color: var(--refused);
+}
+.catalog-stage {
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.catalog-note {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.catalog-note code,
+.catalog-diags code {
+  font: 12px/1.4 var(--mono);
+}
+.catalog-diags {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.catalog-diags li[data-severity="error"] {
+  color: var(--refused);
+}
+.props-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.props-table th,
+.props-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.props-table thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.props-table tbody th {
+  font-weight: 400;
+}
+.props-table code {
+  font: 12.5px/1.5 var(--mono);
+}
+.props-table code.type {
+  color: var(--code-keyword);
+  overflow-wrap: anywhere;
+}
+.bind {
+  color: var(--ink-2);
+}
+.bind.must {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.pad {
+  padding: 4px 2px;
+}
+.contract {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  margin: 0;
+}
+.contract > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.studio.compact .contract {
+  grid-template-columns: minmax(0, 1fr);
+}
+.contract dt {
+  color: var(--muted);
+}
+.contract dd {
+  margin: 0;
+  color: var(--ink);
+  text-align: end;
+}
+.catalog-spec {
+  max-height: 340px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  background: var(--stage);
+  color: var(--ink-2);
+  font: 12px/1.6 var(--mono);
+}
+.catalog-spec:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio.compact .catalog {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+}
+.studio.compact .catalog-work {
+  overflow-y: auto;
+}
+.studio.compact .catalog-nav {
+  border-inline-end: 0;
+  border-bottom: 1px solid var(--line);
+}
+.studio.compact .catalog-list {
+  max-height: 240px;
+}
+.studio.compact .catalog-page {
+  overflow: visible;
+  padding: 20px 16px 32px;
+}
+.studio.compact .studio .spaces button,
+.studio.compact .spaces button {
+  min-height: 44px;
+}
+@media (max-width: 420px) {
+  .spaces {
+    margin-inline-start: 6px;
+  }
+  .studio .spaces button {
+    padding: 0 8px;
+  }
+}
+
+/* ChatGPT conventions: quiet actions under each answer, revealed on hover except on the latest. */
+.answer-actions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+.turn:hover .answer-actions,
+.turn:focus-within .answer-actions,
+.turn:last-child .answer-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .answer-actions {
+    opacity: 1;
+  }
+}
+.studio .act {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+.studio .act:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.studio .act[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+.studio .act:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.act svg,
+.to-bottom svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.studio .to-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 132px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow-float);
+  color: var(--ink);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: fade-in var(--fast) var(--ease);
+}
+.start-title {
+  margin: 0;
+}
+.studio.compact .studio .act,
+.studio.compact .act {
+  width: 44px;
+  height: 44px;
 }
