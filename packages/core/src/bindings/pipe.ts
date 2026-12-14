@@ -1,0 +1,146 @@
+/**
+ * Allowlisted, non-Turing-complete transformations over bound arrays (PRD §11, gap G9).
+ * Every op is total, bounded by input size, and never evaluates strings.
+ * Values produced are derived from host data only; operands select, they never author values.
+ */
+import { BLOCKED_KEYS, hasOwn, isPlainObject, isStateRef } from "../protocol/guards.js";
+import type { JsonPrimitive, Operand, PipeOp } from "../protocol/types.js";
+
+export const MAX_PIPE_OPS = 8;
+
+const FIELD = /^[A-Za-z0-9_.:-]{1,64}$/;
+const isField = (f: unknown): f is string => typeof f === "string" && FIELD.test(f) && !BLOCKED_KEYS.has(f);
+const isPrimitive = (v: unknown): v is JsonPrimitive => v === null || ["string", "number", "boolean"].includes(typeof v);
+const isOperand = (v: unknown): v is Operand => isPrimitive(v) || isStateRef(v);
+
+/** Returns a reason when `pipe` is not a valid operator list. */
+export function checkPipe(pipe: unknown): string | undefined {
+  if (!Array.isArray(pipe)) return "pipe must be an array";
+  if (pipe.length > MAX_PIPE_OPS) return `pipe has more than ${MAX_PIPE_OPS} operators`;
+  for (const op of pipe) {
+    if (!isPlainObject(op)) return "operator must be an object";
+    const keys = Object.keys(op);
+    if (keys.length !== 1) return "operator must have exactly one key";
+    const name = keys[0]!;
+    const arg = op[name];
+    switch (name) {
+      case "filter": {
+        if (!isPlainObject(arg) || !isField(arg["field"])) return "filter needs a valid field";
+        const comparisons = Object.keys(arg).filter((k) => k !== "field");
+        if (comparisons.length === 0) return "filter needs a comparison";
+        for (const k of comparisons) {
+          if (k === "in") {
+            if (!Array.isArray(arg["in"]) || arg["in"].length > 100 || !arg["in"].every(isPrimitive)) return "filter.in must be an array of up to 100 primitives";
+          } else if (k === "eq" || k === "ne" || k === "gte" || k === "lte") {
+            if (!isOperand(arg[k])) return `filter.${k} must be a primitive or state reference`;
+          } else return `unknown filter comparison "${k}"`;
+        }
+        break;
+      }
+      case "sort":
+        if (!isPlainObject(arg) || !isField(arg["field"])) return "sort needs a valid field";
+        if (arg["dir"] !== undefined && arg["dir"] !== "asc" && arg["dir"] !== "desc") return "sort.dir must be asc or desc";
+        break;
+      case "limit":
+        if (!Number.isSafeInteger(arg) || (arg as number) < 0) return "limit must be a non-negative integer";
+        break;
+      case "select":
+        if (!Array.isArray(arg) || arg.length === 0 || arg.length > 32 || !arg.every(isField)) return "select needs 1–32 valid fields";
+        break;
+      case "sum":
+      case "avg":
+      case "min":
+      case "max":
+        if (!isField(arg)) return `${name} needs a valid field`;
+        break;
+      case "count":
+        if (arg !== true) return "count must be true";
+        break;
+      default:
+        return `unknown operator "${name}"`;
+    }
+  }
+  return undefined;
+}
+
+export type PipeResult = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly reason: string };
+
+function field(row: unknown, name: string): unknown {
+  if (!isPlainObject(row) || !hasOwn(row, name)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(row, name);
+  return d && "value" in d ? d.value : undefined;
+}
+
+function compare(a: unknown, b: unknown): number {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  if (a === undefined || a === null) return b === undefined || b === null ? 0 : 1;
+  if (b === undefined || b === null) return -1;
+  const sa = String(a);
+  const sb = String(b);
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
+
+/**
+ * Applies a validated pipe. `state` supplies values for state-reference operands.
+ * An unset state operand makes its comparison match everything (an unselected filter is no filter).
+ */
+export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { readonly [key: string]: unknown } = {}): PipeResult {
+  const problem = checkPipe(pipe);
+  if (problem) return { ok: false, reason: problem };
+  let current: unknown = input;
+  const operand = (o: Operand | undefined): { set: boolean; value: unknown } => {
+    if (o === undefined) return { set: false, value: undefined };
+    if (isStateRef(o)) return hasOwn(state, o.state) && state[o.state] !== undefined ? { set: true, value: state[o.state] } : { set: false, value: undefined };
+    return { set: true, value: o };
+  };
+  for (const op of pipe) {
+    if (!Array.isArray(current)) return { ok: false, reason: "operator applied to a non-array" };
+    const rows: readonly unknown[] = current;
+    if ("filter" in op) {
+      const f = op.filter;
+      const eq = operand(f.eq);
+      const ne = operand(f.ne);
+      const gte = operand(f.gte);
+      const lte = operand(f.lte);
+      current = rows.filter((row) => {
+        const v = field(row, f.field);
+        if (eq.set && v !== eq.value) return false;
+        if (ne.set && v === ne.value) return false;
+        if (gte.set && compare(v, gte.value) < 0) return false;
+        if (lte.set && compare(v, lte.value) > 0) return false;
+        if (f.in && !f.in.includes(v as JsonPrimitive)) return false;
+        return true;
+      });
+    } else if ("sort" in op) {
+      const { field: name, dir } = op.sort;
+      const sign = dir === "desc" ? -1 : 1;
+      // Stable sort with index tiebreak: deterministic across engines.
+      current = rows
+        .map((row, index) => ({ row, index }))
+        .sort((a, b) => sign * compare(field(a.row, name), field(b.row, name)) || a.index - b.index)
+        .map((e) => e.row);
+    } else if ("limit" in op) {
+      current = rows.slice(0, op.limit);
+    } else if ("select" in op) {
+      current = rows.map((row) => {
+        const out: Record<string, unknown> = {};
+        for (const name of op.select) {
+          const v = field(row, name);
+          if (v !== undefined) Object.defineProperty(out, name, { value: v, enumerable: true, writable: true, configurable: true });
+        }
+        return out;
+      });
+    } else if ("count" in op) {
+      current = rows.length;
+    } else {
+      const name = "sum" in op ? op.sum : "avg" in op ? op.avg : "min" in op ? op.min : op.max;
+      const numbers = rows.map((r) => field(r, name)).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      if ("sum" in op) current = numbers.reduce((a, b) => a + b, 0);
+      else if (numbers.length === 0) current = null;
+      else if ("avg" in op) current = numbers.reduce((a, b) => a + b, 0) / numbers.length;
+      else if ("min" in op) current = Math.min(...numbers);
+      else current = Math.max(...numbers);
+    }
+  }
+  return { ok: true, value: current };
+}

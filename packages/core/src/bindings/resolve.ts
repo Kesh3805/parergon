@@ -1,0 +1,144 @@
+/**
+ * Binding resolution with explicit value states (ADR-009).
+ * 0, false and "" are always `present`. null is `null`. Absent is `missing`.
+ */
+import { diag, type Diagnostic } from "../protocol/diagnostics.js";
+import { hasOwn, isBinding, isPlainObject, isStateRef } from "../protocol/guards.js";
+import { applyPipe } from "./pipe.js";
+import type { DataAnnotations } from "../protocol/types.js";
+import { parsePointer, step } from "./pointer.js";
+
+export type ValueState = "present" | "null" | "missing" | "loading" | "suppressed" | "invalid";
+
+export type Resolution =
+  | { readonly state: "present"; readonly value: unknown }
+  | { readonly state: "null" }
+  | { readonly state: "missing" }
+  | { readonly state: "loading" }
+  | { readonly state: "suppressed" }
+  | { readonly state: "invalid"; readonly reason: string };
+
+/** Longest annotated prefix of `pointer` (the pointer itself or an ancestor), if any. */
+export function annotationFor(pointer: string, annotations: DataAnnotations | undefined): "loading" | "suppressed" | undefined {
+  if (!annotations) return undefined;
+  let best: string | undefined;
+  let bestState: "loading" | "suppressed" | undefined;
+  for (const key of Object.keys(annotations)) {
+    const matches = key === "" || key === pointer || pointer.startsWith(key + "/");
+    if (matches && (best === undefined || key.length > best.length)) {
+      best = key;
+      bestState = annotations[key];
+    }
+  }
+  return bestState;
+}
+
+export function resolvePointer(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
+  const parsed = parsePointer(pointer);
+  if (!parsed.ok) return { state: "invalid", reason: parsed.reason };
+  const annotated = annotationFor(pointer, annotations);
+  if (annotated === "loading") return { state: "loading" };
+  if (annotated === "suppressed") return { state: "suppressed" };
+
+  let current: unknown = root;
+  for (const token of parsed.tokens) {
+    if (current === undefined) return { state: "missing" };
+    const result = step(current, token);
+    if (result.kind === "invalid") return { state: "invalid", reason: result.reason };
+    if (result.kind === "missing") return { state: "missing" };
+    current = result.value;
+  }
+  if (current === undefined) return { state: "missing" };
+  if (current === null) return { state: "null" };
+  return { state: "present", value: current };
+}
+
+export interface BoundValue {
+  /** Location of the binding inside props, as a JSON Pointer relative to props. */
+  readonly propPointer: string;
+  readonly dataPointer: string;
+  readonly state: ValueState;
+}
+
+export interface ResolvedProps {
+  readonly props: { readonly [key: string]: unknown };
+  readonly bindings: readonly BoundValue[];
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+const escapeToken = (t: string): string => t.replace(/~/g, "~0").replace(/\//g, "~1");
+
+function valueFor(resolution: Resolution): unknown {
+  switch (resolution.state) {
+    case "present":
+      return resolution.value;
+    case "null":
+      return null;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Replaces every Binding inside props with its resolved value. Non-present states become
+ * `undefined` (or `null` for null) and are reported in `bindings` so renderers can show
+ * loading/suppressed/missing distinctly. Diagnostics never include values.
+ */
+export function resolveProps(
+  props: { readonly [key: string]: unknown },
+  data: unknown,
+  annotations?: DataAnnotations,
+  context: { readonly nodeId?: string; readonly surfaceId?: string } = {},
+  state: { readonly [key: string]: unknown } = {},
+): ResolvedProps {
+  const bindings: BoundValue[] = [];
+  const diagnostics: Diagnostic[] = [];
+
+  const visit = (value: unknown, pointer: string): unknown => {
+    if (isStateRef(value)) {
+      const set = hasOwn(state, value.state) && state[value.state] !== undefined;
+      bindings.push({ propPointer: pointer, dataPointer: `state:${value.state}`, state: set ? (state[value.state] === null ? "null" : "present") : "missing" });
+      return set ? state[value.state] : undefined;
+    }
+    if (isBinding(value)) {
+      let resolution = resolvePointer(data, value.path, annotations);
+      if (value.pipe && resolution.state === "present") {
+        const piped = applyPipe(resolution.value, value.pipe, state);
+        resolution = !piped.ok
+          ? { state: "invalid", reason: piped.reason }
+          : piped.value === undefined
+            ? { state: "missing" }
+            : piped.value === null
+              ? { state: "null" }
+              : { state: "present", value: piped.value };
+      }
+      bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state });
+      if (resolution.state === "invalid") {
+        diagnostics.push(diag("value.invalid", "error", `Binding could not be resolved: ${resolution.reason}`, { ...context, pointer: value.path, prop: pointer }));
+      } else if (resolution.state === "missing") {
+        diagnostics.push(diag("value.missing", "warning", "Bound value is missing", { ...context, pointer: value.path, prop: pointer }));
+      }
+      return valueFor(resolution);
+    }
+    if (Array.isArray(value)) return value.map((item, i) => visit(item, `${pointer}/${i}`));
+    if (isPlainObject(value)) {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(value)) {
+        Object.defineProperty(out, key, { value: visit(value[key], `${pointer}/${escapeToken(key)}`), enumerable: true, writable: true, configurable: true });
+      }
+      return out;
+    }
+    return value;
+  };
+
+  const resolved = visit(props, "") as { [key: string]: unknown };
+  return { props: resolved, bindings, diagnostics };
+}
+
+/** True if any Binding or StateRef appears anywhere inside `value`. */
+export function containsBinding(value: unknown): boolean {
+  if (isBinding(value) || isStateRef(value)) return true;
+  if (Array.isArray(value)) return value.some(containsBinding);
+  if (isPlainObject(value)) return Object.values(value).some(containsBinding);
+  return false;
+}
