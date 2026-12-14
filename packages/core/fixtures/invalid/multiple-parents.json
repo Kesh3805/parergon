@@ -1,0 +1,1 @@
+{"description":"Shared child (DAG)","expect":"surface.multiple-parents","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Stack","props":{},"children":["a","b"]},"a":{"id":"a","type":"Stack","props":{},"children":["c"]},"b":{"id":"b","type":"Stack","props":{},"children":["c"]},"c":{"id":"c","type":"Text","props":{"text":"x"}}}}}

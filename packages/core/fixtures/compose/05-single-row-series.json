@@ -1,0 +1,35 @@
+{
+  "description": "A single-row series never charts; it stays a table",
+  "input": {
+    "messageId": "m-05-single-row-series",
+    "data": {
+      "revenue": [
+        {
+          "month": "2026-01",
+          "value": 10
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/revenue",
+        "kind": "series",
+        "label": "Revenue by month",
+        "unit": "USD",
+        "time": {
+          "field": "month",
+          "grain": "month"
+        },
+        "measures": [
+          "value"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "intent": "DETAIL",
+    "nodeTypes": [
+      "Table"
+    ]
+  }
+}

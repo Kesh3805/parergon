@@ -1,0 +1,25 @@
+{
+  "description": "One metric becomes a single Kpi without a Grid",
+  "input": {
+    "messageId": "m-02-single-metric",
+    "data": {
+      "metrics": {
+        "revenue": 1200000
+      }
+    },
+    "descriptors": [
+      {
+        "path": "/metrics/revenue",
+        "kind": "metric",
+        "label": "Monthly revenue",
+        "unit": "USD"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "METRIC",
+    "nodeTypes": [
+      "Kpi"
+    ]
+  }
+}

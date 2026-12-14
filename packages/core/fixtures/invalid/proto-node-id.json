@@ -1,0 +1,1 @@
+{"description":"Node id __proto__","expect":"node.invalid","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Stack","props":{},"children":["__proto__"]},"__proto__":{"id":"__proto__","type":"Text","props":{"text":"x"}}}}}

@@ -1,0 +1,138 @@
+{
+  "description": "Flagship 1 (business analysis): prose streams, a KPI grid arrives before its data, data and a second KPI land atomically, message ends.",
+  "events": [
+    {
+      "v": 1,
+      "type": "message.start",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 0,
+      "data": {
+        "metrics": {
+          "revenue": 0
+        }
+      },
+      "annotations": {
+        "/metrics/users": "loading"
+      }
+    },
+    {
+      "v": 1,
+      "type": "text.delta",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 1,
+      "partId": "intro",
+      "delta": "Revenue was flat this month; "
+    },
+    {
+      "v": 1,
+      "type": "surface.snapshot",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 2,
+      "surface": {
+        "id": "kpis",
+        "revision": 0,
+        "rootId": "grid",
+        "nodes": {
+          "grid": {
+            "id": "grid",
+            "type": "Grid",
+            "props": {},
+            "children": [
+              "rev"
+            ]
+          },
+          "rev": {
+            "id": "rev",
+            "type": "Kpi",
+            "props": {
+              "label": "Monthly revenue",
+              "value": {
+                "path": "/metrics/revenue"
+              },
+              "unit": "USD"
+            }
+          }
+        }
+      }
+    },
+    {
+      "v": 1,
+      "type": "text.delta",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 3,
+      "partId": "intro",
+      "delta": "active users grew. 📈"
+    },
+    {
+      "v": 1,
+      "type": "surface.patch",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 4,
+      "surfaceId": "kpis",
+      "baseRevision": 0,
+      "ops": [
+        {
+          "op": "upsert",
+          "node": {
+            "id": "users",
+            "type": "Kpi",
+            "props": {
+              "label": "Active users",
+              "value": {
+                "path": "/metrics/users"
+              }
+            }
+          }
+        },
+        {
+          "op": "upsert",
+          "node": {
+            "id": "grid",
+            "type": "Grid",
+            "props": {},
+            "children": [
+              "rev",
+              "users"
+            ]
+          }
+        }
+      ],
+      "dataOps": [
+        {
+          "op": "add",
+          "path": "/metrics/users",
+          "value": 1520
+        }
+      ]
+    },
+    {
+      "v": 1,
+      "type": "message.end",
+      "messageId": "a1",
+      "streamId": "s",
+      "seq": 5
+    }
+  ],
+  "expected": {
+    "status": "complete",
+    "text": "Revenue was flat this month; active users grew. 📈",
+    "surfaceRevision": 1,
+    "dataRevision": 2,
+    "frame": {
+      "rev": {
+        "status": "ok",
+        "value": 0
+      },
+      "users": {
+        "status": "ok",
+        "value": 1520
+      }
+    },
+    "note": "users is annotated loading at message.start and delivered by the atomic surface.patch dataOps, which clears its loading annotation (ADR-009 amendment). The earlier expectation ('pending') encoded the sticky-loading bug."
+  }
+}

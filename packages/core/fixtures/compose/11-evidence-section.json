@@ -1,0 +1,44 @@
+{
+  "description": "Evidence-role data goes in a Section titled Evidence after the answer",
+  "input": {
+    "messageId": "m-11-evidence-section",
+    "data": {
+      "nps": 42,
+      "responses": [
+        {
+          "segment": "SMB",
+          "score": 40,
+          "count": 120
+        },
+        {
+          "segment": "Enterprise",
+          "score": 48,
+          "count": 45
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/nps",
+        "kind": "metric",
+        "label": "Net promoter score"
+      },
+      {
+        "path": "/responses",
+        "kind": "table",
+        "label": "Survey responses",
+        "role": "evidence",
+        "key": "segment"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "METRIC",
+    "nodeTypes": [
+      "Stack",
+      "Kpi",
+      "Section",
+      "Table"
+    ]
+  }
+}

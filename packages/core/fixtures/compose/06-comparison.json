@@ -1,0 +1,47 @@
+{
+  "description": "A multi-row table with comparable measures and one unit becomes BarChart + Table",
+  "input": {
+    "messageId": "m-06-comparison",
+    "data": {
+      "regions": [
+        {
+          "region": "North",
+          "revenue": 120,
+          "cost": 80
+        },
+        {
+          "region": "South",
+          "revenue": 90,
+          "cost": 70
+        },
+        {
+          "region": "East",
+          "revenue": 150,
+          "cost": 95
+        },
+        {
+          "region": "West",
+          "revenue": 60,
+          "cost": 40
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/regions",
+        "kind": "table",
+        "label": "Revenue and cost by region",
+        "unit": "USD",
+        "key": "region"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "COMPARISON",
+    "nodeTypes": [
+      "Stack",
+      "BarChart",
+      "Table"
+    ]
+  }
+}

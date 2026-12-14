@@ -1,0 +1,1 @@
+{"description":"Host data bound into an image URL without an origin allowlist","expect":"url.bound-not-permitted","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Image","props":{"src":{"path":"/secret"},"alt":"x"}}}}}

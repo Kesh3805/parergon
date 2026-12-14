@@ -1,0 +1,1 @@
+{"description":"Two-node cycle through root","expect":"surface.cycle","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Stack","props":{},"children":["a"]},"a":{"id":"a","type":"Stack","props":{},"children":["r"]}}}}

@@ -1,0 +1,27 @@
+{
+  "description": "A record becomes a KeyValue",
+  "input": {
+    "messageId": "m-14-record-detail",
+    "data": {
+      "order": {
+        "id": "A-17",
+        "total": 42.5,
+        "placed": "2026-03-01",
+        "paid": true
+      }
+    },
+    "descriptors": [
+      {
+        "path": "/order",
+        "kind": "record",
+        "label": "Order A-17"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "DETAIL",
+    "nodeTypes": [
+      "KeyValue"
+    ]
+  }
+}

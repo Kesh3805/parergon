@@ -1,0 +1,41 @@
+{
+  "description": "Several metrics become a Grid of Kpi",
+  "input": {
+    "messageId": "m-03-multi-metrics",
+    "data": {
+      "metrics": {
+        "revenue": 1200000,
+        "orders": 3400,
+        "churn": 2.1
+      }
+    },
+    "descriptors": [
+      {
+        "path": "/metrics/revenue",
+        "kind": "metric",
+        "label": "Revenue",
+        "unit": "USD"
+      },
+      {
+        "path": "/metrics/orders",
+        "kind": "metric",
+        "label": "Orders"
+      },
+      {
+        "path": "/metrics/churn",
+        "kind": "metric",
+        "label": "Churn",
+        "unit": "%"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "METRIC",
+    "nodeTypes": [
+      "Grid",
+      "Kpi",
+      "Kpi",
+      "Kpi"
+    ]
+  }
+}

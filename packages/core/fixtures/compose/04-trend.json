@@ -1,0 +1,47 @@
+{
+  "description": "An ordered monthly series with a unit becomes a LineChart",
+  "input": {
+    "messageId": "m-04-trend",
+    "data": {
+      "revenue": [
+        {
+          "month": "2026-01",
+          "value": 10
+        },
+        {
+          "month": "2026-02",
+          "value": 12
+        },
+        {
+          "month": "2026-03",
+          "value": 11
+        },
+        {
+          "month": "2026-04",
+          "value": 15
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/revenue",
+        "kind": "series",
+        "label": "Revenue by month",
+        "unit": "USD",
+        "time": {
+          "field": "month",
+          "grain": "month"
+        },
+        "measures": [
+          "value"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "intent": "TREND",
+    "nodeTypes": [
+      "LineChart"
+    ]
+  }
+}

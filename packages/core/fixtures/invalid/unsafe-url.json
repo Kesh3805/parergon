@@ -1,0 +1,1 @@
+{"description":"javascript: URL hidden with whitespace","expect":"url.unsafe","surface":{"id":"s","revision":0,"rootId":"r","nodes":{"r":{"id":"r","type":"Link","props":{"href":"  java\tscript:alert(1)","label":"x"}}}}}

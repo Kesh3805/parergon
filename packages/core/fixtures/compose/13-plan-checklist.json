@@ -1,0 +1,31 @@
+{
+  "description": "A list of items with a boolean status becomes a Checklist",
+  "input": {
+    "messageId": "m-13-plan-checklist",
+    "data": {
+      "steps": [
+        {
+          "title": "Create project",
+          "done": true
+        },
+        {
+          "title": "Invite team",
+          "done": false
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/steps",
+        "kind": "list",
+        "label": "Launch plan"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "PLAN",
+    "nodeTypes": [
+      "Checklist"
+    ]
+  }
+}

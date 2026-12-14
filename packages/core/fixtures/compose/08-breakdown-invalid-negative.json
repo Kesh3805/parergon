@@ -1,0 +1,42 @@
+{
+  "description": "A negative part forbids a DonutChart; it falls back to BarChart + Table",
+  "input": {
+    "messageId": "m-08-breakdown-invalid-negative",
+    "data": {
+      "profit": [
+        {
+          "unit_name": "A",
+          "profit": 45
+        },
+        {
+          "unit_name": "B",
+          "profit": -5
+        },
+        {
+          "unit_name": "C",
+          "profit": 20
+        }
+      ]
+    },
+    "descriptors": [
+      {
+        "path": "/profit",
+        "kind": "table",
+        "label": "Profit by business unit",
+        "unit": "USD",
+        "key": "unit_name",
+        "measures": [
+          "profit"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "intent": "COMPARISON",
+    "nodeTypes": [
+      "Stack",
+      "BarChart",
+      "Table"
+    ]
+  }
+}

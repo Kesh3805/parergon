@@ -1,0 +1,21 @@
+{
+  "description": "A metric whose path is absent is not presented and yields value.missing",
+  "input": {
+    "messageId": "m-17-missing-metric",
+    "data": {},
+    "descriptors": [
+      {
+        "path": "/revenue",
+        "kind": "metric",
+        "label": "Revenue"
+      }
+    ]
+  },
+  "expected": {
+    "intent": "TEXT_ONLY",
+    "nodeTypes": [],
+    "diagnosticCodes": [
+      "value.missing"
+    ]
+  }
+}
