@@ -1,0 +1,13 @@
+import type { Catalog } from "../types.js";
+import { dataEntries } from "./data.js";
+import { interactiveEntries } from "./interactive.js";
+import { layoutEntries } from "./layout.js";
+import { mediaEntries } from "./media.js";
+import { textEntries } from "./text.js";
+
+/** The built-in P0 catalogue (PRD §7): 30 components. Spread and extend to add your own. */
+export const defaultCatalog: Catalog = Object.freeze({ ...textEntries, ...layoutEntries, ...dataEntries, ...interactiveEntries, ...mediaEntries });
+
+export { formatCell, formatNumber } from "./format.js";
+export { s, type Schema } from "./schema.js";
+export { DataTable } from "./data.js";
