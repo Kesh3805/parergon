@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useWidth } from "./canvas.js";
+import { useWidth } from "./overlay.js";
 import type { Model } from "./model.js";
 import { eventLabel, trackOf, type Track } from "./trace.js";
 
@@ -9,6 +9,7 @@ const TRACKS: readonly { id: Track; label: string; hint: string }[] = [
   { id: "data", label: "Data", hint: "data.patch: host data the UI binds to" },
   { id: "life", label: "Lifecycle", hint: "message.start, message.end and host action calls" },
 ];
+
 
 export const SPEEDS = [0.25, 1, 4, "instant"] as const;
 export type Speed = (typeof SPEEDS)[number];
@@ -24,8 +25,12 @@ const SHORT: Record<string, string> = {
   "message.end": "end",
 };
 
-/** The event timeline: every event on four tracks, one playhead that drives the whole Studio. */
-export function Timeline({ model, playing, onPlay, speed, onSpeed }: { model: Model; playing: boolean; onPlay: () => void; speed: Speed; onSpeed: (s: Speed) => void }) {
+/**
+ * The event timeline for the answer in the devtools: every event on four tracks. Answers stream on
+ * their own in the chat; dragging here travels back through what the engine did.
+ */
+export function Timeline({ model, live, speed, onSpeed }: { model: Model; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
+  const playing = live;
   const { steps, position, setPosition } = model;
   const n = steps.length;
   const strip = useRef<HTMLDivElement>(null);
@@ -71,13 +76,6 @@ export function Timeline({ model, playing, onPlay, speed, onSpeed }: { model: Mo
         <button type="button" className="icon" onClick={() => setPosition(Math.max(0, position - 1))} disabled={position === 0} aria-label="Step back" title="Step back (←)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
         </button>
-        <button type="button" className="icon play" onClick={onPlay} aria-label={playing ? "Pause" : position >= n ? "Replay from the start" : "Play"} title="Play / pause (Space)">
-          {playing ? (
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" /></svg>
-          ) : (
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" /></svg>
-          )}
-        </button>
         <button type="button" className="icon" onClick={() => setPosition(Math.min(n, position + 1))} disabled={position >= n} aria-label="Step forward" title="Step forward (→)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
@@ -90,9 +88,19 @@ export function Timeline({ model, playing, onPlay, speed, onSpeed }: { model: Mo
           </span>
         ) : null}
         <span className="spacer" />
-        <div className="seg speed" role="group" aria-label="Replay speed">
+        {live ? (
+          <span className="live-tag">
+            <span className="dot" aria-hidden="true" />
+            Streaming
+          </span>
+        ) : position < n ? (
+          <button type="button" onClick={() => setPosition(n)} title="Show the finished answer (End)">
+            Jump to end
+          </button>
+        ) : null}
+        <div className="seg speed" role="group" aria-label="Answer streaming speed">
           {SPEEDS.map((s) => (
-            <button key={s} type="button" aria-pressed={speed === s} onClick={() => onSpeed(s)} title={`Replay at ${speedLabel(s).toLowerCase()} (S cycles)`}>
+            <button key={s} type="button" aria-pressed={speed === s} onClick={() => onSpeed(s)} title={`Stream answers at ${speedLabel(s).toLowerCase()} (S cycles)`}>
               {speedLabel(s)}
             </button>
           ))}
@@ -167,7 +175,7 @@ export function Timeline({ model, playing, onPlay, speed, onSpeed }: { model: Mo
           </>
         ) : (
           <span className="quiet">
-            {n} events ready. Press <kbd>Space</kbd> to replay, or drag along the tracks.
+            Before the first event. Drag along the tracks or press <kbd>→</kbd> to step through the answer.
           </span>
         )}
       </p>
