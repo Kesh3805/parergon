@@ -41,7 +41,7 @@
   --r: 8px;
   --r-lg: 12px;
   --row: 30px;
-  --track-h: 11px;
+  --track-h: 26px;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 150ms;
@@ -300,10 +300,15 @@ html.resizing * {
   color: var(--muted);
   font: 500 11px/1 var(--mono);
 }
-.count[data-bad] {
+.count[data-tone="bad"] {
   background: var(--refused-wash);
   box-shadow: none;
   color: var(--refused);
+}
+.count[data-tone="warn"] {
+  background: var(--warning-wash);
+  box-shadow: none;
+  color: var(--warning);
 }
 
 /* ---------- Header ---------- */
@@ -511,6 +516,15 @@ html.resizing * {
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
+  --fade-s: 0px;
+  --fade-e: 0px;
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent 100%);
+}
+.dock-tabs[data-more-start] {
+  --fade-s: 28px;
+}
+.dock-tabs[data-more-end] {
+  --fade-e: 28px;
 }
 .studio .dock-tabs button {
   min-height: 34px;
@@ -649,12 +663,15 @@ html.resizing * {
 }
 .studio .event-list button {
   display: grid;
-  grid-template-columns: 26px 118px minmax(0, 1fr) auto;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-areas: "n type flag" ". label label";
   justify-content: stretch;
-  gap: 8px;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 1px;
   width: 100%;
   min-height: var(--row);
-  padding: 0 8px;
+  padding: 5px 8px;
   border-radius: var(--r-sm);
   background: transparent;
   box-shadow: none;
@@ -664,17 +681,23 @@ html.resizing * {
 .event-list li[data-future] button {
   opacity: 0.5;
 }
-.studio .event-list li[aria-current="true"] button {
+.studio .event-list li[aria-current="step"] button {
   background: var(--accent-wash);
 }
 .ev-n {
+  grid-area: n;
   color: var(--muted);
   font: 11px var(--mono);
 }
 .ev-type {
-  display: inline-flex;
+  grid-area: type;
+  display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 12px var(--mono);
 }
 .ev-type::before {
@@ -695,6 +718,7 @@ html.resizing * {
   background: var(--t-data);
 }
 .ev-label {
+  grid-area: label;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -702,6 +726,7 @@ html.resizing * {
   font: 11px var(--mono);
 }
 .ev-flag {
+  grid-area: flag;
   color: var(--refused);
   font-size: 11px;
   font-weight: 600;
@@ -884,8 +909,54 @@ html.resizing * {
   color: var(--muted);
   font: 11.5px var(--mono);
 }
-.tree-row .pill:first-of-type {
+.tree-row .row-end {
+  display: inline-flex;
+  gap: 4px;
   margin-inline-start: auto;
+}
+.tree-row .tag {
+  flex: none;
+}
+.tree-row.ghost {
+  color: var(--muted);
+}
+.tree-row.ghost .tree-type {
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--refused) 55%, transparent);
+}
+.tree-row.refused {
+  cursor: pointer;
+  color: var(--refused);
+}
+.tree-row.refused:hover {
+  background: var(--refused-wash);
+}
+.tree-row.changed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-wash);
+  animation: fade-out 900ms var(--ease) forwards;
+  pointer-events: none;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .card-note {
   margin: 6px 6px 10px;
@@ -997,7 +1068,8 @@ html.resizing * {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font: 11px var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .live .dot {
   width: 6px;
@@ -1012,7 +1084,39 @@ html.resizing * {
   animation: pulse 1s ease-in-out infinite;
 }
 .live[data-status="complete"] .dot {
-  background: var(--ok);
+  background: var(--ink-2);
+}
+.outcome {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.outcome[data-tone="ok"] {
+  background: var(--ok-wash, color-mix(in srgb, var(--ok) 10%, transparent));
+  color: var(--ok);
+}
+.studio button.outcome {
+  min-height: 24px;
+  box-shadow: none;
+}
+.studio button.outcome[data-tone="bad"] {
+  background: var(--refused-wash);
+  color: var(--refused);
+}
+.studio button.outcome[data-tone="warn"] {
+  background: var(--warning-wash);
+  color: var(--warning);
+}
+.studio button.outcome:hover {
+  filter: brightness(0.97);
+}
+.num {
+  font-variant-numeric: tabular-nums;
 }
 .live[data-status="error"] .dot {
   background: var(--refused);
@@ -1027,6 +1131,7 @@ html.resizing * {
 .readout {
   color: var(--muted);
   font-size: 11px;
+  font-family: var(--mono);
 }
 .stage {
   overflow: auto;
@@ -1036,14 +1141,11 @@ html.resizing * {
   align-items: flex-start;
   padding: 28px 24px 32px;
   background: var(--stage);
-  background-image: radial-gradient(circle at 50% -20%, var(--accent-wash), transparent 55%);
 }
 .stage {
   transition: padding var(--slow) var(--ease);
 }
-.preview-pane[data-drawer] .stage {
-  padding-inline-end: 394px;
-}
+/* The inspector floats over the stage: opening it never reflows the preview. */
 .frame {
   position: relative;
   max-width: 100%;
@@ -1067,11 +1169,80 @@ html.resizing .frame,
   cursor: crosshair !important;
 }
 .sheet-empty {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 96px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+  min-height: 160px;
   color: var(--muted);
+}
+.sheet-empty p {
+  margin: 0;
+}
+.start-title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.studio .start-cta {
+  margin-top: 14px;
+  color: var(--ink-2);
+}
+kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line);
+  color: var(--ink-2);
+  font: 500 11px var(--mono);
+}
+.refused-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--refused-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--refused) 22%, transparent);
+  color: var(--refused);
+  font-size: 13px;
+}
+.refused-slot svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.refused-slot code {
+  color: inherit;
+}
+/* The slot lives inside the sheet, where Studio chrome resets do not reach: reset it here. */
+.studio .refused-slot button {
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.studio .refused-slot button:focus-visible {
+  outline: 2px solid var(--refused);
+  outline-offset: 1px;
+}
+.studio .refused-slot button.link {
+  color: var(--refused);
+  font-weight: 600;
 }
 .typing {
   display: inline-flex;
@@ -1163,7 +1334,15 @@ html.resizing .frame,
   white-space: nowrap;
 }
 .xray-tag span {
+  margin-inline-start: 6px;
   opacity: 0.8;
+}
+.xray-tag em {
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.22);
+  font-style: normal;
 }
 
 /* Timeline in the preview footer */
@@ -1173,10 +1352,8 @@ html.resizing .frame,
 }
 .seismo {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 10px 14px 12px;
 }
 .seismo-controls {
   display: flex;
@@ -1184,27 +1361,60 @@ html.resizing .frame,
   gap: 4px;
 }
 .seismo-count {
-  min-width: 44px;
-  margin-inline-start: 6px;
+  margin-inline-start: 8px;
   color: var(--muted);
-  font: 12px var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .seismo-count b {
   color: var(--ink);
+  font-weight: 600;
+}
+.seismo-refusals {
+  margin-inline-start: 8px;
+  color: var(--refused);
+  font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
+}
+.seismo-body {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
 }
 .seismo-labels {
   display: grid;
   grid-auto-rows: var(--track-h);
-  padding-top: 5px;
+  padding-top: 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: var(--track-h);
-  text-align: end;
+}
+.seismo-labels span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: help;
+}
+.seismo-labels i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--t-life);
+}
+.seismo-labels [data-track="text"] i {
+  background: var(--t-text);
+}
+.seismo-labels [data-track="surface"] i {
+  background: var(--t-surface);
+}
+.seismo-labels [data-track="data"] i {
+  background: var(--t-data);
 }
 .seismo-strip {
   position: relative;
-  height: calc(4 * var(--track-h) + 10px);
+  height: calc(4 * var(--track-h) + 12px);
   border-radius: var(--r);
   background: var(--stage);
   cursor: pointer;
@@ -1217,14 +1427,85 @@ html.resizing .frame,
   height: var(--track-h);
 }
 .seismo-track:first-child {
-  margin-top: 5px;
+  margin-top: 6px;
+}
+.seismo-track + .seismo-track {
+  box-shadow: inset 0 1px 0 var(--line);
 }
 .mark {
   position: absolute;
-  height: calc(var(--track-h) - 4px);
-  margin-top: 2px;
-  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  height: calc(var(--track-h) - 8px);
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 4px;
   transition: opacity var(--fast) var(--ease);
+}
+.mark-text {
+  padding: 0 6px;
+  overflow: hidden;
+  color: #fff;
+  font: 500 10.5px/1 var(--sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mark.refused {
+  background: var(--refused) !important;
+}
+/* Labels sit on the mark colour: white on the saturated light-theme tracks, ink on grey and on the brighter dark-theme tracks. */
+.mark[data-track="life"] .mark-text,
+.studio[data-theme="dark"] .mark-text {
+  color: #0a0a0c;
+}
+/* Unapplied marks are faded; their names live in the tooltip and the Events list. */
+.mark.future .mark-text {
+  visibility: hidden;
+}
+.action-mark {
+  position: absolute;
+  bottom: 9px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--stage);
+}
+.seismo-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 20px;
+  margin: 0;
+  padding-inline-start: 86px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.seismo-caption code {
+  font-size: 12px;
+}
+.cap-n {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cap-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font: 11.5px var(--mono);
+}
+.cap-flag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--refused);
+  font-weight: 500;
+}
+.studio .seg.speed button {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
 }
 .mark[data-track="text"] {
   background: var(--t-text);
@@ -1307,9 +1588,9 @@ html.resizing .frame,
 /* Inspector drawer */
 .drawer {
   position: absolute;
-  top: 56px;
+  top: var(--drawer-top, 56px);
   right: 10px;
-  bottom: 84px;
+  bottom: var(--drawer-bottom, 220px);
   z-index: 10;
   width: min(360px, calc(100% - 20px));
   overflow: auto;
@@ -1354,8 +1635,8 @@ html.resizing .frame,
   color: var(--line-2);
 }
 .studio .crumb {
-  min-height: 0;
-  padding: 0;
+  min-height: 24px;
+  padding: 0 2px;
   background: none;
   box-shadow: none;
   color: var(--muted);
@@ -1384,7 +1665,55 @@ html.resizing .frame,
   margin-inline-start: auto;
 }
 .studio .reveal {
+  min-height: 24px;
   margin: 0 16px 10px;
+}
+.crumb.static {
+  color: var(--muted);
+}
+.studio button.link {
+  min-height: 24px;
+}
+.reasons {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reasons p {
+  margin: 0;
+}
+.reasons .meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.hint {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.diag-children {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 2px;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+.diag-list .diag-children li {
+  padding: 6px 0 0;
+  border-top: 1px solid var(--line);
+}
+.diag-list .diag-children li:hover {
+  background: none;
+}
+.sheet-grip {
+  display: none;
 }
 .insp-empty {
   margin: 8px 16px;
@@ -1463,6 +1792,14 @@ html.resizing .frame,
   color: var(--muted);
   font-size: 11px;
 }
+.flow-step {
+  display: grid;
+  gap: 1px;
+}
+.flow-out {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
 .flow code {
   overflow-wrap: anywhere;
   color: var(--ink-2);
@@ -1500,7 +1837,6 @@ html.resizing .frame,
 }
 .palette::backdrop {
   background: rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(3px);
   animation: fade-in var(--fast) var(--ease);
 }
 .palette input {
@@ -1656,7 +1992,7 @@ html.resizing .frame,
 .studio.compact .preview-pane {
   order: -1;
 }
-.studio.compact .preview-head .seg,
+.studio.compact .preview-head .seg[aria-label="Preview width"],
 .studio.compact .top .label,
 .studio.compact .split-handle,
 .studio.compact .frame-handle,
@@ -1677,9 +2013,6 @@ html.resizing .frame,
 .studio.compact .stage {
   padding: 16px 10px 20px;
 }
-.studio.compact .seismo {
-  grid-template-columns: auto minmax(0, 1fr);
-}
 .studio.compact .spec {
   height: 72vh;
 }
@@ -1693,8 +2026,38 @@ html.resizing .frame,
   right: 8px;
   bottom: 8px;
   width: auto;
-  max-height: 72vh;
+  height: 46vh;
+  max-height: none;
   transform: translateY(24px);
+  transition-property: opacity, transform, visibility, height;
+}
+.studio.compact .drawer:has([data-expanded]) {
+  height: 86vh;
+}
+.studio.compact .sheet-grip {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 8px 0 4px;
+  background: none;
+  box-shadow: none;
+}
+.studio.compact .sheet-grip span {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.studio.compact .seismo-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio.compact .seismo-caption {
+  padding-inline-start: 0;
+}
+.studio.compact .seismo-controls {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 .studio.compact .drawer[data-open] {
   transform: none;
@@ -1719,6 +2082,91 @@ html.resizing .frame,
     width: 44px;
   }
 }
+/* Touch targets in compact layouts, whatever the pointer reports. */
+.studio.compact .dock-tabs button,
+.studio.compact .seg.icons button,
+.studio.compact button.icon {
+  min-height: 44px;
+}
+.studio.compact .seg.icons button,
+.studio.compact button.icon {
+  width: 44px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  translate: -50% 0;
+  animation: pop var(--fast) var(--ease);
+}
+.studio .toast button.link {
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shortcuts {
+  padding: 0 0 8px;
+}
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 8px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.shortcuts dl {
+  display: grid;
+  margin: 0;
+  padding: 6px 18px;
+}
+.shortcuts dl div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+}
+.shortcuts dl div + div {
+  border-top: 1px solid var(--line);
+}
+.shortcuts dt {
+  display: flex;
+  gap: 4px;
+}
+.shortcuts dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+.split-handle:focus-visible::after {
+  background: var(--accent);
+}
+.actions-panel .toolbar {
+  border-bottom: 1px solid var(--line);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .studio *,
@@ -1742,4 +2190,8 @@ html.resizing .frame,
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+/* When the compact inspector follows the selection, leave room above it and for the sheet below. */
+.outline.selected {
+  scroll-margin: 16px 0 50vh;
 }
