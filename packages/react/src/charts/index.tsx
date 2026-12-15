@@ -1,40 +1,39 @@
 /**
  * First-party SVG charts (ADR-013): small, deterministic, accessible. Every chart has a text
  * summary (role="img" label) and a data-table fallback (PRD §7). Over the point budget, the table
- * replaces the chart.
+ * replaces the chart. Charts are drawn at the size they are shown, so labels keep their text size
+ * on a phone; the server and the first render assume 640px.
  */
-import { useId, type ReactNode } from "react";
-import { formatCell, formatNumber, rowsOf } from "../catalog/format.js";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { formatCell, formatLabel, formatNumber, rowsOf } from "../catalog/format.js";
 import type { ComponentRenderProps } from "../types.js";
 
 export const MAX_CHART_POINTS = 500;
-const W = 640;
-const H = 280;
-const PAD = { top: 16, right: 16, bottom: 36, left: 56 };
+const DEFAULT_WIDTH = 640;
 const SERIES = 6;
+/** Above this many points the line alone reads better than a dot at each one. */
+const MAX_DOTS = 12;
+/** Rough width of one 12px character, used to keep labels from colliding. */
+const CHAR = 6.8;
 
+/** Round tick values whose range always contains min and max. */
 export function niceTicks(min: number, max: number, count = 5): number[] {
   if (min === max) {
     const d = min === 0 ? 1 : Math.abs(min) * 0.1;
     min -= d;
     max += d;
   }
-  const span = max - min;
-  const step0 = span / Math.max(1, count);
+  const step0 = (max - min) / Math.max(1, count);
   const mag = 10 ** Math.floor(Math.log10(step0));
   const err = step0 / mag;
   const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag;
-  const start = Math.floor(min / step) * step;
-  const ticks: number[] = [];
-  for (let v = start; v <= max + step * 0.5 && ticks.length < 20; v += step) ticks.push(Number(v.toFixed(10)));
-  return ticks;
+  const first = Math.floor(min / step + 1e-9);
+  const last = Math.ceil(max / step - 1e-9);
+  return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)));
 }
 
-function numbers(rows: Record<string, unknown>[], keys: readonly string[]): number[] {
-  const out: number[] = [];
-  for (const r of rows) for (const k of keys) if (typeof r[k] === "number" && Number.isFinite(r[k])) out.push(r[k] as number);
-  return out;
-}
+const isValue = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): number[] => rows.flatMap((r) => keys.map((k) => r[k]).filter(isValue));
 
 export function DataTable({ rows, columns, caption, unit, headers }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | undefined; readonly headers?: readonly string[] | undefined }) {
   return (
@@ -44,7 +43,7 @@ export function DataTable({ rows, columns, caption, unit, headers }: { readonly 
         <thead>
           <tr>
             {columns.map((c, i) => (
-              <th key={c} scope="col">
+              <th key={c} scope="col" data-align={i > 0 && rows.some((r) => typeof r[c] === "number") ? "end" : undefined}>
                 {headers?.[i] ?? c}
               </th>
             ))}
@@ -54,8 +53,8 @@ export function DataTable({ rows, columns, caption, unit, headers }: { readonly 
           {rows.map((r, i) => (
             <tr key={i}>
               {columns.map((c, j) => (
-                <td key={c} data-numeric={typeof r[c] === "number" || undefined}>
-                  {formatCell(r[c], j === 0 ? undefined : unit)}
+                <td key={c} data-numeric={(j > 0 && typeof r[c] === "number") || undefined}>
+                  {j === 0 ? formatLabel(r[c]) : formatCell(r[c], unit)}
                 </td>
               ))}
             </tr>
@@ -67,31 +66,113 @@ export function DataTable({ rows, columns, caption, unit, headers }: { readonly 
 }
 
 /** Series identity is never color alone (PRD §14): a legend whenever there are two or more series. */
-function Legend({ series }: { readonly series: readonly string[] }) {
+function Legend({ series, values }: { readonly series: readonly string[]; readonly values?: readonly string[] | undefined }) {
   if (series.length < 2) return null;
   return (
     <ul className="prg-legend" aria-label="Legend">
       {series.map((name, i) => (
-        <li key={name}>
+        <li key={i}>
           <span className="prg-swatch" data-series={i} aria-hidden="true" />
           {name}
+          {values ? <span className="prg-legend-value">{values[i]}</span> : null}
         </li>
       ))}
     </ul>
   );
 }
 
-function ChartFrame({ title, summary, children, table, series = [] }: { readonly title: string; readonly summary: string; readonly children: ReactNode; readonly table: ReactNode; readonly series?: readonly string[] }) {
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** The width a chart is shown at, measured before it is painted. */
+function useWidth(ref: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
+  useBeforePaint(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => {
+      if (el.clientWidth > 0) setWidth(Math.round(el.clientWidth));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+interface Readout {
+  /** The x position of each point, ascending. */
+  readonly xs: readonly number[];
+  readonly title: (i: number) => string;
+  readonly items: (i: number) => readonly { readonly series: number; readonly name: string; readonly text: string; readonly y?: number }[];
+  readonly bottom: number;
+}
+
+interface ChartFrameProps {
+  readonly title: string;
+  readonly summary: string;
+  readonly table: ReactNode;
+  readonly series?: readonly string[];
+  readonly values?: readonly string[];
+  readonly draw: (width: number, height: number) => { readonly body: ReactNode; readonly readout?: Readout };
+}
+
+function ChartFrame({ title, summary, table, series = [], values, draw }: ChartFrameProps) {
   const id = useId();
+  const plot = useRef<HTMLDivElement>(null);
+  const width = useWidth(plot);
+  const height = width < 480 ? 220 : 280;
+  const [active, setActive] = useState<number>();
+  // New data glides to its place. A new size does not: the chart must not trail a resizing window.
+  useBeforePaint(() => {
+    const svg = plot.current?.querySelector("svg");
+    if (!svg) return undefined;
+    svg.removeAttribute("data-steady");
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => svg.setAttribute("data-steady", ""));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [width]);
+  const { body, readout } = draw(width, height);
+  const point = (e: PointerEvent<SVGSVGElement>) => {
+    if (!readout) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / box.width) * width;
+    let best = 0;
+    readout.xs.forEach((v, i) => {
+      if (Math.abs(v - x) < Math.abs(readout.xs[best]! - x)) best = i;
+    });
+    setActive(best);
+  };
+  const at = readout && active !== undefined ? readout.xs[active] : undefined;
+  const items = at === undefined ? [] : readout!.items(active!);
   return (
     <figure className="prg-chart" aria-labelledby={`${id}-t`}>
       <figcaption id={`${id}-t`} className="prg-chart-title">
         {title}
       </figcaption>
-      <Legend series={series} />
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} preserveAspectRatio="xMidYMid meet">
-        {children}
-      </svg>
+      <Legend series={series} values={values} />
+      <div ref={plot} className="prg-plot">
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} onPointerMove={point} onPointerDown={point} onPointerLeave={() => setActive(undefined)}>
+          {at === undefined ? null : <line className="prg-cursor" x1={at} x2={at} y1={8} y2={readout!.bottom} />}
+          {body}
+          {items.map((item) => (item.y === undefined ? null : <circle key={item.series} className="prg-dot" data-series={item.series} cx={at} cy={item.y} r={5} />))}
+        </svg>
+        {/* A pointer convenience; the summary and the data table carry the same values. */}
+        {at === undefined ? null : (
+          <div className="prg-tip" aria-hidden="true" style={at > width / 2 ? { right: `${((width - at) / width) * 100}%`, marginRight: 12 } : { left: `${(at / width) * 100}%`, marginLeft: 12 }}>
+            <strong>{readout!.title(active!)}</strong>
+            {items.map((item) => (
+              <span key={item.series}>
+                <span className="prg-swatch" data-series={item.series} />
+                {series.length > 1 ? `${item.name} ` : ""}
+                <b>{item.text}</b>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
       <details className="prg-chart-data">
         <summary>Show data table</summary>
         {table}
@@ -100,33 +181,48 @@ function ChartFrame({ title, summary, children, table, series = [] }: { readonly
   );
 }
 
-function Axes({ ticks, y, unit, labels }: { readonly ticks: number[]; readonly y: (v: number) => number; readonly unit: string | undefined; readonly labels: { x: number; text: string }[] }) {
+/** Plot area and scales shared by line and bar charts. */
+function scales(width: number, height: number, ticks: readonly number[], unit: string | undefined) {
+  const text = ticks.map((t) => formatNumber(t, unit, true));
+  const left = Math.ceil(Math.max(...text.map((t) => t.length)) * CHAR) + 12;
+  const right = width - 12;
+  const top = 12;
+  const bottom = height - 30;
+  const lo = ticks[0]!;
+  const hi = ticks[ticks.length - 1]!;
+  return { text, left, right, top, bottom, y: (v: number) => bottom - ((v - lo) / (hi - lo || 1)) * (bottom - top) };
+}
+type Scales = ReturnType<typeof scales>;
+
+/** As many x labels as fit without touching, always including the last. One too long for the plot is cut. */
+function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonly s: Scales; readonly labels: readonly { readonly x: number; readonly text: string }[] }) {
+  const fits = Math.max(4, Math.floor((s.right - s.left) / CHAR));
+  labels = labels.map((l) => (l.text.length > fits ? { ...l, text: `${l.text.slice(0, fits - 1)}…` } : l));
+  const widest = Math.max(1, ...labels.map((l) => l.text.length)) * CHAR + 14;
+  const step = Math.max(1, Math.ceil((labels.length * widest) / Math.max(1, s.right - s.left)));
+  const shown = labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
   return (
     <g className="prg-axes" aria-hidden="true">
-      {ticks.map((t) => (
+      {ticks.map((t, i) => (
         <g key={t}>
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="prg-gridline" />
-          <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle">
-            {formatNumber(t, unit, true)}
+          <line x1={s.left} x2={s.right} y1={s.y(t)} y2={s.y(t)} className="prg-gridline" />
+          <text x={s.left - 8} y={s.y(t)} textAnchor="end" dominantBaseline="middle">
+            {s.text[i]}
           </text>
         </g>
       ))}
-      {labels.map((l, i) => (
-        // Edge labels anchor inward so they are never clipped by the plot bounds.
-        <text key={i} x={l.x} y={H - PAD.bottom + 20} textAnchor={l.x <= PAD.left + 1 ? "start" : l.x >= W - PAD.right - 1 ? "end" : "middle"}>
-          {l.text}
-        </text>
-      ))}
+      {shown.map((l) => {
+        const half = (l.text.length * CHAR) / 2;
+        // Edge labels anchor inward so they are never clipped by the chart's edge.
+        const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 12 ? "end" : "middle";
+        return (
+          <text key={l.x} x={anchor === "end" ? s.right + 12 : l.x} y={s.bottom + 20} textAnchor={anchor}>
+            {l.text}
+          </text>
+        );
+      })}
     </g>
   );
-}
-
-function sampleLabels<T>(items: T[], max = 8): Set<number> {
-  const step = Math.max(1, Math.ceil(items.length / max));
-  const set = new Set<number>();
-  for (let i = 0; i < items.length; i += step) set.add(i);
-  set.add(items.length - 1);
-  return set;
 }
 
 interface XYProps {
@@ -152,36 +248,69 @@ function summarize(kind: string, rows: Record<string, unknown>[], x: string, y: 
     const vals = numbers(rows, [k]);
     const name = names[i] ?? k;
     if (vals.length === 0) return `${name}: no values`;
-    return `${name} from ${formatNumber(vals[0]!, unit)} to ${formatNumber(vals[vals.length - 1]!, unit)}, min ${formatNumber(Math.min(...vals), unit)}, max ${formatNumber(Math.max(...vals), unit)}`;
+    const gaps = rows.length - vals.length;
+    return `${name} from ${formatNumber(vals[0]!, unit)} to ${formatNumber(vals[vals.length - 1]!, unit)}, min ${formatNumber(Math.min(...vals), unit)}, max ${formatNumber(Math.max(...vals), unit)}${gaps > 0 ? `, ${gaps} missing` : ""}`;
   });
-  return `${kind}, ${rows.length} points from ${formatCell(rows[0]![x])} to ${formatCell(rows[rows.length - 1]![x])}. ${parts.join("; ")}.`;
+  return `${kind}, ${rows.length} points from ${formatLabel(rows[0]![x])} to ${formatLabel(rows[rows.length - 1]![x])}. ${parts.join("; ")}.`;
 }
+
+const readItems = (p: XYProps, row: Record<string, unknown>, y?: (v: number) => number) =>
+  p.y.map((key, series) => {
+    const v = row[key];
+    return { series, name: seriesNames(p)[series]!, text: isValue(v) ? formatNumber(v, p.unit) : "No value", ...(y && isValue(v) ? { y: y(v) } : {}) };
+  });
 
 export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "time" | "category" }>) {
   const rows = rowsOf(props.data);
   const table = xyTable(props, rows);
-  // Colours are assigned in fixed order and never cycled: more series than colours → table.
-  if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length < 2 || props.y.length > SERIES) return <figure className="prg-chart">{table}</figure>;
   const vals = numbers(rows, props.y);
-  const ticks = niceTicks(Math.min(0, ...vals), Math.max(...vals));
-  const lo = ticks[0]!;
-  const hi = ticks[ticks.length - 1]!;
-  const sx = (i: number) => PAD.left + (i / (rows.length - 1)) * (W - PAD.left - PAD.right);
-  const sy = (v: number) => H - PAD.bottom - ((v - lo) / (hi - lo || 1)) * (H - PAD.top - PAD.bottom);
-  const shown = sampleLabels(rows);
+  // Colours are assigned in fixed order and never cycled: more series than colours → table.
+  if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length < 2 || props.y.length > SERIES || vals.length === 0) return <figure className="prg-chart">{table}</figure>;
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  // A line shows change by position, so it need not start at zero: values that all sit in the top
+  // half would otherwise draw as a flat line over empty space. Bars always start at zero.
+  const ticks = niceTicks(min > max / 2 && min < max ? Math.max(0, min - (max - min) * 0.2) : Math.min(0, min), max);
   return (
-    <ChartFrame title={props.title} summary={summarize("Line chart", rows, props.x, props.y, props.unit, seriesNames(props))} table={table} series={seriesNames(props)}>
-      <Axes ticks={ticks} y={sy} unit={props.unit} labels={rows.flatMap((r, i) => (shown.has(i) ? [{ x: sx(i), text: formatCell(r[props.x]) }] : []))} />
-      {props.y.map((key, si) => {
-        let d = "";
-        rows.forEach((r, i) => {
-          const v = r[key];
-          if (typeof v !== "number") return;
-          d += `${d === "" ? "M" : "L"}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`;
-        });
-        return <path key={key} d={d} className="prg-series" data-series={si} fill="none" />;
-      })}
-    </ChartFrame>
+    <ChartFrame
+      title={props.title}
+      summary={summarize("Line chart", rows, props.x, props.y, props.unit, seriesNames(props))}
+      table={table}
+      series={seriesNames(props)}
+      draw={(width, height) => {
+        const s = scales(width, height, ticks, props.unit);
+        const inset = 10;
+        const xs = rows.map((_, i) => s.left + inset + (i / (rows.length - 1)) * (s.right - s.left - inset * 2));
+        const body = (
+          <>
+            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]) }))} />
+            {props.y.map((key, si) => {
+              let d = "";
+              let pen = false;
+              const dots: ReactNode[] = [];
+              rows.forEach((r, i) => {
+                const v = r[key];
+                if (!isValue(v)) {
+                  pen = false; // A missing value is a gap, never a line across it (PRD §8).
+                  return;
+                }
+                const alone = !pen && !isValue(rows[i + 1]?.[key]);
+                d += `${pen ? "L" : "M"}${xs[i]!.toFixed(1)},${s.y(v).toFixed(1)}`;
+                pen = true;
+                if (alone || rows.length <= MAX_DOTS) dots.push(<circle key={i} className="prg-dot" data-series={si} cx={xs[i]} cy={s.y(v)} r={3.5} />);
+              });
+              return (
+                <g key={key} className="prg-line">
+                  <path d={d} className="prg-series" data-series={si} fill="none" />
+                  {dots}
+                </g>
+              );
+            })}
+          </>
+        );
+        return { body, readout: { xs, title: (i) => formatLabel(rows[i]![props.x]), items: (i) => readItems(props, rows[i]!, s.y), bottom: s.bottom } };
+      }}
+    />
   );
 }
 
@@ -191,25 +320,34 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
   if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length === 0 || props.y.length > SERIES) return <figure className="prg-chart">{table}</figure>;
   const vals = numbers(rows, props.y);
   const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals));
-  const lo = ticks[0]!;
-  const hi = ticks[ticks.length - 1]!;
-  const sy = (v: number) => H - PAD.bottom - ((v - lo) / (hi - lo || 1)) * (H - PAD.top - PAD.bottom);
-  const band = (W - PAD.left - PAD.right) / rows.length;
-  const bw = (band * 0.7) / props.y.length;
-  const shown = sampleLabels(rows, 12);
   return (
-    <ChartFrame title={props.title} summary={summarize("Bar chart", rows, props.x, props.y, props.unit, seriesNames(props))} table={table} series={seriesNames(props)}>
-      <Axes ticks={ticks} y={sy} unit={props.unit} labels={rows.flatMap((r, i) => (shown.has(i) ? [{ x: PAD.left + band * (i + 0.5), text: formatCell(r[props.x]) }] : []))} />
-      {rows.map((r, i) =>
-        props.y.map((key, si) => {
-          const v = r[key];
-          if (typeof v !== "number") return null;
-          const top = sy(Math.max(0, v));
-          const height = Math.abs(sy(v) - sy(0));
-          return <rect key={`${i}-${key}`} x={PAD.left + band * i + band * 0.15 + bw * si} y={top} width={bw} height={Math.max(height, 0.5)} className="prg-bar" data-series={si} />;
-        }),
-      )}
-    </ChartFrame>
+    <ChartFrame
+      title={props.title}
+      summary={summarize("Bar chart", rows, props.x, props.y, props.unit, seriesNames(props))}
+      table={table}
+      series={seriesNames(props)}
+      draw={(width, height) => {
+        const s = scales(width, height, ticks, props.unit);
+        const band = (s.right - s.left) / rows.length;
+        const gap = 2;
+        const bar = Math.max(1, Math.min(56, (band * 0.72) / props.y.length - gap));
+        const group = (bar + gap) * props.y.length - gap;
+        const xs = rows.map((_, i) => s.left + band * (i + 0.5));
+        const body = (
+          <>
+            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]) }))} />
+            {rows.map((r, i) =>
+              props.y.map((key, si) => {
+                const v = r[key];
+                if (!isValue(v)) return null;
+                return <rect key={`${i}-${key}`} x={xs[i]! - group / 2 + (bar + gap) * si} y={s.y(Math.max(0, v))} width={bar} height={Math.max(Math.abs(s.y(v) - s.y(0)), 0.5)} className="prg-bar" data-series={si} data-negative={v < 0 || undefined} style={{ "--prg-at": rows.length > 1 ? i / (rows.length - 1) : 0 } as CSSProperties} />;
+              }),
+            )}
+          </>
+        );
+        return { body, readout: { xs, title: (i) => formatLabel(rows[i]![props.x]), items: (i) => readItems(props, rows[i]!), bottom: s.bottom } };
+      }}
+    />
   );
 }
 
@@ -217,33 +355,46 @@ export function DonutChart({ props }: ComponentRenderProps<{ title: string; data
   const rows = rowsOf(props.data);
   const table = <DataTable rows={rows} columns={[props.label, props.value]} caption={props.title} unit={props.unit} />;
   const vals = rows.map((r) => r[props.value]);
-  const valid = vals.every((v) => typeof v === "number" && v >= 0) && rows.length > 0 && rows.length <= SERIES;
+  const valid = vals.every((v) => isValue(v) && v >= 0) && rows.length > 0 && rows.length <= SERIES;
   const total = valid ? (vals as number[]).reduce((a, b) => a + b, 0) : 0;
   // Never force a pie when parts don't form a whole (PRD §8): fall back to the table.
   if (!valid || total <= 0) return <figure className="prg-chart">{table}</figure>;
-  const cx = W / 2;
-  const cy = H / 2;
-  const r = H / 2 - 16;
-  const inner = r * 0.6;
-  let angle = -Math.PI / 2;
-  const summary = `Donut chart, total ${formatNumber(total, props.unit)}: ${rows.map((row, i) => `${formatCell(row[props.label])} ${((100 * (vals[i] as number)) / total).toFixed(1)}%`).join(", ")}.`;
+  const names = rows.map((r) => formatLabel(r[props.label]));
+  const shares = (vals as number[]).map((v) => `${Number(((100 * v) / total).toFixed(1))}%`);
   return (
-    <ChartFrame title={props.title} summary={summary} table={table} series={rows.map((r) => formatCell(r[props.label]))}>
-      {rows.map((_row, i) => {
-        const v = vals[i] as number;
-        const sweep = (v / total) * Math.PI * 2;
-        const a0 = angle;
-        const a1 = angle + Math.min(sweep, Math.PI * 2 - 1e-6);
-        angle += sweep;
-        const large = a1 - a0 > Math.PI ? 1 : 0;
-        const p = (rad: number, rr: number) => `${(cx + rr * Math.cos(rad)).toFixed(2)},${(cy + rr * Math.sin(rad)).toFixed(2)}`;
-        const d = `M${p(a0, r)}A${r},${r} 0 ${large} 1 ${p(a1, r)}L${p(a1, inner)}A${inner},${inner} 0 ${large} 0 ${p(a0, inner)}Z`;
-        return <path key={i} d={d} className="prg-slice" data-series={i} />;
-      })}
-      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className="prg-donut-total" aria-hidden="true">
-        {formatNumber(total, props.unit, true)}
-      </text>
-    </ChartFrame>
+    <ChartFrame
+      title={props.title}
+      summary={`Donut chart, total ${formatNumber(total, props.unit)}: ${names.map((n, i) => `${n} ${shares[i]}`).join(", ")}.`}
+      table={table}
+      series={names}
+      values={shares}
+      draw={(width, height) => {
+        const cx = width / 2;
+        const cy = height / 2;
+        const r = height / 2 - 12;
+        const inner = r * 0.62;
+        const p = (turn: number, rr: number) => `${(cx + rr * Math.sin(turn * 2 * Math.PI)).toFixed(2)},${(cy - rr * Math.cos(turn * 2 * Math.PI)).toFixed(2)}`;
+        // Each edge is two half-arcs: one arc cannot draw a full ring, whose ends coincide.
+        const arc = (from: number, to: number, rr: number, sweep: 0 | 1) => `A${rr},${rr} 0 0 ${sweep} ${p((from + to) / 2, rr)}A${rr},${rr} 0 0 ${sweep} ${p(to, rr)}`;
+        let turn = 0;
+        const body = (
+          <>
+            <g className="prg-ring">
+            {(vals as number[]).map((v, i) => {
+              const from = turn;
+              const to = (turn += v / total);
+              if (v === 0) return null;
+              return <path key={i} d={`M${p(from, r)}${arc(from, to, r, 1)}L${p(to, inner)}${arc(to, from, inner, 0)}Z`} className="prg-slice" data-series={i} />;
+            })}
+            </g>
+            <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className="prg-donut-total" aria-hidden="true">
+              {formatNumber(total, props.unit, true)}
+            </text>
+          </>
+        );
+        return { body };
+      }}
+    />
   );
 }
 
@@ -260,6 +411,7 @@ export function Sparkline({ props }: ComponentRenderProps<{ label: string; data:
       <svg viewBox="0 0 100 24" width="100" height="24" role="img" aria-label={label}>
         <path d={d} className="prg-series" data-series={0} fill="none" />
       </svg>
+      <span className="prg-sparkline-value">{formatNumber(vals[vals.length - 1]!, props.unit)}</span>
     </span>
   );
 }

@@ -2,8 +2,9 @@
  * Interactive controls write surface-local state (P07) or dispatch host actions (P08).
  * Native form elements are used for built-in keyboard and screen-reader support.
  */
-import type { FormEvent } from "react";
-import type { CatalogEntry, ComponentRenderProps } from "../types.js";
+import { useLayoutEffect, useRef, type CSSProperties, type FormEvent, type RefObject } from "react";
+import { UNAVAILABLE } from "../actions.js";
+import type { ActionState, CatalogEntry, ComponentRenderProps } from "../types.js";
 import { formatNumber } from "./format.js";
 import { actionRef, s } from "./schema.js";
 
@@ -50,6 +51,7 @@ function Slider({ props, state, idPrefix }: P<{ label: string; min: number; max:
         max={props.max}
         step={props.step ?? 1}
         value={value}
+        style={{ "--prg-fill": `${(100 * (value - props.min)) / (props.max - props.min || 1)}%` } as CSSProperties}
         aria-valuetext={formatNumber(value, props.unit)}
         onChange={(e) => state.set(props.stateKey, Number(e.target.value))}
       />
@@ -66,35 +68,74 @@ function Checkbox({ props, state, idPrefix }: P<{ label: string; stateKey: strin
   );
 }
 
-function ActionFeedback({ status, error, confirmText, confirm, cancel }: { status: string; error?: string | undefined; confirmText?: string | undefined; confirm: () => void; cancel: () => void }) {
-  if (status === "confirming") {
-    return (
-      <div className="prg-confirm" role="alertdialog" aria-label="Confirm action">
-        <span>{confirmText}</span>
-        <button type="button" className="prg-button" data-variant="primary" onClick={confirm}>
-          Confirm
-        </button>
-        <button type="button" className="prg-button" onClick={cancel}>
-          Cancel
-        </button>
-      </div>
-    );
-  }
+type Controller = ReturnType<ComponentRenderProps["action"]>;
+type Trigger = RefObject<HTMLButtonElement | null>;
+const busy = (s: ActionState) => s.status === "pending" || s.status === "confirming";
+
+/** The question takes focus when it opens and gives it back to the control when it closes. */
+function Confirm({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
+  const box = useRef<HTMLDivElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  // Layout effect: its cleanup runs while the question, and focus inside it, is still in the page.
+  useLayoutEffect(() => {
+    const node = box.current;
+    const opener = trigger.current;
+    yes.current?.focus();
+    return () => {
+      if (node?.contains(document.activeElement)) opener?.focus();
+    };
+  }, [trigger]);
   return (
-    <span className="prg-action-status" role="status" data-status={status}>
-      {status === "pending" ? "Working…" : status === "success" ? "Done" : status === "error" ? error ?? "Failed" : ""}
-    </span>
+    <div
+      ref={box}
+      className="prg-confirm"
+      role="alertdialog"
+      aria-label={a.confirmText}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        a.cancel();
+      }}
+    >
+      <span>{a.confirmText}</span>
+      <button ref={yes} type="button" className="prg-button" data-variant="primary" onClick={a.confirm}>
+        Confirm
+      </button>
+      <button type="button" className="prg-button" onClick={a.cancel}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+/** What the host says happened, when its result carries a message. */
+function messageOf(result: unknown): string | undefined {
+  const message = typeof result === "object" && result !== null ? (result as { message?: unknown }).message : undefined;
+  return typeof message === "string" && message ? message : undefined;
+}
+
+function ActionFeedback({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
+  const { status, error, result } = a.state;
+  return (
+    <>
+      {status === "confirming" ? <Confirm action={a} trigger={trigger} /> : null}
+      <span className="prg-action-status" role="status" data-status={status}>
+        {status === "pending" ? "Working…" : status === "success" ? (messageOf(result) ?? "Done") : status === "error" ? (error ?? "Failed") : ""}
+      </span>
+    </>
   );
 }
 
 function Button({ props, action }: P<{ label: string; onPress: unknown; variant?: "primary" | "secondary" | "danger" }>) {
   const a = action("onPress");
+  const button = useRef<HTMLButtonElement>(null);
+  // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
   return (
     <div className="prg-action">
-      <button type="button" className="prg-button" data-variant={props.variant ?? "secondary"} disabled={a.state.status === "pending" || a.state.status === "confirming"} aria-disabled={a.state.status === "error" && a.state.error === "This action is not available." ? true : undefined} onClick={a.run}>
+      <button ref={button} type="button" className="prg-button" data-variant={props.variant ?? "secondary"} aria-disabled={busy(a.state) || a.state === UNAVAILABLE || undefined} onClick={a.run}>
         {props.label}
       </button>
-      <ActionFeedback status={a.state.status} error={a.state.error} confirmText={a.confirmText} confirm={a.confirm} cancel={a.cancel} />
+      <ActionFeedback action={a} trigger={button} />
     </div>
   );
 }
@@ -102,6 +143,7 @@ function Button({ props, action }: P<{ label: string; onPress: unknown; variant?
 /** A form groups controls; on submit it dispatches its action with the payload plus the named state values. */
 function Form({ props, children, action, idPrefix }: P<{ title?: string; submitLabel?: string; onSubmit: unknown }>) {
   const a = action("onSubmit");
+  const button = useRef<HTMLButtonElement>(null);
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     a.run();
@@ -115,10 +157,10 @@ function Form({ props, children, action, idPrefix }: P<{ title?: string; submitL
       ) : null}
       {children}
       <div className="prg-action">
-        <button type="submit" className="prg-button" data-variant="primary" disabled={a.state.status === "pending" || a.state.status === "confirming"}>
+        <button ref={button} type="submit" className="prg-button" data-variant="primary" aria-disabled={busy(a.state) || undefined}>
           {props.submitLabel ?? "Submit"}
         </button>
-        <ActionFeedback status={a.state.status} error={a.state.error} confirmText={a.confirmText} confirm={a.confirm} cancel={a.cancel} />
+        <ActionFeedback action={a} trigger={button} />
       </div>
     </form>
   );

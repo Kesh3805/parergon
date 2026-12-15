@@ -1,4 +1,5 @@
 import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
+import { CodeFrame } from "../code.js";
 import { useParergon } from "../provider.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { s } from "./schema.js";
@@ -52,12 +53,9 @@ function Citation({ props }: P<{ label: string; href?: string; source?: string }
 
 function CodeBlock({ props, idPrefix }: P<{ code: string; language?: string; title?: string }>) {
   return (
-    <figure className="prg-codeblock">
-      {props.title ? <figcaption id={`${idPrefix}-c`}>{props.title}</figcaption> : null}
-      <pre className="prg-code" tabIndex={0} aria-labelledby={props.title ? `${idPrefix}-c` : undefined} data-language={props.language}>
-        <code>{props.code}</code>
-      </pre>
-    </figure>
+    <CodeFrame title={props.title} language={props.language} labelId={`${idPrefix}-c`}>
+      <code>{props.code}</code>
+    </CodeFrame>
   );
 }
 

@@ -34,14 +34,28 @@ export interface CatalogEntry<P = Record<string, unknown>> {
   readonly fallbackText?: (props: P) => string;
 }
 
+/**
+ * Types a component of your own for a catalog:
+ * `{ ...defaultCatalog, Gauge: defineComponent<{ value: number }>({ definition, component }) }`.
+ */
+export function defineComponent<P>(entry: CatalogEntry<P>): CatalogEntry<never> {
+  return entry as unknown as CatalogEntry<never>;
+}
+
 export type Catalog = { readonly [type: string]: CatalogEntry<never> };
 
 export interface HostAction {
-  /** Executes the action. The host must still authorize server-side (PRD §11). */
+  /**
+   * Executes the action. The host must still authorize server-side (PRD §11). Throw an Error to show
+   * its message; return `{ message }` to show that instead of "Done". `actionId` is unique per attempt.
+   */
   readonly handler: (payload: { readonly [key: string]: unknown } | undefined, context: { readonly actionId: string; readonly messageId: string }) => unknown;
   /** Payload schema, validated at dispatch (sync). */
   readonly schema?: StandardSchemaV1;
-  /** If set, the user must confirm before dispatch. */
+  /**
+   * If set, the user must confirm before dispatch. Exactly what was confirmed is sent: if the payload
+   * changes while the question is open, it closes. Throw an Error to refuse with a message instead.
+   */
   readonly confirm?: string | ((payload: { readonly [key: string]: unknown } | undefined) => string);
 }
 
@@ -54,6 +68,7 @@ export interface ProviderValue {
   /** Inline custom properties from the provider's brand, applied to each message root. */
   readonly brandStyle: CSSProperties | undefined;
   readonly brandName: string | undefined;
+  readonly motion: "auto" | "none";
   readonly actions: { readonly [name: string]: HostAction };
   readonly policy: Policy;
   readonly theme: Theme;

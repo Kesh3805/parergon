@@ -1,23 +1,26 @@
-import { checkSchema, diag, isActionRef, type Frame, type FrameNode } from "@parergon/core";
-import { Component, useCallback, useId, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { diag, type Frame, type FrameNode } from "@parergon/core";
+import { Component, memo, useId, useRef, type ErrorInfo, type ReactNode } from "react";
+import { useNodeActions } from "./actions.js";
+import { UnitContext, useArrival } from "./arrival.js";
 import { useParergon } from "./provider.js";
-import type { ActionState, CatalogEntry, ComponentRenderProps } from "./types.js";
+import type { CatalogEntry, ComponentRenderProps } from "./types.js";
 
 interface BoundaryProps {
   readonly fallback: ReactNode;
   readonly onError: (error: unknown, info: ErrorInfo) => void;
-  readonly resetKey: unknown;
+  /** The failed component is tried again when any of these changes. */
+  readonly resetKeys: readonly unknown[];
   readonly children: ReactNode;
 }
 
 /** Per-component error boundary (P10): a failure is contained to its node and shown as text. */
-class NodeBoundary extends Component<BoundaryProps, { failed: boolean; key: unknown }> {
-  override state = { failed: false, key: this.props.resetKey };
+class NodeBoundary extends Component<BoundaryProps, { failed: boolean; keys: readonly unknown[] }> {
+  override state = { failed: false, keys: this.props.resetKeys };
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  static getDerivedStateFromProps(props: BoundaryProps, state: { failed: boolean; key: unknown }) {
-    return props.resetKey !== state.key ? { failed: false, key: props.resetKey } : null;
+  static getDerivedStateFromProps(props: BoundaryProps, state: { failed: boolean; keys: readonly unknown[] }) {
+    return props.resetKeys.some((k, i) => k !== state.keys[i]) ? { failed: false, keys: props.resetKeys } : null;
   }
   override componentDidCatch(error: unknown, info: ErrorInfo) {
     this.props.onError(error, info);
@@ -38,7 +41,8 @@ function genericFallback(node: FrameNode): string {
 function FallbackText({ text, reason }: { readonly text: string; readonly reason: "degraded" | "error" | "unknown" }) {
   return (
     <div className="prg-fallback" data-reason={reason}>
-      {text || (reason === "unknown" ? "Unsupported content" : "This content could not be displayed")}
+      {text ? <span className="prg-fallback-text">{text}</span> : null}
+      <span>{reason === "unknown" ? "This kind of content is not supported here." : "This could not be shown."}</span>
     </div>
   );
 }
@@ -58,14 +62,33 @@ export function SurfaceView({ frame, setState }: SurfaceViewProps) {
 
 type NodeProps = { readonly id: string; readonly frame: Frame; readonly setState: (key: string, value: unknown) => void };
 
+/**
+ * True when nothing under a node changed. The engine keeps a node's reference while what it shows
+ * is unchanged, so one streamed update re-renders only the changed node and its ancestors.
+ */
+function sameSubtree(prev: NodeProps, next: NodeProps): boolean {
+  if (prev.id !== next.id || prev.setState !== next.setState) return false;
+  const a = prev.frame;
+  const b = next.frame;
+  if (a === b) return true;
+  if (a.messageId !== b.messageId || a.surfaceId !== b.surfaceId || a.state !== b.state) return false;
+  const visit = (id: string): boolean => a.nodes[id] === b.nodes[id] && (a.nodes[id]?.children ?? []).every(visit);
+  return visit(next.id);
+}
+
 /** Layout-neutral wrapper (display: contents) so hosts and tools can find a node's DOM by id. */
-function NodeView(props: NodeProps): ReactNode {
+const NodeView = memo(function NodeView(props: NodeProps): ReactNode {
+  const node = props.frame.nodes[props.id];
+  const ref = useRef<HTMLDivElement>(null);
+  const unit = useArrival(ref, node?.type, node?.status === "pending");
   return (
-    <div className="prg-node" data-prg-node={props.id} data-prg-type={props.frame.nodes[props.id]?.type}>
-      <NodeBody {...props} />
+    <div ref={ref} className="prg-node" data-prg-node={props.id} data-prg-type={node?.type}>
+      <UnitContext.Provider value={unit}>
+        <NodeBody {...props} />
+      </UnitContext.Provider>
     </div>
   );
-}
+}, sameSubtree);
 
 function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   const { catalog, onDiagnostic } = useParergon();
@@ -100,7 +123,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   };
   return (
     <NodeBoundary
-      resetKey={node}
+      resetKeys={[node, frame.state, Impl]}
       fallback={<FallbackText text={fallbackText} reason="error" />}
       onError={(error) =>
         onDiagnostic?.(diag("render.error", "error", `Component "${node.type}" failed to render: ${error instanceof Error ? error.name : "error"}`, { messageId: frame.messageId, surfaceId: frame.surfaceId, nodeId: node.id }))
@@ -117,67 +140,4 @@ function safeFallback(entry: CatalogEntry, node: FrameNode): string {
   } catch {
     return genericFallback(node);
   }
-}
-
-/**
- * Host action controller (P08): pending/result/error states, optional host-supplied confirmation,
- * payload schema validation at dispatch, and an in-flight guard against double submission.
- */
-function useNodeActions(node: FrameNode | undefined, messageId: string) {
-  const { actions, onDiagnostic } = useParergon();
-  const [states, setStates] = useState<{ readonly [prop: string]: ActionState }>({});
-  const inFlight = useRef(new Set<string>());
-  const counter = useRef(0);
-
-  const update = useCallback((prop: string, state: ActionState) => setStates((s) => ({ ...s, [prop]: state })), []);
-
-  return useCallback(
-    (prop: string) => {
-      const state = states[prop] ?? { status: "idle" as const };
-      const ref = node?.props[prop];
-      const host = isActionRef(ref) ? actions[ref.action] : undefined;
-      const payload = isActionRef(ref) ? ref.payload : undefined;
-      const confirmText = host?.confirm === undefined ? undefined : typeof host.confirm === "string" ? host.confirm : host.confirm(payload);
-      const context = { messageId, ...(node ? { nodeId: node.id } : {}) };
-
-      const dispatch = () => {
-        if (!host || !node || !isActionRef(ref)) return;
-        if (inFlight.current.has(prop)) return;
-        if (host.schema) {
-          const check = checkSchema(host.schema, payload);
-          if (!check.ok) {
-            onDiagnostic?.(diag("action.rejected", "error", `Action "${ref.action}" payload rejected`, context));
-            update(prop, { status: "error", error: "This action could not be sent." });
-            return;
-          }
-        }
-        inFlight.current.add(prop);
-        const actionId = `${node.stateKey}#${++counter.current}`;
-        update(prop, { status: "pending" });
-        Promise.resolve()
-          .then(() => host.handler(payload, { actionId, messageId }))
-          .then(
-            (result) => update(prop, { status: "success", result }),
-            (error: unknown) => {
-              onDiagnostic?.(diag("action.failed", "error", `Action "${ref.action}" failed`, context));
-              update(prop, { status: "error", error: error instanceof Error ? error.message : "Action failed" });
-            },
-          )
-          .finally(() => inFlight.current.delete(prop));
-      };
-
-      return {
-        state: host ? state : { status: "error" as const, error: "This action is not available." },
-        run: () => {
-          if (!host || state.status === "pending") return;
-          if (confirmText !== undefined) update(prop, { status: "confirming" });
-          else dispatch();
-        },
-        confirm: dispatch,
-        cancel: () => update(prop, { status: "idle" }),
-        ...(confirmText !== undefined ? { confirmText } : {}),
-      };
-    },
-    [states, node, actions, messageId, onDiagnostic, update],
-  );
 }

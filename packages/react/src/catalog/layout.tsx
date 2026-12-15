@@ -61,7 +61,7 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
   const key = props.stateKey ?? `${idPrefix}-tab`;
   const raw = state.get(key);
   const count = Math.min(props.labels.length, children.length);
-  const selected = typeof raw === "number" && raw >= 0 && raw < count ? raw : Math.min(Math.max(props.defaultValue ?? 0, 0), Math.max(count - 1, 0));
+  const selected = Math.trunc(typeof raw === "number" && raw >= 0 && raw < count ? raw : Math.min(Math.max(props.defaultValue ?? 0, 0), Math.max(count - 1, 0)));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const select = (i: number) => {
     state.set(key, i);

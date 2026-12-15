@@ -6,6 +6,20 @@ const LOCALE = "en-US";
 /** True for ISO 4217-style codes ("USD"), which format with a currency symbol. */
 export const isCurrency = (unit: string | undefined): boolean => unit !== undefined && ISO_CURRENCY.test(unit);
 
+/** Building an Intl formatter costs far more than using one, and units repeat across a surface. */
+const formatters = new Map<string, Intl.NumberFormat>();
+const MAX_FORMATTERS = 200;
+function formatter(opts: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = JSON.stringify(opts);
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(LOCALE, opts);
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
+    formatters.set(key, f);
+  }
+  return f;
+}
+
 /** Deterministic number formatting (fixed locale for hydration safety). */
 export function formatNumber(value: number, unit?: string, compact = false): string {
   const opts: Intl.NumberFormatOptions = compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 2 };
@@ -13,12 +27,12 @@ export function formatNumber(value: number, unit?: string, compact = false): str
     try {
       // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
       const cents = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-      return new Intl.NumberFormat(LOCALE, { ...opts, style: "currency", currency: unit, ...(compact ? {} : cents) }).format(value);
+      return formatter({ ...opts, style: "currency", currency: unit, ...(compact ? {} : cents) }).format(value);
     } catch {
       /* fall through to suffix */
     }
   }
-  const n = new Intl.NumberFormat(LOCALE, opts).format(value);
+  const n = formatter(opts).format(value);
   if (!unit) return n;
   return unit === "%" ? `${n}%` : `${n} ${unit}`;
 }
@@ -30,6 +44,13 @@ export function formatCell(value: unknown, unit?: string): string {
   if (typeof value === "string") return value;
   return JSON.stringify(value);
 }
+
+/**
+ * A value that names something rather than measuring it: an axis label, a row key, a year.
+ * Identifiers are never digit-grouped, so 2024 stays "2024" and not "2,024".
+ */
+export const formatLabel = (value: unknown): string => (typeof value === "number" ? String(value) : formatCell(value));
+export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */
 export function stateOf(node: FrameNode, propPointer: string): ValueState {

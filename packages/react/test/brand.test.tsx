@@ -20,7 +20,7 @@ describe("Branded themes (PRD §12)", () => {
   it("reports pairs that fail", () => {
     const issues = checkBrand({ name: "Pale", light: { accent: "#9db4ff" } });
     expect(issues).toContainEqual(expect.objectContaining({ scheme: "light", pair: "accent on background", needed: 4.5 }));
-    expect(issues.some((i) => i.pair === "accent contrast on accent")).toBe(true);
+    expect(issues.some((i) => i.kind === "contrast" && i.pair === "accent contrast on accent")).toBe(true);
   });
 
   it("applies a brand as per-scheme custom properties on the message root", () => {
