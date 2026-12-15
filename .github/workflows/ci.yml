@@ -65,9 +65,35 @@ jobs:
             apps/*/test-results
           retention-days: 7
 
+  metrics:
+    name: PRD metrics (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @parergon/metrics exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm metrics
+        env:
+          CI: "true"
+          METRICS_BROWSERS: all
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: metrics
+          path: |
+            tests/metrics/results
+            tests/metrics/playwright-report
+          retention-days: 30
+
   deploy:
     name: Deploy the showcase and Studio to GitHub Pages
-    needs: [verify, e2e]
+    needs: [verify, e2e, metrics]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

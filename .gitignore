@@ -13,3 +13,5 @@ coverage/
 test-results/
 playwright-report/
 _site/
+.export-check/
+tests/metrics/results/
