@@ -3,7 +3,7 @@
  * event by event, exactly as a live model stream would. No model is called; the Studio runs offline.
  */
 import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
-import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Theme } from "@parergon/react";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
 import type { DockTab, Selection } from "./model.js";
@@ -87,6 +87,7 @@ export const ChatTurn = memo(function ChatTurn({
   active,
   inspect,
   textOnly,
+  brand,
   theme,
   resolved,
   actions,
@@ -105,6 +106,7 @@ export const ChatTurn = memo(function ChatTurn({
   active: boolean;
   inspect: boolean;
   textOnly: boolean;
+  brand: Brand | undefined;
   theme: Theme;
   resolved: "light" | "dark";
   actions: Record<string, HostAction>;
@@ -171,7 +173,7 @@ export const ChatTurn = memo(function ChatTurn({
                   </span>
                 ) : null}
                 {position > 0 ? (
-                  <ParergonProvider theme={theme} actions={actions} {...(onRenderDiagnostic ? { onDiagnostic: onRenderDiagnostic } : {})}>
+                  <ParergonProvider theme={theme} actions={actions} {...(brand ? { brand } : {})} {...(onRenderDiagnostic ? { onDiagnostic: onRenderDiagnostic } : {})}>
                     <ParergonMessage
                       key={scenario.messageId}
                       store={store}
