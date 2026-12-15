@@ -127,7 +127,7 @@ function Progress({ props, node }: P<{ label: string; value?: number | null; max
   );
 }
 
-const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional() });
+const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional() });
 const chartFallback = ((p: { title: string }) => p.title) as never;
 
 export const dataEntries: Record<string, CatalogEntry<never>> = {

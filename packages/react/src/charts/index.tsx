@@ -36,16 +36,16 @@ function numbers(rows: Record<string, unknown>[], keys: readonly string[]): numb
   return out;
 }
 
-export function DataTable({ rows, columns, caption, unit }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | undefined }) {
+export function DataTable({ rows, columns, caption, unit, headers }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | undefined; readonly headers?: readonly string[] | undefined }) {
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="prg-table">
         <caption>{caption}</caption>
         <thead>
           <tr>
-            {columns.map((c) => (
+            {columns.map((c, i) => (
               <th key={c} scope="col">
-                {c}
+                {headers?.[i] ?? c}
               </th>
             ))}
           </tr>
@@ -135,21 +135,31 @@ interface XYProps {
   readonly x: string;
   readonly y: readonly string[];
   readonly unit?: string;
+  /** Display names for the y series, in order (legend, summary, data table). Default: the field names. */
+  readonly labels?: readonly string[];
+  /** Display name for the x field in the data table. Default: the field name. */
+  readonly xLabel?: string;
 }
 
-function summarize(kind: string, rows: Record<string, unknown>[], x: string, y: readonly string[], unit: string | undefined): string {
+const seriesNames = (p: XYProps) => p.y.map((k, i) => p.labels?.[i] ?? k);
+const xyTable = (p: XYProps, rows: Record<string, unknown>[]) => (
+  <DataTable rows={rows} columns={[p.x, ...p.y]} headers={[p.xLabel ?? p.x, ...seriesNames(p)]} caption={p.title} unit={p.unit} />
+);
+
+function summarize(kind: string, rows: Record<string, unknown>[], x: string, y: readonly string[], unit: string | undefined, names: readonly string[] = y): string {
   if (rows.length === 0) return `${kind} with no data`;
-  const parts = y.map((k) => {
+  const parts = y.map((k, i) => {
     const vals = numbers(rows, [k]);
-    if (vals.length === 0) return `${k}: no values`;
-    return `${k} from ${formatNumber(vals[0]!, unit)} to ${formatNumber(vals[vals.length - 1]!, unit)}, min ${formatNumber(Math.min(...vals), unit)}, max ${formatNumber(Math.max(...vals), unit)}`;
+    const name = names[i] ?? k;
+    if (vals.length === 0) return `${name}: no values`;
+    return `${name} from ${formatNumber(vals[0]!, unit)} to ${formatNumber(vals[vals.length - 1]!, unit)}, min ${formatNumber(Math.min(...vals), unit)}, max ${formatNumber(Math.max(...vals), unit)}`;
   });
   return `${kind}, ${rows.length} points from ${formatCell(rows[0]![x])} to ${formatCell(rows[rows.length - 1]![x])}. ${parts.join("; ")}.`;
 }
 
 export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "time" | "category" }>) {
   const rows = rowsOf(props.data);
-  const table = <DataTable rows={rows} columns={[props.x, ...props.y]} caption={props.title} unit={props.unit} />;
+  const table = xyTable(props, rows);
   // Colours are assigned in fixed order and never cycled: more series than colours → table.
   if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length < 2 || props.y.length > SERIES) return <figure className="prg-chart">{table}</figure>;
   const vals = numbers(rows, props.y);
@@ -160,7 +170,7 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
   const sy = (v: number) => H - PAD.bottom - ((v - lo) / (hi - lo || 1)) * (H - PAD.top - PAD.bottom);
   const shown = sampleLabels(rows);
   return (
-    <ChartFrame title={props.title} summary={summarize("Line chart", rows, props.x, props.y, props.unit)} table={table} series={props.y}>
+    <ChartFrame title={props.title} summary={summarize("Line chart", rows, props.x, props.y, props.unit, seriesNames(props))} table={table} series={seriesNames(props)}>
       <Axes ticks={ticks} y={sy} unit={props.unit} labels={rows.flatMap((r, i) => (shown.has(i) ? [{ x: sx(i), text: formatCell(r[props.x]) }] : []))} />
       {props.y.map((key, si) => {
         let d = "";
@@ -177,7 +187,7 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
 
 export function BarChart({ props }: ComponentRenderProps<XYProps>) {
   const rows = rowsOf(props.data);
-  const table = <DataTable rows={rows} columns={[props.x, ...props.y]} caption={props.title} unit={props.unit} />;
+  const table = xyTable(props, rows);
   if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length === 0 || props.y.length > SERIES) return <figure className="prg-chart">{table}</figure>;
   const vals = numbers(rows, props.y);
   const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals));
@@ -188,7 +198,7 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
   const bw = (band * 0.7) / props.y.length;
   const shown = sampleLabels(rows, 12);
   return (
-    <ChartFrame title={props.title} summary={summarize("Bar chart", rows, props.x, props.y, props.unit)} table={table} series={props.y}>
+    <ChartFrame title={props.title} summary={summarize("Bar chart", rows, props.x, props.y, props.unit, seriesNames(props))} table={table} series={seriesNames(props)}>
       <Axes ticks={ticks} y={sy} unit={props.unit} labels={rows.flatMap((r, i) => (shown.has(i) ? [{ x: PAD.left + band * (i + 0.5), text: formatCell(r[props.x]) }] : []))} />
       {rows.map((r, i) =>
         props.y.map((key, si) => {
