@@ -1,0 +1,25 @@
+{
+  "name": "@parergon/react18-smoke",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Renders the built @parergon/react package under React 18 (PRD P12).",
+  "type": "module",
+  "scripts": {
+    "smoke": "tsc -p tsconfig.json --noEmit && vitest run"
+  },
+  "dependencies": {
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "jsdom": "31.3.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
