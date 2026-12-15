@@ -2,6 +2,7 @@ import { createRegistry, type Diagnostic, type Policy, type Registry, type UrlPo
 import { createContext, lazy, Suspense, useContext, useMemo, type ReactNode } from "react";
 import { defaultCatalog } from "./catalog/index.js";
 import { PlainText } from "./plain-text.js";
+import { brandStyle, type Brand } from "./brand.js";
 import type { Catalog, HostAction, MarkdownRenderer, ProviderValue, Theme } from "./types.js";
 
 const LazyMarkdown = lazy(() => import("./markdown/index.js").then((m) => ({ default: m.Markdown })));
@@ -40,9 +41,11 @@ export interface ParergonProviderProps {
   readonly onDiagnostic?: (d: Diagnostic) => void;
   /** Replace the Markdown renderer (e.g. a pre-loaded one for SSR). */
   readonly markdown?: MarkdownRenderer;
+  /** A branded theme: token overrides for light and dark. See `brands` and `checkBrand`. */
+  readonly brand?: Brand;
 }
 
-export function ParergonProvider({ children, theme = "system", registry, actions, url, onDiagnostic, markdown }: ParergonProviderProps) {
+export function ParergonProvider({ children, theme = "system", registry, actions, url, onDiagnostic, markdown, brand }: ParergonProviderProps) {
   const catalog = registry ?? defaultCatalog;
   // Policy identity depends on content, not object identity, so inline props don't invalidate caches.
   const actionKey = Object.keys(actions ?? {}).sort().join("\u0000");
@@ -51,9 +54,12 @@ export function ParergonProvider({ children, theme = "system", registry, actions
     () => ({ actions: actionKey === "" ? [] : actionKey.split("\u0000"), ...(urlKey ? { url: JSON.parse(urlKey) as UrlPolicy } : {}) }),
     [actionKey, urlKey],
   );
+  // Brand identity depends on content, like the policy, so an inline brand object is cheap.
+  const brandKey = brand ? JSON.stringify(brand) : "";
+  const branded = useMemo(() => (brandKey ? (JSON.parse(brandKey) as Brand) : undefined), [brandKey]);
   const value = useMemo(
-    () => ({ catalog, registry: registryFromCatalog(catalog), actions: actions ?? {}, policy, theme, onDiagnostic, Markdown: markdown ?? DefaultMarkdown }),
-    [catalog, actions, policy, theme, onDiagnostic, markdown],
+    () => ({ catalog, registry: registryFromCatalog(catalog), actions: actions ?? {}, policy, theme, onDiagnostic, Markdown: markdown ?? DefaultMarkdown, brandStyle: brandStyle(branded), brandName: branded?.name }),
+    [catalog, actions, policy, theme, onDiagnostic, markdown, branded],
   );
   return <ParergonContext.Provider value={value}>{children}</ParergonContext.Provider>;
 }
@@ -69,6 +75,8 @@ const fallbackValue = (() => {
       theme: "system",
       onDiagnostic: undefined,
       Markdown: DefaultMarkdown,
+      brandStyle: undefined,
+      brandName: undefined,
     };
     return cached;
   };

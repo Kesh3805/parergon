@@ -1,31 +1,32 @@
 /*
  * Parergon design system (P09). Scoped to .prg-message; no global resets; no Tailwind needed.
- * Override any --prg-* token on .prg-message or an ancestor to brand it.
+ * Brand it with ParergonProvider's `brand` prop (per-scheme --prg-brand-l-* / --prg-brand-d-*
+ * properties these rules read), or override any --prg-* token on .prg-message directly.
  */
 .prg-message {
   /* Parergon renders inside someone else's product: type inherits from the host by default. */
   --prg-font: inherit;
   --prg-font-display: var(--prg-font);
   --prg-font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, monospace;
-  --prg-text: #1c1f23;
-  --prg-muted: #5a6270;
-  --prg-bg: transparent;
-  --prg-surface: #f5f6f8;
-  --prg-border: #d6dae0;
+  --prg-text: var(--prg-brand-l-text, #1c1f23);
+  --prg-muted: var(--prg-brand-l-muted, #5a6270);
+  --prg-bg: var(--prg-brand-l-bg, transparent);
+  --prg-surface: var(--prg-brand-l-surface, #f5f6f8);
+  --prg-border: var(--prg-brand-l-border, #d6dae0);
   /* Borders that identify a control need 3:1 against the surface (WCAG 1.4.11). */
-  --prg-control-border: #7d8693;
-  --prg-accent: #2f5bd3;
-  --prg-accent-contrast: #ffffff;
-  --prg-success: #1f7a4a;
-  --prg-warning: #8a5a00;
-  --prg-danger: #b42318;
-  --prg-focus: #2f5bd3;
-  --prg-s1: #2f5bd3;
-  --prg-s2: #c2410c;
-  --prg-s3: #0d9488;
-  --prg-s4: #7c3aed;
-  --prg-s5: #a16207;
-  --prg-s6: #be185d;
+  --prg-control-border: var(--prg-brand-l-control-border, #7d8693);
+  --prg-accent: var(--prg-brand-l-accent, #2f5bd3);
+  --prg-accent-contrast: var(--prg-brand-l-accent-contrast, #ffffff);
+  --prg-success: var(--prg-brand-l-success, #1f7a4a);
+  --prg-warning: var(--prg-brand-l-warning, #8a5a00);
+  --prg-danger: var(--prg-brand-l-danger, #b42318);
+  --prg-focus: var(--prg-brand-l-focus, #2f5bd3);
+  --prg-s1: var(--prg-brand-l-s1, #2f5bd3);
+  --prg-s2: var(--prg-brand-l-s2, #c2410c);
+  --prg-s3: var(--prg-brand-l-s3, #0d9488);
+  --prg-s4: var(--prg-brand-l-s4, #7c3aed);
+  --prg-s5: var(--prg-brand-l-s5, #a16207);
+  --prg-s6: var(--prg-brand-l-s6, #be185d);
   --prg-radius: 10px;
   /* Minimum interactive target (WCAG 2.5.5). */
   --prg-target: 44px;
@@ -50,44 +51,46 @@
 }
 
 .prg-message[data-parergon-theme="dark"] {
-  --prg-text: #e8eaed;
-  --prg-muted: #a3abb6;
-  --prg-surface: #1c1f24;
-  --prg-border: #343a42;
-  --prg-control-border: #7a8390;
-  --prg-accent: #8fb0ff;
-  --prg-accent-contrast: #0b1430;
-  --prg-success: #6fd39b;
-  --prg-warning: #f0c060;
-  --prg-danger: #ff8a80;
-  --prg-focus: #8fb0ff;
-  --prg-s1: #4f86f0;
-  --prg-s2: #e46f24;
-  --prg-s3: #0f9e8f;
-  --prg-s4: #9a74ec;
-  --prg-s5: #c08f00;
-  --prg-s6: #dc5a98;
+  --prg-bg: var(--prg-brand-d-bg, transparent);
+  --prg-text: var(--prg-brand-d-text, #e8eaed);
+  --prg-muted: var(--prg-brand-d-muted, #a3abb6);
+  --prg-surface: var(--prg-brand-d-surface, #1c1f24);
+  --prg-border: var(--prg-brand-d-border, #343a42);
+  --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
+  --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
+  --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
+  --prg-success: var(--prg-brand-d-success, #6fd39b);
+  --prg-warning: var(--prg-brand-d-warning, #f0c060);
+  --prg-danger: var(--prg-brand-d-danger, #ff8a80);
+  --prg-focus: var(--prg-brand-d-focus, #8fb0ff);
+  --prg-s1: var(--prg-brand-d-s1, #4f86f0);
+  --prg-s2: var(--prg-brand-d-s2, #e46f24);
+  --prg-s3: var(--prg-brand-d-s3, #0f9e8f);
+  --prg-s4: var(--prg-brand-d-s4, #9a74ec);
+  --prg-s5: var(--prg-brand-d-s5, #c08f00);
+  --prg-s6: var(--prg-brand-d-s6, #dc5a98);
 }
 
 @media (prefers-color-scheme: dark) {
   .prg-message[data-parergon-theme="system"] {
-    --prg-text: #e8eaed;
-    --prg-muted: #a3abb6;
-    --prg-surface: #1c1f24;
-    --prg-border: #343a42;
-  --prg-control-border: #7a8390;
-    --prg-accent: #8fb0ff;
-    --prg-accent-contrast: #0b1430;
-    --prg-success: #6fd39b;
-    --prg-warning: #f0c060;
-    --prg-danger: #ff8a80;
-    --prg-focus: #8fb0ff;
-    --prg-s1: #4f86f0;
-    --prg-s2: #e46f24;
-    --prg-s3: #0f9e8f;
-    --prg-s4: #9a74ec;
-    --prg-s5: #c08f00;
-    --prg-s6: #dc5a98;
+    --prg-bg: var(--prg-brand-d-bg, transparent);
+    --prg-text: var(--prg-brand-d-text, #e8eaed);
+    --prg-muted: var(--prg-brand-d-muted, #a3abb6);
+    --prg-surface: var(--prg-brand-d-surface, #1c1f24);
+    --prg-border: var(--prg-brand-d-border, #343a42);
+  --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
+    --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
+    --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
+    --prg-success: var(--prg-brand-d-success, #6fd39b);
+    --prg-warning: var(--prg-brand-d-warning, #f0c060);
+    --prg-danger: var(--prg-brand-d-danger, #ff8a80);
+    --prg-focus: var(--prg-brand-d-focus, #8fb0ff);
+    --prg-s1: var(--prg-brand-d-s1, #4f86f0);
+    --prg-s2: var(--prg-brand-d-s2, #e46f24);
+    --prg-s3: var(--prg-brand-d-s3, #0f9e8f);
+    --prg-s4: var(--prg-brand-d-s4, #9a74ec);
+    --prg-s5: var(--prg-brand-d-s5, #c08f00);
+    --prg-s6: var(--prg-brand-d-s6, #dc5a98);
   }
 }
 

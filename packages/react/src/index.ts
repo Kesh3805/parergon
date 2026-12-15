@@ -5,3 +5,4 @@ export { PlainText } from "./plain-text.js";
 export { defaultCatalog, describeSchema, type SchemaInfo } from "./catalog/index.js";
 export type { ActionState, Catalog, CatalogEntry, ComponentRenderProps, HostAction, MarkdownRenderer, Theme } from "./types.js";
 export { createEngineStore, type EngineStore } from "@parergon/core";
+export { brands, checkBrand, contrast, type Brand, type BrandColors, type BrandIssue } from "./brand.js";

@@ -174,9 +174,9 @@ function StoreMessage({ store, messageId, data, annotations, descriptors, mode =
 }
 
 function MessageShell({ className, streaming, fallback }: { readonly className: string | undefined; readonly streaming: boolean; readonly fallback: string }) {
-  const { theme } = useParergon();
+  const { theme, brandStyle, brandName } = useParergon();
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} style={brandStyle} aria-busy={streaming || undefined}>
       {fallback ? <div className="prg-plain">{fallback}</div> : null}
     </div>
   );
@@ -191,11 +191,11 @@ interface BodyProps {
 }
 
 function MessageBody({ message, mode, getFrame, setState, className }: BodyProps) {
-  const { theme } = useParergon();
+  const { theme, brandStyle, brandName } = useParergon();
   const streaming = message.status === "streaming";
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-status={message.status} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
       {message.parts.map((part, index) => {
         if (part.type === "text") return <TextBlock key={part.id} text={part.text} streaming={streaming && index === lastText} />;
         if (part.type === "tool") return <ToolStatus key={part.id} name={part.toolName} state={part.state} error={part.errorText} />;
