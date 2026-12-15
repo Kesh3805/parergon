@@ -95,6 +95,10 @@ Parergon's own layout, tokens and components were written for this project.
 - The type is Geist Variable at 13 px and Geist Mono Variable at 11–12 px for metadata, both self-hosted through `@fontsource-variable`.
 - Elevation is a hairline ring plus one soft shadow. There are no solid borders on panels.
 
+### Brands
+
+The Brand picker (chat header, each catalog example, and the palette as "Brand: …") re-skins only the answers and examples, never the Studio chrome: brands belong to the product embedding Parergon, and the Studio's own identity stays fixed so the difference is easy to see. Presets are Harbor (deep teal, serif display, 14px radius), Ember (rust, 8px) and Graphite (monochrome, mono display, 2px). Graphite keeps the default chart series: a monochrome brand still needs hue to tell series apart.
+
 ## Motion
 
 | Token | Value | Used for |

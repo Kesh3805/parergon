@@ -36,7 +36,16 @@ transport.on("event", (e) => store.dispatch([e]));
 <ParergonMessage store={store} messageId={id} />;
 ```
 
-The default theme inherits the host's font; override any `--prg-*` token on `.prg-message` to brand it.
+The default theme inherits the host's font. To brand it, pass a brand; set colours for light and dark separately, and check them:
+
+```tsx
+import { brands, checkBrand, ParergonProvider, type Brand } from "@parergon/react";
+const acme: Brand = { ...brands.harbor, name: "Acme", light: { ...brands.harbor.light, accent: "#7a1fa2" } };
+checkBrand(acme); // [] when every text pair is 4.5:1 and every control border 3:1
+<ParergonProvider brand={acme}>…</ParergonProvider>;
+```
+
+Any `--prg-*` token can still be overridden on `.prg-message` directly.
 
 ## Develop
 
