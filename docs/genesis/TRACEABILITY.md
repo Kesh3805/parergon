@@ -22,6 +22,20 @@ A level is only recorded after the corresponding test **passed** in this reposit
 | P11 | Playground | `apps/studio` (Studio v2: every scenario replayed as a protocol event trace through the real store; a chat whose answers stream through the store event by event, offline keyword routing to recorded answers, time travel per answer at 0.25×–4× or instant, binding provenance with intermediate pipe values, refusal placeholders and "why refused", fault injection, exports, permalinks; a Catalog space with an engine-rendered example, props and contract for each of the 30 default components, see PC-10) | `apps/studio/e2e` (Playwright 1.66, 26 tests: chat, devtools, catalog, axe, phone); manual browser review; the exported Vitest test for "Rejected spec" was run and passed | **e2e** (Playwright, Microsoft Edge), **browser** (manual) |
 | P12 | Packaging (ESM, types, tree-shaking, React 18/19 smoke) | package manifests; `scripts/size.mjs` (core, react); `tests/react18` | `pnpm size`; `react18.test.tsx` (run by `pnpm smoke`) | ESM + types + size measured; **integ** under React 18.3.1 (`tests/react18`: the built package, with every React import aliased to 18, renders a planned surface with bound data and local state, streams from a store with a data patch, isolates a throwing component, runs a host action, and server-renders then hydrates with no warnings; it also typechecks against `@types/react` 18); not published |
 
+## Flagship experiences (PRD §4) → showcase
+
+`apps/showcase` is the separate showcase app the PRD asks for in §12 ("independent application shell and original visual design"): one conversation per flagship, each answer recorded and streamed through the real engine store, with no model call. Tests are in `apps/showcase/e2e/showcase.spec.ts` (Playwright, Microsoft Edge, 9 tests, passing on three consecutive full runs).
+
+| Flagship | What the showcase does | Test | Status and gaps |
+|---|---|---|---|
+| 1 Business analysis | KPIs, a trend chart and a comparison table bound to host data; one Period filter updates all of them locally | `business analysis: one period filter…` | **e2e** |
+| 2 Learning | Explanation, a calculator (two sliders driving KPIs and a chart), a quiz with instant feedback | `learning: the calculator follows…` | **e2e**. The calculator has no arithmetic: the host supplies a precomputed table and the sliders filter it with the allowlisted pipe. The quiz is a component the app registers through the public catalog API (`Quiz` is P1 in §7), not part of the SDK catalog |
+| 3 Decision-making | A comparison table and a form whose Plan selector dispatches a host action, with confirmation, payload schema validation and error feedback | `decision: the choice dispatches…` | **e2e** |
+| 4 Technical work | Markdown, code in tabs and file references stream together; a tab chosen mid-stream keeps its selection while later text arrives | `technical: a finished block keeps…` | **e2e**. Validated diagrams are **not built**: there is no diagram component (Mermaid is P1) |
+| 5 Compatibility | One AI SDK `UIMessage` shown as plain Markdown or with its trusted tool result as structured UI, switched without touching the transport | `compatibility: Markdown keeps the prose…` | **e2e** |
+
+Building it found two SDK gaps, both fixed: the schema builder `s` was not exported, so a host could not define its own component without another schema library; and line and bar charts could only label series by field name (new optional `labels` and `xLabel`, covered by `labels.test.tsx`). It also found a heading-order violation (an answer's section heading followed the page title with no level between), fixed by making each question an `h2`.
+
 ## Streaming invariants → tests
 
 | Invariant | Test |
