@@ -262,6 +262,8 @@ See [TRACEABILITY.md](TRACEABILITY.md). Every P0 requirement (P01–P12) maps to
 
 **Update 14 Dec 2026:** items 1, 2, 3 and 5 are approved (all PRD change proposals accepted; PRD v1.1). Item 4 (name, scope, licence) is still open.
 
+**Update 15 Dec 2026:** licence decided: Apache-2.0 (`LICENSE`, `NOTICE`, every package manifest). The repository is public. The name and npm scope are still open.
+
 Only consequential, hard-to-reverse choices are listed. Everything else follows the ADRs and can change cheaply.
 
 1. **Core validation strategy (ADR-004).** Core has zero runtime dependencies and accepts any Standard Schema for component props, instead of the PRD's "Zod or JSON Schema". *Proceeding with this; the PRD already allows it.*
