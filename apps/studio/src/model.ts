@@ -65,10 +65,10 @@ export function framesOf(store: EngineStore, message: Message | undefined, compo
   if (!message) return [];
   const frames: Frame[] = [];
   for (const surface of surfacesOf(message)) {
-    const frame = store.getFrame(message.id, surface.id) ?? computeFrame(message, surface, registry);
+    const frame = store.getFrame(message.id, surface.id) ?? computeFrame(message, surface, { registry });
     frames.push(frame);
   }
-  if (composition?.surface) frames.push(computeFrame(message, composition.surface, registry));
+  if (composition?.surface) frames.push(computeFrame(message, composition.surface, { registry }));
   return frames;
 }
 

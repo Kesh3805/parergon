@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { axe, lastAnswer, prefs, settled } from "./helpers";
 
-const BRANDS = ["Harbor", "Ember", "Graphite"];
+const BRANDS = ["Gallery", "Harbor", "Ember", "Graphite"];
 const SAMPLES = ["Kpi", "Table", "LineChart", "Select", "Button", "Form", "Callout", "Tabs", "Checklist"];
 
 test.describe("branded themes (PRD §12)", () => {

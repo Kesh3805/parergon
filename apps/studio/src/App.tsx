@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@parergon/core";
 import { defaultCatalog, registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useStickToBottom, type Run, type Turn } from "./chat.js";
+import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useQuestionAtTop, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
 import { EXAMPLES } from "./examples.js";
@@ -23,6 +23,16 @@ const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnost
 /** The first question: an answer with surfaces, bindings, local state and a chart. */
 const FIRST = "planned";
 const STORE_KEY = "parergon.studio.v3";
+/** Questions asked in this tab, so a reload keeps the conversation (its answers are recorded). */
+const ASKED_KEY = "parergon.studio.asked";
+function loadAsked(): string[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(ASKED_KEY) ?? "[]") as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 /** A beat before the first event, as a model takes a moment to start answering. */
 const THINK_MS = 420;
 
@@ -110,12 +120,23 @@ function runOf(turn: Turn): Run {
 export function App() {
   const boot = useMemo(() => ({ saved: loadSaved(), link: readHash() }), []);
   const [turns, setTurns] = useState<Turn[]>(() => {
+    const asked = loadAsked().map(makeTurn);
+    if (asked.length > 0 && (boot.link.s === undefined || asked.some((t) => t.example.id === boot.link.s))) return asked;
     const first = EXAMPLES.find((e) => e.id === (boot.link.s ?? FIRST)) ?? EXAMPLES[0]!;
     return [makeTurn(first.prompt)];
   });
-  const [positions, setPositions] = useState<Record<string, number>>(() => ({ [turns[0]!.id]: boot.link.p ?? 0 }));
-  const [streamingId, setStreamingId] = useState<string | undefined>(() => (boot.link.p === undefined ? turns[0]!.id : undefined));
-  const [activeId, setActiveId] = useState<string>(() => turns[0]!.id);
+  // The answer the link points at; the answers around it are shown finished.
+  const [booted] = useState(() => [...turns].reverse().find((t) => t.example.id === boot.link.s) ?? turns[turns.length - 1]!);
+  const [positions, setPositions] = useState<Record<string, number>>(() => ({ [booted.id]: boot.link.p ?? 0 }));
+  const [streamingId, setStreamingId] = useState<string | undefined>(() => (boot.link.p === undefined ? booted.id : undefined));
+  const [activeId, setActiveId] = useState<string>(() => booted.id);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(ASKED_KEY, JSON.stringify(turns.map((t) => t.prompt)));
+    } catch {
+      /* storage blocked: a reload starts over */
+    }
+  }, [turns]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [theme, setTheme] = useState<Theme>(boot.saved.theme ?? "light");
   const [inspect, setInspect] = useState(false);
@@ -125,9 +146,11 @@ export function App() {
   const [split, setSplit] = useState(boot.saved.split ?? 54);
   const [space, setSpace] = useState<"chat" | "catalog">(boot.link.c ? "catalog" : "chat");
   const [component, setComponent] = useState<string | undefined>(boot.link.c);
+  /** On a small screen the chat and the devtools take turns. */
+  const [pane, setPane] = useState<"chat" | "devtools">("chat");
   const [textOnly, setTextOnly] = useState(false);
   const [speed, setSpeed] = useState<Speed>(boot.saved.speed ?? 1);
-  const [brandId, setBrandId] = useState<BrandId>(BRAND_IDS.includes(boot.saved.brand as BrandId) ? (boot.saved.brand as BrandId) : "default");
+  const [brandId, setBrandId] = useState<BrandId>(BRAND_IDS.includes(boot.saved.brand as BrandId) ? (boot.saved.brand as BrandId) : "gallery");
   const brand = brandOf(brandId);
   const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
   const [actions, setActions] = useState<ActionEntry[]>([]);
@@ -135,7 +158,7 @@ export function App() {
   const compact = useMedia("(max-width: 900px)");
   const resolved = useResolvedTheme(theme);
   const editor = useRef<EditorHandle>(null);
-  const log = useStickToBottom();
+  const log = useQuestionAtTop(turns.length);
 
   useEffect(() => {
     try {
@@ -190,9 +213,8 @@ export function App() {
       setPositions((p) => ({ ...p, [turn.id]: 0 }));
       setStreamingId(turn.id);
       setActiveId(turn.id);
-      log.pin();
     },
-    [finishStreaming, log],
+    [finishStreaming],
   );
   const replay = useCallback(
     (id: string) => {
@@ -228,7 +250,7 @@ export function App() {
     },
     [run, streamingId],
   );
-  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>(() => ({ key: turns[0]!.id, s: boot.link.sel }));
+  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>(() => ({ key: booted.id, s: boot.link.sel }));
   const selection = turn && sel.key === turn.id ? sel.s : undefined;
   const select = useCallback((s: Selection | undefined) => turn && setSel({ key: turn.id, s }), [turn]);
 
@@ -244,10 +266,33 @@ export function App() {
   useEffect(() => {
     if (space === "catalog") return history.replaceState(null, "", `#c=${component ?? "Kpi"}`);
     if (!turn) return history.replaceState(null, "", location.pathname);
-    const q = new URLSearchParams(turn.matched ? { s: turn.example.id, p: String(position) } : {});
+    const q = new URLSearchParams(turn.matched ? { s: turn.example.id, ...(live ? {} : { p: String(position) }) } : {});
     if (selection && !selection.refused) q.set("n", `${selection.surfaceId}/${selection.nodeId}`);
     history.replaceState(null, "", q.size ? `#${q.toString()}` : location.pathname);
-  }, [turn, position, selection, space, component]);
+  }, [turn, live, position, selection, space, component]);
+  // The Studio only replaces its own link, so a hash change is the person following one.
+  useEffect(() => {
+    const onHash = () => {
+      const link = readHash();
+      if (link.c) {
+        setComponent(link.c);
+        return setSpace("catalog");
+      }
+      const example = EXAMPLES.find((e) => e.id === link.s);
+      if (!example) return;
+      setSpace("chat");
+      const shown = [...turns].reverse().find((t) => t.example.id === example.id);
+      if (!shown) return ask(example.prompt);
+      setActiveId(shown.id);
+      setSel({ key: shown.id, s: link.sel });
+      if (link.p !== undefined) {
+        setStreamingId((s) => (s === shown.id ? undefined : s));
+        setPositions((p) => ({ ...p, [shown.id]: link.p! }));
+      }
+    };
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, [turns, ask]);
 
   const renderScope = turn ? `${turn.id}:${hash(JSON.stringify(turn.payload))}:${livePosition}` : "";
   const [rendered, setRendered] = useState<{ key: string; list: Diagnostic[] }>({ key: "", list: [] });
@@ -303,7 +348,9 @@ export function App() {
   const selectIn = useCallback((id: string, s: Selection | undefined) => setSel({ key: id, s }), []);
   const activate = useCallback((id: string, t?: DockTab) => {
     setActiveId(id);
-    if (t) setTab(t);
+    if (!t) return;
+    setTab(t);
+    setPane("devtools");
   }, []);
 
   const model: Model | undefined =
@@ -485,20 +532,25 @@ export function App() {
   const suggestions = turns.length === 0 ? [] : EXAMPLES.filter((e) => !asked.has(e.id));
 
   return (
-    <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved}>
+    <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved} data-pane={compact ? pane : undefined}>
       <header className="top">
         <h1 className="brand">
           <svg viewBox="0 0 20 20" aria-hidden="true" className="logo">
-            <rect x="1.5" y="1.5" width="17" height="17" rx="5" />
-            <path d="M7 14V6h3.6a2.6 2.6 0 0 1 0 5.2H7" />
+            <path fillRule="evenodd" d="M0 0h20v20H0zM5 5v10h10V5z" />
           </svg>
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>
         </h1>
+        <p className="tagline">See how an AI answer becomes interface, event by event</p>
         <nav className="spaces" aria-label="Studio spaces">
-          <button type="button" aria-current={space === "chat" ? "page" : undefined} onClick={() => setSpace("chat")}>
+          <button type="button" aria-current={space === "chat" && (!compact || pane === "chat") ? "page" : undefined} onClick={() => { setSpace("chat"); setPane("chat"); }}>
             Chat
           </button>
+          {compact ? (
+            <button type="button" aria-current={space === "chat" && pane === "devtools" ? "page" : undefined} onClick={() => { setSpace("chat"); setPane("devtools"); }}>
+              Devtools
+            </button>
+          ) : null}
           <button type="button" aria-current={space === "catalog" ? "page" : undefined} onClick={() => setSpace("catalog")}>
             Catalog
           </button>
@@ -541,7 +593,6 @@ export function App() {
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
         <section className="chat" aria-label="Chat">
           <div className="chat-head">
-            <span className="preview-label">Chat</span>
             <span className="spacer" />
             <BrandPicker id="chat-brand" value={brandId} onChange={setBrandId} />
             <div className="seg" role="group" aria-label="Answer content">
@@ -620,7 +671,7 @@ export function App() {
                   {turn.prompt}
                 </span>
               </div>
-              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={live} speed={speed} onSpeed={setSpeed} />
+              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={live} speed={speed} onSpeed={setSpeed} brand={brandId} />
               <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
                 <Inspector model={model} />
               </aside>

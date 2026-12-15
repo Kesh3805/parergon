@@ -2,23 +2,30 @@
 
 The showcase is a host product that embeds Parergon, not a second Studio (PRD §12: "independent application shell and original visual design"). It answers one question: what does an assistant built on Parergon feel like to use?
 
-## Direction
+## Direction: The frame
 
-- **Editorial, warm, quiet.** Paper-toned surfaces (#f7f4ee light, #141311 dark), ink text, one deep green accent (#1d5c48 light, #86cfb0 dark). No gradients, no glass, no decoration that is not information.
-- **Two faces.** Newsreader (variable, optical sizing) for titles, conversation names and KPI values; Instrument Sans for reading and controls. Both are OFL and bundled through Fontsource, so nothing loads from a third party.
-- **Answers wear the host's brand.** Messages render with a `Folio` brand passed to `ParergonProvider`, so cards, controls and charts match the shell. All of Folio's pairs pass `checkBrand`.
+A *parergon* is the frame around a work. So the showcase is a gallery wall: every answer hangs in an oxblood frame, and a wall label beside it says what it is, what it is made of, and how many events built it. Chosen by the product owner on 15 Dec 2026 from three drawn directions; the other two were a printer's press proof and a transit map.
+
+- **The frame is the only ornament.** One flat field of oxblood; a thin inner line and an inner shadow set the work into it. Mitred, shaded sides were tried and dropped: they read as a bevelled CSS border. Nothing else on the page has a shadow deeper than a card's, and there are no rounded corners.
+- **One typeface.** Familjen Grotesk (OFL, bundled through Fontsource), from 14 px labels to 40 px questions. Weight and size carry the hierarchy.
+- **Colours.** Wall #dfe3e4, paper #ffffff, ink #15181a, oxblood #7c1023. At night: wall #101314, paper #1c2022, and the accent becomes #f09aa8 where it carries text and #c43d57 where it fills a button or slider (a pink button outshone the frame).
+- **Answers wear the host's brand.** Messages render in the SDK's `Gallery` preset, so controls and charts match the wall. KPIs, forms and the quiz have no boxes of their own: inside a frame they do not need one.
+
+### History
+
+The first version was editorial: warm paper, a Newsreader serif and a green accent, with numbered conversations. It was rejected in review as generic. Its stylesheet is kept at [archive/showcase-v1-editorial.css](archive/showcase-v1-editorial.css) and is not built or imported.
 
 ## Layout
 
-- **Desktop:** a 300px rail (wordmark, the five conversations numbered 01–05 with their flagship and question, then the Answers and Theme controls) and a 760px reading column: header, conversation, composer.
-- **Narrow (≤ 900px):** the rail becomes a header with a scrolling strip of conversation chips and a Display button that opens the controls.
+- **Desktop:** the collection on the left (wordmark, the six questions, the wall label with the Rich or Markdown switch, links, theme), the works on the right, and the composer under them. The question is the title inside the frame.
+- **Narrow (960 px and below):** the left column becomes a header with a strip of conversation names and a Menu button. Of the wall label only the switch stays, since the strip already names the work, so the answer starts high on the first screen. A table too wide for the screen shows a shadow at its edge.
 - **Scrolling:** a new question scrolls to the top and its answer grows beneath it. The log never follows the stream, so the reader keeps their place.
-- **Questions are `h2`s:** a screen reader can jump between turns, and an answer's own headings sit at the right level.
+- **Questions are `h2`s:** a screen reader can jump between works, and an answer's own headings sit at the right level.
 
 ## Honesty
 
-The composer note says every answer is recorded and streamed through the real engine, and that no model is called. Typed questions are routed to a recorded answer by keyword; anything else gets a reply that says so. All figures are sample data about fictional companies.
+The composer note says every answer is recorded and streamed through the real engine, and that no model is called. The wall label is computed from the message and the events delivered, never written by hand. Typed questions are routed to a recorded answer by keyword; anything else gets a reply that says so. All figures are sample data about fictional companies.
 
 ## Motion
 
-Turns rise 6px as they appear. A three-dot indicator shows while an answer streams. Reduced motion delivers each answer at once and removes animations and transitions.
+A new work is hung: it settles 10 px onto the wall and its shadow tightens, once. The blocks inside then arrive with the SDK's own motion (ADR-019), not one written for this site. Three small squares show that an answer is still arriving. Reduced motion delivers each answer at once and removes animations and transitions.

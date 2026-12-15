@@ -1,10 +1,11 @@
 /**
- * The showcase's five conversations, one per flagship experience (PRD §4). Every answer is
+ * The showcase's conversations: an introduction, then one per flagship experience (PRD §4). Every answer is
  * recorded: plain JSON streamed through the real engine, with no model call. Figures are sample
  * data and describe no real company.
  */
 import { fromUIMessage, type DataDescriptor, type JsonValue, type NormalizedMessageInput, type UIMessageLike } from "@parergon/core";
 import type { ParergonMode } from "@parergon/react";
+import { studioUrl } from "./links";
 
 export interface Answer {
   readonly id: string;
@@ -20,8 +21,10 @@ export interface Conversation {
   readonly title: string;
   readonly blurb: string;
   readonly question: string;
-  /** Words that route a typed question here (the showcase runs offline). */
-  readonly keywords: readonly string[];
+  /** Words that route a typed question here (the showcase runs offline): one of these is enough. */
+  readonly strong: readonly string[];
+  /** Everyday words: two are needed. */
+  readonly weak: readonly string[];
   readonly answer: Answer;
 }
 
@@ -31,6 +34,70 @@ const surface = (id: string, rootId: string, nodes: Record<string, { type: strin
   id,
   surface: { id, revision: 0, rootId, nodes: Object.fromEntries(Object.entries(nodes).map(([key, n]) => [key, { id: key, ...n }])) },
 });
+
+/* 0 · What this is ------------------------------------------------------------------------ */
+
+const visits = [
+  { day: "Mon", visits: 1840 },
+  { day: "Tue", visits: 2105 },
+  { day: "Wed", visits: 2380 },
+  { day: "Thu", visits: 2260 },
+  { day: "Fri", visits: 1975 },
+];
+const result = {
+  result: { type: "Stack", props: {}, children: ["total", "chart"] },
+  total: { type: "Kpi", props: { label: "Visits this week", value: { path: "/visits", pipe: [{ sum: "visits" }] } } },
+  chart: { type: "BarChart", props: { title: "Visits by day", x: "day", xLabel: "Day", y: ["visits"], labels: ["Visits"], data: { path: "/visits" } } },
+};
+const spec = `{
+${Object.entries(result)
+  .map(([id, n]) => `  "${id}": ${JSON.stringify(n, null, 1).replace(/\n\s*/g, " ")}`)
+  .join(",\n")}
+}`;
+const usage = `import { createEngineStore, defaultCatalog, ParergonMessage,
+  ParergonProvider, registryFromCatalog } from "@parergon/react";
+import "@parergon/react/styles.css";
+
+const registry = registryFromCatalog(defaultCatalog);
+const store = createEngineStore({ registry });
+
+// Feed it the events your server streams.
+transport.onEvent((event) => store.dispatch(event));
+
+export const Answer = ({ id }: { id: string }) => (
+  <ParergonProvider>
+    <ParergonMessage store={store} messageId={id} />
+  </ParergonProvider>
+);`;
+
+const about: Conversation = {
+  id: "about",
+  flagship: "Start here",
+  title: "What is Parergon?",
+  blurb: "A React SDK that renders AI answers as real interface.",
+  question: "What is Parergon?",
+  strong: ["parergon", "install", "npm", "github", "sdk"],
+  weak: ["what", "this", "react", "library", "site", "demo", "about", "start"],
+  answer: {
+    id: "about",
+    mode: "planned",
+    data: { visits },
+    message: {
+      id: "about",
+      status: "complete",
+      parts: [
+        text("intro", "Parergon is a React SDK for showing AI answers as **real interface**: charts, tables, forms and controls that arrive while the text streams.\n\nThe model never sends code to run. It names components from your catalog and points at your data, so the figures in a chart, table or KPI come from your app and not from the model. Here is one answer, seen from each side:"),
+        surface("demo", "tabs", {
+          tabs: { type: "Tabs", props: { labels: ["What people see", "What the model sends", "What you write"], stateKey: "side" }, children: ["result", "spec", "usage"] },
+          ...result,
+          spec: { type: "CodeBlock", props: { code: spec, language: "json", title: "Surface nodes" } },
+          usage: { type: "CodeBlock", props: { code: usage, language: "tsx", title: "Answer.tsx" } },
+        }),
+        text("next", `Anything the model sends that is not in your catalog, not bound to your data or not an action you approved is refused, and the text stays readable.\n\nIt is open source under Apache 2.0 and not on npm yet, so for now you [run it from GitHub](https://github.com/Kesh3805/parergon). To watch the engine work event by event, open the [Studio](${studioUrl()}). Or pick one of the five conversations to see it in use.`),
+      ],
+    },
+  },
+};
 
 /* 1 · Business analysis ------------------------------------------------------------------ */
 
@@ -51,6 +118,11 @@ const regions = [
   { quarter: "Q2", region: "North", revenue: 560000, change: 7.7 },
   { quarter: "Q2", region: "South", revenue: 322000, change: 3.9 },
 ];
+// Change in each figure against the quarter before (Q4 2025 for Q1).
+const changes = [
+  { quarter: "Q1", revenue: 41000, orders: 320, best: 18000 },
+  { quarter: "Q2", revenue: 217000, orders: 1480, best: 67000 },
+];
 const inPeriod = [{ filter: { field: "quarter", eq: { state: "period" } } }];
 
 const business: Conversation = {
@@ -59,11 +131,12 @@ const business: Conversation = {
   title: "How did the second quarter go?",
   blurb: "KPIs, a trend and a comparison, all bound to host data. One filter updates every view.",
   question: "How did the second quarter go?",
-  keywords: ["quarter", "revenue", "sales", "q1", "q2", "region", "kpi", "business", "growth", "orders"],
+  strong: ["quarter", "revenue", "sales", "q1", "q2", "region", "kpi"],
+  weak: ["business", "growth", "number", "month", "grow", "perform"],
   answer: {
     id: "analysis",
     mode: "planned",
-    data: { months, regions },
+    data: { months, regions, changes },
     message: {
       id: "analysis",
       status: "complete",
@@ -73,9 +146,9 @@ const business: Conversation = {
           root: { type: "Stack", props: { gap: "lg" }, children: ["period", "kpis", "trend", "table"] },
           period: { type: "Select", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
           kpis: { type: "Grid", props: { columns: 3 }, children: ["rev", "orders", "best"] },
-          rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] } } },
-          orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] } } },
-          best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] } } },
+          rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "revenue" }] }, deltaLabel: "on the quarter" } },
+          orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "orders" }] }, deltaLabel: "on the quarter" } },
+          best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "best" }] }, deltaLabel: "on the quarter" } },
           trend: { type: "LineChart", props: { title: "Revenue by month", unit: "USD", x: "month", xLabel: "Month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months", pipe: inPeriod } } },
           table: {
             type: "Table",
@@ -114,7 +187,8 @@ const learning: Conversation = {
   title: "How does compound interest work?",
   blurb: "A concept, a calculator built from declarative filters, and a quiz with instant feedback.",
   question: "How does compound interest work?",
-  keywords: ["compound", "interest", "learn", "explain", "calculator", "quiz", "saving", "savings", "invest", "rate"],
+  strong: ["compound", "interest", "savings", "invest"],
+  weak: ["rate", "calculator", "quiz", "money", "year", "double"],
   answer: {
     id: "learning",
     mode: "planned",
@@ -131,7 +205,7 @@ const learning: Conversation = {
           years: { type: "Slider", props: { label: "Years", min: 1, max: 30, step: 1, stateKey: "years", defaultValue: 20 } },
           kpis: { type: "Grid", props: { columns: 3 }, children: ["c", "s", "x"] },
           c: { type: "Kpi", props: { label: "$1,000 with compounding", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "compound" }] } } },
-          s: { type: "Kpi", props: { label: "Simple interest", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "simple" }] } } },
+          s: { type: "Kpi", props: { label: "With simple interest", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "simple" }] } } },
           x: { type: "Kpi", props: { label: "Interest on interest", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "extra" }] } } },
           chart: { type: "LineChart", props: { title: "Balance over time", unit: "USD", x: "year", xLabel: "Year", y: ["compound", "simple"], labels: ["With compounding", "Simple interest"], data: { path: "/growth", pipe: [atRate, { filter: { field: "year", lte: { state: "years" } } }, { select: ["year", "compound", "simple"] }] } } },
         }),
@@ -143,7 +217,7 @@ const learning: Conversation = {
               question: "At 5% a year, roughly how long does $1,000 take to double?",
               options: ["About 7 years", "About 14 years", "About 20 years"],
               answer: 1,
-              explanation: "A handy rule: divide 72 by the rate. 72 ÷ 5 ≈ 14.4, and the calculator agrees: at 5% the balance passes $2,000 in year 15.",
+              explanation: "A handy rule: divide 72 by the rate. 72 ÷ 5 = 14.4, and the calculator agrees: at 5% the balance passes $2,000 in year 15.",
             },
           },
         }),
@@ -160,6 +234,12 @@ const plans = [
   { plan: "Business", price: 24, seats: "Unlimited", sso: "Yes", audit: "Yes", support: "Named manager" },
 ];
 const caps: Record<string, number> = { Starter: 10, Team: 50, Business: 1000 };
+/** Why a plan cannot hold a team, or undefined when it can. The host decides this, not the model. */
+export function refusal(plan: string, seats: number): string | undefined {
+  const cap = caps[plan];
+  if (cap === undefined) return "That plan does not exist.";
+  return seats > cap ? `${plan} allows up to ${cap} seats. Choose a larger plan, or fewer seats.` : undefined;
+}
 const cost = plans.flatMap((p) =>
   Array.from({ length: 20 }, (_, i) => (i + 1) * 5)
     .filter((seats) => seats <= caps[p.plan]!)
@@ -172,7 +252,8 @@ const decision: Conversation = {
   title: "Which plan fits a 40-person team?",
   blurb: "Comparable attributes side by side, and a choice that calls an action the host approved.",
   question: "Which plan fits a 40-person team?",
-  keywords: ["plan", "plans", "pricing", "price", "seats", "team", "upgrade", "compare", "choose", "sso", "audit"],
+  strong: ["plan", "pricing", "price", "seat", "sso", "audit"],
+  weak: ["team", "upgrade", "compare", "choose", "cost", "people"],
   answer: {
     id: "decision",
     mode: "planned",
@@ -183,7 +264,7 @@ const decision: Conversation = {
       parts: [
         text("lead", "For 40 people, **Team** is the smallest plan that fits, and it includes single sign-on. Choose **Business** only if you need audit logs: it costs $960 a month for 40 seats against $560 for Team."),
         surface("compare", "root", {
-          root: { type: "Stack", props: { gap: "lg" }, children: ["table", "form", "cost"] },
+          root: { type: "Stack", props: { gap: "lg" }, children: ["table", "form"] },
           table: {
             type: "Table",
             props: {
@@ -199,8 +280,9 @@ const decision: Conversation = {
               rows: { path: "/plans" },
             },
           },
-          form: { type: "Form", props: { title: "Change plan", submitLabel: "Switch plan", onSubmit: { action: "choose_plan", payload: { plan: { state: "plan" }, seats: { state: "seats" } } } }, children: ["fields"] },
-          fields: { type: "Row", props: {}, children: ["plan", "seats"] },
+          form: { type: "Form", props: { title: "Change plan", submitLabel: "Switch plan", onSubmit: { action: "choose_plan", payload: { plan: { state: "plan" }, seats: { state: "seats" } } } }, children: ["body"] },
+          body: { type: "Stack", props: {}, children: ["fields", "cost"] },
+          fields: { type: "Grid", props: { columns: 2 }, children: ["plan", "seats"] },
           plan: { type: "Select", props: { label: "Plan", stateKey: "plan", options: ["Starter", "Team", "Business"], defaultValue: "Team" } },
           seats: { type: "Slider", props: { label: "Seats", min: 5, max: 100, step: 5, stateKey: "seats", defaultValue: 40 } },
           cost: { type: "Kpi", props: { label: "Monthly cost", unit: "USD", value: { path: "/cost", pipe: [{ filter: { field: "plan", eq: { state: "plan" } } }, { filter: { field: "seats", eq: { state: "seats" } } }, { sum: "monthly" }] } } },
@@ -242,7 +324,8 @@ const technical: Conversation = {
   title: "Why does the upload retry forever?",
   blurb: "Markdown, code and file references stream together. Blocks that have finished keep their state.",
   question: "Why does the upload retry forever?",
-  keywords: ["upload", "retry", "bug", "code", "loop", "forever", "fix", "error", "backoff", "technical"],
+  strong: ["upload", "retry", "retries", "backoff"],
+  weak: ["bug", "code", "loop", "forever", "fix", "error", "fail"],
   answer: {
     id: "technical",
     mode: "planned",
@@ -298,9 +381,10 @@ const compatibility: Conversation = {
   id: "compatibility",
   flagship: "Compatibility",
   title: "Which orders are late?",
-  blurb: "The same AI SDK message, rendered as plain Markdown or with structured tool results. Nothing in the transport changes.",
+  blurb: "One AI SDK message, two renderers. Switch to Markdown to see the same facts without the interface; nothing in the transport changes.",
   question: "Which orders are late?",
-  keywords: ["order", "orders", "late", "shipping", "carrier", "delivery", "delayed", "markdown", "compatibility", "sdk"],
+  strong: ["carrier", "shipping", "delivery", "delayed"],
+  weak: ["order", "late", "waiting", "held"],
   answer: {
     id: "compat",
     mode: "auto",
@@ -312,7 +396,7 @@ const compatibility: Conversation = {
   },
 };
 
-export const CONVERSATIONS: readonly Conversation[] = [business, learning, decision, technical, compatibility];
+export const CONVERSATIONS: readonly Conversation[] = [about, business, learning, decision, technical, compatibility];
 
 /** The offline reply for questions no recorded answer matches. */
 export const OFFLINE: Answer = {
@@ -321,17 +405,21 @@ export const OFFLINE: Answer = {
   message: {
     id: "offline",
     status: "complete",
-    parts: [text("t", "This showcase runs offline and calls no model, so it can only replay its five recorded answers. Try asking about **revenue**, **compound interest**, **plans**, the **upload bug** or **late orders**.")],
+    parts: [text("t", "This showcase runs offline and calls no model, so I can only replay its recorded answers. These are the questions I can answer:")],
   },
 };
 
-export function route(question: string): Answer {
-  const words = question.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-  let best: Conversation | undefined;
-  let score = 0;
-  for (const c of CONVERSATIONS) {
-    const s = words.filter((w) => c.keywords.includes(w)).length;
-    if (s > score) [best, score] = [c, s];
-  }
-  return best?.answer ?? OFFLINE;
+/** True when a typed question contains the term or a longer form of it ("regional" for "region"). */
+const says = (words: readonly string[], term: string) => words.some((w) => w === term || w === `${term}s` || (term.length >= 5 && w.startsWith(term)));
+
+/** The recorded conversation a typed question is about, if that is clear enough to say. */
+export function route(question: string): Conversation | undefined {
+  const asked = question.trim().toLowerCase();
+  const words = asked.match(/[a-z0-9]+/g) ?? [];
+  const scored = CONVERSATIONS.map((c) => ({
+    c,
+    score: c.question.toLowerCase() === asked ? 100 : 2 * c.strong.filter((t) => says(words, t)).length + c.weak.filter((t) => says(words, t)).length,
+  })).sort((a, b) => b.score - a.score);
+  const [first, second] = scored;
+  return first!.score >= 2 && first!.score > second!.score ? first!.c : undefined;
 }

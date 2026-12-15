@@ -110,7 +110,7 @@ export function NodesPanel({ model }: { model: Model }) {
     <div className="nodes">
       {model.composition ? <CompositionCard model={model} /> : null}
       {rows.length === 0 ? (
-        <Empty title={model.position === 0 ? "Nothing yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
+        <Empty title={model.position === 0 ? "Nothing yet" : model.position < model.steps.length ? "No surface yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : model.position < model.steps.length ? `Only text so far. ${model.steps.length - model.position} events still to come.` : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
       ) : (
         <ul className="tree-list" role="tree" aria-label="Surface nodes" ref={list} onKeyDown={onKey}>
           {rows.map((r, i) => (

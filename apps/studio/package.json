@@ -18,7 +18,7 @@
     "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
-    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/familjen-grotesk": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@lezer/highlight": "1.2.5",
     "@parergon/core": "workspace:*",
