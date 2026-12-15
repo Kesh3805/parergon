@@ -28,7 +28,7 @@ jobs:
       - run: pnpm verify
 
   e2e:
-    name: End-to-end (Playwright)
+    name: End-to-end (Playwright, Studio and showcase)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -60,6 +60,6 @@ jobs:
         with:
           name: playwright-report
           path: |
-            apps/studio/playwright-report
-            apps/studio/test-results
+            apps/*/playwright-report
+            apps/*/test-results
           retention-days: 7
