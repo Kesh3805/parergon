@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const PREFS = "parergon.showcase.v1";
-const IDS = ["analysis", "learning", "decision", "technical", "compatibility"] as const;
+const IDS = ["about", "analysis", "learning", "decision", "technical", "compatibility"] as const;
 
 async function open(page: Page, id: string, opts: { theme?: string; instant?: boolean } = {}) {
   await page.addInitScript(([key, theme]) => {
@@ -25,13 +25,16 @@ async function axe(page: Page) {
 }
 
 test.describe("flagship experiences (PRD §4)", () => {
-  test("business analysis: one period filter updates the KPIs and the table", async ({ page }) => {
+  test("business analysis: one period filter updates the KPIs, the trend and the table", async ({ page }) => {
     await open(page, "analysis");
     await settled(page);
     const r = reply(page);
     await expect(r.getByText("$1,482,000")).toBeVisible();
     await expect(r.getByRole("table", { name: "Revenue by region" }).locator("tbody tr").first()).toContainText("West");
+    const chart = r.getByRole("img", { name: /^Line chart/ });
+    await expect(chart).toHaveAttribute("aria-label", /from Apr to Jun/);
     await r.getByLabel("Period").selectOption({ label: "Q1 2026" });
+    await expect(chart).toHaveAttribute("aria-label", /from Jan to Mar/);
     await expect(r.getByText("$1,265,000")).toBeVisible();
     await expect(r.getByRole("table", { name: "Revenue by region" }).locator("tbody tr").first()).toContainText("North");
   });
@@ -43,7 +46,13 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(r.locator(".prg-kpi-value").first()).toHaveText("$2,653");
     await r.getByRole("slider", { name: "Years" }).focus();
     await page.keyboard.press("Home");
-    await expect(r.locator(".prg-kpi-value").first()).toHaveText("$1,050");
+    await expect(r.locator(".prg-kpi-value")).toHaveText(["$1,050", "$1,050", "$0"]);
+    await page.keyboard.press("End");
+    await expect(r.locator(".prg-kpi-value")).toHaveText(["$4,322", "$2,500", "$1,822"]);
+    await r.getByRole("slider", { name: "Annual rate" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(r.locator(".prg-kpi-value")).toHaveText(["$5,743", "$2,800", "$2,943"]);
+    await expect(r.getByRole("img", { name: /^Line chart/ })).toHaveAttribute("aria-label", /to \$5,743/);
     await r.getByLabel("About 7 years").check();
     await expect(r.getByRole("status").filter({ hasText: "Not quite." })).toBeVisible();
     await r.getByLabel("About 14 years").check();
@@ -58,11 +67,15 @@ test.describe("flagship experiences (PRD §4)", () => {
     await r.getByRole("button", { name: "Switch plan" }).click();
     await expect(r.getByRole("alertdialog")).toContainText("Switch to Team for 40 seats?");
     await r.getByRole("button", { name: "Confirm" }).click();
-    await expect(r.getByRole("status").filter({ hasText: "Done" })).toBeVisible();
+    await expect(r.getByRole("status").filter({ hasText: "Switched to Team, 40 seats." })).toBeVisible();
     await r.getByLabel("Plan", { exact: true }).selectOption("Starter");
+    // The old outcome goes, there is no price for a plan that cannot hold 40 people, and it is refused before asking.
+    await expect(r.getByText("Switched to Team")).toHaveCount(0);
+    await expect(r.locator(".prg-kpi-value")).toHaveText("No value");
     await r.getByRole("button", { name: "Switch plan" }).click();
-    await r.getByRole("button", { name: "Confirm" }).click();
+    await expect(r.getByRole("alertdialog")).toHaveCount(0);
     await expect(r.getByRole("status").filter({ hasText: "Starter allows up to 10 seats." })).toBeVisible();
+    await expect(r.getByText("it costs $960 a month for 40 seats against $560 for Team.")).toBeVisible();
   });
 
   test("technical: a finished block keeps its state while later text streams", async ({ page }) => {
@@ -77,21 +90,94 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(r.getByText("src/net/errors.ts, lines 8–21")).toBeVisible();
   });
 
-  test("compatibility: Markdown keeps the prose, Rich adds the tool result, and the choice persists", async ({ page }) => {
+  test("compatibility: Markdown keeps the facts, Rich adds the interface, and the choice persists", async ({ page }) => {
     await open(page, "compatibility");
     await settled(page);
     const r = reply(page);
-    await expect(r.getByRole("table")).toBeVisible();
+    await expect(r.locator(".prg-kpi")).toBeVisible();
     await page.getByRole("button", { name: "Markdown", exact: true }).click();
-    await expect(r.getByRole("table")).toHaveCount(0);
+    await expect(r.locator(".prg-kpi")).toHaveCount(0);
     await expect(r.getByText("Four orders are late")).toBeVisible();
+    await expect(r.locator(".prg-markdown td").filter({ hasText: "Ridgeway Florists" })).toBeVisible();
     await page.reload();
     await settled(page);
     await expect(page.getByRole("button", { name: "Markdown", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(reply(page).getByRole("table")).toHaveCount(0);
+    await expect(reply(page).locator(".prg-kpi")).toHaveCount(0);
     await page.getByRole("button", { name: "Rich", exact: true }).click();
-    await expect(reply(page).getByRole("table")).toBeVisible();
+    await expect(reply(page).locator(".prg-kpi")).toBeVisible();
   });
+});
+
+test("a newcomer lands on what this is, with a way to the code", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("What is Parergon?");
+  await settled(page);
+  await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/Kesh3805/parergon");
+  await reply(page).getByRole("tab", { name: "What the model sends" }).click();
+  await expect(reply(page).getByText('"type": "BarChart"')).toBeVisible();
+});
+
+test("everyday words do not route to an unrelated answer", async ({ page }) => {
+  await open(page, "about");
+  await settled(page);
+  const box = page.getByRole("textbox", { name: "Your question" });
+  for (const q of ["Why is the team upset about order of operations?", "Explain the weather"]) {
+    await box.fill(q);
+    await box.press("Enter");
+    await settled(page);
+    await expect(reply(page), q).toContainText("calls no model");
+  }
+  await box.fill("Why did our regional numbers move last month?");
+  await box.press("Enter");
+  await settled(page);
+  await expect(reply(page)).toContainText("Closest recorded answer: How did the second quarter go?");
+});
+
+test("the wall label says what the answer is made of, from the message itself", async ({ page }) => {
+  await open(page, "analysis");
+  await settled(page);
+  const label = page.locator(".label");
+  await expect(label).toContainText("Text with a select, 3 KPIs, a line chart, and a table");
+  await expect(label).toContainText(/\d+ events, none refused/);
+  await label.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(label).toContainText("Markdown, from the same message");
+  await page.getByRole("button", { name: "Which orders are late?" }).click();
+  await settled(page);
+  await label.getByRole("button", { name: "Rich", exact: true }).click();
+  await expect(label).toContainText("composed from 2 described values");
+});
+
+test("Stop ends an answer, and questions wait until it has ended", async ({ page }) => {
+  // The answer lasts about a second, less than a busy machine takes to find Stop: stream it slower.
+  await page.addInitScript(() => {
+    const real = window.setTimeout;
+    window.setTimeout = ((f: TimerHandler, ms = 0, ...rest: unknown[]) => real(f, ms * 8, ...rest)) as typeof window.setTimeout;
+  });
+  await open(page, "analysis", { instant: false });
+  const box = page.getByRole("textbox", { name: "Your question" });
+  await expect(reply(page)).toContainText("Second-quarter");
+  await box.fill("late orders");
+  await box.press("Enter");
+  await expect(page.locator(".turn")).toHaveCount(1);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.locator(".reply[data-streaming]")).toHaveCount(0);
+  await expect(reply(page).locator(".prg-kpi")).toHaveCount(0);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(reply(page).getByText("Ridgeway Florists")).toBeVisible({ timeout: 20_000 });
+});
+
+test("Back returns to the previous conversation, and typed questions survive a reload", async ({ page }) => {
+  await open(page, "analysis");
+  await settled(page);
+  await page.getByRole("button", { name: "How does compound interest work?" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Learning");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Business analysis");
+  await page.getByRole("textbox", { name: "Your question" }).fill("late orders");
+  await page.keyboard.press("Enter");
+  await settled(page);
+  await page.reload();
+  await expect(page.locator(".turn")).toHaveCount(2);
 });
 
 test("typed questions route to a recorded answer, or get the honest offline reply", async ({ page }) => {
@@ -125,12 +211,12 @@ test.describe("phone @responsive", () => {
     await open(page, "learning");
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", { name: "Display" }).click();
+    await page.getByRole("button", { name: "Menu" }).click();
     await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.getByRole("button", { name: /Decision-making/ }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Which plan fits a 40-person team?");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Decision-making");
     await expect(page.locator("#settings")).toBeHidden();
     await settled(page);
     const small = await page.evaluate(() =>
@@ -142,4 +228,26 @@ test.describe("phone @responsive", () => {
     expect(small).toBe(0);
     expect(await axe(page)).toEqual([]);
   });
+});
+
+test("streamed blocks arrive in order, charts draw, and a reopened answer simply appears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const played = new Set<string>();
+    (window as unknown as { played: Set<string> }).played = played;
+    document.addEventListener("animationstart", (e) => void played.add(e.animationName), true);
+  });
+  const played = () => page.evaluate(() => [...(window as unknown as { played: Set<string> }).played].filter((n) => n.startsWith("prg-")).sort());
+  await page.goto("/#c=analysis");
+  await expect(page.locator(".reply .prg-line")).toBeVisible();
+  await expect.poll(played).toEqual(["prg-arrive", "prg-draw"]);
+  await expect(page.locator("[data-prg-arrive]")).toHaveCount(0);
+  // Leave and come back: the finished answer is already on the wall.
+  await page.locator(".convo").first().click();
+  await expect(page.locator(".reply[data-streaming]")).toHaveCount(0);
+  await expect(page.locator("[data-prg-arrive]")).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { played: Set<string> }).played.clear());
+  await page.locator(".convo", { hasText: "second quarter" }).click();
+  await expect(page.locator(".reply .prg-line")).toBeVisible();
+  expect(await played()).toEqual([]);
 });

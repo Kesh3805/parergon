@@ -6,6 +6,7 @@ import type { Diagnostic } from "@parergon/core";
 import { defaultCatalog, describeSchema, ParergonMessage, ParergonProvider, type HostAction, type SchemaInfo, type Theme } from "@parergon/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
+import { JsonEditor } from "./editor.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 const ROLES = [
@@ -92,6 +93,10 @@ export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: The
   );
   const flat = groups.flatMap((g) => g.types);
   const listRef = useRef<HTMLDivElement>(null);
+  // A component opened by link or from Search may be far down the list.
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-type="${picked}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [picked]);
   const onListKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
@@ -120,7 +125,6 @@ export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: The
                   <li key={t}>
                     <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => pick(t)}>
                       <b>{t}</b>
-                      <span>{FIXTURES[t]?.use}</span>
                     </button>
                   </li>
                 ))}
@@ -145,8 +149,27 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
   const [nonce, setNonce] = useState(0);
   const onDiagnostic = useCallback((d: Diagnostic) => setDiags((prev) => (prev.some((x) => x.code === d.code && x.message === d.message) ? prev : [...prev, d])), []);
   const actions = useMemo<Record<string, HostAction>>(() => ({ "catalog.demo": { handler: (payload) => setCalled(JSON.stringify(payload ?? {})) } }), []);
-  const built = useMemo(() => (fixture ? fixtureMessage(type, fixture) : undefined), [type, fixture]);
   const spec = useMemo(() => (fixture ? fixtureSpec(type, fixture) : ""), [type, fixture]);
+  const [draft, setDraft] = useState(spec);
+  const [invalid, setInvalid] = useState<string | undefined>();
+  const [built, setBuilt] = useState(() => (fixture ? fixtureMessage(type, fixture) : undefined));
+  // An edit is judged by the engine like anything a model sends; broken JSON keeps the last render.
+  const edit = (text: string) => {
+    setDraft(text);
+    try {
+      const { data, surface } = JSON.parse(text) as { data?: never; surface?: { id?: unknown } };
+      setInvalid(undefined);
+      setDiags([]);
+      setCalled(undefined);
+      setBuilt({ data: data ?? {}, message: { id: `catalog-${type.toLowerCase()}`, status: "complete", parts: [{ type: "surface", id: String(surface?.id), surface: surface as never }] } });
+      setNonce((n) => n + 1);
+    } catch (error) {
+      setInvalid(error instanceof Error ? error.message : "Invalid JSON");
+    }
+  };
+  const reset = () => {
+    edit(spec);
+  };
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -180,7 +203,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
           <span className={errors.length ? "validity bad" : "validity ok"}>{errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
           <span className="spacer" />
           <BrandPicker id="catalog-brand" value={brand} onChange={onBrand} />
-          <button type="button" className="meta-btn" onClick={() => { setDiags([]); setCalled(undefined); setNonce((n) => n + 1); }} title="Render the example again from its spec">
+          <button type="button" className="meta-btn" onClick={reset} title="Render the example again from its spec">
             Reset
           </button>
         </div>
@@ -237,7 +260,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
                       <code className="type">{r.type}</code>
                     </td>
                     <td>{r.required ? "Yes" : <span className="quiet">No</span>}</td>
-                    <td>{r.binding === "must" ? <span className="bind must">Must bind</span> : r.binding === "may" ? <span className="bind">May bind</span> : <span className="quiet">Literal</span>}</td>
+                    <td>{r.binding === "must" ? <span className="bind must">{r.required ? "Must bind" : "Must bind if sent"}</span> : r.binding === "may" ? <span className="bind">May bind</span> : <span className="quiet">Literal</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -267,15 +290,17 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
         <section className="catalog-block" aria-labelledby="cat-spec">
           <div className="block-head">
             <h3 id="cat-spec">Spec</h3>
-            <span className="quiet">What a model sends for this example</span>
+            <span className={invalid ? "bad" : "quiet"} role="status">
+              {invalid ? "Not valid JSON yet. The example keeps its last version." : "What a model sends. Edit it and the example follows."}
+            </span>
             <span className="spacer" />
-            <button type="button" className="meta-btn" onClick={() => navigator.clipboard.writeText(spec).then(() => setCopied(true), () => undefined)}>
+            <button type="button" className="meta-btn" onClick={() => navigator.clipboard.writeText(draft).then(() => setCopied(true), () => undefined)}>
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          <pre className="catalog-spec" tabIndex={0} aria-label={`${type} example spec`}>
-            {spec}
-          </pre>
+          <div className="catalog-spec">
+            <JsonEditor value={draft} onChange={edit} label={`${type} example spec`} />
+          </div>
         </section>
       ) : null}
     </article>

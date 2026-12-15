@@ -2,23 +2,24 @@ import { expect, test } from "@playwright/test";
 import { axe } from "./helpers";
 
 test.describe("catalog", () => {
-  test("every component renders a valid example, with no axe violations (PRD §14)", async ({ page }) => {
-    test.setTimeout(240_000);
-    await page.goto("/#c=Kpi");
-    const items = page.getByRole("navigation", { name: "Components" }).getByRole("listitem");
-    await expect(items).toHaveCount(30);
-    const names = await items.locator("b").allTextContents();
-    for (const theme of ["Light theme", "Dark theme"]) {
+  // One test per theme: 30 accessibility scans each take minutes on a slow machine.
+  for (const theme of ["Light theme", "Dark theme"]) {
+    test(`every component renders a valid example, with no axe violations, ${theme.toLowerCase()} (PRD §14)`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.goto("/#c=Kpi");
+      const items = page.getByRole("navigation", { name: "Components" }).getByRole("listitem");
+      await expect(items).toHaveCount(30);
+      const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
       for (const name of names) {
         await page.locator(`[data-type="${name}"]`).click();
         await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
         await expect(page.locator(".validity"), name).toHaveText("Valid");
         await expect(page.locator(".catalog-stage .prg-message"), name).not.toBeEmpty();
-        expect(await axe(page), `${theme} · ${name}`).toEqual([]);
+        expect(await axe(page), name).toEqual([]);
       }
-    }
-  });
+    });
+  }
 
   test("filters components and keeps a permalink", async ({ page }) => {
     await page.goto("/#c=Table");
@@ -50,4 +51,20 @@ test.describe("catalog", () => {
     await page.getByRole("navigation", { name: "Studio spaces" }).getByRole("button", { name: "Chat" }).click();
     await expect(page.getByRole("article", { name: "Answer to: Show revenue by region" })).toBeVisible();
   });
+});
+
+test("editing a component's spec re-renders it, and the engine refuses what a model may not send", async ({ page }) => {
+  await page.goto("/#c=Kpi");
+  const stage = page.locator(".catalog-stage");
+  const editor = page.getByRole("textbox", { name: "Kpi example spec" });
+  await expect(stage.locator(".prg-kpi")).toBeVisible();
+  const original = await editor.innerText();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(JSON.stringify({ data: {}, surface: { id: "kpi", revision: 0, rootId: "r", nodes: { r: { id: "r", type: "Kpi", props: { label: "Margin", value: 42 } } } } }));
+  await expect(stage.locator(".prg-kpi")).toHaveCount(0);
+  await expect(page.locator(".validity")).toContainText("error");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(stage.locator(".prg-kpi")).toBeVisible();
+  expect(await editor.innerText()).toBe(original);
 });

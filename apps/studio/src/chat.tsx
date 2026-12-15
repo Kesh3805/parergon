@@ -26,16 +26,18 @@ export interface Run {
   readonly steps: readonly Step[];
 }
 
-/** Route a typed question to the recorded answer whose keywords it mentions most. */
+/** Everyday words say little about which answer is meant: one alone never routes a question. */
+const COMMON = new Set(["type", "check", "code", "table", "going", "summary", "chart", "filter", "monthly", "error", "rate", "open", "issue", "support", "plan", "button", "action", "workspace", "delete", "source", "growth", "tool", "link", "north", "south", "release", "pro", "high", "math", "trend", "slow", "slower", "overview", "priority", "so far"]);
+
+/** The recorded answer a typed question is about, or undefined when that is not clear. */
 export function matchPrompt(text: string): Example | undefined {
-  const q = ` ${text.toLowerCase().replace(/[^a-z0-9%\s]/g, " ")} `;
-  let best: { e: Example; score: number } | undefined;
-  for (const e of EXAMPLES) {
-    if (e.prompt.toLowerCase() === text.trim().toLowerCase()) return e;
-    const score = e.keywords.reduce((n, k) => n + (q.includes(` ${k} `) || (k.length > 4 && q.includes(k)) ? 1 : 0), 0);
-    if (score > 0 && (!best || score > best.score)) best = { e, score };
-  }
-  return best?.e;
+  const asked = text.trim().toLowerCase();
+  const q = ` ${asked.replace(/[^a-z0-9%\s]/g, " ").replace(/\s+/g, " ")} `;
+  const scored = EXAMPLES.map((e) => ({
+    e,
+    score: e.prompt.toLowerCase() === asked ? 100 : e.keywords.reduce((n, k) => n + (q.includes(` ${k} `) || q.includes(` ${k}s `) ? (COMMON.has(k) ? 1 : 2) : 0), 0),
+  })).sort((a, b) => b.score - a.score);
+  return scored[0]!.score >= 2 && scored[0]!.score > scored[1]!.score ? scored[0]!.e : undefined;
 }
 
 /** The honest reply when nothing matches: this Studio replays recorded answers. */
@@ -143,6 +145,7 @@ export const ChatTurn = memo(function ChatTurn({
 
   return (
     <li className="turn">
+      <div className="frame">
       <p className="bubble">{turn.prompt}</p>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
         <div className="answer-main">
@@ -254,6 +257,7 @@ export const ChatTurn = memo(function ChatTurn({
           </div>
         </div>
       </article>
+      </div>
     </li>
   );
 });
@@ -328,7 +332,7 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
           id="composer"
           rows={1}
           value={text}
-          placeholder="Ask about revenue, deploys, tickets or plans"
+          placeholder="Ask about revenue or deploys"
           aria-label="Message"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
@@ -361,70 +365,39 @@ export function ChatEmpty({ onAsk }: { onAsk: (prompt: string) => void }) {
 
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Keep the log pinned to the bottom while answers grow, unless the reader scrolled up. */
-export function useStickToBottom() {
+/**
+ * A new question moves to the top and its answer grows beneath it. The log never follows the
+ * stream, so the reader keeps their place; a button leads to the end when it is out of view.
+ */
+export function useQuestionAtTop(count: number) {
   const ref = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true);
   const [away, setAway] = useState(false);
+  const seen = useRef(count);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const asked = count > seen.current;
+    seen.current = count;
+    const last = el?.querySelector<HTMLElement>(".turn:last-child");
+    if (!el || !last || count < 2) return;
+    el.style.setProperty("--tail", `${Math.max(0, el.clientHeight - 48)}px`);
+    if (asked) last.scrollIntoView({ block: "start", behavior: reduced() ? "instant" : "smooth" });
+  }, [count]);
   useEffect(() => {
     const el = ref.current;
     const content = el?.firstElementChild;
     if (!el || !content) return;
-    // A smooth scroll in flight reads as "not at the bottom"; only a scroll up unpins.
-    let lastTop = el.scrollTop;
-    const on = () => {
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-      if (atBottom) pinned.current = true;
-      else if (el.scrollTop < lastTop - 4) pinned.current = false;
-      lastTop = el.scrollTop;
-      setAway(!pinned.current && el.scrollHeight - el.scrollTop - el.clientHeight > 200);
+    const check = () => {
+      const end = el.querySelector(".turn:last-child .answer")?.getBoundingClientRect().bottom;
+      setAway(end !== undefined && end - el.getBoundingClientRect().bottom > 60);
     };
-    // A reader scrolling up unpins at once. Waiting for the scroll event is too late: scrolling up
-    // brings answers back into rendering (content-visibility), and the resize that causes would
-    // otherwise pull the reader back down before the scroll event arrives.
-    // It also stops a smooth auto-scroll still in flight, which the browser would otherwise resume
-    // after the reader's own scroll and carry them back to the bottom.
-    const unpin = () => {
-      if (!pinned.current) return;
-      pinned.current = false;
-      el.scrollTo({ top: el.scrollTop, behavior: "instant" });
-    };
-    const onWheel = (e: WheelEvent) => e.deltaY < 0 && unpin();
-    const onKey = (e: globalThis.KeyboardEvent) => (e.key === "PageUp" || e.key === "Home" || (e.key === "ArrowUp" && e.target === el)) && unpin();
-    let touchY = 0;
-    const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches[0]?.clientY ?? 0;
-    };
-    const onTouchMove = (e: TouchEvent) => (e.touches[0]?.clientY ?? 0) > touchY + 4 && unpin();
-    // Glide to the new bottom instead of jumping: smooth scrolls retarget as the answer grows.
-    const ro = new ResizeObserver(() => {
-      if (pinned.current) el.scrollTo({ top: el.scrollHeight, behavior: reduced() ? "auto" : "smooth" });
-    });
+    const ro = new ResizeObserver(check);
     ro.observe(content);
-    el.addEventListener("scroll", on, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: true });
-    el.addEventListener("keydown", onKey);
-    el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: true });
+    el.addEventListener("scroll", check, { passive: true });
     return () => {
       ro.disconnect();
-      el.removeEventListener("scroll", on);
-      el.removeEventListener("wheel", onWheel);
-      el.removeEventListener("keydown", onKey);
-      el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("scroll", check);
     };
   }, []);
-  const pin = () => {
-    pinned.current = true;
-    setAway(false);
-    const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  };
-  const toBottom = () => {
-    pinned.current = true;
-    setAway(false);
-    ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: reduced() ? "auto" : "smooth" });
-  };
-  return { ref, pin, away, toBottom };
+  const toBottom = () => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: reduced() ? "instant" : "smooth" });
+  return { ref, away, toBottom };
 }

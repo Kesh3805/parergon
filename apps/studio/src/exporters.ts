@@ -4,7 +4,7 @@ import type { Scenario } from "./trace.js";
 
 export type ExportKind = "react" | "jsonl" | "vitest";
 
-export function exportScenario(kind: ExportKind, scenario: Scenario, diagnostics: readonly Diagnostic[], actions: readonly string[]): string {
+export function exportScenario(kind: ExportKind, scenario: Scenario, diagnostics: readonly Diagnostic[], actions: readonly string[], brand?: string): string {
   if (kind === "jsonl") return scenario.events.map((e) => JSON.stringify(e)).join("\n") + "\n";
   const events = JSON.stringify(scenario.events, null, 2);
   const policy = actions.length ? `, policy: { actions: ${JSON.stringify(actions)} }` : "";
@@ -27,17 +27,21 @@ test("${scenario.messageId}: replays with the same decisions", () => {
   const props = [`store={store}`, `messageId=${JSON.stringify(scenario.messageId)}`];
   if (scenario.mode !== "auto") props.push(`mode="${scenario.mode}"`);
   if (scenario.descriptors?.length) props.push(`descriptors={descriptors}`);
-  return `import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "@parergon/react";
+  const imports = ["createEngineStore", "defaultCatalog", "ParergonMessage", "ParergonProvider", "registryFromCatalog", ...(brand ? ["brands"] : []), ...(scenario.descriptors?.length ? ["type DataDescriptor"] : []), ...(actions.length ? ["type HostAction"] : []), "type StreamEvent"].sort((a, b) => a.replace("type ", "").localeCompare(b.replace("type ", "")));
+  const provider = [...(brand ? [` brand={brands.${brand}}`] : []), ...(actions.length ? [" actions={actions}"] : [])].join("");
+  const handlers = actions.map((a) => `  ${JSON.stringify(a)}: {\n    confirm: "Are you sure?",\n    handler: async (payload) => {\n      console.log(${JSON.stringify(a)}, payload); // Call your API here.\n    },\n  },`).join("\n");
+  return `import { ${imports.join(", ")} } from "@parergon/react";
 import "@parergon/react/styles.css";
-${scenario.descriptors?.length ? `\nconst descriptors = ${JSON.stringify(scenario.descriptors, null, 2)};\n` : ""}
+${scenario.descriptors?.length ? `\nconst descriptors: DataDescriptor[] = ${JSON.stringify(scenario.descriptors, null, 2)};\n` : ""}${actions.length ? `\n// The only actions an answer may call. Anything else is refused.\nconst actions: Record<string, HostAction> = {\n${handlers}\n};\n` : ""}
 const store = createEngineStore({ registry: registryFromCatalog(defaultCatalog)${policy} });
 
-// Feed events from your transport as they arrive, e.g. transport.on("event", (e) => store.dispatch([e])).
-store.dispatch(${events});
+// A recorded answer. In your app, dispatch each event as your transport delivers it.
+const events: StreamEvent[] = ${events};
+store.dispatch(events);
 
 export function Answer() {
   return (
-    <ParergonProvider${actions.length ? " actions={actions}" : ""}>
+    <ParergonProvider${provider}>
       <ParergonMessage ${props.join(" ")} />
     </ParergonProvider>
   );

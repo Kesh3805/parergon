@@ -13,8 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/instrument-sans": "5.3.1",
-    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/familjen-grotesk": "5.3.1",
     "@parergon/core": "workspace:*",
     "@parergon/react": "workspace:*",
     "react": "19.3.1",

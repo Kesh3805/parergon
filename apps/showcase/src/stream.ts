@@ -32,20 +32,43 @@ export function eventsOf(answer: Answer, messageId: string): StreamEvent[] {
 
 const pause = (e: StreamEvent) => (e.type === "text.delta" ? 28 : e.type === "message.start" ? 450 : 360);
 
-/** Plays events into the store; returns a cancel function. Reduced motion delivers at once. */
-export function play(store: EngineStore, events: readonly StreamEvent[], instant: boolean): () => void {
+export interface Playback {
+  /** Abandons the stream without a trace (the page is going away). */
+  readonly cancel: () => void;
+  /** Ends the answer where it is, as a Stop button does. */
+  readonly stop: () => void;
+  /** How many events the engine has been given. */
+  readonly delivered: () => number;
+}
+
+/** Plays events into the store. Reduced motion delivers at once. */
+export function play(store: EngineStore, events: readonly StreamEvent[], instant: boolean): Playback {
   if (instant) {
     store.dispatch(events);
-    return () => {};
+    return { cancel: () => {}, stop: () => {}, delivered: () => events.length };
   }
   let i = 0;
+  let sent = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => {
     const e = events[i++];
     if (!e) return;
+    sent++;
     store.dispatch([e]);
     if (i < events.length) timer = setTimeout(next, pause(events[i]!));
   };
   timer = setTimeout(next, pause(events[0]!));
-  return () => clearTimeout(timer);
+  const cancel = () => clearTimeout(timer);
+  return {
+    cancel,
+    delivered: () => sent,
+    stop: () => {
+      cancel();
+      const last = events[events.length - 1]!;
+      const rest = [...(i === 0 ? [events[i++]!] : []), ...(i < events.length ? [{ ...last, seq: i }] : [])];
+      sent += rest.length;
+      if (rest.length) store.dispatch(rest);
+      i = events.length;
+    },
+  };
 }

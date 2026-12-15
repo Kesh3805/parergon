@@ -1,6 +1,4 @@
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource-variable/newsreader/opsz-italic.css";
-import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/familjen-grotesk";
 import "@parergon/react/styles.css";
 import "./showcase.css";
 import { StrictMode } from "react";

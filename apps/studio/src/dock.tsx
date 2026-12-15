@@ -1,3 +1,4 @@
+import type { BrandId } from "./brand.js";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { JsonEditor, type CursorInfo, type EditorHandle } from "./editor.js";
 import { exportScenario, type ExportKind } from "./exporters.js";
@@ -22,7 +23,7 @@ interface SourceProps {
 
 const TAB_LABEL: Record<DockTab, string> = { source: "Source", nodes: "Nodes", events: "Events", data: "Data", diagnostics: "Issues", actions: "Actions", export: "Export" };
 
-export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed }: { model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
+export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed, brand }: { brand: BrandId; model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const counts: Partial<Record<DockTab, number>> = {
     diagnostics: model.diagnostics.filter((d) => d.d.severity !== "info").length,
     actions: model.actions.length,
@@ -95,7 +96,7 @@ export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed }: 
         {tab === "data" ? <DataPanel model={model} /> : null}
         {tab === "diagnostics" ? <DiagnosticsPanel model={model} /> : null}
         {tab === "actions" ? <ActionsPanel model={model} /> : null}
-        {tab === "export" ? <ExportPanel model={model} /> : null}
+        {tab === "export" ? <ExportPanel model={model} brand={brand} /> : null}
         {tab === "nodes" ? <NodesPanel model={model} /> : null}
       </div>
     </section>
@@ -106,15 +107,37 @@ function SourcePanel({ value, onChange, parsed, edited, onDiscard, payload, onIn
   const [cursor, setCursor] = useState<CursorInfo>({ line: 1, col: 1 });
   const [menu, setMenu] = useState(false);
   const injectable = parsed.ok && canInject(payload);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setMenu(false);
+    addEventListener("pointerdown", onDown);
+    return () => removeEventListener("pointerdown", onDown);
+  }, [menu]);
+  const onMenuKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab") return setMenu(false);
+    if (e.key === "Escape") {
+      setMenu(false);
+      trigger.current?.focus();
+      return;
+    }
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=menuitem]")];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : undefined;
+    if (next === undefined) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length]?.focus();
+  };
   return (
     <div className="source">
       <div className="toolbar">
-        <div className="menu-wrap">
-          <button type="button" aria-haspopup="menu" aria-expanded={menu} disabled={!injectable} onClick={() => setMenu((m) => !m)} title={injectable ? "Insert something the engine must refuse" : "This scenario has no planned surface to inject into"}>
+        <div className="menu-wrap" ref={wrap}>
+          <button ref={trigger} type="button" aria-haspopup="menu" aria-expanded={menu} disabled={!injectable} onClick={() => setMenu((m) => !m)} title={injectable ? "Insert something the engine must refuse" : "This scenario has no planned surface to inject into"}>
             Inject fault
           </button>
           {menu ? (
-            <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+            <div className="menu" role="menu" aria-label="Inject fault" onKeyDown={onMenuKey}>
               {FAULTS.map((f) => (
                 <button
                   key={f.id}
@@ -248,7 +271,7 @@ function DataPanel({ model }: { model: Model }) {
     return (
       <>
         <ToolGrounding model={model} />
-        <Empty title={model.position === 0 ? "Nothing yet" : "No host data"}>{model.position === 0 ? "No events have been applied. Press play." : "This message carries no host data, so nothing on it can be bound."}</Empty>
+        <Empty title={model.position === 0 ? "Nothing yet" : "No host data"}>{model.position === 0 ? "The answer has not started streaming yet." : "This message carries no host data, so nothing on it can be bound."}</Empty>
       </>
     );
   const annotations = Object.entries(message.annotations);
@@ -314,7 +337,7 @@ function JsonNode({ name, value, pointer, written, picked, onPick, depth }: { na
         <button type="button" className="jn-key" aria-pressed={picked === pointer} onClick={() => onPick(pointer)}>
           {name}
         </button>
-        <span className="jn-val">{isObj ? (Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`) : preview(value, 80)}</span>
+        <span className="jn-val">{isObj ? (open ? (Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`) : preview(value, 60)) : preview(value, 80)}</span>
       </div>
       {isObj && open ? (
         <div>
@@ -405,10 +428,10 @@ function ActionsPanel({ model }: { model: Model }) {
   );
 }
 
-function ExportPanel({ model }: { model: Model }) {
+function ExportPanel({ model, brand }: { model: Model; brand: BrandId }) {
   const [kind, setKind] = useState<ExportKind>("react");
   const all = model.steps.flatMap((s) => s.diagnostics);
-  const text = exportScenario(kind, model.scenario, all, model.registered);
+  const text = exportScenario(kind, model.scenario, all, model.registered, brand === "default" ? undefined : brand);
   return (
     <div className="source">
       <div className="toolbar">
