@@ -145,7 +145,7 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
       continue;
     }
     if (!registeredActions.includes(value.action)) {
-      out.push(diag("action.unknown", "error", `Action "${value.action}" is not registered by the host`, { ...where, prop }));
+      out.push(diag("action.unknown", "error", `Action "${value.action}" is not in policy.actions`, { ...where, prop }));
     }
   }
 

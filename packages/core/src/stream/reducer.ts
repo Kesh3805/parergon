@@ -168,15 +168,34 @@ export function applySurfaceRevision(message: Message, patch: SurfaceRevision, c
   return { message: settleLoading(updated, patch.dataOps), diagnostics, removed: removedIds.length > 0 ? [{ messageId: message.id, surfaceId: current.id, nodeIds: removedIds }] : [] };
 }
 
+function withRefused(message: Message, id: string): Message {
+  const refused = message.refused ?? [];
+  // One mark per place is enough to say something is missing, and keeps a hostile stream from growing the list.
+  if (refused.some((r) => r.id === id || r.at === message.parts.length)) return message;
+  return { ...message, refused: [...refused, { id, at: message.parts.length }] };
+}
+
+/** A valid surface arrived after all. */
+function withoutRefused(message: Message, id: string): Message {
+  if (!message.refused?.some((r) => r.id === id)) return message;
+  return { ...message, refused: message.refused.filter((r) => r.id !== id) };
+}
+
 function applyOrdered(message: Message, event: StreamEvent, config: EngineConfig): Applied {
   const at = { messageId: message.id, streamId: event.streamId, seq: event.seq };
   const reject = (d: Diagnostic): Applied => ({ message, diagnostics: [d], removed: [] });
 
   switch (event.type) {
     case "message.start": {
+      // Only a stream's first event may start it. Later, it could swap data and annotations wholesale.
+      if (event.seq !== 0) return reject(diag("event.invalid", "error", "message.start must be a stream's first event", at));
       let updated: Message = message;
       if (hasOwn(event, "data")) updated = { ...updated, data: event.data, dataRevision: updated.dataRevision + 1 };
-      if (event.annotations) updated = { ...updated, annotations: event.annotations };
+      if (event.annotations) {
+        // A stream may add annotations but never lift a suppression that is already in place.
+        const suppressed = Object.entries(message.annotations ?? {}).filter(([, state]) => state === "suppressed");
+        updated = { ...updated, annotations: { ...event.annotations, ...Object.fromEntries(suppressed) } };
+      }
       return { message: updated, diagnostics: [], removed: [] };
     }
 
@@ -205,11 +224,13 @@ function applyOrdered(message: Message, event: StreamEvent, config: EngineConfig
         return reject(diag("surface.too-many", "error", "Too many surfaces in message", ctx));
       }
       const validation = validateSurface(surface, vctx(config, message, true));
-      if (!validation.ok) return { message, diagnostics: [diag("surface.invalid", "error", "Snapshot rejected", ctx), ...validation.diagnostics], removed: [] };
+      if (!validation.ok) {
+        return { message: existing ? message : withRefused(message, surface.id), diagnostics: [diag("surface.invalid", "error", "Snapshot rejected", ctx), ...validation.diagnostics], removed: [] };
+      }
       const removed = existing ? removedBetween(existing.surface, surface) : [];
       const part: SurfacePart = { type: "surface", id: surface.id, surface };
       return {
-        message: { ...message, parts: replacePart(message, index, part) },
+        message: { ...withoutRefused(message, surface.id), parts: replacePart(message, index, part) },
         diagnostics: [...validation.diagnostics],
         removed: removed.length > 0 ? [{ messageId: message.id, surfaceId: surface.id, nodeIds: removed }] : [],
       };
