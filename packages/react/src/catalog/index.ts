@@ -1,3 +1,4 @@
+"use client";
 import type { Catalog } from "../types.js";
 import { dataEntries } from "./data.js";
 import { interactiveEntries } from "./interactive.js";

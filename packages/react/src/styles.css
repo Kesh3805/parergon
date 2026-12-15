@@ -17,6 +17,8 @@
   --prg-control-border: var(--prg-brand-l-control-border, #7d8693);
   --prg-accent: var(--prg-brand-l-accent, #2f5bd3);
   --prg-accent-contrast: var(--prg-brand-l-accent-contrast, #ffffff);
+  --prg-accent-fill: var(--prg-brand-l-accent-fill, var(--prg-accent));
+  --prg-accent-fill-contrast: var(--prg-brand-l-accent-fill-contrast, var(--prg-accent-contrast));
   --prg-success: var(--prg-brand-l-success, #1f7a4a);
   --prg-warning: var(--prg-brand-l-warning, #8a5a00);
   --prg-danger: var(--prg-brand-l-danger, #b42318);
@@ -59,6 +61,8 @@
   --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
   --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
   --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
+  --prg-accent-fill: var(--prg-brand-d-accent-fill, var(--prg-accent));
+  --prg-accent-fill-contrast: var(--prg-brand-d-accent-fill-contrast, var(--prg-accent-contrast));
   --prg-success: var(--prg-brand-d-success, #6fd39b);
   --prg-warning: var(--prg-brand-d-warning, #f0c060);
   --prg-danger: var(--prg-brand-d-danger, #ff8a80);
@@ -81,6 +85,8 @@
   --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
     --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
     --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
+    --prg-accent-fill: var(--prg-brand-d-accent-fill, var(--prg-accent));
+    --prg-accent-fill-contrast: var(--prg-brand-d-accent-fill-contrast, var(--prg-accent-contrast));
     --prg-success: var(--prg-brand-d-success, #6fd39b);
     --prg-warning: var(--prg-brand-d-warning, #f0c060);
     --prg-danger: var(--prg-brand-d-danger, #ff8a80);
@@ -107,7 +113,7 @@
 .prg-message :focus-visible {
   outline: 2px solid var(--prg-focus);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: min(var(--prg-radius), 4px);
 }
 
 .prg-node {
@@ -130,6 +136,9 @@
 .prg-text[data-tone="muted"] {
   color: var(--prg-muted);
 }
+.prg-text {
+  margin: 0;
+}
 .prg-text[data-tone="strong"] {
   font-weight: 600;
 }
@@ -149,10 +158,17 @@
 .prg-markdown ul,
 .prg-markdown ol,
 .prg-markdown blockquote,
-.prg-markdown pre,
+.prg-markdown .prg-codeblock,
 .prg-markdown .prg-scroll,
-.prg-markdown .katex-display {
+.prg-markdown math[display="block"] {
   margin: 0 0 var(--prg-space-3);
+}
+/* A formula cannot wrap, so a long one scrolls inside its own line. */
+.prg-markdown math[display="block"],
+.prg-markdown :is(p, li, td):has(> .katex) {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .prg-markdown .contains-task-list {
   list-style: none;
@@ -187,17 +203,50 @@
   font-size: 0.9em;
   background: var(--prg-surface);
   border: 1px solid var(--prg-border);
-  border-radius: 4px;
+  border-radius: min(var(--prg-radius), 4px);
   padding: 0 0.25em;
+}
+.prg-codeblock {
+  margin: 0;
+  border: 1px solid var(--prg-border);
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  overflow: hidden;
+}
+.prg-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--prg-space-3);
+  padding-left: var(--prg-space-4);
+  border-bottom: 1px solid var(--prg-border);
+  color: var(--prg-muted);
+  font-size: 0.8125rem;
+}
+.prg-code-copy {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--prg-space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.prg-code-copy:hover {
+  color: var(--prg-text);
+}
+.prg-codeblock :focus-visible {
+  outline-offset: -2px;
 }
 .prg-code {
   font-family: var(--prg-font-mono);
   font-size: var(--prg-size-0);
-  background: var(--prg-surface);
-  border: 1px solid var(--prg-border);
-  border-radius: var(--prg-radius);
-  padding: var(--prg-space-3);
+  padding: var(--prg-space-3) var(--prg-space-4);
   overflow-x: auto;
+  margin: 0;
+}
+.prg-markdown .prg-code {
   margin: 0;
 }
 .prg-code code {
@@ -236,6 +285,20 @@
   padding: var(--prg-space-2) var(--prg-space-3);
   text-align: left;
   white-space: nowrap;
+}
+/* One left edge: cells line up with the caption and the prose around them. */
+.prg-table th,
+.prg-markdown th {
+  color: var(--prg-muted);
+  font-weight: 400;
+}
+.prg-table :is(th, td):first-child,
+.prg-markdown :is(th, td):first-child {
+  padding-left: 0;
+}
+.prg-table :is(th, td):last-child,
+.prg-markdown :is(th, td):last-child {
+  padding-right: 0;
 }
 .prg-table [data-align="end"],
 .prg-table td[data-numeric] {
@@ -317,7 +380,7 @@
 }
 .prg-tablist {
   display: flex;
-  gap: var(--prg-space-1);
+  gap: 24px;
   border-bottom: 1px solid var(--prg-border);
   overflow-x: auto;
 }
@@ -327,7 +390,7 @@
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
-  padding: var(--prg-space-2) var(--prg-space-3);
+  padding: var(--prg-space-2) 0;
   color: var(--prg-muted);
   cursor: pointer;
 }
@@ -350,29 +413,54 @@
   align-items: center;
   font-weight: 600;
 }
+/* display: flex drops the native marker, so the open/closed state is drawn here. */
+.prg-accordion summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 var(--prg-space-1) 3px auto;
+  border: solid var(--prg-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.prg-accordion[open] summary::after,
+.prg-accordion details[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
 .prg-accordion-body {
   padding-top: var(--prg-space-2);
 }
 
 /* Callouts and status */
 .prg-callout {
+  --prg-tone: var(--prg-accent);
   display: flex;
   flex-direction: column;
   gap: var(--prg-space-1);
-  border-left: 3px solid var(--prg-accent);
-  background: var(--prg-surface);
-  padding: var(--prg-space-3);
-  border-radius: 0 var(--prg-radius) var(--prg-radius) 0;
+  border: 1px solid color-mix(in srgb, var(--prg-tone) 40%, var(--prg-border));
+  border-radius: var(--prg-radius);
+  background: color-mix(in srgb, var(--prg-tone) 6%, transparent);
+  padding: var(--prg-space-3) var(--prg-space-4);
+}
+.prg-callout-title {
+  color: var(--prg-tone);
 }
 .prg-callout[data-tone="success"] {
-  border-left-color: var(--prg-success);
+  --prg-tone: var(--prg-success);
 }
 .prg-callout[data-tone="warning"] {
-  border-left-color: var(--prg-warning);
+  --prg-tone: var(--prg-warning);
 }
 .prg-callout[data-tone="danger"] {
-  border-left-color: var(--prg-danger);
+  --prg-tone: var(--prg-danger);
 }
+.prg-fallback-text {
+  display: block;
+  color: var(--prg-text);
+  font-weight: 500;
+}
+.prg-message .prg-omitted,
 .prg-fallback,
 .prg-tool {
   color: var(--prg-muted);
@@ -416,7 +504,7 @@
 .prg-kpi-value {
   font-family: var(--prg-font-display);
   font-size: var(--prg-size-kpi);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 1.2;
 }
 .prg-kpi-delta {
@@ -473,7 +561,10 @@
   font-weight: 600;
   margin-bottom: var(--prg-space-2);
 }
-.prg-chart svg {
+.prg-plot {
+  position: relative;
+}
+.prg-plot svg {
   width: 100%;
   height: auto;
   display: block;
@@ -504,6 +595,45 @@
 .prg-bar[data-series="3"], .prg-slice[data-series="3"] { fill: var(--prg-s4); }
 .prg-bar[data-series="4"], .prg-slice[data-series="4"] { fill: var(--prg-s5); }
 .prg-bar[data-series="5"], .prg-slice[data-series="5"] { fill: var(--prg-s6); }
+.prg-dot {
+  stroke: none;
+}
+.prg-dot[data-series="0"] { fill: var(--prg-s1); }
+.prg-dot[data-series="1"] { fill: var(--prg-s2); }
+.prg-dot[data-series="2"] { fill: var(--prg-s3); }
+.prg-dot[data-series="3"] { fill: var(--prg-s4); }
+.prg-dot[data-series="4"] { fill: var(--prg-s5); }
+.prg-dot[data-series="5"] { fill: var(--prg-s6); }
+.prg-cursor {
+  stroke: var(--prg-control-border);
+  stroke-dasharray: 3 3;
+}
+.prg-tip {
+  position: absolute;
+  top: var(--prg-space-2);
+  display: grid;
+  gap: 2px;
+  max-width: 60%;
+  padding: var(--prg-space-2) var(--prg-space-3);
+  border: 1px solid var(--prg-border);
+  border-radius: min(var(--prg-radius), 8px);
+  background: var(--prg-surface);
+  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 35%);
+  color: var(--prg-text);
+  font-size: 0.8125rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.prg-tip > span {
+  display: flex;
+  align-items: center;
+  gap: var(--prg-space-1);
+}
+.prg-legend-value {
+  color: var(--prg-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .prg-slice {
   stroke: var(--prg-surface);
   stroke-width: 2;
@@ -531,7 +661,7 @@
 .prg-swatch {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: min(var(--prg-radius), 2px);
   background: var(--prg-s1);
 }
 .prg-swatch[data-series="1"] { background: var(--prg-s2); }
@@ -560,8 +690,15 @@
   font-size: var(--prg-size-0);
 }
 
-/* Controls */
+.prg-sparkline-value {
+  font-size: var(--prg-size-0);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Controls. The field sets the width, so a slider's label, value and track share their edges. */
 .prg-field {
+  width: 100%;
+  max-width: 28rem;
   display: flex;
   flex-direction: column;
   gap: var(--prg-space-1);
@@ -579,7 +716,7 @@
 }
 .prg-field-head output {
   font-variant-numeric: tabular-nums;
-  color: var(--prg-muted);
+  color: var(--prg-text);
 }
 .prg-field-inline {
   flex-direction: row;
@@ -592,22 +729,67 @@
   height: 20px;
   accent-color: var(--prg-accent);
 }
-.prg-field input[type="range"] {
-  min-height: var(--prg-target);
-}
-.prg-field select,
-.prg-field input[type="range"] {
-  font: inherit;
-  width: min(100%, 22rem);
-  accent-color: var(--prg-accent);
-}
 .prg-field select {
+  width: 100%;
+  min-height: var(--prg-target);
+  padding: var(--prg-space-1) 2.25rem var(--prg-space-1) var(--prg-space-3);
   border: 1px solid var(--prg-control-border);
-  border-radius: 6px;
-  padding: var(--prg-space-1) var(--prg-space-2);
+  border-radius: min(var(--prg-radius), 10px);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--prg-muted) 50%) right 17px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--prg-muted) 50%) right 12px center / 6px 6px no-repeat,
+    var(--prg-surface);
+  color: var(--prg-text);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+}
+.prg-field select option {
   background: var(--prg-surface);
   color: var(--prg-text);
+}
+.prg-field input[type="range"] {
+  --prg-track: linear-gradient(to right, var(--prg-accent-fill) var(--prg-fill, 0%), var(--prg-control-border) var(--prg-fill, 0%));
+  width: 100%;
   min-height: var(--prg-target);
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+.prg-field input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--prg-track);
+}
+.prg-field input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--prg-track);
+}
+.prg-field input[type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--prg-accent-fill);
+  appearance: none;
+}
+.prg-field input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--prg-accent-fill);
+}
+/* High-contrast modes replace colours: give the native controls back rather than invisible ones. */
+@media (forced-colors: active) {
+  .prg-field select,
+  .prg-field input[type="range"] {
+    appearance: auto;
+  }
 }
 .prg-form {
   display: flex;
@@ -629,24 +811,24 @@
   font-weight: 600;
   min-height: var(--prg-target);
   padding: var(--prg-space-1) var(--prg-space-4);
-  border-radius: 999px;
+  border-radius: var(--prg-radius);
   border: 1px solid var(--prg-control-border);
   background: var(--prg-surface);
   color: var(--prg-text);
   cursor: pointer;
 }
 .prg-button[data-variant="primary"] {
-  background: var(--prg-accent);
-  border-color: var(--prg-accent);
-  color: var(--prg-accent-contrast);
+  background: var(--prg-accent-fill);
+  border-color: var(--prg-accent-fill);
+  color: var(--prg-accent-fill-contrast);
 }
 .prg-button[data-variant="danger"] {
   border-color: var(--prg-danger);
   color: var(--prg-danger);
 }
-.prg-button:disabled {
+.prg-button[aria-disabled="true"] {
   opacity: 0.6;
-  cursor: progress;
+  cursor: default;
 }
 .prg-action-status {
   font-size: var(--prg-size-0);
@@ -657,9 +839,17 @@
 }
 .prg-confirm {
   display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--prg-space-2);
+  padding: var(--prg-space-3);
+  border: 1px solid var(--prg-control-border);
+  border-radius: min(var(--prg-radius), 12px);
+  background: var(--prg-surface);
+}
+.prg-confirm > span {
+  flex: 1 1 16rem;
 }
 
 /* Media and planning */
@@ -694,11 +884,91 @@
   font-variant-numeric: tabular-nums;
 }
 @container prg (max-width: 420px) {
+  .prg-table :is(th, td):not(:first-child, :last-child),
+  .prg-markdown :is(th, td):not(:first-child, :last-child) {
+    padding-inline: 8px;
+  }
   .prg-timeline li {
     grid-template-columns: 1fr;
     gap: 0;
   }
   .prg-kpi-value {
     font-size: 1.4rem;
+  }
+}
+
+/*
+ * Motion. Blocks that land while an answer streams settle in, one after another; a chart draws its
+ * data as it settles. arrival.ts decides what has arrived. Only opacity and transform move, so a
+ * busy page stays smooth, and figures never count up: every number shown is a real one.
+ */
+.prg-message {
+  --prg-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* A placeholder holds the room its content will need. */
+.prg-pending[data-type$="Chart"] {
+  min-height: 300px;
+}
+.prg-pending[data-type="Table"] {
+  min-height: 160px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prg-node[data-prg-arrive] {
+    --prg-wait: calc(var(--prg-step, 0) * 60ms);
+  }
+  .prg-node[data-prg-arrive] > * {
+    animation: prg-arrive 460ms var(--prg-ease) var(--prg-wait) both;
+  }
+  .prg-node[data-prg-arrive] .prg-line {
+    animation: prg-draw 800ms cubic-bezier(0.45, 0, 0.15, 1) calc(var(--prg-wait) + 120ms) both;
+  }
+  .prg-node[data-prg-arrive] .prg-bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: prg-rise 560ms var(--prg-ease) calc(var(--prg-wait) + 100ms + var(--prg-at, 0) * 240ms) both;
+  }
+  .prg-node[data-prg-arrive] .prg-bar[data-negative] {
+    transform-origin: 50% 0;
+  }
+  .prg-node[data-prg-arrive] .prg-ring {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: prg-turn 700ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+  }
+  /* A filter, a slider or a patch moves marks to their new values. */
+  svg[data-steady] .prg-bar {
+    transition: x 320ms var(--prg-ease), y 320ms var(--prg-ease), width 320ms var(--prg-ease), height 320ms var(--prg-ease);
+  }
+  svg[data-steady] .prg-line path {
+    transition: d 320ms var(--prg-ease);
+  }
+  svg[data-steady] .prg-line .prg-dot {
+    transition: cx 320ms var(--prg-ease), cy 320ms var(--prg-ease);
+  }
+}
+@keyframes prg-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* Clipped a little outside the marks, so strokes and dots at the edges stay whole. */
+@keyframes prg-draw {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+@keyframes prg-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes prg-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-50deg) scale(0.92);
   }
 }

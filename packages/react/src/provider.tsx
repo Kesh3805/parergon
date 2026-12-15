@@ -1,5 +1,5 @@
 import { createRegistry, type Diagnostic, type Policy, type Registry, type UrlPolicy } from "@parergon/core";
-import { createContext, lazy, Suspense, useContext, useMemo, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { defaultCatalog } from "./catalog/index.js";
 import { PlainText } from "./plain-text.js";
 import { brandStyle, type Brand } from "./brand.js";
@@ -43,9 +43,14 @@ export interface ParergonProviderProps {
   readonly markdown?: MarkdownRenderer;
   /** A branded theme: token overrides for light and dark. See `brands` and `checkBrand`. */
   readonly brand?: Brand;
+  /**
+   * How blocks that land while an answer streams arrive. "auto" (default): they settle in, and
+   * charts draw themselves, unless the reader prefers reduced motion. "none": they simply appear.
+   */
+  readonly motion?: "auto" | "none";
 }
 
-export function ParergonProvider({ children, theme = "system", registry, actions, url, onDiagnostic, markdown, brand }: ParergonProviderProps) {
+export function ParergonProvider({ children, theme = "system", registry, actions, url, onDiagnostic, markdown, brand, motion = "auto" }: ParergonProviderProps) {
   const catalog = registry ?? defaultCatalog;
   // Policy identity depends on content, not object identity, so inline props don't invalidate caches.
   const actionKey = Object.keys(actions ?? {}).sort().join("\u0000");
@@ -54,12 +59,33 @@ export function ParergonProvider({ children, theme = "system", registry, actions
     () => ({ actions: actionKey === "" ? [] : actionKey.split("\u0000"), ...(urlKey ? { url: JSON.parse(urlKey) as UrlPolicy } : {}) }),
     [actionKey, urlKey],
   );
+  // Hosts usually pass these inline. Nodes read the latest ones when they act, so a new function
+  // each render does not re-render every component on the page.
+  const latest = useRef({ actions, onDiagnostic });
+  useEffect(() => {
+    latest.current = { actions, onDiagnostic };
+  });
+  const stableActions = useMemo(() => {
+    const entry = (name: string): HostAction => ({
+      get handler() {
+        return latest.current.actions![name]!.handler;
+      },
+      get schema() {
+        return latest.current.actions?.[name]?.schema as NonNullable<HostAction["schema"]>;
+      },
+      get confirm() {
+        return latest.current.actions?.[name]?.confirm as NonNullable<HostAction["confirm"]>;
+      },
+    });
+    return Object.fromEntries(actionKey === "" ? [] : actionKey.split("\u0000").map((name) => [name, entry(name)]));
+  }, [actionKey]);
+  const report = useMemo(() => (d: Diagnostic) => latest.current.onDiagnostic?.(d), []);
   // Brand identity depends on content, like the policy, so an inline brand object is cheap.
   const brandKey = brand ? JSON.stringify(brand) : "";
   const branded = useMemo(() => (brandKey ? (JSON.parse(brandKey) as Brand) : undefined), [brandKey]);
   const value = useMemo(
-    () => ({ catalog, registry: registryFromCatalog(catalog), actions: actions ?? {}, policy, theme, onDiagnostic, Markdown: markdown ?? DefaultMarkdown, brandStyle: brandStyle(branded), brandName: branded?.name }),
-    [catalog, actions, policy, theme, onDiagnostic, markdown, branded],
+    () => ({ catalog, registry: registryFromCatalog(catalog), actions: stableActions, policy, theme, onDiagnostic: report, Markdown: markdown ?? DefaultMarkdown, brandStyle: brandStyle(branded), brandName: branded?.name, motion }),
+    [catalog, stableActions, policy, theme, report, markdown, branded, motion],
   );
   return <ParergonContext.Provider value={value}>{children}</ParergonContext.Provider>;
 }
@@ -77,6 +103,7 @@ const fallbackValue = (() => {
       Markdown: DefaultMarkdown,
       brandStyle: undefined,
       brandName: undefined,
+      motion: "auto",
     };
     return cached;
   };

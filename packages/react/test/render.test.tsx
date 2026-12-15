@@ -341,7 +341,7 @@ describe("Accessibility (PRD §14)", () => {
       at: { id: "at", type: "Text", props: { text: "Hidden" } },
       div: { id: "div", type: "Divider", props: {} },
       kv: { id: "kv", type: "KeyValue", props: { title: "Profile", data: { path: "/profile" } } },
-      prog: { id: "prog", type: "Progress", props: { label: "Progress", value: { path: "/rev" }, max: 100 } },
+      prog: { id: "prog", type: "Progress", props: { label: "Progress", value: { path: "/rev" }, max: { path: "/rev" } } },
       line: { id: "line", type: "LineChart", props: { title: "Trend", data: { path: "/sales" }, x: "month", y: ["revenue"], unit: "USD" } },
       bar: { id: "bar", type: "BarChart", props: { title: "Bars", data: { path: "/sales" }, x: "month", y: ["revenue"] } },
       donut: { id: "donut", type: "DonutChart", props: { title: "Share", data: { path: "/parts" }, label: "label", value: "value" } },

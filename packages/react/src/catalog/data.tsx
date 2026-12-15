@@ -1,14 +1,17 @@
 import { BarChart, DataTable, DonutChart, LineChart, Sparkline } from "../charts/index.js";
+import { useStreaming } from "../streaming.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { formatCell, formatNumber, isCurrency, rowsOf, STATE_LABEL, stateOf } from "./format.js";
+import { formatCell, formatLabel, formatNumber, isCurrency, isYearField, rowsOf, STATE_LABEL, stateOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
 
 function ValueOrState({ value, state, unit }: { readonly value: unknown; readonly state: ReturnType<typeof stateOf>; readonly unit?: string | undefined }) {
+  const streaming = useStreaming();
   if (state !== "present" || typeof value !== "number") {
     // Each value state is visibly distinct (PRD §8), not only announced: "No value" ≠ "Not available".
-    const label = state === "present" ? STATE_LABEL.null : STATE_LABEL[state];
+    // Until the message ends, a value that is not there yet may still be on its way.
+    const label = state === "present" ? STATE_LABEL.null : STATE_LABEL[state === "missing" && streaming ? "loading" : state];
     return (
       <span className="prg-value-state" data-state={state}>
         {label}
@@ -57,7 +60,7 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
         <thead>
           <tr>
             {props.columns.map((c) => (
-              <th key={c.key} scope="col" data-align={c.align ?? "start"}>
+              <th key={c.key} scope="col" data-align={c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start")}>
                 {c.label}
                 {c.unit && !isCurrency(c.unit) ? <span className="prg-unit"> ({c.unit})</span> : null}
               </th>
@@ -76,7 +79,7 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
                 <tr key={key}>
                   {props.columns.map((c) => (
                     <td key={c.key} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
-                      {formatCell(r[c.key], c.unit)}
+                      {c.key === props.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit)}
                     </td>
                   ))}
                 </tr>
@@ -103,7 +106,7 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
         {fields.map((f) => (
           <div key={f.key} className="prg-kv-row">
             <dt>{f.label}</dt>
-            <dd>{formatCell(record[f.key], f.unit)}</dd>
+            <dd>{!f.unit && isYearField(f.key) ? formatLabel(record[f.key]) : formatCell(record[f.key], f.unit)}</dd>
           </div>
         ))}
       </dl>
@@ -119,7 +122,8 @@ function Progress({ props, node }: P<{ label: string; value?: number | null; max
       <div className="prg-progress-head">
         <span>{props.label}</span>
         <span>
-          <ValueOrState value={props.value} state={stateOf(node, "/value")} unit={props.unit} />
+          <ValueOrState value={props.value} state={stateOf(node, "/value")} unit={props.max && value !== undefined ? undefined : props.unit} />
+          {props.max && value !== undefined ? ` of ${formatNumber(props.max, props.unit)}` : ""}
         </span>
       </div>
       <progress max={max} value={value} aria-label={props.label} />
@@ -137,7 +141,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
       role: "data",
       props: s.object({ label: s.string(), value: s.nullableNumber().optional(), unit: s.string().optional(), delta: s.nullableNumber().optional(), deltaLabel: s.string().optional() }),
       bindable: ["value", "delta", "unit"],
-      requiresBinding: ["value"],
+      requiresBinding: ["value", "delta"],
       a11y: { nameProp: "label" },
     },
     component: Kpi as never,
@@ -161,7 +165,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },
   Progress: {
-    definition: { type: "Progress", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value"] },
+    definition: { type: "Progress", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"] },
     component: Progress as never,
     fallbackText: ((p: { label: string }) => p.label) as never,
   },
