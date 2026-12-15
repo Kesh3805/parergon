@@ -12,6 +12,7 @@
     "test": "pnpm -r run test",
     "size": "pnpm -r run size",
     "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm smoke && pnpm size",
-    "smoke": "pnpm --filter @parergon/react18-smoke run smoke"
+    "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
+    "e2e": "pnpm --filter @parergon/studio run e2e"
   }
 }
