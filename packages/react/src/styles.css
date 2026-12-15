@@ -164,7 +164,10 @@
   margin: 0 0 var(--prg-space-3);
 }
 /* A formula cannot wrap, so a long one scrolls inside its own line. */
-.prg-markdown math[display="block"],
+.prg-markdown .katex:has(> math[display="block"]) {
+  display: block; /* The wrapper scrolls, because Firefox does not scroll a math element. */
+}
+.prg-markdown .katex:has(> math[display="block"]),
 .prg-markdown :is(p, li, td):has(> .katex) {
   max-width: 100%;
   overflow-x: auto;
