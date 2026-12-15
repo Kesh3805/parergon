@@ -57,7 +57,7 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
         aria-controls="palette-list"
         aria-activedescendant={results[active] ? `cmd-${results[active]!.id}` : undefined}
         aria-autocomplete="list"
-        placeholder="Jump to a scenario or run a command"
+        placeholder="Ask a question or run a command"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {

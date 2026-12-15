@@ -377,15 +377,40 @@ export function useStickToBottom() {
       lastTop = el.scrollTop;
       setAway(!pinned.current && el.scrollHeight - el.scrollTop - el.clientHeight > 200);
     };
+    // A reader scrolling up unpins at once. Waiting for the scroll event is too late: scrolling up
+    // brings answers back into rendering (content-visibility), and the resize that causes would
+    // otherwise pull the reader back down before the scroll event arrives.
+    // It also stops a smooth auto-scroll still in flight, which the browser would otherwise resume
+    // after the reader's own scroll and carry them back to the bottom.
+    const unpin = () => {
+      if (!pinned.current) return;
+      pinned.current = false;
+      el.scrollTo({ top: el.scrollTop, behavior: "instant" });
+    };
+    const onWheel = (e: WheelEvent) => e.deltaY < 0 && unpin();
+    const onKey = (e: globalThis.KeyboardEvent) => (e.key === "PageUp" || e.key === "Home" || (e.key === "ArrowUp" && e.target === el)) && unpin();
+    let touchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e: TouchEvent) => (e.touches[0]?.clientY ?? 0) > touchY + 4 && unpin();
     // Glide to the new bottom instead of jumping: smooth scrolls retarget as the answer grows.
     const ro = new ResizeObserver(() => {
       if (pinned.current) el.scrollTo({ top: el.scrollHeight, behavior: reduced() ? "auto" : "smooth" });
     });
     ro.observe(content);
     el.addEventListener("scroll", on, { passive: true });
+    el.addEventListener("wheel", onWheel, { passive: true });
+    el.addEventListener("keydown", onKey);
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: true });
     return () => {
       ro.disconnect();
       el.removeEventListener("scroll", on);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("keydown", onKey);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
     };
   }, []);
   const pin = () => {
