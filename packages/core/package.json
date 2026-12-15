@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Framework-independent presentation engine for streaming AI responses.",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "files": [

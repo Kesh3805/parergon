@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Parergon Studio: see how agent output renders, why, and how it streams.",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

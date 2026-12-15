@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Parergon showcase: an assistant app whose answers render through Parergon.",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
