@@ -224,7 +224,7 @@ export function App() {
     },
     [run, streamingId],
   );
-  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>({ key: turns[0]!.id, s: boot.link.sel });
+  const [sel, setSel] = useState<{ key: string; s: Selection | undefined }>(() => ({ key: turns[0]!.id, s: boot.link.sel }));
   const selection = turn && sel.key === turn.id ? sel.s : undefined;
   const select = useCallback((s: Selection | undefined) => turn && setSel({ key: turn.id, s }), [turn]);
 
@@ -511,7 +511,7 @@ export function App() {
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         {space === "chat" ? (
-        <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
+        <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-label="Inspect" aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10M6.5 6.5l4.5 1.8-1.9.7-.7 1.9z" /></svg>
           <span className="label">Inspect</span>
         </button>

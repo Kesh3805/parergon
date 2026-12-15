@@ -1106,7 +1106,7 @@ kbd {
 }
 .xray-tag span {
   margin-inline-start: 6px;
-  opacity: 0.8;
+  font-weight: 400;
 }
 .xray-tag em {
   margin-inline-start: 6px;
@@ -2319,7 +2319,8 @@ kbd {
 }
 
 /* Spaces: Chat and Catalog */
-.work[hidden] {
+.work[hidden],
+.studio.compact .work[hidden] {
   display: none;
 }
 .spaces {
