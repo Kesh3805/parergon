@@ -101,6 +101,16 @@ export interface Message {
   readonly dataRevision: number;
   readonly annotations: DataAnnotations;
   readonly error?: string;
+  /**
+   * Surfaces that were refused and never replaced by a valid one, and where each would have stood
+   * (an index into `parts`). A renderer uses it to say something is missing; the reasons are diagnostics.
+   */
+  readonly refused?: readonly RefusedPart[];
+}
+
+export interface RefusedPart {
+  readonly id: string;
+  readonly at: number;
 }
 
 /** RFC 6902 subset used for data (ADR-006). `move` and `copy` are excluded. */

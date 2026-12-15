@@ -4,6 +4,7 @@
  */
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { hasOwn, isBinding, isPlainObject, isStateRef } from "../protocol/guards.js";
+import { structuralEqual } from "../json/equal.js";
 import { applyPipe } from "./pipe.js";
 import type { DataAnnotations } from "../protocol/types.js";
 import { parsePointer, step } from "./pointer.js";
@@ -33,7 +34,43 @@ export function annotationFor(pointer: string, annotations: DataAnnotations | un
   return bestState;
 }
 
+/** Copies `value` without what `tokens` points at. An array keeps its length: the item becomes null. */
+function without(value: unknown, tokens: readonly string[]): unknown {
+  const [token, ...rest] = tokens;
+  if (token === undefined || step(value, token).kind !== "value") return value;
+  const replace = (old: unknown): unknown => (rest.length === 0 ? null : without(old, rest));
+  if (Array.isArray(value)) {
+    const copy: unknown[] = value.slice();
+    copy[Number(token)] = replace(copy[Number(token)]);
+    return copy;
+  }
+  const copy: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+  if (rest.length === 0) delete copy[token];
+  else Object.defineProperty(copy, token, { value: replace(copy[token]), enumerable: true, writable: true, configurable: true });
+  return copy;
+}
+
+/**
+ * Suppression is a policy decision, so it must also hold when a binding targets an ancestor of the
+ * suppressed value (a table bound to every row, say): the value is taken out of the container.
+ */
+function redact(value: unknown, pointer: string, annotations: DataAnnotations | undefined): unknown {
+  let out = value;
+  for (const key of Object.keys(annotations ?? {})) {
+    if (annotations![key] !== "suppressed" || !key.startsWith(pointer + "/")) continue;
+    const below = parsePointer(key.slice(pointer.length));
+    if (below.ok) out = without(out, below.tokens);
+  }
+  return out;
+}
+
+/** Resolves a pointer. Suppressed values inside a resolved container are removed from it. */
 export function resolvePointer(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
+  const resolution = lookUp(root, pointer, annotations);
+  return resolution.state === "present" ? { state: "present", value: redact(resolution.value, pointer, annotations) } : resolution;
+}
+
+function lookUp(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
   const parsed = parsePointer(pointer);
   if (!parsed.ok) return { state: "invalid", reason: parsed.reason };
   const annotated = annotationFor(pointer, annotations);
@@ -104,7 +141,13 @@ export function resolveProps(
       let resolution = resolvePointer(data, value.path, annotations);
       if (value.pipe && resolution.state === "present") {
         const piped = applyPipe(resolution.value, value.pipe, state);
-        resolution = !piped.ok
+        const raw = lookUp(data, value.path);
+        // An aggregate that a suppressed value would change is neither shown (it leaks the value)
+        // nor recomputed without it (it would be wrong): the result is suppressed too.
+        const hidden = raw.state === "present" && raw.value !== resolution.value && !(piped.ok && Array.isArray(piped.value));
+        const whole = hidden ? applyPipe((raw as { value: unknown }).value, value.pipe, state) : piped;
+        if (hidden && !structuralEqual(whole, piped)) resolution = { state: "suppressed" };
+        else resolution = !piped.ok
           ? { state: "invalid", reason: piped.reason }
           : piped.value === undefined
             ? { state: "missing" }

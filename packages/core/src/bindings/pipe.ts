@@ -135,8 +135,9 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
     } else {
       const name = "sum" in op ? op.sum : "avg" in op ? op.avg : "min" in op ? op.min : op.max;
       const numbers = rows.map((r) => field(r, name)).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-      if ("sum" in op) current = numbers.reduce((a, b) => a + b, 0);
-      else if (numbers.length === 0) current = null;
+      // Nothing matched: there is no total, and showing 0 would state one (PRD §8, as in SQL).
+      if (numbers.length === 0) current = null;
+      else if ("sum" in op) current = numbers.reduce((a, b) => a + b, 0);
       else if ("avg" in op) current = numbers.reduce((a, b) => a + b, 0) / numbers.length;
       else if ("min" in op) current = Math.min(...numbers);
       else current = Math.max(...numbers);

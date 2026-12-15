@@ -7,7 +7,7 @@ import { checkJsonValue, isValidId } from "../protocol/guards.js";
 import { resolveLimits, type Limits, type Policy } from "../protocol/limits.js";
 import type { DataAnnotations, JsonValue, Message } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
-import { computeFrame, type Frame } from "./frame.js";
+import { computeFrame, isFrameCurrent, type Frame, type FrameContext } from "./frame.js";
 import {
   initialEngineState,
   reduce,
@@ -60,6 +60,8 @@ export interface EngineStore {
   getLog(): readonly LogEntry[];
   readonly config: EngineConfig;
 }
+
+const NO_STATE: { readonly [key: string]: unknown } = Object.freeze({});
 
 export function createEngineStore(options: StoreOptions = {}): EngineStore {
   const config: EngineConfig = { limits: resolveLimits(options.limits), registry: options.registry, policy: options.policy };
@@ -114,9 +116,9 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       const key = `${messageId}\u0000${surfaceId}`;
       const cached = frames.get(key);
       const ls = local.get(key);
-      const stateVersion = ls?.version ?? 0;
-      if (cached && cached.revision === part.surface.revision && cached.dataRevision === message.dataRevision && cached.stateVersion === stateVersion) return cached;
-      const frame = computeFrame(message, part.surface, config.registry, cached, ls?.values ?? {}, stateVersion);
+      const context: FrameContext = { ...config, state: ls?.values ?? NO_STATE, stateVersion: ls?.version ?? 0 };
+      if (cached && isFrameCurrent(cached, message, part.surface, context)) return cached;
+      const frame = computeFrame(message, part.surface, context, cached);
       frames.set(key, frame);
       return frame;
     },
@@ -152,7 +154,7 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       notify();
       return { diagnostics: [], removed: [] };
     },
-    getLocalState: (messageId, surfaceId) => local.get(`${messageId}\u0000${surfaceId}`)?.values ?? {},
+    getLocalState: (messageId, surfaceId) => local.get(`${messageId}\u0000${surfaceId}`)?.values ?? NO_STATE,
     setData: (messageId, data, annotations) => host(annotations ? { op: "setData", messageId, data, annotations } : { op: "setData", messageId, data }),
     revise: (messageId, revision) => host({ op: "revise", messageId, revision }),
     resync: (message, nextSeq) => host({ op: "resync", message, nextSeq }),

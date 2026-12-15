@@ -5,9 +5,13 @@
 import { containsBinding, resolveProps, type BoundValue } from "../bindings/resolve.js";
 import type { Diagnostic } from "../protocol/diagnostics.js";
 import { diag } from "../protocol/diagnostics.js";
+import { structuralEqual } from "../json/equal.js";
+import { isBinding } from "../protocol/guards.js";
+import { DEFAULT_LIMITS, type Limits, type Policy } from "../protocol/limits.js";
 import type { ComponentNode, Message, Surface } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
 import { checkSchema } from "../registry/standard-schema.js";
+import { checkUrl } from "../validate/url.js";
 
 export type NodeStatus = "ok" | "pending" | "degraded";
 
@@ -42,11 +46,48 @@ export interface Frame {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+/** What a frame was resolved with, besides the surface and message themselves. */
+export interface FrameContext {
+  readonly registry?: Registry | undefined;
+  readonly policy?: Policy | undefined;
+  readonly limits?: Limits | undefined;
+  /** Values set by controls. Pass the same object while nothing changed. */
+  readonly state?: { readonly [key: string]: unknown } | undefined;
+  readonly stateVersion?: number | undefined;
+}
+
+interface FrameInputs {
+  readonly surface: Surface;
+  readonly data: unknown;
+  readonly annotations: unknown;
+  readonly context: FrameContext;
+}
+
+/** Kept beside frames, not on them: revision counters repeat across snapshots, identities do not. */
+const inputs = new WeakMap<Frame, FrameInputs>();
+
+/** True when recomputing would give the same frame. Compares what went in, not revision counters. */
+export function isFrameCurrent(frame: Frame, message: Message, surface: Surface, context: FrameContext): boolean {
+  const from = inputs.get(frame);
+  return (
+    !!from &&
+    frame.messageId === message.id &&
+    frame.dataRevision === message.dataRevision &&
+    from.surface === surface &&
+    from.data === message.data &&
+    from.annotations === message.annotations &&
+    from.context.registry === context.registry &&
+    from.context.policy === context.policy &&
+    from.context.state === context.state &&
+    frame.stateVersion === (context.stateVersion ?? 0)
+  );
+}
+
 function hasBindings(node: ComponentNode): boolean {
   return containsBinding(node.props);
 }
 
-function resolveNode(node: ComponentNode, message: Message, surfaceId: string, registry: Registry | undefined, reachableChildren: readonly string[], state: { readonly [key: string]: unknown }): FrameNode {
+function resolveNode(node: ComponentNode, message: Message, surfaceId: string, { registry, policy, limits = DEFAULT_LIMITS }: FrameContext, reachableChildren: readonly string[], state: { readonly [key: string]: unknown }): FrameNode {
   const context = { messageId: message.id, surfaceId, nodeId: node.id };
   const resolved = resolveProps(node.props, message.data, message.annotations, { surfaceId, nodeId: node.id }, state);
   const diagnostics: Diagnostic[] = resolved.diagnostics.map((d) => ({ ...d, messageId: message.id }));
@@ -55,11 +96,22 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, r
   else if (resolved.bindings.some((b) => b.state === "loading")) status = "pending";
 
   const definition = registry?.get(node.type);
+  // Issue texts come from the schema library and may quote values, so only their number is reported.
   if (status === "ok" && definition?.props && resolved.bindings.length > 0) {
     const check = checkSchema(definition.props, resolved.props);
     if (!check.ok) {
       status = "degraded";
-      diagnostics.push(diag(check.async ? "props.async-schema" : "props.invalid", "error", check.async ? "Async schema" : `Resolved props failed schema: ${check.issues.join("; ")}`, context));
+      diagnostics.push(diag(check.async ? "props.async-schema" : "props.invalid", "error", check.async ? "Async schema" : `Resolved props failed schema (${check.issues.length} issue(s))`, context));
+    }
+  }
+  // A bound URL is only known now, so this is where the URL policy applies to it (threat model T2).
+  for (const prop of definition?.urlProps ?? []) {
+    const url = resolved.props[prop];
+    if (status !== "ok" || !isBinding(node.props[prop]) || url === undefined || url === null) continue;
+    const check = typeof url === "string" ? checkUrl(url, policy?.url, limits) : { ok: false };
+    if (!check.ok) {
+      status = "degraded";
+      diagnostics.push(diag("url.unsafe", "error", `Bound URL in "${prop}" is not allowed`, { ...context, prop }));
     }
   }
   const version = definition?.stateVersion ?? 0;
@@ -77,10 +129,6 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, r
 }
 
 /**
- * Computes the frame for a surface. With `previous`, nodes are reused when their source node is
- * unchanged and either data is unchanged or the node has no bindings (dirty-node recomputation).
- */
-/**
  * Collects state defaults declared by controls: a node with a string `stateKey` prop and an optional
  * `defaultValue` (a literal or a data binding). Visited in sorted id order, first declaration wins.
  */
@@ -96,32 +144,40 @@ export function stateDefaults(message: Message, surface: Surface): { [key: strin
   return defaults;
 }
 
-export function computeFrame(
-  message: Message,
-  surface: Surface,
-  registry: Registry | undefined,
-  previous?: Frame,
-  localState: { readonly [key: string]: unknown } = {},
-  stateVersion = 0,
-): Frame {
+/**
+ * Computes the frame for a surface. With `previous`, a node keeps its identity while it would show
+ * the same thing: an equal source node whose bindings resolve to equal values. `state` is kept the
+ * same way. A renderer can therefore skip a node by comparing references.
+ */
+export function computeFrame(message: Message, surface: Surface, context: FrameContext = {}, previous?: Frame): Frame {
   const nodes: Record<string, FrameNode> = {};
   const diagnostics: Diagnostic[] = [];
-  const state = { ...stateDefaults(message, surface), ...localState };
-  const dataChanged = !previous || previous.dataRevision !== message.dataRevision || previous.stateVersion !== stateVersion;
+  const stateVersion = context.stateVersion ?? 0;
+  const prior = previous?.messageId === message.id && previous.surfaceId === surface.id ? previous : undefined;
+  const from = prior && inputs.get(prior);
+  const nextState = { ...stateDefaults(message, surface), ...context.state };
+  const state = prior && structuralEqual(prior.state, nextState) ? prior.state : nextState;
+  const sameRules = !!from && from.context.registry === context.registry && from.context.policy === context.policy;
+  const sameValues = !!from && from.data === message.data && from.annotations === message.annotations && prior!.state === state;
   const stack = [surface.rootId];
   while (stack.length > 0) {
     const id = stack.pop()!;
     const node = surface.nodes[id];
     if (!node) continue;
     const children = node.children ?? [];
-    const prior = previous?.nodes[id];
-    const reusable = prior && prior.source === node && (!dataChanged || !hasBindings(node));
-    const frameNode = reusable ? prior : resolveNode(node, message, surface.id, registry, children, state);
+    const before = prior?.nodes[id];
+    const unchanged = before && structuralEqual(before.source, node) ? before : undefined;
+    let frameNode = unchanged;
+    if (!unchanged || !sameRules || (!sameValues && hasBindings(node))) {
+      const next = resolveNode(node, message, surface.id, context, children, state);
+      const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics];
+      if (!unchanged || !structuralEqual(shows(unchanged), shows(next))) frameNode = next;
+    }
     Object.defineProperty(nodes, id, { value: frameNode, enumerable: true, writable: true, configurable: true });
-    diagnostics.push(...frameNode.diagnostics);
+    diagnostics.push(...frameNode!.diagnostics);
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!);
   }
-  return {
+  const frame: Frame = {
     messageId: message.id,
     surfaceId: surface.id,
     revision: surface.revision,
@@ -132,4 +188,6 @@ export function computeFrame(
     nodes,
     diagnostics,
   };
+  inputs.set(frame, { surface, data: message.data, annotations: message.annotations, context });
+  return frame;
 }
