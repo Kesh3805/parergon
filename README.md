@@ -13,6 +13,7 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter |
 | `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 30 built-in components, sanitized lazy Markdown (GFM + KaTeX), first-party SVG charts with table fallbacks, host actions, themes |
+| `apps/showcase` | Showcase: an assistant app with its own shell and brand whose five conversations, one per PRD flagship experience, render through Parergon (offline, no model) |
 | `apps/studio` | Studio: a chat whose recorded answers stream through the engine with their UI inline (offline, no model), plus devtools to travel through each answer's events, a catalog of every component with a live example, its props and its contract, see where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
 
 ## Use it
@@ -54,6 +55,7 @@ pnpm install
 pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
 pnpm e2e                    # Playwright against a production Studio build (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
+pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
 ```
 
 Names, npm scope and licence are placeholders pending decision (see genesis report §15). Nothing is published.
