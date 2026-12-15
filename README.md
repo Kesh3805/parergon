@@ -14,30 +14,100 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 30 built-in components, sanitized lazy Markdown (GFM + KaTeX), first-party SVG charts with table fallbacks, host actions, themes |
-| `apps/showcase` | Showcase: an assistant app with its own shell and brand whose five conversations, one per PRD flagship experience, render through Parergon (offline, no model) |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 30 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
+| `apps/showcase` | Showcase: an assistant app with its own shell and brand: an introduction, then five conversations, one per PRD flagship experience, rendered through Parergon (offline, no model) |
 | `apps/studio` | Studio: a chat whose recorded answers stream through the engine with their UI inline (offline, no model), plus devtools to travel through each answer's events, a catalog of every component with a live example, its props and its contract, see where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
+
+## Smooth by default
+
+While an answer streams, its cards, tables and controls settle in one after another, lines draw, bars rise, and new data glides to its place. A reopened conversation simply appears. Readers who prefer reduced motion get none of it, and `<ParergonProvider motion="none">` turns it off. Numbers never count up: every figure on screen is a real one.
 
 ## Use it
 
+Parergon is **not on npm yet**. To try it, clone this repository, run `pnpm install && pnpm build`, and depend on `packages/core` and `packages/react` from a workspace, or edit an app in `apps/`.
+
+A Markdown answer needs nothing else. With trusted data and descriptors, the same component also shows the data:
+
 ```tsx
-import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type DataDescriptor } from "@parergon/react";
 import "@parergon/react/styles.css";
-import "katex/dist/katex.min.css"; // only if answers contain maths
 
-<ParergonProvider theme="system" actions={{ change_plan: { handler: changePlan, confirm: "Switch plans?" } }}>
-  <ParergonMessage message={text} data={toolResult} descriptors={[{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }]} />
-</ParergonProvider>
+const descriptors: DataDescriptor[] = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }];
+
+export const Answer = ({ text, result }: { text: string; result: { total: number } }) => (
+  <ParergonProvider onDiagnostic={(d) => console.warn(d.code, d.message)}>
+    <ParergonMessage message={text} data={result} descriptors={descriptors} />
+  </ParergonProvider>
+);
 ```
 
-For streaming, create a store with the same catalogue the provider renders, feed it events from your transport, and render by id:
+Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a reason. Readers see only "Part of this answer could not be shown."
+
+### Stream a planned answer
+
+A model can also plan the interface. It names components and points at data; it never sends code or figures. Create a store, dispatch events as your transport delivers them, and render by message id:
 
 ```tsx
-import { createEngineStore, defaultCatalog, registryFromCatalog } from "@parergon/react";
-const store = createEngineStore({ registry: registryFromCatalog(defaultCatalog) });
-transport.on("event", (e) => store.dispatch([e]));
-<ParergonMessage store={store} messageId={id} />;
+import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, type HostAction, type StreamEvent } from "@parergon/react";
+
+const actions: Record<string, HostAction> = {
+  change_plan: { confirm: "Switch to Pro?", handler: async (payload) => ({ message: `Switched: ${JSON.stringify(payload)}` }) },
+};
+// The store checks events as they arrive, so it needs the action names too.
+const store = createEngineStore({ registry: registryFromCatalog(defaultCatalog), policy: { actions: Object.keys(actions) } });
+
+const event = { v: 1, messageId: "a1", streamId: "s1" } as const;
+const events: StreamEvent[] = [
+  { ...event, seq: 0, type: "message.start", data: { months: [{ month: "May", revenue: 489000 }, { month: "Jun", revenue: 522000 }] } },
+  { ...event, seq: 1, type: "text.delta", partId: "intro", delta: "Revenue is **still rising**." },
+  {
+    ...event,
+    seq: 2,
+    type: "surface.snapshot",
+    surface: {
+      id: "sales",
+      revision: 0,
+      rootId: "root",
+      nodes: {
+        root: { id: "root", type: "Stack", props: {}, children: ["total", "upgrade"] },
+        total: { id: "total", type: "Kpi", props: { label: "Two months", unit: "USD", value: { path: "/months", pipe: [{ sum: "revenue" }] } } },
+        upgrade: { id: "upgrade", type: "Button", props: { label: "Switch to Pro", onPress: { action: "change_plan", payload: { plan: "pro" } } } },
+      },
+    },
+  },
+  { ...event, seq: 3, type: "message.end" },
+];
+for (const e of events) store.dispatch(e);
+
+export const Streamed = () => (
+  <ParergonProvider actions={actions}>
+    <ParergonMessage store={store} messageId="a1" />
+  </ParergonProvider>
+);
 ```
+
+`seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://kesh3805.github.io/parergon/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders.
+
+### Add your own component
+
+```tsx
+import { defaultCatalog, defineComponent, ParergonProvider, s } from "@parergon/react";
+
+const Gauge = defineComponent<{ label: string; value: number }>({
+  definition: { type: "Gauge", role: "data", props: s.object({ label: s.string(), value: s.number() }), bindable: ["value"], requiresBinding: ["value"] },
+  component: ({ props }) => <meter aria-label={props.label} min={0} max={1} value={props.value} />,
+  fallbackText: (props) => props.label,
+});
+const catalog = { ...defaultCatalog, Gauge };
+
+export const App = () => <ParergonProvider registry={catalog}>{/* … */}</ParergonProvider>;
+```
+
+Give the same catalog to `registryFromCatalog` when you create a store. `requiresBinding` is what stops a model from making a figure up.
+
+Markdown loads lazily. For server rendering, pass it directly: `import { Markdown } from "@parergon/react/markdown"` and `<ParergonProvider markdown={Markdown}>`.
+
+### Brand it
 
 The default theme inherits the host's font. To brand it, pass a brand; set colours for light and dark separately, and check them:
 
@@ -55,13 +125,13 @@ Any `--prg-*` token can still be overridden on `.prg-message` directly.
 ```
 pnpm install
 pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
-pnpm e2e                    # Playwright against a production Studio build (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
+pnpm e2e                    # Playwright against production builds of the Studio and the showcase (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
 pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
 pnpm site                   # the GitHub Pages site, built into _site
 ```
 
-Names, npm scope and licence are placeholders pending decision (see genesis report §15). Nothing is published.
+The package names and npm scope are placeholders until the first release. Nothing is published.
 
 ## License
 

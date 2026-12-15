@@ -3,7 +3,22 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
+**Last run:** 15 Dec 2026, Node 24.19.0, Windows 11, on the change that added arrival motion and the new look of both sites.
+
+| Check | Result |
+|---|---|
+| `pnpm verify` (build, typecheck, tests, React 18 smoke, size) | passed: core 161 tests, React 87, React 18 smoke 6. The run before it failed only because five Vitest workers timed out while starting |
+| Size, minified + gzip | core full entry 21.41 KB; core + react initial **38.50 KB** (PRD ≤ 45 KB); lazy Markdown + KaTeX 143.78 KB |
+| Playwright, production build, Microsoft Edge | showcase 15 of 15; Studio 32 of 32 (its run came just before a last SDK change that shortens over-long axis labels) |
+| PRD §14 measurements (`pnpm metrics`) | 8 of 8, see below |
+
+**Not done:** no manual screen-reader check, no visual-regression suite, no 60 human-labelled presentation cases, no external developers. No person outside the project has reviewed it.
+
+<details><summary>Earlier runs</summary>
+
 **Last run:** 15 Dec 2026, Node 24.19.0, Vitest 5.1.2. Core 10 files / 152 tests passed. React 2 files / 23 tests passed (jsdom + Testing Library + axe-core). React 18 smoke 1 file / 6 tests passed. All inside one full `pnpm verify` run. Branded themes (PRD §12, "Include light/dark and branded themes"): the SDK takes a `brand` with separate light and dark colours, applied as inline custom properties the stylesheet reads, so `system` still follows the reader and no stylesheet is injected; colour values must be plain hex, rgb() or hsl(), anything else is dropped. The Studio has a Brand picker in the chat header, on each catalog example and in the palette, saved with the other preferences. `checkBrand` only judges hex pairs and each series colour's contrast; it does not check colour-blind separation, which was checked for the presets with the palette validator. Playwright now has 29 tests, all passing in one full run after the brand tests were added (the 26 below plus 3). Playwright: 26 end-to-end tests against a production build in Microsoft Edge (desktop at 1440 × 900 and a Pixel 7 phone profile), passing on three consecutive full runs (78 of 78), with the scroll test also passing 20 repeats. Writing the suite found five real defects, all fixed: New chat crashed the Studio (a `useState` initial value read the first turn on every render); scrolling up during or just after an answer could pull the reader back to the bottom (an in-flight smooth auto-scroll resumed, and content-visibility resizes re-pinned before the scroll event); on phones the chat stayed visible under the Catalog; the inspect tag's node id failed contrast; and the Inspect button's accessible name changed with screen size. CI (`.github/workflows/ci.yml`) runs on every push and pull request. Its first runs were refused by a billing limit while the repository was private; after it was made public (15 Dec 2026) the first run passed both jobs: verify (build, typecheck, tests, React 18 smoke, size) and Playwright in Chromium on Ubuntu, Studio 29 of 29 and showcase 9 of 9 (run 49514289103). A push to main then deploys the showcase and the Studio to GitHub Pages (PRD §13 static hosting: https://kesh3805.github.io/parergon/ and `/studio/`) only if both jobs pass; the first deploy was checked in Edge, with both apps loading with no failed requests or page errors. Writing CI also found that `pnpm verify` failed on a fresh clone because it typechecked before building; it now builds first. `pnpm typecheck`, `pnpm build` and `pnpm size` exit 0. Size (Vite 8.4.2, minified + gzip): core full entry 20.46 KB; core + react initial 30.53 KB (PRD ≤ 45 KB: PASS); lazy Markdown + KaTeX 143.23 KB. **Browser verified** means checked interactively in a Chromium browser on the Studio v2 dev server. An earlier pass covered 1440 and 375 px, light and dark, with axe-core 4.14.1 run in the page (contrast included): 0 violations across 100 runs (7 scenarios × 7 panel tabs × 2 themes, inspector drawer open where the scenario has nodes, plus the open picker and command palette). After the critique fixes, a second pass ran at 1440, 768 and 390 px with axe at 0 violations: light and dark at 1440 on "Rejected spec" (refusal placeholder, refused inspector), and "Regional dashboard" with the inspector open at 390 and 768. That pass checked real key presses (Space, P, S, Ctrl K, typing and Enter in the palette), dispatched keys where the automation could not send them (`?`, Escape on dialogs, the split separator's arrows), focus returning after the palette closes, permalink restore, the drawer clearing the timeline without reflowing the preview, and no target under 24 px or horizontal overflow at 390 px. After the chat redesign, a third pass at 1440 and 390 px (light and dark) checked: the first answer streaming on load; a typed question routed to the deploy answer and streaming text then KPIs; an unmatched question getting the offline reply; a suggested question producing the refusal placeholder; scrubbing an answer from the Events tab; and inspect-clicking a KPI in an older answer moving the devtools to it. axe reported 0 violations with four answers on the page. A fourth pass added the Catalog space and the ChatGPT-style chat: every one of the 30 catalog examples rendered and validated with no diagnostics, and axe reported 0 violations on each example page in light and dark at 1440 px (PRD §14 "catalog fixtures"), plus the chat and Catalog at 390 px with no target under 24 px and no horizontal overflow. Streaming smoothness was measured, not benchmarked: on the dev server with the Events tab open, long tasks during the longest answer went from 30–60 per answer (worst 950 ms) before the fixes to 27–40 (worst 122 ms) after, and to 0–3 for the other answers; a production build after the fixes showed 0–6 per answer (worst 109 ms). No production build was measured before the fixes, so those two are not a before-and-after pair. All of it was taken in a background browser pane, so it shows direction, not frame rates. The pane was not on screen during this run, so CSS animations were fast-forwarded for screenshots; motion was checked by its end states, not watched. Nothing is benchmarked, screen-reader tested by a person, or independently reviewed.
+
+</details>
 
 ## P0
 
@@ -17,14 +32,14 @@ A level is only recorded after the corresponding test **passed** in this reposit
 | P06 | Declarative layout validation | `core/validate` | `validate.test.ts`, `fixtures/invalid/*`, `render.test.tsx › rejects an invalid spec` | **unit**, **browser** (Rejected spec: invented number, `javascript:` URL, unknown type) |
 | P07 | Interactive state survives appends, resets on identity change | `core/stream` local state + pipes; `react` Select/Slider/Checkbox/Tabs | `interaction.test.ts`; `render.test.tsx › one filter updates every related visual`, `preserves local state…`, tabs keyboard | **unit**, **integ**, **browser** (Regional dashboard filter) |
 | P08 | Host actions (typed payload, states, confirmation) | `core/registry` action refs; `react` `useNodeActions` | `render.test.tsx › dispatches registered actions…`, `refuses unregistered actions…` | **unit**, **browser** (confirm → Working… (disabled) → Done) |
-| P09 | Design system (themes, tokens, container queries, branded themes) | `react/styles.css`; `react/src/brand.ts` (`brand` prop on `ParergonProvider`, `brands` presets Harbor, Ember and Graphite, `checkBrand`, `contrast`) | contrast computed for every text/control token pair (≥ 4.5:1 text, ≥ 3:1 controls); chart palettes validated (dataviz validator), including each preset's series in light and dark; `brand.test.tsx` (9 tests: every preset and the defaults pass `checkBrand`, failing pairs are reported, tokens land per scheme, non-colour values are dropped) | **unit**, **browser** (light/dark, axe contrast), **e2e** (axe in light and dark on every devtools tab and every catalog example; `brand.spec.ts`: every preset in light and dark on the chat and nine catalog examples, and the choice persists); no visual-regression suite |
+| P09 | Design system (themes, tokens, container queries, branded themes) | `react/styles.css`; `react/src/brand.ts` (`brand` prop on `ParergonProvider`, `brands` presets Gallery, Harbor, Ember and Graphite, `checkBrand`, `contrast`) | contrast computed for every text/control token pair (≥ 4.5:1 text, ≥ 3:1 controls); chart palettes validated (dataviz validator), including each preset's series in light and dark; `brand.test.tsx` (9 tests: every preset and the defaults pass `checkBrand`, failing pairs are reported, tokens land per scheme, non-colour values are dropped) ; arrival motion in `react/src/arrival.ts` (ADR-019): `arrival.test.tsx`, showcase `streamed blocks arrive in order…` | **unit**, **browser** (light/dark, axe contrast), **e2e** (axe in light and dark on every devtools tab and every catalog example; `brand.spec.ts`: every preset in light and dark on the chat and nine catalog examples, and the choice persists); no visual-regression suite |
 | P10 | Error isolation | `react` NodeBoundary; `core` per-surface rejection (ADR-016) | `render.test.tsx › contains a throwing component`; `reducer.test.ts › error isolation in non-streaming input` | **unit**, **integ**, **browser** |
 | P11 | Playground | `apps/studio` (Studio v2: every scenario replayed as a protocol event trace through the real store; a chat whose answers stream through the store event by event, offline keyword routing to recorded answers, time travel per answer at 0.25×–4× or instant, binding provenance with intermediate pipe values, refusal placeholders and "why refused", fault injection, exports, permalinks; a Catalog space with an engine-rendered example, props and contract for each of the 30 default components, see PC-10) | `apps/studio/e2e` (Playwright 1.66, 26 tests: chat, devtools, catalog, axe, phone); manual browser review; the exported Vitest test for "Rejected spec" was run and passed | **e2e** (Playwright, Microsoft Edge), **browser** (manual) |
 | P12 | Packaging (ESM, types, tree-shaking, React 18/19 smoke) | package manifests; `scripts/size.mjs` (core, react); `tests/react18` | `pnpm size`; `react18.test.tsx` (run by `pnpm smoke`) | ESM + types + size measured; **integ** under React 18.3.1 (`tests/react18`: the built package, with every React import aliased to 18, renders a planned surface with bound data and local state, streams from a store with a data patch, isolates a throwing component, runs a host action, and server-renders then hydrates with no warnings; it also typechecks against `@types/react` 18); not published |
 
 ## Flagship experiences (PRD §4) → showcase
 
-`apps/showcase` is the separate showcase app the PRD asks for in §12 ("independent application shell and original visual design"): one conversation per flagship, each answer recorded and streamed through the real engine store, with no model call. Tests are in `apps/showcase/e2e/showcase.spec.ts` (Playwright, Microsoft Edge, 9 tests, passing on three consecutive full runs).
+`apps/showcase` is the separate showcase app the PRD asks for in §12 ("independent application shell and original visual design"): one conversation per flagship, each answer recorded and streamed through the real engine store, with no model call. Tests are in `apps/showcase/e2e/showcase.spec.ts` (Playwright, 15 tests).
 
 | Flagship | What the showcase does | Test | Status and gaps |
 |---|---|---|---|
@@ -40,30 +55,36 @@ Building it found two SDK gaps, both fixed: the schema builder `s` was not expor
 
 | Invariant | Test |
 |---|---|
-| S1 order | `stream.property.test.ts › any permutation within buffer yields same state` |
-| S2 idempotence | `stream.property.test.ts › duplicates are no-ops` |
-| S3 conflict | `reducer.test.ts › conflicting duplicate emits diagnostic` |
-| S4 bounded gaps | `reducer.test.ts › buffer overflow requires resync` |
-| S5 revision CAS | `reducer.test.ts › stale baseRevision rejected` |
-| S6 atomicity | `reducer.test.ts › invalid batch leaves state unchanged` |
+| S1 order | `stream.property.test.ts › S1/S10: any arrival permutation within the buffer bound yields deep-equal state` |
+| S2 idempotence | `stream.property.test.ts › S2: re-delivering any already-applied events never changes state` |
+| S3 conflict | `reducer.test.ts › flags conflicting duplicates (applied and buffered)` |
+| S4 bounded gaps | `reducer.test.ts › requires resync on buffer overflow and recovers via resync()` |
+| S5 revision CAS | `reducer.test.ts › rejects stale revisions (CAS) and invalid batches atomically` |
+| S6 atomicity | `reducer.test.ts › rejects stale revisions (CAS) and invalid batches atomically` |
 | S7 validity | `validate.test.ts` |
-| S8 finality | `reducer.test.ts › events after end rejected` |
-| S9 text integrity | `stream.property.test.ts › arbitrary chunking`, UTF-8 byte-split property |
+| S8 finality | `reducer.test.ts › rejects stream events after end but allows host revise()` |
+| S9 text integrity | `stream.property.test.ts › S9: any chunking reproduces the text`, `› S9: UTF-8 byte splits at any position…` |
 | S10 determinism | `stream.property.test.ts`, `fixtures.test.ts` (golden) |
-| S11 release | `reducer.test.ts › removed nodes reported` |
-| S12 isolation | `reducer.test.ts › isolates messages and streams` |
-| S13 frame consistency | `reducer.test.ts › applies patch + dataOps atomically`, `› keeps frame nodes by reference` |
+| S11 release | `reducer.test.ts › reports removed nodes and GCs staged orphans at message end (S11)` |
+| S12 isolation | `reducer.test.ts › isolates messages and streams (S12)` |
+| S13 frame consistency | `reducer.test.ts › applies patch + dataOps atomically and bumps both revisions`, `› keeps frame nodes by reference when unaffected (dirty-node reuse)` |
 
-## PRD §14 metrics → plan
+## PRD §14 metrics → measurements
 
-| Metric | Measurement | Phase |
+Measured with `pnpm metrics` (`tests/metrics`) against a production build in Edge (Chromium 159) at 1200 × 900, on a laptop with a Core i5-1135G7 and 16 GB. CI repeats them in Chromium, Firefox and WebKit on each push and gates the deploy; the numbers here are the laptop's. Each run writes its commit, machine and results to `tests/metrics/results/`.
+
+| Metric | Result | Status |
 |---|---|---|
-| Core ≤45 KB gzip | `pnpm size` (gzip of built ESM) | 1 onward |
-| p95 <50 ms | benchmark harness, reducer + React Profiler | 6 |
-| No lost input state | 100-append Playwright test | 4 |
-| Validation | `fixtures/invalid/*` all rejected | 1 onward |
-| Accessibility | axe-core in Playwright | 2 onward |
-| Data grounding | golden fixtures compare rendered vs host data | 3 |
-| Layout | Playwright widths 320/480/768/1200 | 2 onward |
-| Presentation | 60 labelled cases | 3/6 |
-| Integration | 3 external developers | 6 |
+| Core ≤ 45 KB gzip | 38.50 KB for core + React | **met** |
+| p95 event-to-commit < 50 ms, 100 visible nodes, 10 events/s | 300 events: reducer p95 **0.7 ms**, React commit p95 **6.9 ms**, next paint p95 21.8 ms. With the CPU slowed 4×: commit p95 **42 ms**, though one kind of event, new table and chart rows, reaches 55 ms | **met** |
+| No lost input state over 100 appends | selection, checkbox, tab, focus and slider kept while typing continues; the recorded log replays to the same state and DOM | **met** |
+| Validation: invalid fixtures refused | 10 of 10 refused for their own fault, each with prose kept and a line for the reader; a valid control renders | **met** |
+| Accessibility | axe: no violations on the chat, devtools, all 30 catalog examples and every showcase answer, light and dark | **automated part met**; no manual screen-reader check |
+| Data grounding | 17 golden fixtures, 52 values compared with expectations written by hand from the host data; swapped and missing values are caught | **met** |
+| Layout at 320, 480, 768, 1200 px | 54 cases including long words and huge numbers, no overflow | **met**; no visual-regression suite |
+| Presentation: 60 labelled cases | needs people to label them | **not measured** |
+| Integration: 3 external developers | needs the developers | **not measured** |
+
+**Smoothness** (asked for by the product owner; the PRD sets no target). Six showcase answers streamed at their real pace: median frame 16.7 ms and p95 16.8 ms in all six, one frame over 50 ms among 1,365, cumulative layout shift 0 in five and 0.014 in the sixth (0.1 is Core Web Vitals' "good" line).
+
+**What measuring found.** Long one-line `$$…$$` formulas pushed the page wide on phones, and a chart's only axis label could be cut off at 320 px; both are fixed. Three mismatches in the grounding run were mistakes in the hand-written expectations, not in the page. An earlier version of this harness could pass without proving much (no negative controls, expectations derived from the code under test); a critique found that, and its numbers were discarded.

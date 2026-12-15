@@ -54,6 +54,28 @@ Gate: a profiled hot path >30% of commit time at the target workload, after a Ty
 
 ---
 
+## ADR-017 — What an independent review changed · Accepted (15 Dec 2026)
+Five review agents and, at the product owner's request, ChatGPT critiqued the SDK and both sites. Each defect was reproduced before it was fixed; the tests are in `core/test/safety.test.ts`, `react/test/regressions.test.tsx` and `react/test/rerender.test.tsx`.
+- **Frames are reused by input identity and structural equality**, not by revision counters, which can repeat after `setMessage` or a resync. A node keeps its reference while what it shows is unchanged, and React skips it.
+- **Suppression reaches containers.** A suppressed value is removed from any object or array bound above it, and an aggregate it would change resolves to `suppressed`. Before, binding the parent revealed it.
+- **Host values win.** `data` and `annotations` props are laid over the message at render, so a stream cannot replace them. `message.start` is accepted only as a stream's first event and cannot lift a suppression.
+- **A surface is checked against the catalog that renders it.** A store made without that registry no longer skips validation.
+- **A confirmed action sends what the question showed**, even if the surface was patched while the question was open.
+- **`sum` over no numbers is `null`**, not 0: "no price" must not read as "free".
+- **Nothing promised goes missing in silence.** `Message.refused` records where a refused surface would have stood. Once the answer ends, the reader sees "Part of this answer could not be shown." there, and a failed component keeps its title and says so. The same gap was seen in a ChatGPT answer, whose "interactive experiment" section was empty; ChatGPT then argued for this rule and agreed on the timing, wording and place.
+
+**Rejected from that discussion:** following the stream while the reader is at the bottom (ChatGPT's own page keeps the question at the top, which reads better, and the Studio now does the same), and status badges and a chart repeated as a table, which add weight without facts.
+
+## ADR-018 — One visual world for both sites, and a `Gallery` preset · Accepted (15 Dec 2026)
+The product owner disliked the look of both sites. Three directions were drawn on the same answer and "The frame" was chosen: answers hang in an oxblood frame on a gallery wall. Both earlier looks are archived beside their design notes. In the SDK this added the `gallery` brand preset, made buttons follow the brand's `radius` (they were always pills, so a square brand was impossible), and gave callouts a full border and a tinted ground instead of a bar down one side, and gave brands an `accentFill` for filled controls, since a dark-mode accent light enough for text is too bright as a button.
+
+## ADR-019 — Arrival motion belongs to the SDK · Accepted (15 Dec 2026)
+**Context.** The product owner made smooth rendering of cards and charts a main goal. Each site had its own animation CSS, so a host that installed the package got none of it; those rules also replayed when a conversation was reopened.
+**Decision.** Blocks that land *while a message streams* settle in, at most seven steps of 60 ms apart; a card and its contents arrive as one piece; lines draw, bars rise and rings turn. When data changes, marks glide to their new values (bars in every current browser; lines only where CSS can animate `d`, which Safari cannot, so there they jump). Placeholders for charts and tables reserve room.
+**Rules.** What was already there never animates: first render, server HTML, a reopened conversation. Arrivals move only opacity, transform and clip-path. Numbers never count up, because every figure shown must be a real one. `prefers-reduced-motion` turns it all off, and so does `<ParergonProvider motion="none">`.
+**How.** `arrival.ts` marks DOM nodes in layout effects and adds no React renders; a mark is removed once it has played. No animation library.
+**Rejected.** An animation library (size, for four keyframes). Counting numbers up (shows false values). Fading each word of text (a DOM node per word, and copying or searching text mid-stream suffers).
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.
