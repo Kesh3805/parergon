@@ -12,6 +12,7 @@ import { Palette, type Command } from "./palette.js";
 import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts } from "./shortcuts.js";
 import { Catalog } from "./catalog.js";
+import { BRAND_IDS, BrandPicker, brandLabel, brandOf, type BrandId } from "./brand.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
@@ -33,6 +34,7 @@ function hash(text: string): string {
 
 interface Saved {
   speed?: Speed;
+  brand?: BrandId;
   theme?: Theme;
   split?: number;
   tab?: DockTab;
@@ -125,6 +127,8 @@ export function App() {
   const [component, setComponent] = useState<string | undefined>(boot.link.c);
   const [textOnly, setTextOnly] = useState(false);
   const [speed, setSpeed] = useState<Speed>(boot.saved.speed ?? 1);
+  const [brandId, setBrandId] = useState<BrandId>(BRAND_IDS.includes(boot.saved.brand as BrandId) ? (boot.saved.brand as BrandId) : "default");
+  const brand = brandOf(brandId);
   const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
   const [actions, setActions] = useState<ActionEntry[]>([]);
   const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
@@ -135,11 +139,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ theme, split, tab, speed } satisfies Saved));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ theme, split, tab, speed, brand: brandId } satisfies Saved));
     } catch {
       /* storage blocked or full: the Studio still works, it just forgets */
     }
-  }, [theme, split, tab, speed]);
+  }, [theme, split, tab, speed, brandId]);
 
   // One run per turn object; a new question never rebuilds the answers above it.
   const cache = useRef(new WeakMap<Turn, Run>());
@@ -404,6 +408,7 @@ export function App() {
       { id: "theme-light", label: "Light theme", group: "Command", run: () => setTheme("light") },
       { id: "theme-dark", label: "Dark theme", group: "Command", run: () => setTheme("dark") },
       { id: "theme-system", label: "System theme", group: "Command", run: () => setTheme("system") },
+      ...BRAND_IDS.map((b) => ({ id: `brand-${b}`, label: `Brand: ${brandLabel(b)}`, group: "Command", run: () => setBrandId(b) })),
       ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${t === "diagnostics" ? "issues" : t}`, group: "Devtools", run: () => setTab(t) })),
     ],
     [ask, newChat, replay, turn, jumpRefusal, cycleSpeed, space],
@@ -530,7 +535,7 @@ export function App() {
 
       {space === "catalog" ? (
         <div className="work catalog-work">
-          <Catalog theme={theme} initial={component} onPick={setComponent} />
+          <Catalog theme={theme} initial={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
         </div>
       ) : null}
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
@@ -538,6 +543,7 @@ export function App() {
           <div className="chat-head">
             <span className="preview-label">Chat</span>
             <span className="spacer" />
+            <BrandPicker id="chat-brand" value={brandId} onChange={setBrandId} />
             <div className="seg" role="group" aria-label="Answer content">
               <button type="button" aria-pressed={!textOnly} onClick={() => setTextOnly(false)} title="Render surfaces with the catalog">
                 Rich
@@ -564,6 +570,7 @@ export function App() {
                         active={isActive}
                         inspect={inspect}
                         textOnly={textOnly}
+                        brand={brand}
                         theme={theme}
                         resolved={resolved}
                         actions={actionsFor(r.turn.id)}

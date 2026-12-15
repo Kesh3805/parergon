@@ -5,6 +5,7 @@
 import type { Diagnostic } from "@parergon/core";
 import { defaultCatalog, describeSchema, ParergonMessage, ParergonProvider, type HostAction, type SchemaInfo, type Theme } from "@parergon/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 const ROLES = [
@@ -70,7 +71,7 @@ function childrenLabel(def: Definition): string {
   return c.join(", ");
 }
 
-export function Catalog({ theme, initial, onPick }: { theme: Theme; initial: string | undefined; onPick: (type: string) => void }) {
+export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: Theme; initial: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(() => (initial && defaultCatalog[initial] ? initial : "Kpi"));
   const pick = useCallback(
@@ -129,12 +130,13 @@ export function Catalog({ theme, initial, onPick }: { theme: Theme; initial: str
           {groups.length === 0 ? <p className="catalog-none">No component matches “{query}”.</p> : null}
         </div>
       </nav>
-      <ComponentPage key={picked} type={picked} theme={theme} />
+      <ComponentPage key={picked} type={picked} theme={theme} brand={brand} onBrand={onBrand} />
     </div>
   );
 }
 
-function ComponentPage({ type, theme }: { type: string; theme: Theme }) {
+function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: Theme; brand: BrandId; onBrand: (b: BrandId) => void }) {
+  const branded = brandOf(brand);
   const def = definitionOf(type);
   const fixture = FIXTURES[type];
   const rows = propRows(def);
@@ -177,13 +179,14 @@ function ComponentPage({ type, theme }: { type: string; theme: Theme }) {
           <h3 id="cat-example">Example</h3>
           <span className={errors.length ? "validity bad" : "validity ok"}>{errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
           <span className="spacer" />
+          <BrandPicker id="catalog-brand" value={brand} onChange={onBrand} />
           <button type="button" className="meta-btn" onClick={() => { setDiags([]); setCalled(undefined); setNonce((n) => n + 1); }} title="Render the example again from its spec">
             Reset
           </button>
         </div>
         <div className="catalog-stage">
           {built ? (
-            <ParergonProvider key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic}>
+            <ParergonProvider key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
               <ParergonMessage message={built.message as never} data={built.data} mode="planned" onDiagnostic={onDiagnostic} />
             </ParergonProvider>
           ) : (
