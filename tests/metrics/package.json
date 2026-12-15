@@ -1,0 +1,26 @@
+{
+  "name": "@parergon/metrics",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Measures Parergon against the PRD §14 acceptance metrics in real browsers.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "metrics": "playwright test"
+  },
+  "dependencies": {
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}
