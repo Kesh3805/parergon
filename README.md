@@ -42,7 +42,7 @@ The default theme inherits the host's font; override any `--prg-*` token on `.pr
 
 ```
 pnpm install
-pnpm verify                 # typecheck + tests + build + React 18 smoke + size budget
+pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
 pnpm e2e                    # Playwright against a production Studio build (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
 ```
