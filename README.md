@@ -59,3 +59,7 @@ pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
 ```
 
 Names, npm scope and licence are placeholders pending decision (see genesis report §15). Nothing is published.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
