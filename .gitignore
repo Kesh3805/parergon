@@ -12,3 +12,4 @@ coverage/
 .claude/launch.json
 test-results/
 playwright-report/
+_site/

@@ -14,6 +14,7 @@
     "size": "pnpm -r run size",
     "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm smoke && pnpm size",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
-    "e2e": "pnpm --filter @parergon/studio --filter @parergon/showcase --workspace-concurrency=1 run e2e"
+    "e2e": "pnpm --filter @parergon/studio --filter @parergon/showcase --workspace-concurrency=1 run e2e",
+    "site": "pnpm --filter @parergon/core --filter @parergon/react run build && node scripts/site.mjs"
   }
 }
