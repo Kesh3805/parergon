@@ -7,6 +7,8 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 - Decisions: [docs/decisions.md](docs/decisions.md) · Traceability: [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md) · Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
 - Studio design: [docs/studio/DESIGN.md](docs/studio/DESIGN.md)
 
+**Try it:** [showcase](https://kesh3805.github.io/parergon/) (an assistant built on Parergon) · [Studio](https://kesh3805.github.io/parergon/studio/) (devtools and the component catalog). Both replay recorded answers; no model is called.
+
 ## Workspace
 
 | Package | What it is |
@@ -56,6 +58,7 @@ pnpm verify                 # build + typecheck + tests + React 18 smoke + size 
 pnpm e2e                    # Playwright against a production Studio build (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
 pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
+pnpm site                   # the GitHub Pages site, built into _site
 ```
 
 Names, npm scope and licence are placeholders pending decision (see genesis report §15). Nothing is published.
