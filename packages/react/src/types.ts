@@ -1,5 +1,5 @@
 import type { ActionRef, ComponentDefinition, Diagnostic, FrameNode, Policy, StandardSchemaV1 } from "@parergon/core";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, ReactNode, CSSProperties } from "react";
 
 export type ActionStatus = "idle" | "confirming" | "pending" | "success" | "error";
 
@@ -51,6 +51,9 @@ export type MarkdownRenderer = ComponentType<{ readonly text: string; readonly s
 
 export interface ProviderValue {
   readonly catalog: Catalog;
+  /** Inline custom properties from the provider's brand, applied to each message root. */
+  readonly brandStyle: CSSProperties | undefined;
+  readonly brandName: string | undefined;
   readonly actions: { readonly [name: string]: HostAction };
   readonly policy: Policy;
   readonly theme: Theme;
