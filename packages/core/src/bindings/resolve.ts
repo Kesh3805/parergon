@@ -44,7 +44,7 @@ function without(value: unknown, tokens: readonly string[], mark?: unknown): unk
 }
 
 /** What is withheld inside a container, as pointers relative to it; with `loading`, what is still on its way too. */
-const withheldIn = (pointer: string, annotations: DataAnnotations = {}, loading?: boolean) => Object.keys(annotations).flatMap((key) => ((loading || annotations[key] === "suppressed") && key.startsWith(pointer + "/") ? [key.slice(pointer.length)] : []));
+const withheldIn = (pointer: string, annotations: DataAnnotations = {}, loading?: boolean) => Object.keys(annotations).filter((key) => (loading || annotations[key] === "suppressed") && key.startsWith(`${pointer}/`)).map((key) => key.slice(pointer.length));
 
 /**
  * Suppression is a policy decision, so it must also hold when a binding targets an ancestor of the
@@ -131,9 +131,7 @@ export function resolveProps(
         // recomputed without it (it would be wrong): the result is suppressed too.
         const hidden = raw.state === "present" && raw.value !== resolution.value && piped.ok && !Array.isArray(piped.value);
         if (hidden && usesWithheld(redact(raw.value, value.path, annotations, WITHHELD) as unknown[], value.pipe, state)) resolution = { state: "suppressed" };
-        else resolution = !piped.ok
-          ? { state: "invalid", reason: piped.reason }
-          : stateFor(piped.value);
+        else resolution = piped.ok ? stateFor(piped.value) : { state: "invalid", reason: piped.reason };
       }
       bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state, ...(annotations && { withheld: withheldIn(value.path, annotations, true) }) });
       if (resolution.state === "invalid") {
@@ -163,7 +161,5 @@ export function resolveProps(
 /** True if any Binding or StateRef appears anywhere inside `value`. */
 export function containsBinding(value: unknown): boolean {
   if (isBinding(value) || isStateRef(value)) return true;
-  if (Array.isArray(value)) return value.some(containsBinding);
-  if (isPlainObject(value)) return Object.values(value).some(containsBinding);
-  return false;
+  return (Array.isArray(value) || isPlainObject(value)) && Object.values(value).some(containsBinding);
 }

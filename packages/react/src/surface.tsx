@@ -32,11 +32,7 @@ class NodeBoundary extends Component<BoundaryProps, { failed: boolean; keys: rea
 }
 
 function genericFallback(node: FrameNode): string {
-  for (const key of ["title", "label", "caption", "text", "alt"]) {
-    const v = node.props[key];
-    if (typeof v === "string" && v.length > 0) return v;
-  }
-  return "";
+  return ["title", "label", "caption", "text", "alt"].map((key) => node.props[key]).find((v): v is string => typeof v === "string" && v !== "") ?? "";
 }
 
 function FallbackText({ text, reason }: { readonly text: string; readonly reason: "degraded" | "error" | "unknown" }) {
@@ -114,8 +110,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   const entry = catalog[node.type] as CatalogEntry | undefined;
   const fallbackText = entry?.fallbackText ? safeFallback(entry, node) : genericFallback(node);
 
-  if (!entry) return <FallbackText text={fallbackText} reason="unknown" />;
-  if (node.status === "degraded") return <FallbackText text={fallbackText} reason="degraded" />;
+  if (!entry || node.status === "degraded") return <FallbackText text={fallbackText} reason={entry ? "degraded" : "unknown"} />;
 
   const children: ReactNode[] = node.children.map((childId) => <NodeView key={frame.nodes[childId]?.stateKey ?? childId} id={childId} frame={frame} setState={setState} />);
   if (node.status === "pending") {
