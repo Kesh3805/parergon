@@ -2,16 +2,17 @@
 
 The page at the root of the site. It has one job: show, before any explanation, that a model chooses the interface and the host supplies the figures.
 
-## Direction: the plan is the frame
+## Direction: show it, then say it
 
-The first screen is one answer inside a frame, and the frame is the answer's own plan: the JSON the model sends, running round the edge of the page. A slider moves June in the host's data. The total and the chart follow it; the text round the page does not change, and the pointer that says where the number is lights up.
+The first screen is the claim beside one live answer in a plain oxblood frame. A slider moves June in the host's data: the total and the chart follow, and the plan's pointer lights up without changing.
 
-- **Characters mean one thing.** What is still loose characters has not been accepted. What is solid has. The ring is written, then sets, once. A refused plan stays loose and orange.
-- **The ring is `Ring` in `apps/studio/src/ring.tsx`**, shared with the Studio. It draws on one canvas, stops when nothing moves, jumps to its end under reduced motion, and is hidden from screen readers, which get the same facts in words.
-- **Everything below is the SDK at work.** The glass shows one answer as text and as interface. The refusal is the engine's, and the reason under it is the diagnostic it raised. The cards are the packs' own examples.
-- **Shared look.** The wall, the oxblood and Familjen Grotesk come from the showcase. Geist Mono is only for the plan and for code.
+- **The check is the centre of the page.** What the model sent stands beside what the reader sees, as ordinary readable code. Three buttons show a pointer (accepted), a typed figure (refused) and a figure in a sentence (not checked). The third is there because a careful reader would try it first.
+- **Everything is the SDK at work.** The glass shows one answer as text and as interface. The refusal is the engine's, and the reason under it is the diagnostic it raised. The cards are the packs' own examples, except that the receipt was given a total that is $20 out, so that it can say so.
+- **Shared look.** The wall, the oxblood and Familjen Grotesk come from the showcase. Geist Mono is only for code.
 
-Left out on purpose: a frame that keeps moving, a glow, a headline that types itself, a terminal look, small capital labels over headings.
+Tried and dropped: a frame round the whole page made of the plan's own characters. It was live for a few hours on 17 Dec 2026 and the product owner rejected it. The component is kept at [../studio/archive/ring-v4.tsx.txt](../studio/archive/ring-v4.tsx.txt).
+
+Left out on purpose: a glow, a headline that types itself, a terminal look, small capital labels over headings.
 
 ## Honesty
 

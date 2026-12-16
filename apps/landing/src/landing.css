@@ -1,7 +1,4 @@
-/*
- * The landing page: one answer inside its own plan. The same wall, paper and oxblood as the other
- * sites. What is still characters has not been accepted yet; what is solid has.
- */
+/* The landing page: one live answer in a plain frame. The same wall, paper and oxblood as the other sites. */
 :root {
   --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
@@ -12,16 +9,14 @@
   --groove: rgb(21 24 26 / 12%);
   --picked: #ffffff;
   --frame: #7c1023;
+  --mat: #f1f3f3;
+  --refused: #873400;
+  --refused-wash: #f6e3d8;
+  --lit: #f3ccd3;
   --fill: #7c1023;
   --on-fill: #ffffff;
   --link: #7c1023;
   --lifted: 0 1px 2px rgb(21 24 26 / 14%), 0 10px 22px -12px rgb(21 24 26 / 35%);
-  --ring-band: #7c1023;
-  --ring-loose: #7c1023;
-  --ring-etched: #f3ccd3;
-  --ring-refused: #a03f00;
-  --ring-lit: #ffffff;
-  --ring-lit-ink: #15181a;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
@@ -33,16 +28,16 @@
     --ink: #edf0f1;
     --ink-2: #aab4b8;
     --groove: rgb(255 255 255 / 11%);
-  --picked: #454e52;
-    --frame: #b8324c;
+    --picked: #454e52;
+    --frame: #94203a;
+    --mat: #15191a;
+    --refused: #ff9057;
+    --refused-wash: #3a2216;
+    --lit: #5c1424;
     --fill: #edf0f1;
     --on-fill: #15181a;
     --link: #f09aa8;
     --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 24px -12px rgb(0 0 0 / 80%);
-    --ring-band: #7c1226;
-    --ring-loose: #f09aa8;
-    --ring-etched: #f6c3cc;
-    --ring-refused: #ff9057;
     color-scheme: dark;
   }
 }
@@ -74,7 +69,7 @@ h2 {
 }
 
 h1 {
-  font-size: clamp(2.6rem, 5.6vw, 5.6rem);
+  font-size: clamp(2.6rem, min(5.6vw, 10.5svh), 5.6rem);
 }
 
 h2 {
@@ -98,14 +93,6 @@ h2 {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 .button,
@@ -144,9 +131,10 @@ h2 {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 11fr) minmax(0, 10fr);
   gap: 24px clamp(32px, 5vw, 88px);
-  min-height: calc(100svh - 28px);
-  margin: 14px;
-  padding: 50px clamp(52px, 6vw, 104px) 60px;
+  min-height: 100svh;
+  width: min(1320px, 100% - 2 * clamp(22px, 5vw, 80px));
+  margin: 0 auto;
+  padding: 26px 0 48px;
 }
 
 .hero nav {
@@ -201,10 +189,40 @@ h2 {
   gap: 8px 18px;
 }
 
+.go small {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+/* The chart is as tall before the script runs as after it. */
+.work .prg-plot > svg {
+  min-height: 260px;
+}
+
 .hand {
   display: grid;
   gap: 10px;
   padding: 0 20px;
+}
+
+.work {
+  gap: 20px;
+  padding: 22px 22px 26px;
+}
+
+.hand code {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--groove);
+  color: var(--ink);
+  font: 500 0.875em/1.7 var(--mono);
+  white-space: nowrap;
+  transition: background-color 200ms;
+}
+
+.hand code[data-lit] {
+  background: var(--lit);
 }
 
 .hand > span {
@@ -282,8 +300,8 @@ main {
 /* Below it ------------------------------------------------------------------------- */
 
 main > section {
-  width: min(1200px, 100% - 2 * clamp(22px, 6vw, 80px));
-  margin: clamp(110px, 15vw, 210px) auto 0;
+  width: min(1320px, 100% - 2 * clamp(22px, 5vw, 80px));
+  margin: clamp(96px, 10vw, 140px) auto 0;
 }
 
 .words {
@@ -302,9 +320,7 @@ main > section {
   --r: clamp(120px, 14vw, 195px);
   position: relative;
   display: grid;
-  align-items: center;
-  overflow: clip;
-  overflow-clip-margin: 60px;
+  align-items: start;
   touch-action: pan-y;
   transition: --r 650ms var(--ease);
 }
@@ -319,30 +335,41 @@ main > section {
 }
 
 .as-text {
-  font-size: 1.3125rem;
+  font-size: clamp(1.125rem, 1.95vw, 1.75rem);
 }
 
 .as-text .prg-message {
   max-width: 44em;
   font-size: inherit;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-.as-interface {
+/* It reaches a little past the stage, so the glass is full where it hangs over the edge. */
+.stage > .as-interface {
+  --past: 40px;
+  margin: calc(-1 * var(--past));
+  padding: calc(12px + var(--past)) calc(4px + var(--past));
   background: var(--wall);
-  clip-path: circle(var(--r) at var(--x, 62%) var(--y, 50%));
+  clip-path: circle(var(--r) at calc(var(--x, 50%) + var(--past) * var(--moved, 0)) calc(var(--y, 50%) + var(--past) * var(--moved, 0)));
+}
+
+/* Closed, the text decides how tall this is. */
+.stage:not([data-open]) > .as-interface {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: calc(100% + 2 * var(--past));
 }
 
 .rim {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--y, 50%);
+  left: var(--x, 50%);
   width: calc(2 * var(--r) + 16px);
   aspect-ratio: 1;
-  border: 10px solid var(--ring-band);
+  border: 10px solid var(--frame);
   border-radius: 50%;
   box-shadow: 0 26px 44px -22px rgb(0 0 0 / 45%);
-  transform: translate(calc(var(--x, 600px) - 50%), calc(var(--y, 260px) - 50%));
+  translate: -50% -50%;
   transition: opacity 200ms;
   pointer-events: none;
 }
@@ -395,16 +422,89 @@ main > section {
   box-shadow: var(--lifted);
 }
 
+/* The check is the point of the page, so it gets the width of it: what was sent beside what came of it. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  width: 100%;
+}
+
+.pair figure {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  margin: 0;
+}
+
+.pair figcaption {
+  padding-left: 26px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.pair pre {
+  display: grid;
+  align-content: center;
+  border-radius: 40px;
+  font-size: 1rem;
+}
+
+.pair pre[data-prose] {
+  font: 500 1.375rem/1.5 var(--sans);
+  white-space: pre-wrap;
+}
+
+mark {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--frame);
+  color: #fff;
+}
+
+[data-pick="types"] mark {
+  background: var(--refused-wash);
+  color: var(--refused);
+  text-decoration: line-through;
+}
+
+[data-pick="says"] mark {
+  background: var(--groove);
+  color: var(--ink);
+}
+
+.framed,
+.work {
+  border: 12px solid var(--frame);
+  border-radius: 46px;
+  background: var(--mat);
+}
+
 .framed {
-  position: relative;
   display: grid;
   align-items: center;
-  width: 100%;
   min-height: 300px;
-  padding: 52px;
+  padding: 34px;
+  font-size: 1.125rem;
+}
+
+:is([data-pick="types"], [data-pick="says"]) .framed {
+  border-color: var(--groove);
+}
+
+.refusal {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+.refusal .words {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px clamp(32px, 5vw, 88px);
+  align-items: end;
 }
 
 .verdict {
+  max-width: 46em;
   min-height: 5.5em;
   color: var(--ink-2);
   text-align: center;
@@ -436,7 +536,6 @@ main > section {
 .wall {
   columns: 3;
   column-gap: 22px;
-  min-height: 420px;
 }
 
 .wall[data-count="2"] {
@@ -457,6 +556,16 @@ main > section {
 }
 
 /* The way in */
+.sample {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+}
+
+.made {
+  padding: 0 36px;
+}
+
 pre {
   margin: 0;
   padding: 34px 36px;
@@ -497,9 +606,14 @@ footer span {
 @media (max-width: 1020px) {
   .hero,
   .lens,
-  .refusal,
+  .refusal .words,
+  .pair,
   .start {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .as-text {
+    font-size: 1.3125rem;
   }
 
   .hero {
@@ -520,8 +634,7 @@ footer span {
 
 @media (max-width: 720px) {
   .hero {
-    margin: 8px;
-    padding: 36px 34px 48px;
+    padding: 18px 0 32px;
     gap: 34px;
   }
 
@@ -544,8 +657,33 @@ footer span {
     columns: 1;
   }
 
+  .work .prg-plot > svg {
+    min-height: 200px;
+  }
+
+  .framed,
+  .work {
+    border-width: 9px;
+    border-radius: 36px;
+  }
+
+  .work {
+    padding: 14px 12px 20px;
+  }
+
   .framed {
-    padding: 44px 38px;
+    min-height: 0;
+    padding: 22px 18px;
+    font-size: 1.0625rem;
+  }
+
+  .pair pre {
+    border-radius: 30px;
+    font-size: 0.8125rem;
+  }
+
+  .made {
+    padding: 0 8px;
   }
 
   .as-text {
@@ -553,6 +691,8 @@ footer span {
   }
 
   .switch {
+    flex-direction: column;
+    width: 100%;
     border-radius: 26px;
   }
 
@@ -570,6 +710,31 @@ footer span {
   }
 }
 
+@media (max-height: 760px) and (min-width: 1021px) {
+  .hero {
+    gap: 10px clamp(32px, 5vw, 88px);
+    padding-block: 12px 24px;
+  }
+
+  :is(.pitch, .work) {
+    gap: 20px;
+  }
+}
+
+/* Without script the frames are plain, and what cannot work is not offered. */
+@media (scripting: none) {
+  .hand,
+  .lens .go,
+  .switch,
+  .trades {
+    display: none;
+  }
+
+  .wall {
+    margin-top: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -580,16 +745,6 @@ footer span {
 }
 
 @media (forced-colors: active) {
-  .hero,
-  .framed {
-    border: 2px solid CanvasText;
-    border-radius: 40px;
-  }
-
-  .ring {
-    display: none;
-  }
-
   :is(.switch, .trades) button[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }

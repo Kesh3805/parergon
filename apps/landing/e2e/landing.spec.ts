@@ -37,7 +37,16 @@ test("a typed figure is refused by the engine, and the reason is the engine's", 
   await expect(framed.getByText("Part of this answer could not be shown.")).toBeVisible();
   await expect(framed.getByText("Next quarter should come in a little higher.")).toBeVisible();
   await expect(framed).not.toContainText("9,000,000");
-  await expect(page.locator(".verdict code")).toContainText(/bind|data/i);
+  await expect(page.locator(".verdict code").last()).toContainText(/bind|data/i);
+  // And what it does not check is said, not left to be found out.
+  await page.getByRole("button", { name: "It says it in a sentence" }).click();
+  await expect(framed).toContainText("$9,000,000");
+  await expect(page.locator(".verdict")).toContainText("does not check");
+});
+
+test("a receipt whose total is wrong says so", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".wall")).toContainText("The lines here add up to $239.82, not $259.82.");
 });
 
 test("every business shows its own cards, each drawn", async ({ page }) => {
@@ -57,10 +66,13 @@ test("the glass follows the pointer, and the button does without one", async ({ 
   const stage = page.locator(".stage");
   await stage.scrollIntoViewIfNeeded();
   const at = () => stage.evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
-  await stage.hover({ position: { x: 40, y: 80 } });
-  await expect.poll(at).toBeLessThan(60);
-  await stage.hover({ position: { x: 300, y: 80 } });
-  await expect.poll(at).toBeGreaterThan(280);
+  const width = (await stage.boundingBox())!.width;
+  await stage.hover({ position: { x: 10, y: 80 } });
+  await expect.poll(at).toBeLessThan(width / 2);
+  await stage.hover({ position: { x: width - 10, y: 80 } });
+  await expect.poll(at).toBeGreaterThan(width / 2);
+  // What is hidden behind the text cannot take the focus.
+  await expect(page.locator(".as-interface")).toHaveAttribute("inert", "");
   await page.getByRole("button", { name: "Show all of it" }).click();
   await expect(page.getByRole("button", { name: "Back to the text" })).toBeVisible();
   await expect(page.locator(".rim")).toHaveCSS("opacity", "0");
