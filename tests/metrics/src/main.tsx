@@ -1,11 +1,14 @@
 /** The page under measurement. The Playwright spec drives it through `window.metrics`. */
 import "@parergon/react/styles.css";
+import "@parergon/react/extras.css";
+import "@parergon/react/packs.css";
 import { replay, type JsonValue, type NormalizedMessageInput, type StreamEvent } from "@parergon/core";
-import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, type Catalog, type CatalogEntry, type ComponentRenderProps, type EngineStore, type HostAction, type ParergonMessageProps } from "@parergon/react";
+import { createEngineStore, ParergonMessage, ParergonProvider, registryFromCatalog, type Catalog, type CatalogEntry, type ComponentRenderProps, type EngineStore, type HostAction, type ParergonMessageProps } from "@parergon/react";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { FIXTURES, fixtureMessage } from "../../../apps/studio/src/catalog-fixtures";
+import { everything } from "../../../apps/studio/src/everything";
 import { CONVERSATIONS } from "../../../apps/showcase/src/conversations";
 import { quizEntry } from "../../../apps/showcase/src/quiz";
 import { eventsOf } from "../../../apps/showcase/src/stream";
@@ -28,8 +31,10 @@ const counted = (entry: CatalogEntry<never>): CatalogEntry<never> => {
   };
   return { ...entry, component: Counted as never };
 };
-const base: Catalog = { ...defaultCatalog, Quiz: quizEntry as never };
+const base: Catalog = { ...everything, Quiz: quizEntry as never };
 const countedCatalog: Catalog = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, counted(v)]));
+/** The showcase brings a quiz of its own, which would stand in for the packaged one. */
+const packaged: Catalog = { ...countedCatalog, Quiz: everything.Quiz! };
 // One catalog for the store and the page, as the docs say. With two, each surface is checked and resolved twice.
 const registry = registryFromCatalog(countedCatalog);
 const actions: Record<string, HostAction> = Object.fromEntries(["choose_plan", "catalog.demo"].map((a) => [a, { handler: () => undefined }]));
@@ -155,7 +160,7 @@ const metrics = {
       const data = answer.data ?? answer.message.data;
       props = { message: answer.message, mode: answer.mode, ...(data === undefined ? {} : { data }), ...(answer.descriptors ? { descriptors: answer.descriptors } : {}) };
     }
-    show(<ParergonMessage {...props} />);
+    show(<ParergonMessage {...props} />, group === "showcase" ? countedCatalog : packaged);
     return (props.data ?? null) as JsonValue;
   },
 

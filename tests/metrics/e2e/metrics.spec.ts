@@ -61,6 +61,18 @@ for (const throttle of [1, 4]) {
   });
 }
 
+test("responsiveness: a streamed part restyles itself, not the whole answer", async ({ page, browser, browserName }, info) => {
+  test.skip(browserName !== "chromium", "the trace is Chromium's");
+  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
+  await page.evaluate(() => window.metrics.responsiveness(40, 100));
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { name: string; args: { elementCount?: number } }[] };
+  const restyled = traceEvents.filter((e) => e.name === "UpdateLayoutTree").map((e) => e.args.elementCount ?? 0);
+  expect(restyled.length).toBeGreaterThan(40);
+  report(info, page, "restyle", { elementsAtOnce: Math.max(...restyled), elementsPerEvent: round(restyled.reduce((a, b) => a + b, 0) / 40) });
+  // One selector that asks a whole message about its contents took this from 100 to 718, and paint from 46 ms to 110 on a slow machine.
+  expect(Math.max(...restyled)).toBeLessThan(200);
+});
+
 test("stability: input state, focus and DOM survive 100 appends, and the log replays exactly", async ({ page }, info) => {
   await page.evaluate(() => window.metrics.openForAppends(100));
   await page.evaluate(() => window.metrics.append(10));
@@ -146,8 +158,8 @@ const EXPECTED: Record<string, Partial<Shown>> = {
   "01-text-only": {},
   "02-single-metric": { kpis: { "Monthly revenue": "$1,200,000" } },
   "03-multi-metrics": { kpis: { Revenue: "$1,200,000", Orders: "3,400", Churn: "2.1%" } },
-  "04-trend": { tables: { "Revenue by month": { "2026-01": ["$10"], "2026-02": ["$12"], "2026-03": ["$11"], "2026-04": ["$15"] } } },
-  "05-single-row-series": { tables: { "Revenue by month": { "2026-01": ["$10"] } } },
+  "04-trend": { tables: { "Revenue by month": { "Jan 2026": ["$10"], "Feb 2026": ["$12"], "Mar 2026": ["$11"], "Apr 2026": ["$15"] } } },
+  "05-single-row-series": { tables: { "Revenue by month": { "2026-01": ["$10"] } } }, // One row makes a table, where a lone month could be a code: it stays as typed.
   "06-comparison": { tables: { "Revenue and cost by region": { North: ["$120", "$80"], South: ["$90", "$70"], East: ["$150", "$95"], West: ["$60", "$40"] } } },
   "07-breakdown-valid": { tables: { "Traffic share by channel": { Search: ["45%"], Social: ["25%"], Email: ["20%"], Direct: ["10%"] } } },
   "08-breakdown-invalid-negative": { tables: { "Profit by business unit": { A: ["$45"], B: ["-$5"], C: ["$20"] } } },
@@ -156,7 +168,7 @@ const EXPECTED: Record<string, Partial<Shown>> = {
   "11-evidence-section": { kpis: { "Net promoter score": "42" }, tables: { "Survey responses": { SMB: ["40", "120"], Enterprise: ["48", "45"] } } },
   "12-duplicate-factid": { kpis: { Revenue: "$100", Orders: "7" } },
   "13-plan-checklist": {},
-  "14-record-detail": { fields: { ID: "A-17", Total: "42.5", Placed: "2026-03-01", Paid: "Yes" } },
+  "14-record-detail": { fields: { ID: "A-17", Total: "42.5", Placed: "Mar 1, 2026", Paid: "Yes" } },
   "15-zero-metric": { kpis: { "Open incidents": "0" } },
   "16-explain-evidence-only": { tables: { "p95 latency": { api: ["120"], web: ["180"] } } },
   "17-missing-metric": {},
@@ -238,10 +250,10 @@ test("layout: no horizontal overflow at 320, 480, 768 and 1200 px", async ({ pag
       if (group === "stress") await expect(page.locator(".prg-markdown table")).toBeVisible();
       const bad = await page.evaluate(() => {
         // Only these may scroll sideways. Anything else that scrolls hides an overflow.
-        const MAY = ".prg-scroll, pre, .prg-tablist, .katex:has(> math[display=block]), .prg-markdown :is(p, li, td):has(> .katex), .prg-markdown table";
+        const MAY = ".prg-scroll, .prg-matrix-scroll, .prg-shelf-cards, .prg-board-lanes, pre, .prg-tablist, .katex:has(> math[display=block]), .prg-markdown :is(p, li, td):has(> .katex), .prg-markdown table";
         const scrolls = (el: Element | null): boolean => !!el && el.id !== "root" && ((el.matches(MAY) && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) || scrolls(el.parentElement));
-        // A ranking bar is full width and slid back under its track, which must really clip it.
-        const slid = (el: Element) => el.matches(".prg-ranking-track > i") && /(hidden|clip)/.test(getComputedStyle(el.parentElement!).overflowX);
+        // A ranking bar is full width and slid back under its track, and a flashcard is dealt from past its panel. Both must really be clipped.
+        const slid = (el: Element) => /(hidden|clip)/.test(getComputedStyle(el.closest(".prg-ranking-track, .prg-flash") ?? document.body).overflowX) && el.matches(".prg-ranking-track > i, .prg-flash-in, .prg-flash-in *");
         const out = document.documentElement.scrollWidth > document.documentElement.clientWidth ? [`page is ${document.documentElement.scrollWidth}px wide`] : [];
         for (const el of document.querySelectorAll("#root .prg-message *")) {
           const box = el.getBoundingClientRect();
