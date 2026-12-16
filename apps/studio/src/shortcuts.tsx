@@ -16,9 +16,20 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["?", "This list"],
 ];
 
+const SINGLE = "parergon.studio.single-keys";
+/** Whether one key on its own acts. Speech input types letters, so it has to be possible to say no. */
+export const singleKeys = () => {
+  try {
+    return localStorage.getItem(SINGLE) !== "off";
+  } catch {
+    return true;
+  }
+};
+
 /** Keyboard shortcuts sheet (?). */
 export function Shortcuts({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [single, setSingle] = useState(singleKeys);
   const [back] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => {
     const d = dialog.current;
@@ -59,6 +70,21 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </dl>
+      <label className="shortcuts-single">
+        <input
+          type="checkbox"
+          checked={single}
+          onChange={(e) => {
+            setSingle(e.target.checked);
+            try {
+              localStorage.setItem(SINGLE, e.target.checked ? "on" : "off");
+            } catch {
+              // Private windows may refuse: the choice then lasts until the page closes.
+            }
+          }}
+        />
+        Single letters act on their own
+      </label>
     </dialog>
   );
 }

@@ -1,5 +1,6 @@
 import type { Diagnostic } from "@parergon/core";
-import { defaultCatalog, registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
+import { registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
+import { everything } from "./everything.js";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useQuestionAtTop, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
@@ -10,13 +11,13 @@ import { diagKey, framesOf, mergeDiagnostics, type ActionEntry, type DockTab, ty
 import { useMedia } from "./overlay.js";
 import { Palette, type Command } from "./palette.js";
 import { Inspector } from "./panels.js";
-import { IS_MAC, Shortcuts } from "./shortcuts.js";
+import { IS_MAC, Shortcuts, singleKeys } from "./shortcuts.js";
 import { Catalog } from "./catalog.js";
 import { BRAND_IDS, BrandPicker, brandLabel, brandOf, type BrandId } from "./brand.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
-const registry = registryFromCatalog(defaultCatalog);
+const registry = registryFromCatalog(everything);
 const REGISTERED = ["change_plan"] as const;
 const policy = { actions: [...REGISTERED] };
 const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnostics", "actions", "export"];
@@ -64,7 +65,7 @@ const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.
 function readHash(): { s?: string; p?: number; sel?: Selection; c?: string } {
   const q = new URLSearchParams(location.hash.slice(1));
   const c = q.get("c");
-  if (c && defaultCatalog[c]) return { c };
+  if (c && everything[c]) return { c };
   const s = q.get("s") ?? undefined;
   const p = q.get("p");
   const n = q.get("n");
@@ -446,7 +447,7 @@ export function App() {
       ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => { setSpace("chat"); ask(e.prompt); } })),
       { id: "new", label: "New chat", group: "Command", run: () => { setSpace("chat"); newChat(); } },
       space === "chat" ? { id: "space-catalog", label: "Open the component catalog", group: "Command", run: () => setSpace("catalog") } : { id: "space-chat", label: "Back to the chat", group: "Command", run: () => setSpace("chat") },
-      ...Object.keys(defaultCatalog).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
+      ...Object.keys(everything).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
       ...(turn ? [{ id: "replay", label: "Stream the answer in the devtools again", group: "Command", run: () => replay(turn.id) }] : []),
       { id: "speed", label: "Change answer streaming speed", group: "Command", hint: "S", run: cycleSpeed },
       ...SPEEDS.map((s) => ({ id: `speed-${s}`, label: `Stream answers at ${s === "instant" ? "instant speed" : `${s}×`}`, group: "Command", run: () => setSpeed(s) })),
@@ -477,6 +478,7 @@ export function App() {
         if (e.key === "?" || (e.key === "/" && e.shiftKey)) setHelp(true);
         return;
       }
+      if (e.key.length === 1 && e.key !== "?" && !singleKeys()) return;
       const inWidget = e.target instanceof HTMLElement && e.target.closest("[role=slider],[role=separator],[role=tablist],[role=tree],[role=menu],button,a") !== null;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === "ArrowRight" && !inWidget) setPosition(position + 1);

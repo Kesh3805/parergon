@@ -58,7 +58,7 @@
 }
 
 .studio[data-theme="dark"] {
-  --bg: #101314;
+  --bg: #0c0f10;
   --panel: #1c2022;
   --canvas: #1c2022;
   --stage: #15191a;
@@ -1963,6 +1963,7 @@ kbd {
 }
 .chat-log {
   container-type: inline-size;
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -2854,4 +2855,65 @@ kbd {
 }
 .studio.compact .chat-head .seg button {
   min-height: 40px;
+}
+
+/* Off, but still holding the focus of whoever pressed it last. */
+.studio button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.shortcuts-single {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 18px;
+  border-top: 1px solid var(--line);
+}
+.shortcuts-single input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Very short windows (a phone on its side, a screen zoomed to 400%): the page scrolls, nothing is pinned. */
+@media (max-height: 480px) {
+  .studio {
+    height: auto;
+    min-height: 100vh;
+    grid-template-rows: auto auto;
+    overflow: visible;
+  }
+  .chat {
+    grid-template-rows: auto auto auto;
+    height: auto;
+  }
+  .chat-log {
+    overflow: visible;
+    mask-image: none;
+  }
+}
+
+/* Windows high contrast: what colour alone said is drawn. */
+@media (forced-colors: active) {
+  .frame,
+  .composer-wrap form,
+  .devtools,
+  .studio .seg {
+    border: 1px solid CanvasText;
+  }
+  .mark {
+    border: 1px solid CanvasText;
+    background: CanvasText !important;
+    forced-color-adjust: none;
+  }
+  .mark.refused {
+    background: Highlight !important;
+  }
+  .studio button:is([aria-pressed="true"], [aria-selected="true"]),
+  .studio [role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
