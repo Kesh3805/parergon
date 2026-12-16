@@ -28,7 +28,8 @@ Draws one answer. Give it `message`, or `store` with `messageId`.
 | `descriptors` | What the data is, for automatic mode and sources |
 | `mode` | `"auto"`, `"planned"` or `"markdown"` |
 | `streaming` | For a string: more is coming |
-| `onDiagnostic`, `className`, `id` | As you would expect |
+| `onDiagnostic` | Problems in this message |
+| `className`, `id` | A class for its outer element, and a name for a string message |
 
 ## createEngineStore
 
@@ -45,7 +46,8 @@ const store = createEngineStore({ registry, policy: { actions: ["change_plan"] }
 | `resync(message, nextSeq)` | Starts again after lost events |
 | `setLocalState(id, surface, key, value)` | Sets a control's choice from your code |
 | `getMessage(id)`, `remove(id)`, `subscribe(fn)` | Read, remove, listen |
-| `getLog()` | Every input so far, for a replay. Pass `record: false` to keep none |
+| `getDiagnostics(id)` | What was refused in a message, the last 100 |
+| `getLog()` | Every event and data change so far, for a replay. Empty unless you pass `record: true` |
 
 The store belongs to no framework. It comes from `@parergon/core`, which has no dependencies.
 
@@ -61,7 +63,20 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Brand helpers
 
-`brands` has Gallery, Harbor, Ember and Graphite. `checkBrand(brand)` lists what is hard to read, and `contrast(a, b)` gives the ratio of two hex colours.
+`brands` has Gallery, Harbor, Ember and Graphite. From `@parergon/react/brand`, `checkBrand(brand)` lists what is hard to read, and `contrast(a, b)` gives the ratio of two hex colours.
+
+## Extras
+
+`extraCatalog`, from `@parergon/react/extras`, adds [Total](/components/total), a sum your reader can take apart, and [Statement](/components/statement), a sentence whose figures are pointers. They are separate, so apps that do not use them do not load them:
+
+```ts
+import { extraCatalog } from "@parergon/react/extras";
+const catalog = { ...defaultCatalog, ...extraCatalog };
+```
+
+## Styles
+
+Import `@parergon/react/styles.css` once. Without it, answers are drawn unstyled: raw text, with charts as large as the page.
 
 ## Server rendering
 
@@ -73,7 +88,7 @@ import { Markdown } from "@parergon/react/markdown";
 <ParergonProvider markdown={Markdown}>…</ParergonProvider>;
 ```
 
-These docs are drawn that way: each example is in the HTML before any script runs.
+These docs are drawn that way: each example is in the HTML before any script runs. Maths is the exception: it appears as its source until the page's script runs.
 
 ## Adapters
 

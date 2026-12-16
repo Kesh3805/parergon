@@ -4,10 +4,28 @@
   "private": true,
   "description": "Framework-independent presentation engine for streaming AI responses.",
   "license": "Apache-2.0",
+  "homepage": "https://kesh3805.github.io/parergon/docs/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kesh3805/parergon.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/Kesh3805/parergon/issues",
+  "keywords": [
+    "ai",
+    "llm",
+    "streaming",
+    "generative-ui",
+    "json-pointer",
+    "a2ui",
+    "ai-sdk"
+  ],
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "src",
+    "NOTICE"
   ],
   "exports": {
     ".": {
@@ -41,7 +59,8 @@
     "./adapters": {
       "types": "./dist/adapters/index.d.ts",
       "default": "./dist/adapters/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -55,5 +74,8 @@
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

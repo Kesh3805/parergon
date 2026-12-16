@@ -9,11 +9,12 @@ A component is a definition and a React component. The definition is what the en
 | `type` | The name an answer uses. Starts with a capital |
 | `props` | The shape of the props |
 | `bindable` | Props that may be pointers |
-| `requiresBinding` | Props that must be pointers. Put every figure here |
+| `requiresBinding` | Props that must be pointers. Put every figure here, and in `bindable` |
+| `requiresBindings` | Props that are objects of pointers, such as the values of a sentence |
 | `children` | `"none"`, `"any"`, or the list of components allowed inside |
 | `urlProps` | Props checked as links |
 | `actionProps` | Props that name an action |
-| `a11y` | Which prop names it for a screen reader |
+| `a11y` | Which prop names it for a screen reader. A note for people and tools: put the name on your element yourself |
 
 ## Describe props your way
 
@@ -28,6 +29,8 @@ A component is a definition and a React component. The definition is what the en
 - `node.bindings`: where each figure came from and its state, if you want to say more than "missing".
 
 ## When it fails
+
+If a figure that `props` says is needed is missing, null or withheld, your component is not drawn and its text takes its place. To draw those states yourself, make the prop optional or use `s.nullableNumber()`.
 
 If it throws, the engine shows `fallbackText`. Without one it uses the title, label, caption or text. The rest of the answer is not affected.
 

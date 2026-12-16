@@ -13,7 +13,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
   {
     title: "Start",
     pages: [
-      { path: "", title: "Introduction", description: "Parergon is a React SDK. A model plans an answer from your components, and every figure in them comes from your data." },
+      { path: "", title: "Introduction", description: "Your assistant writes about revenue. Parergon shows the chart, the total and a button to act on it, inside your own React app. The model chooses what to show. The figures in every chart, table and KPI come from your data." },
       { path: "quick-start", title: "Quick start", description: "Show a first answer, with a figure from your own data." },
       { path: "how-it-works", title: "How it works", description: "What a model may decide, what it may not, and what happens when it tries." },
     ],
@@ -22,12 +22,13 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
     title: "Guides",
     pages: [
       { path: "data", title: "Data and figures", description: "Point components at your data, filter and total it, and say where it comes from." },
-      { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
       { path: "automatic", title: "Automatic mode", description: "Turn a tool result into a KPI or a chart with no model involved." },
+      { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
+      { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK or an A2UI agent." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
       { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
       { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },
-      { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK or an A2UI agent." },
+      { path: "troubleshooting", title: "Troubleshooting", description: "What to check when part of an answer is missing." },
     ],
   },
   {

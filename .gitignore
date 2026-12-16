@@ -16,3 +16,4 @@ _site/
 apps/docs/.server/
 .export-check/
 tests/metrics/results/
+.claude/

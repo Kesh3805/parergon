@@ -118,6 +118,23 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Measured honestly.** Those engine changes did not move the p95 beyond noise. Most of the fall in that number came from the benchmark: it gave the store and the page two catalogs, so each surface was checked and resolved twice. It now shares one, as the docs tell people to.
 **Tried and dropped.** A layer for each card (`will-change`), and smaller blurs: no faster in WebKit.
 
+## ADR-025 — Five hostile reviews, and what they changed · Accepted (16 Dec 2026)
+**Context.** Five separate reviews tried to break the engine, the design, the motion, the docs, and the sites on phones and with access tools. Each defect was reproduced before it was fixed.
+**Withheld values could be worked out.** A filter, sort or limit on a withheld field showed which rows had it. Such a result is now withheld too. Marks belong to a position, so they now move with their rows when a patch adds or removes others.
+**An agent could read host data back.** An A2UI event or link could carry a pointer to it. Pointers are refused in both.
+**Right to left was broken in every production build, and tests did not see it.** The bundler rewrote `:dir(rtl)` as a list of languages. The styles now use `[dir="rtl"]`.
+**A figure never breaks over two lines.** It shrinks until it fits. The earlier wrap was deliberate, so that nothing overflowed; half a number reads as another number, which is worse.
+**API.** `record` is off by default, because the log grew without limit. The brand checker is an entry of its own. Figures lead an automatic answer. Refusals in a stream reach the provider's `onDiagnostic`.
+**Kept.** A plan is accepted whole or not at all. One review asked for single bad components to be dropped; a reader would then see a layout nobody planned. The docs had promised otherwise and were corrected.
+**Reasons.** Where a chart falls back to a table, it now says why.
+
+## ADR-026 — A total that comes apart, outside the default catalog · Accepted (16 Dec 2026)
+**Context.** Every chat product shows a total. None lets the reader ask what is in it without another question.
+**Decision.** `Total` opens into the rows it adds up. Pulling one away, or pressing it, shows what the rest add up to. `Statement` is a sentence whose figures are pointers, because the showcase contradicted itself: its sentence said $1.48M while the card, switched to the first quarter, said $1,265,000. Both are in `@parergon/react/extras`, so the PRD's catalog is unchanged and the first load does not grow.
+**Rules.** Shapes may travel; digits may not. Each figure shown is a sum of host rows, while a part is in the hand too. A row without a value is counted out loud. More than twelve parts are held together as "29 smaller", with their sum. A withheld row has no part and no trace. What a reader took away is theirs alone: it is not sent, and not kept.
+**Engine.** `requiresBindings` was added for props that are objects of pointers. `requiresBinding` would have accepted `{ "total": 99 }`.
+**Cost.** Nothing in the first load. Parts follow the pointer and settle on a spring that starts with the hand's speed; it stops with reduced motion, and everything works from the keyboard.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.

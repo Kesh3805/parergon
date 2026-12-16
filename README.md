@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<p align="center"><strong>Streaming AI answers, drawn as real interface. Every figure on screen comes from data your app trusts.</strong></p>
+<p align="center"><strong>Show AI answers as charts, tables and forms instead of a wall of text.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml"><img src="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -23,21 +23,36 @@
   <a href="https://kesh3805.github.io/parergon/docs/status/">Status</a>
 </p>
 
----
+<p align="center">
+  <a href="https://kesh3805.github.io/parergon/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
+</p>
 
-Parergon is a presentation SDK for chat products. An assistant's answer streams in as text and a plan; Parergon turns the plan into native, accessible React components inside your own UI. The model chooses the components. Your app supplies the figures. A model that types a number into a KPI is refused, and the rest of the answer stays.
+The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.
 
-The docs, the showcase and the Studio all run offline in the browser, with recorded answers. No model is called.
+```tsx
+import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import "@parergon/react/styles.css";
+
+const total = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }] as const;
+
+export const Answer = () => (
+  <ParergonProvider>
+    <ParergonMessage message="Revenue is **still rising**." data={{ total: 1482000 }} descriptors={total} />
+  </ParergonProvider>
+);
+```
 
 ## What it does
 
 - **A model picks the components.** A chart, a table, a form or a component of your own, arranged as it likes.
-- **Your data fills them.** A figure is a pointer such as `{ "path": "/revenue" }` into data your app supplied, never a number the model wrote.
+- **Your data fills them.** Where a figure belongs, the plan holds a pointer such as `{ "path": "/revenue" }` into data your app supplied.
 - **It all streams.** Text, components and data arrive as ordered events. A lost, repeated or out of order event does not break the page.
 - **No code from the model runs.** Answers are JSON, checked against a component list you control. Unknown components, unsafe links and unregistered actions are refused with a reason.
-- **One bad part stays contained.** Each component has its own error boundary. If one throws, its text takes its place and the others carry on.
-- **You choose who plans.** Pass a string and it is a Markdown renderer. Describe your data and fixed rules pick the components (automatic mode). Or let a model send the plan.
-- **It is accessible and branded.** Charts have table fallbacks, motion respects reduced motion, and brands are checked for contrast in light and dark.
+- **You choose who plans.** Pass a string and it is a Markdown renderer. Describe your data and fixed rules pick the components. Or let a model send the plan.
+- **Readers can ask more of it.** Filters, sliders and tabs work in the page, and a [total comes apart](https://kesh3805.github.io/parergon/docs/components/total/) to show what it would be without a part.
+- **It is accessible and branded.** Charts have tables, motion respects reduced motion, and four brands are checked for contrast in light and dark.
+
+The docs, the showcase and the Studio run in the browser with recorded answers. No model is called.
 
 ### What it does not do
 
@@ -47,24 +62,24 @@ It does not call a model, host anything, or check what a model writes in plain s
 
 | | |
 |---|---|
-| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
-| **Streaming engine** | Ordered events with gap and duplicate handling, RFC 6901 bindings with six value states, RFC 6902 data patches, operator pipes, replay, and frames that reuse unchanged parts |
-| **Markdown and maths** | Sanitized GFM, maths rendered as MathML, loaded lazily or passed in for server rendering |
-| **Charts** | First-party SVG charts with a table fallback for each |
+| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines. Two more load on demand: a total to take apart, and sentences with figures from your data |
+| **Streaming engine** | Events put in order, pointers into your data with six states (present, missing, withheld and so on), filters and totals, changes to data or plan afterwards, and replay |
+| **Markdown and maths** | GitHub-style Markdown with raw HTML removed, loaded with the first text or passed in for server rendering. Maths appears once the page's script runs |
+| **Charts** | SVG charts of our own. Line, bar and donut charts each open as a table |
 | **Adapters** | AI SDK `UIMessage` (`fromUIMessage`) and a subset of A2UI 1.0 (`createA2UISession`) |
 | **Actions** | Host actions with optional confirmation, registered by name |
 | **Themes** | Four brands (Gallery, Harbor, Ember, Graphite), light and dark, `checkBrand` for contrast, and `--prg-*` tokens |
 | **Motion** | Figures settle in, lines draw, bars rise, only changed digits roll. A figure never counts up through numbers that are not real. Off with `motion="none"` or reduced motion |
-| **Small** | The first load is under 45 KB compressed, without React, and every change is checked against that budget |
+| **Small** | The first JavaScript load is under 45 KB compressed, without React, and every change is checked against that. Styles add about 14 KB, and Markdown loads with the first text |
 
 ## Packages
 
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components and two extras, lazy Markdown, SVG charts, host actions, brands and motion |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
-| `apps/showcase` | An assistant app with its own shell and brand: five conversations, one per flagship experience in the PRD |
+| `apps/showcase` | An assistant app with its own shell and brand: six recorded answers, with a total to take apart and a made-up number to see refused |
 | `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, inject faults, and export a scenario as React, JSONL or a Vitest test |
 
 ## Install
@@ -82,7 +97,7 @@ Then edit one of the apps in `apps/`, or depend on `@parergon/core` and `@parerg
 
 ## Quick start
 
-A Markdown answer needs nothing else. With trusted data and descriptors, the same component also shows the data:
+The example at the top, with your own text and data, and a source under the figure:
 
 ```tsx
 import { ParergonMessage, ParergonProvider, type DataDescriptor } from "@parergon/react";
@@ -97,13 +112,13 @@ export const Answer = ({ text, result }: { text: string; result: { total: number
 );
 ```
 
-Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a code and a reason. Readers see only "Part of this answer could not be shown."
+Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a code and a reason. Where a plan was refused, readers see "Part of this answer could not be shown."
 
 ## Examples
 
 ### Stream a planned answer
 
-A model can also plan the interface. It names components and points at data; it never sends code or figures. Create a store, dispatch events as your transport delivers them, and render by message id:
+A model can also plan the interface. It names components and points at data; it never sends code or figures. Your server [wraps its plan in events](https://kesh3805.github.io/parergon/docs/models-and-agents/). Create a store, dispatch events as your transport delivers them, and render by message id:
 
 ```tsx
 import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, type HostAction, type StreamEvent } from "@parergon/react";
@@ -169,7 +184,7 @@ export const FromAgent = () => (
 );
 ```
 
-A2UI's basic catalog covers text, layout and inputs. To let an agent use KPIs, tables, charts and your own components, give it the catalog id `PARERGON_A2UI_CATALOG`. The agent cannot write to `/host`, cannot have host data sent back to itself in an event or a link, and cannot ask for a password.
+A2UI's basic catalog covers text, layout and inputs. To let an agent use KPIs, tables, charts and your own components, give it the catalog id `PARERGON_A2UI_CATALOG`. The agent cannot write to `/host`, cannot have host data sent back to itself in an event or a link, and cannot draw a masked password field.
 
 All 43 of A2UI's official basic-catalog examples render, and none is refused as a whole. It is a subset, and `diagnostics` lists whatever was not honoured. Not supported: input checks, choosing several options, icons, renderer functions, `sendDataModel`, and text that recomputes while someone types. Video and audio become links, and a dialog becomes a section that opens in place.
 
@@ -200,11 +215,11 @@ The default theme inherits the host's font. To brand it, pass a brand; set colou
 import { brands, ParergonProvider, type Brand } from "@parergon/react";
 import { checkBrand } from "@parergon/react/brand";
 const acme: Brand = { ...brands.harbor, name: "Acme", light: { ...brands.harbor.light, accent: "#7a1fa2" } };
-checkBrand(acme); // [] when every text pair is 4.5:1 and every control border 3:1
+checkBrand(acme); // [] when, for hex colours, every text pair is 4.5:1 and every control border 3:1
 <ParergonProvider brand={acme}>…</ParergonProvider>;
 ```
 
-Any `--prg-*` token can still be overridden on `.prg-message` directly.
+Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 ## Status
 
@@ -237,7 +252,7 @@ For `pnpm e2e`, set `PW_CHANNEL=msedge` or `chrome` to use an installed browser,
 
 ## Contributing
 
-Issues and pull requests are welcome. Before you open a pull request, run `pnpm verify`, and `pnpm e2e` if you changed an app; CI runs both on every pull request. For a change in direction, read [docs/decisions.md](docs/decisions.md) first, since it records why things are the way they are. Contributions are accepted under the project's license.
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a way past the checks, see [SECURITY.md](SECURITY.md). What changed lately is in the [changelog](CHANGELOG.md).
 
 ## License
 

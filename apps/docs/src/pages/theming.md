@@ -16,7 +16,7 @@ Start from one of the four in `brands`, or write your own. Anything you leave ou
 
 ## Check it
 
-`checkBrand(brand)` returns what is hard to read: text below 4.5 to 1, and control edges below 3 to 1. It also lists values it ignored. An empty list is a pass.
+`checkBrand(brand)`, from `@parergon/react/brand`, returns what is hard to read: text below 4.5 to 1, and control edges below 3 to 1. It also lists values it ignored. An empty list is a pass for hex colours. Other ways of writing a colour are not measured.
 
 It does not check that chart colours are distinct for people with colour blindness. Do that before you ship new ones.
 
@@ -26,12 +26,12 @@ It does not check that chart colours are distinct for people with colour blindne
 
 ## Go further with CSS
 
-Everything is drawn from `--prg-*` properties on `.prg-message`. You can set any of them in your own stylesheet:
+Everything is drawn from `--prg-*` properties on `.prg-message`. Set sizes and spacing in your own stylesheet. Leave colours, fonts and corners to `brand`, which handles light and dark and wins over a stylesheet:
 
 ```css theme.css
 .prg-message {
-  --prg-radius: 8px;
   --prg-size-kpi: 2.25rem;
+  --prg-pad: 20px;
 }
 ```
 

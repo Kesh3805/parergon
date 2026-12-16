@@ -29,7 +29,7 @@ Three things happened there:
 
 ## See what was refused
 
-Pass `onDiagnostic` while you build. Anything the engine turns down is reported there with a code and a reason. Your readers only see "Part of this answer could not be shown."
+Pass `onDiagnostic` while you build. Anything the engine turns down is reported there with a code and a reason. Where a plan was refused, your readers see "Part of this answer could not be shown."
 
 ## Next
 

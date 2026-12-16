@@ -35,7 +35,7 @@ const share = [
 ];
 
 export const FIXTURES: { readonly [type: string]: Fixture } = {
-  Markdown: { use: "Streaming-safe Markdown inside a surface.", node: { type: "Markdown", props: { text: "Revenue rose **4%**. Watch:\n\n- the West region\n- refunds in `2026-03`" } } },
+  Markdown: { use: "Markdown inside a plan.", node: { type: "Markdown", props: { text: "Revenue rose **4%**. Watch:\n\n- the West region\n- refunds in `2026-03`" } } },
   Heading: { use: "A section heading at level 2, 3 or 4.", node: { type: "Heading", props: { text: "Quarterly review", level: 2 } } },
   Text: { use: "A paragraph, with a default, muted or strong tone.", node: text("Revenue rose 4% on the prior quarter, led by the North region.") },
   Callout: { use: "A note that must stand out: info, success, warning or danger.", node: { type: "Callout", props: { title: "Sample data", text: "These figures are illustrative.", tone: "warning" } } },
@@ -139,10 +139,10 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   },
   Button: { use: "Calls a host action the host registered.", node: { type: "Button", props: { label: "Export report", variant: "primary", onPress: { action: "catalog.demo", payload: { from: "Button" } } } } },
   Form: {
-    use: "Groups inputs and submits their values to a host action.",
+    use: "Groups inputs and calls an action with the values its payload names.",
     node: {
       type: "Form",
-      props: { title: "Notify me", submitLabel: "Save", onSubmit: { action: "catalog.demo", payload: { from: "Form" } } },
+      props: { title: "Notify me", submitLabel: "Save", onSubmit: { action: "catalog.demo", payload: { channel: { state: "channel" }, digest: { state: "digest" } } } },
       children: [
         { type: "Select", props: { label: "Channel", stateKey: "channel", options: ["Email", "Slack"], defaultValue: "Email" } },
         { type: "Checkbox", props: { label: "Weekly digest", stateKey: "digest" } },
@@ -153,7 +153,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   Image: {
     use: "An image with required alt text; the source must pass the URL policy.",
     node: { type: "Image", props: { src: "https://example.com/revenue.png", alt: "Revenue by month, rising from January to April", caption: "Figure 1" } },
-    note: "Shown as its alt text: the Studio allows no image origins, so the default URL policy blocks the source.",
+    note: "Shown as its alt text: this page allows no image origins, so the default URL policy blocks the source.",
   },
   Checklist: {
     use: "Tasks with a done count.",
@@ -166,7 +166,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
     node: { type: "Steps", props: { title: "Release", items: bind("/steps"), labelKey: "name", statusKey: "status", detailKey: "note" } },
   },
   Timeline: {
-    use: "Dated milestones in order.",
+    use: "Dated milestones, in the order you give.",
     data: { milestones: [{ label: "Alpha", date: "2026-09-01" }, { label: "Beta", date: "2026-11-15" }, { label: "1.0", date: "2027-02-01" }] },
     node: { type: "Timeline", props: { title: "Release plan", items: bind("/milestones"), labelKey: "label", dateKey: "date" } },
   },

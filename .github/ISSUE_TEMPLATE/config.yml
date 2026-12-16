@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/Kesh3805/parergon/blob/main/SECURITY.md
+    about: Please read this first.

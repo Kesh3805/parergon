@@ -53,7 +53,7 @@ Data changes use `add`, `replace`, `remove` and `test` from [JSON Patch](https:/
 
 ## Limits
 
-A plan over a limit is refused before it is drawn. Change them with `createEngineStore({ limits })`.
+A plan over a limit is refused before it is drawn. Change them with `createEngineStore({ limits })`. A message passed as `message`, without a store, always has these.
 
 ::limits
 
