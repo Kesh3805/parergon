@@ -3,7 +3,7 @@
 import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
-import { any, Bar, coin, Curve, daysBetween, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, price, Quiet, read, text, unread } from "./card.js";
+import { any, Bar, coin, Curve, daysBetween, Dropped, Facts, figure, flag, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
 
 /** The stars a rating fills, of five. The figure is beside them for everyone. */
 const Stars = ({ rating, reviews }: { readonly rating: number | undefined; readonly reviews?: number | undefined }) =>
@@ -60,33 +60,41 @@ const Product = one(
 );
 
 const LINE = { name: text(["item", "title", "product", "description"], true), price: num(["unitPrice"]), amount: num(["lineTotal", "total", "subtotal"]), quantity: num(["qty", "count"]) };
+/** What tells an order's lines from any other list of items. */
+const PRICED = { name: LINE.name, price: num(["unitPrice", "amount", "lineTotal"], true) };
 
 const Receipt = one(
   "Receipt",
   "An order, bill or invoice. Each line has price (for one) with quantity, or amount (for the line). It multiplies and adds up, shows the total it was given, and says when the two differ.",
-  { items: list(["lines", "lineItems"], true), store: text(["from", "merchant", "seller", "name"]), number: text(["order", "orderNumber", "invoice", "id"]), date: text(["orderedAt", "issued"]), due: text(["dueDate"]), shipping: num(["delivery"]), tax: num(["vat"]), tip: num(), discount: num(), total: num(["amountDue"]), status: text() },
-  (r, { title, unit, id, hides }) => {
-    const rows = r.items!.map((x) => {
+  { items: list(["lines", "lineItems"], true, PRICED), store: text(["from", "merchant", "seller", "name"]), number: text(["order", "orderNumber", "invoice", "id"]), date: text(["orderedAt", "issued"]), due: text(["dueDate"]), shipping: num(["delivery"]), tax: num(["vat"]), tip: num(), discount: num(), total: num(["amountDue"]), status: text() },
+  (r, { title, unit: named, id, hides, read, currency }) => {
+    const code = (u: string | undefined) => (u && /^[a-z]{3}$/i.test(u) ? u.toUpperCase() : u);
+    const held = r.items!.map(currency);
+    // A bill that names no currency is in that of its lines, when they agree.
+    const unit = code(named) ?? (held.every((c) => typeof c === "string" && c === held[0]) ? held[0]! : undefined);
+    const units = held.map((c) => (c === null ? null : (c ?? unit)));
+    const mixed = new Set(units).size > 1 || units.includes(null);
+    const rows = r.items!.map((x, i) => {
       const own = read(x, LINE);
       const worth = own.amount ?? (own.price === undefined || unread(own, "quantity", "amount") ? undefined : tidy(own.price * (own.quantity ?? 1)));
-      const other = read(x, { currency: text() }).currency;
-      return { ...own, worth: other && unit && other.toUpperCase() !== unit ? undefined : worth };
+      return { ...own, worth, unit: units[i] ?? undefined };
     });
     const good = rows.filter((x) => x.name !== undefined && x.worth !== undefined);
     const bad = rows.length - good.length;
     const charges = ["shipping", "tax", "tip", "discount"] as const;
     // A sum is offered only when everything that goes into it could be read.
-    const whole = rows.length > 0 && bad === 0 && !unread(r, "total", ...charges) && !hides(["items", "total", ...charges]) && !hides(["price", "amount", "quantity"], LINE);
+    const whole = rows.length > 0 && bad === 0 && !mixed && !unread(r, "total", ...charges) && !hides(["items", "total", ...charges]) && !hides(["price", "amount", "quantity"], LINE);
     const goods = tidy(good.reduce((n, x) => n + x.worth!, 0));
     const more = charges.flatMap((name) => (r[name] === undefined ? [] : [[name, name === "discount" ? -Math.abs(r[name]) : r[name]] as const]));
     const sum = tidy(more.reduce((n, [, v]) => n + v, goods));
     const same = (n: number) => r.total !== undefined && Math.abs(r.total - n) < 0.5 * 10 ** -coin(unit);
-    // Prices that hold the tax already: the total is the same without it.
+    // The total may be the lines without the tax: because they hold it already, or because it comes on top. The bill does not say which.
     const within = whole && r.tax !== undefined && r.tax !== 0 && !same(sum) && same(tidy(sum - r.tax));
     const total = r.total ?? (whole ? sum : undefined);
     const date = moment(r.date);
     const money = inColumn([...good.flatMap((x) => [x.worth!, x.quantity !== undefined && x.quantity !== 1 ? (x.price ?? 0) : 0]), ...more.map(([, v]) => v), total ?? 0], unit);
-    const label = { shipping: "Shipping", tax: within ? "Tax, included" : "Tax", tip: "Tip", discount: "Discount" };
+    const label = { shipping: "Shipping", tax: "Tax", tip: "Tip", discount: "Discount" };
+    const each = (x: (typeof good)[number], v: number) => (mixed ? price(v, x.unit) : money(v));
     return (
       <>
         <Head id={id} name={title ?? r.store ?? "Receipt"} under={[r.number, date.text].filter(Boolean).join(", ")} aside={r.status ? <Pill>{r.status}</Pill> : null} />
@@ -97,11 +105,11 @@ const Receipt = one(
                 {x.name}
                 {x.quantity !== undefined && x.quantity !== 1 ? (
                   <small>
-                    <bdi>{x.price !== undefined && tidy(x.price * x.quantity) === x.worth ? `${price(x.quantity)} × ${money(x.price)}` : `Quantity ${price(x.quantity)}`}</bdi>
+                    <bdi>{x.price !== undefined && tidy(x.price * x.quantity) === x.worth ? `${price(x.quantity)} × ${each(x, x.price)}` : `Quantity ${price(x.quantity)}`}</bdi>
                   </small>
                 ) : null}
               </span>
-              <bdi>{money(x.worth!)}</bdi>
+              <bdi>{each(x, x.worth!)}</bdi>
             </li>
           ))}
         </ul>
@@ -125,7 +133,9 @@ const Receipt = one(
             </strong>
           </p>
         )}
-        {bad > 0 ? <p className="prg-x-note">{plural(bad, "line")} without a price that can be read{total === undefined ? ", so there is no total" : ""}.</p> : total === undefined ? <p className="prg-x-note">Part of this is missing or withheld, so there is no total.</p> : null}
+        {within ? <p className="prg-x-note">The total is the lines without the tax.</p> : null}
+        {mixed ? <p className="prg-x-note">{units.includes(null) ? "A currency here is not known" : "These are in different currencies"}, so they are not added up.</p> : null}
+        {bad > 0 ? <p className="prg-x-note">{plural(bad, "line")} without a price that can be read{total === undefined ? ", so there is no total" : ""}.</p> : total === undefined && !mixed ? <p className="prg-x-note">Part of this is missing or withheld, so there is no total.</p> : null}
         {whole && r.total !== undefined && !same(sum) && !within ? (
           <p className="prg-o-alert">
             <Icon name="warning" />
@@ -138,28 +148,33 @@ const Receipt = one(
   },
 );
 
-const EVENT = { what: text(["status", "event", "title", "name", "label"], true), when: text(["at", "time", "date", "timestamp"]), where: text(["location", "place"]), done: any(["complete", "completed"]) };
+const EVENT = { what: text(["status", "event", "title", "name", "label"], true), when: text(["at", "time", "date", "timestamp"]), where: text(["location", "place"]), done: flag(["complete", "completed"]) };
 
 const Parcel = one(
   "Parcel",
   "Where a delivery is. Each event has happened unless it says done: false. Events with times may come newest or oldest first; without, oldest first.",
   { events: list(["steps", "history", "updates"], true), number: text(["tracking", "trackingNumber", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate"]) },
-  (r, { title, id }) => {
+  (r, { title, id, hides, read }) => {
     const events = r.events!.map((e) => read(e, EVENT)).filter((e) => e.what !== undefined);
+    const lost = r.events!.length - events.length;
     const times = events.map((e) => moment(e.when)).flatMap(({ at, day, clock }) => (day ? [at ?? Date.parse(`${day}T${clock ?? "00:00"}Z`)] : []));
     if (times.length > 1 && times[0]! > times[times.length - 1]!) events.reverse();
-    const done = events.filter((e) => e.done !== false).length;
-    const last = events[done - 1];
+    // Without times, steps still to come at the top mean the newest is first.
+    else if (times.length === 0 && events.length > 1 && events[0]!.done === false && events[events.length - 1]!.done !== false) events.reverse();
+    // Where it is now cannot be said around an event, or a "done", that is missing here.
+    const unsure = lost > 0 || events.some((e) => unread(e, "done")) || hides(["events"]) || hides(["what", "done"], EVENT);
+    const now = unsure ? -1 : events.reduce((n, e, i) => (e.done === false ? n : i), -1);
+    const last = events[now];
     const eta = moment(r.eta);
     const year = eta.year;
     return (
       <>
-        <Head id={id} over={title ?? (r.eta ? `Expected ${eta.text}` : done === 0 ? undefined : done < events.length ? "On its way" : "Latest update")} name={last?.what ?? "Not sent yet"} under={[r.carrier, r.number].filter(Boolean).join(" ")} />
+        <Head id={id} over={title ?? (r.eta ? `Expected ${eta.text}` : now < 0 ? undefined : now < events.length - 1 ? "On its way" : "Latest update")} name={unsure ? "Not known where it is" : (last?.what ?? "Not sent yet")} under={[r.carrier, r.number].filter(Boolean).join(" ")} />
         {/* How far along it is can be drawn only when the steps ahead are known. */}
-        {done < events.length ? (
+        {!unsure && now < events.length - 1 ? (
           <div className="prg-parcel-way">
             <span>{r.from}</span>
-            <Bar share={Math.max(0, done - 1) / Math.max(1, events.length - 1)} />
+            <Bar share={Math.max(0, now) / Math.max(1, events.length - 1)} />
             <span>{r.to}</span>
           </div>
         ) : r.from && r.to ? (
@@ -169,10 +184,10 @@ const Parcel = one(
           {[...events].reverse().map((e, i) => {
             const at = events.length - 1 - i;
             return (
-              <li key={at} data-done={at < done || undefined} data-now={at === done - 1 || undefined}>
+              <li key={at} data-done={(e.done !== false && !unread(e, "done")) || undefined} data-now={at === now || undefined}>
                 <span>
                   {e.what}
-                  {at < done ? null : <span className="prg-sr"> (not yet)</span>}
+                  {e.done === false ? <span className="prg-sr"> (not yet)</span> : null}
                   {e.where ? <small>{e.where}</small> : null}
                 </span>
                 <bdi>{moment(e.when, year).text}</bdi>
@@ -180,6 +195,7 @@ const Parcel = one(
             );
           })}
         </ol>
+        <Dropped count={lost} what="event" />
       </>
     );
   },
@@ -264,7 +280,7 @@ const Forecast = one(
   "Forecast",
   "The weather at a place. hours: a list of {time, temperature, rain: the chance in %}.",
   { place: text(["city", "location", "name"], true), temperature: num(["temp", "now", "current"], true), feels: num(["feelsLike"]), high: num(["max"]), low: num(["min"]), sky: text(["condition", "summary"]), hours: list(["hourly"]), wind: text(), degrees: text(["scale"]) },
-  (r, { id, unit }) => {
+  (r, { id, unit, read }) => {
     const hours = (r.hours ?? []).map((h) => read(h, HOUR)).filter((h) => h.time !== undefined && h.temperature !== undefined);
     const mark = `°${/^f|fahrenheit/i.test(r.degrees ?? unit ?? "") ? "F" : /^c|celsius/i.test(r.degrees ?? unit ?? "") ? "C" : ""}`;
     const t = (v: number) => `${formatNumber(v)}°`;
@@ -308,14 +324,24 @@ const Forecast = one(
 /** Rows a list draws; its sums are over all of them. */
 const MAX_ROWS = 200;
 
+const OUT = /^(out|outflow|outgoing|debit|withdrawal|expense|payment|purchase|fee|charge|sent)$/i;
+const IN = /^(in|inflow|incoming|credit|deposit|income|received|refund)$/i;
+
 const Ledger = many(
   "Ledger",
-  "Money in and out, day by day. A negative amount, or one whose direction is debit, is money out.",
+  "Money in and out, day by day. A negative amount is money out. When every amount is positive, direction says which way each went: in or out.",
   { name: text(["merchant", "description", "payee", "title"], true), amount: num(["value"], true), date: text(["day", "postedAt", "when"]), category: text(), direction: text(["type"]) },
-  (given, { title, unit, unitOf, mixed, hides, id }) => {
-    const rows = given.map((r) => ({ ...r, unit: unitOf(r), amount: /^(debit|withdrawal|expense)$/i.test(r.direction ?? "") ? -Math.abs(r.amount!) : /^(credit|deposit|income)$/i.test(r.direction ?? "") ? Math.abs(r.amount!) : r.amount! }));
+  (given, { title, unit, unitOf, mixed, whole, hides, id }) => {
+    const signs = given.some((r) => r.amount! < 0);
+    const rows = given.map((r) => {
+      const says = OUT.test(r.direction ?? "") ? -1 : IN.test(r.direction ?? "") ? 1 : r.direction === undefined && !unread(r, "direction") ? 0 : undefined;
+      // A minus always means out. Beside amounts with signs, a word that goes against the sign settles nothing.
+      const way = r.amount! < 0 ? -1 : signs ? (says === -1 ? undefined : 1) : says === 0 ? 1 : says;
+      return { ...r, unit: unitOf(r), amount: way === -1 ? -Math.abs(r.amount!) : r.amount!, way };
+    });
+    const clear = rows.every((r) => r.way !== undefined);
     // Nothing is added across currencies, nor around an amount that was withheld.
-    const adds = !mixed && !hides(["amount", "direction"]);
+    const adds = !mixed && whole && clear && !hides(["amount"]);
     const sum = (of: typeof rows) => tidy(of.reduce((n, r) => n + r.amount!, 0));
     const money = inColumn(rows.map((r) => r.amount!), unit);
     const signed = (v: number, own = money) => `${v > 0 ? "+" : ""}${own(v)}`;
@@ -357,7 +383,7 @@ const Ledger = many(
                       {r.name}
                       {r.category ? <small>{r.category}</small> : null}
                     </span>
-                    <strong data-in={r.amount! > 0 || undefined}>{mixed ? signed(r.amount!, (v) => price(v, r.unit)) : signed(r.amount!)}</strong>
+                    <strong data-in={(r.way === 1 && r.amount! > 0) || undefined}>{(r.way === undefined ? (v: number, own = money) => own(v) : signed)(r.amount!, mixed ? (v) => price(v, r.unit) : money)}</strong>
                   </li>
                 ))}
               </ul>
@@ -365,7 +391,8 @@ const Ledger = many(
           );
         })}
         {rows.length > shown.length ? <p className="prg-x-note">{formatNumber(rows.length - shown.length)} more are not shown{adds ? ", and are in the sums" : ""}.</p> : null}
-        {mixed ? <p className="prg-x-note">These are in different currencies, so they are not added up.</p> : null}
+        {mixed ? <p className="prg-x-note">{mixed}</p> : null}
+        {clear ? null : <p className="prg-x-note">For some of these it is not known whether the money came in or went out, so they are not added up.</p>}
       </>
     );
   },
@@ -375,8 +402,8 @@ const Budget = many(
   "Budget",
   "What was spent of each limit, and what is left.",
   { name: text(["category", "title"], true), spent: num(["used", "actual"], true), limit: num(["budget", "planned", "cap"], true) },
-  (rows, { title, unit, unitOf, mixed, hides, id }) => {
-    const adds = !mixed && !hides(["spent", "limit"]);
+  (rows, { title, unit, unitOf, mixed, whole, hides, id }) => {
+    const adds = !mixed && whole && !hides(["spent", "limit"]);
     const [spent, limit] = [tidy(rows.reduce((n, r) => n + r.spent!, 0)), tidy(rows.reduce((n, r) => n + r.limit!, 0))];
     const left = tidy(limit - spent);
     const says = (n: number, own = unit) => `${price(Math.abs(n), own)} ${n < 0 ? "over" : "left"}`;
@@ -413,9 +440,9 @@ const Quote = one(
   "Quote",
   "The price of a share, coin or rate. It works out the change since previous. history: a list of numbers, oldest first.",
   { name: text(["company", "symbol", "ticker"], true), price: num(["last", "rate"], true), symbol: text(["ticker", "code"]), previous: num(["previousClose"]), low: num(["dayLow"]), high: num(["dayHigh"]), history: list(["prices", "series"]), asOf: text(["updated", "time", "at"]) },
-  (r, { unit, id }) => {
+  (r, { unit, id, read }) => {
     const change = r.previous === undefined ? undefined : tidy(r.price! - r.previous);
-    const history = (r.history ?? []).map((h) => (isNumber(h) ? h : read(h, { value: num(["price", "close"]) }).value)).filter(isNumber);
+    const history = (r.history ?? []).map((h) => figure(h) ?? read(h, { value: num(["price", "close"]) }).value).filter(isNumber);
     const way = change === undefined || change === 0 ? "flat" : change > 0 ? "up" : "down";
     return (
       <>

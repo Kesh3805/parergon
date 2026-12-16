@@ -92,7 +92,7 @@ it("trusts the total it was given, whatever the lines are made of", () => {
   expect(text()).toBe("ReceiptSeatsQuantity 3$30Total$30");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: 120 }], vat: 20, total: 120 });
-  expect(text()).toContain("Tax, included");
+  expect(text()).toContain("The total is the lines without the tax.");
   expect(text()).not.toContain("add up");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: "100.00" }], tax: "8.50", total: "108.50", currency: "USD" });
@@ -123,7 +123,7 @@ it("works nothing out around a value that was withheld", () => {
   expect(text()).not.toMatch(/In5|Out/);
   cleanup();
   show("Product", { name: "Lamp", price: 4 }, {}, hide("/price"));
-  expect(text()).toBe("Not shown: price is withheld.");
+  expect(text()).toBe("Not shown: price is withheld or still loading.");
   cleanup();
   // What has no part in a sum takes nothing from it.
   show("Receipt", { ...order, number: "A-1" }, {}, hide("/number"));
@@ -416,4 +416,155 @@ it("says when a field has no value, and never reaches past the record", () => {
   expect(text()).toContain("No value");
   expect(text()).toContain("Not a single value");
   expect(text()).not.toContain("Object");
+});
+
+/* The second hostile review ----------------------------------------------------------------------- */
+
+it("does not give a withheld currency the one the model named, nor add around it", () => {
+  const two = [{ name: "a", amount: 100, currency: "USD" }, { name: "b", amount: 100000, currency: "JPY" }];
+  show("Ledger", two, { unit: "USD" }, { "/it/1/currency": "suppressed" });
+  expect(text()).toContain("A currency here is not known");
+  expect(text()).not.toMatch(/100,100|\$100,000/);
+  cleanup();
+  show("Product", { name: "Lamp", price: 5000, currency: "JPY" }, { unit: "USD" }, { "/it/currency": "suppressed" });
+  expect(text()).toBe("Lamp5,000");
+  cleanup();
+  show("Design", { price: 5000, currency: "JPY" }, { layout: [{ figure: "price" }], unit: "USD" }, { "/it/currency": "suppressed" });
+  expect(text()).toBe("5,000");
+  cleanup();
+  show("Receipt", { items: [{ name: "a", amount: 100, currency: "USD" }, { name: "b", amount: 10000, currency: "JPY" }] }, {}, { "/it/items/1/currency": "suppressed" });
+  expect(text()).not.toMatch(/10,100|Total/);
+});
+
+it.each([
+  [[{ what: "Picked up", done: true }, { what: "Delivered", done: 0 }], "Picked up"],
+  [[{ what: "Picked up", done: "true" }, { what: "Delivered", done: "false" }], "Picked up"],
+  [[{ what: "Delivered", done: false }, { what: "Out", done: false }, { what: "Picked up", done: true }], "Picked up"],
+  [[{ what: "Picked up", done: true }, { what: "Customs", done: false }, { what: "Arrived", done: true }], "Arrived"],
+])("says a parcel is where its last finished event was", (events, where) => {
+  show("Parcel", { events });
+  expect(screen.getByRole("heading").textContent).toBe(where);
+});
+
+it("does not say where a parcel is around an event that is missing here", () => {
+  const events = [{ what: "Picked up", done: true }, { what: "Delivered", done: false }];
+  for (const [given, annotations] of [[events, { "/it/events/1/done": "suppressed" }], [events, { "/it/events/1": "suppressed" }], [[...events, { when: "09:00" }], undefined]] as const) {
+    show("Parcel", { events: given }, {}, annotations);
+    expect(screen.getByRole("heading").textContent).toBe("Not known where it is");
+    cleanup();
+  }
+});
+
+it("takes a bill's currency from its lines, and adds nothing across two", () => {
+  show("Receipt", { items: [{ name: "a", amount: 100, currency: "USD" }, { name: "b", amount: 10000, currencyCode: "JPY" }] });
+  expect(text()).toContain("¥10,000");
+  expect(text()).toContain("different currencies");
+  expect(text()).not.toContain("Total");
+  cleanup();
+  show("Receipt", { items: [{ name: "a", amount: 100, currency: "USD" }] }, { unit: "usd" });
+  expect(text()).toContain("Total$100");
+  cleanup();
+  show("Receipt", { items: [{ name: "a", amount: 100, currency: "EUR" }] });
+  expect(text()).toContain("Total€100");
+});
+
+it("says when how often, or how much, to take is not there", () => {
+  const rows = [{ medicine: "A", times: ["09:00"], frequency: "weekly", dose: 15, unit: "mg" }];
+  show("Doses", rows, {}, { "/it/0/frequency": "suppressed" });
+  expect(text()).toContain("How often not available");
+  cleanup();
+  show("Doses", [{ medicine: "A", times: ["09:00"] }, { medicine: "C", times: "22:00" }]);
+  expect(text()).not.toMatch(/Nothing|1 dose/);
+});
+
+it("adds nothing up when a row is left out, or still loading", () => {
+  show("Ledger", [{ name: "a", amount: -100 }, { name: "b", amount: "1,200.00" }], { unit: "USD" });
+  expect(text()).not.toMatch(/Out/);
+  cleanup();
+  show("Budget", [{ name: "a", spent: 100, limit: 200 }, { name: "b", spent: "x", limit: 5 }], { unit: "USD" });
+  expect(document.querySelector(".prg-budget-left")).toBeNull();
+  cleanup();
+  show("Pipeline", [{ name: "a", stage: "Won", amount: 100 }, { name: "b", stage: "Won", amount: "x" }], { unit: "USD" });
+  expect(text()).not.toContain("$100");
+  cleanup();
+  show("Receipt", { items: [{ name: "a", amount: 100 }] }, { unit: "USD" }, { "/it/tax": "loading" });
+  expect(text()).not.toContain("Total");
+});
+
+it("reads which way money went, and says so when that is not known", () => {
+  show("Ledger", [{ name: "Rent", amount: 900, direction: "out" }, { name: "Pay", amount: 2000, direction: "in" }], { unit: "USD" });
+  expect(text()).toContain("In$2,000Out$900");
+  cleanup();
+  show("Ledger", [{ name: "Shoes", amount: -50, type: "credit" }, { name: "Pay", amount: 80 }], { unit: "USD" });
+  expect(text()).toContain("In$80Out$50");
+  cleanup();
+  for (const [rows, annotations] of [[[{ name: "Rent", amount: 900, direction: "transfer" }]], [[{ name: "Rent", amount: 900, direction: "debit" }], { "/it/0/direction": "suppressed" }]] as [unknown, object?][]) {
+    show("Ledger", rows, { unit: "USD" }, annotations);
+    expect(text()).toContain("$900");
+    expect(text()).not.toMatch(/\+|In\$/);
+    cleanup();
+  }
+});
+
+it("puts the record's currency on money, and on nothing else", () => {
+  const home = { beds: 3, rating: 4.5, pulse: 72.5, price: 465000, currency: "USD" };
+  show("Design", home, { layout: [{ figure: "beds" }, { figure: "rating" }, { figure: "pulse", unit: "BPM" }, { fact: "price", label: "Asking" }] });
+  expect(text()).toBe("34.572.5 BPMAsking$465,000");
+});
+
+it("does not write the noise of adding decimals", () => {
+  show("Ledger", [{ name: "a", amount: 0.1 + 0.2 }, { name: "b", amount: 19.99 }], { unit: "USD" });
+  expect(text()).toContain("+$0.30");
+  expect(text()).not.toMatch(/0000/);
+  cleanup();
+  show("Receipt", { items: [{ name: "a", price: 1.1, quantity: 3 }], total: 1.1 * 3 }, { unit: "USD" });
+  expect(text()).toContain("Total$3.30");
+});
+
+it("never shows another field as one that was withheld or cannot be read", () => {
+  show("Product", { name: "Lamp", price: 8, amount: 24 }, {}, { "/it/price": "suppressed" });
+  expect(text()).toContain("Not shown: price is withheld");
+  cleanup();
+  show("Product", { name: "Lamp", price: "On request", amount: 24 });
+  expect(text()).toBe("Not shown: there is no price that can be read.");
+  cleanup();
+  // What is withheld inside a list is not what is missing above it.
+  show("Case", { title: "Help", messages: [{ text: "Hi", from: "Ann" }] }, {}, { "/it/messages/0/subject": "suppressed" });
+  expect(text()).toContain("Help");
+});
+
+it("holds back what a list item cannot back up", () => {
+  for (const gone of ["quantity", "amount"]) {
+    show("Receipt", { items: [{ name: "a", price: 10, quantity: 3, amount: gone === "amount" ? 25 : undefined }] }, {}, { [`/it/items/0/${gone}`]: "suppressed" });
+    expect(text()).toContain("1 line without a price that can be read");
+    expect(text()).not.toMatch(/10|30/);
+    cleanup();
+  }
+  show("Match", { home: "A", away: "B", homeScore: 3, awayScore: 1, periods: [{ home: 1, away: 1 }, { home: 2, away: 0 }] }, {}, { "/it/periods/1": "suppressed" });
+  expect(text()).not.toContain("do not add up");
+  cleanup();
+  show("Uptime", [{ name: "Site", days: ["100", "100"] }]);
+  expect(text()).toContain("All at 100%");
+  cleanup();
+  show("Course", { name: "C", lessons: [{ name: "a", minutes: 5, done: 1 }, { name: "b", minutes: 10, done: "true" }] });
+  expect(text()).toContain("Finished");
+});
+
+it("suggests a bill for an order, and no parcel for a calendar", () => {
+  const types = (data: unknown) => suggest(data, registry, 20).map((x) => x.type);
+  expect(types({ order: { id: "7", status: "Paid", date: "2026-06-03", items: [{ name: "A", price: 4 }], total: 4 } })).toContain("Receipt");
+  expect(types({ events: [{ title: "Board meeting", date: "2027-01-02" }, { title: "Offsite", date: "2027-02-02" }] })).not.toContain("Parcel");
+  expect(types({ up: { events: [{ title: "Board meeting", date: "2027-01-02" }] } })).not.toContain("Parcel");
+  expect(types({ deals: [{ deal: "a", amount: 500, currency: "USD" }, { deal: "b", amount: 90000, currency: "JPY" }] })).not.toContain("Ranking");
+});
+
+it("counts a shift over several days, and writes figures and times as they came", () => {
+  show("Rota", [{ name: "Ann", shifts: [{ day: "Fri", start: "2026-06-05T18:00", end: "2026-06-08T08:00" }] }]);
+  expect(text()).toContain("62 h");
+  cleanup();
+  show("Loan", { price: 1500.5, rate: 5, years: 2 }, { unit: "USD" });
+  expect(text()).toContain("Borrowed$1,500.50");
+  cleanup();
+  show("Parcel", { events: [{ what: "Sent", when: "2026-06-03T25:10" }] });
+  expect(text()).toContain("2026-06-03T25:10");
 });

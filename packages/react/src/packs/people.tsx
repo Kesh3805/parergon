@@ -5,7 +5,7 @@ import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
 import { words } from "../statement.js";
-import { any, Bar, Dropped, Facts, Head, inColumn, lasting, list, many, moment, Money, near, num, one, Picture, Pill, price, Quiet, read, text } from "./card.js";
+import { any, Bar, Dropped, Facts, figure, flag, Head, inColumn, daysBetween, lasting, list, many, moment, Money, near, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The first letters of the first and last name. */
@@ -23,13 +23,13 @@ const Face = ({ name }: { readonly name: string }) => (
 
 /* Support --------------------------------------------------------------------------------------- */
 
-const MESSAGE = { text: text(["body", "message", "content"], true), from: text(["author", "name", "sender"]), when: text(["at", "time", "date"]), ours: any(["agent", "mine", "staff", "outbound"]) };
+const MESSAGE = { text: text(["body", "message", "content"], true), from: text(["author", "name", "sender"]), when: text(["at", "time", "date"]), ours: flag(["agent", "mine", "staff", "outbound"]) };
 
 const Case = one(
   "Case",
   "A support request and what was said. messages: {from, text, when, ours: true for your side}.",
   { subject: text(["title", "name"], true), number: text(["id", "ticket", "case"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"]) },
-  (r, { id }) => {
+  (r, { id, read }) => {
     const opened = r.opened === undefined ? undefined : moment(r.opened);
     const said = (r.messages ?? []).map((m) => read(m, MESSAGE)).filter((m) => m.text !== undefined);
     return (
@@ -61,7 +61,7 @@ const Uptime = many(
   { name: text(["service", "system"], true), days: list(["history", "uptime"], true) },
   (rows, { title, id, hides }) => {
     const level = (v: unknown) => (!isNumber(v) ? "none" : v >= 100 ? "full" : v >= 99 ? "most" : "low");
-    const all = rows.map((r) => ({ name: r.name!, days: r.days!.slice(-90), known: r.days!.slice(-90).filter(isNumber) }));
+    const all = rows.map((r) => ({ name: r.name!, days: r.days!.slice(-90).map(figure), known: r.days!.slice(-90).map(figure).filter(isNumber) }));
     const last = all.map((r) => level(r.days[r.days.length - 1]));
     const [down, unknown] = ["low", "none"].map((l) => last.filter((x) => x === l).length) as [number, number];
     const says = down ? `${plural(down, "service")} below 99% on the last day` : unknown ? `No reading for ${plural(unknown, "service")} on the last day` : last.every((l) => l === "full") ? "All at 100% on the last day" : "All at 99% or more on the last day";
@@ -168,7 +168,7 @@ const Recipe = one(
   "Recipe",
   "Something to cook. The reader changes the servings and the amounts follow. ingredients: {name, amount, unit}; steps: a list of text.",
   { name: text(["title", "dish"], true), ingredients: list(["items"], true), serves: num(["servings", "yield", "portions"]), minutes: num(["totalMinutes"]), steps: list(["method", "instructions", "directions"]), note: text(["description", "summary"]), image: text(["imageUrl", "photo"]) },
-  (r, { id }) => {
+  (r, { id, read }) => {
     const parts = r.ingredients!.map((p) => (typeof p === "string" ? { name: p } : read(p, PART))).filter((p) => p.name !== undefined);
     const steps = (r.steps ?? []).map((t) => (typeof t === "string" ? t : read(t, { text: text(["step", "description"]) }).text)).filter((t) => t !== undefined);
     return (
@@ -189,7 +189,7 @@ const Nutrition = one(
   "Nutrition",
   "What is in a serving. nutrients: {name, amount, unit, daily: % of a day}.",
   { calories: num(["kcal"], true), nutrients: list(["items"], true), name: text(["food", "title"]), serving: text(["servingSize"]) },
-  (r, { title, id }) => {
+  (r, { title, id, read }) => {
     const rows = r.nutrients!.map((n) => read(n, NUTRIENT)).filter((n) => n.name !== undefined && n.amount !== undefined);
     return (
       <>
@@ -303,8 +303,10 @@ const Doses = many(
   "Doses",
   "What to take and when. times: a list of HH:MM. Give frequency when it is not every day.",
   { name: text(["medicine", "medication", "drug", "supplement"], true), times: list(["at", "schedule"], true), dose: text(["amount", "strength"]), unit: text(), frequency: text(["often"]), note: text(["instructions"]) },
-  (rows, { title, id, hides }) => {
-    const doseOf = (r: (typeof rows)[number]) => [r.dose && r.unit && /^[\d.]+$/.test(r.dose) ? `${r.dose} ${r.unit}` : r.dose, r.frequency && capital(r.frequency), r.note].filter(Boolean).join(". ");
+  (rows, { title, id, whole, hides }) => {
+    // "Weekly" left out in silence would read as every day.
+    const lost = (r: (typeof rows)[number]) => ([["dose", "Dose"], ["unit", "Unit"], ["frequency", "How often"], ["note", "Instructions"]] as const).filter(([k]) => unread(r, k)).map(([, name]) => `${name} not available`);
+    const doseOf = (r: (typeof rows)[number]) => [r.dose && r.unit && /^[\d.]+$/.test(r.dose) ? `${r.dose} ${r.unit}` : r.dose, r.frequency && capital(r.frequency), r.note, ...lost(r)].filter(Boolean).join(". ");
     const part = (clock: string) => {
       const h = Number(clock.slice(0, 2));
       return h < 4 ? "Night" : [...PARTS].reverse().find(([, from]) => h >= from)![0];
@@ -313,7 +315,7 @@ const Doses = many(
     const all = every.flatMap((x) => (x.t === undefined ? [] : [{ r: x.r, t: x.t }]));
     const unclear = every.filter((x) => x.t === undefined);
     // "Nothing" is said only when every time is known.
-    const sure = unclear.length === 0 && !hides(["times"]);
+    const sure = whole && unclear.length === 0 && !hides(["times"]);
     return (
       <>
         <Head id={id} name={title ?? "What to take"} under={sure ? plural(all.length, "dose") : undefined} />
@@ -344,7 +346,7 @@ const Doses = many(
               </li>
             ))}
           </ul>
-        ) : hides(["times"]) ? <p className="prg-x-note">A time here is withheld.</p> : null}
+        ) : hides(["times"]) ? <p className="prg-x-note">A time here is withheld or still loading.</p> : null}
       </>
     );
   },
@@ -408,7 +410,7 @@ function Terms({ price: whole, deposit, rate, years, unit }: { readonly price: n
           <i style={vars({ "--prg-share": interest })} />
         </div>
       ) : null}
-      <Facts of={[["Borrowed", price(near(owed), unit)], ["Interest", price(interest === 0 ? 0 : near(interest), unit)], ["Rate", price(rate, "%")]]} />
+      <Facts of={[["Borrowed", price(tidy(owed), unit)], ["Interest", price(interest === 0 ? 0 : near(interest), unit)], ["Rate", price(rate, "%")]]} />
     </>
   );
 }
@@ -536,17 +538,17 @@ const Quiz = many(
   "interactive",
 );
 
-const LESSON = { name: text(["title", "lesson"], true), minutes: num(["durationMinutes"]), done: any(["complete", "completed"]) };
+const LESSON = { name: text(["title", "lesson"], true), minutes: num(["durationMinutes"]), done: flag(["complete", "completed"]) };
 
 const Course = one(
   "Course",
   "Lessons, and how much of them is left. lessons: {name, minutes, done}.",
   { name: text(["title", "course"], true), lessons: list(["modules", "units", "chapters"], true), teacher: text(["instructor", "author"]), note: text(["description"]) },
-  (r, { id, hides }) => {
+  (r, { id, hides, read }) => {
     const lessons = r.lessons!.map((l) => read(l, LESSON)).filter((l) => l.name !== undefined);
     const done = lessons.filter((l) => l.done === true).length;
     // With a lesson missing from the list, how far along it is cannot be said.
-    const part = lessons.length === 0 || lessons.length < r.lessons!.length || hides(["lessons"]) || hides(["name", "done", "minutes"], LESSON);
+    const part = lessons.length === 0 || lessons.length < r.lessons!.length || lessons.some((l) => unread(l, "done")) || hides(["lessons"]) || hides(["name", "done", "minutes"], LESSON);
     const rest = lessons.filter((l) => l.done !== true);
     const left = !part && rest.every((l) => l.minutes !== undefined) ? rest.reduce((n, l) => n + l.minutes!, 0) : undefined;
     return (
@@ -580,8 +582,8 @@ const Pipeline = many(
   "Pipeline",
   "Deals by stage, with what each stage is worth. Stages keep the order they first appear in.",
   { name: text(["deal", "account", "company", "title"], true), stage: text(["status", "phase"], true), amount: num(["value", "worth"], true), owner: text(["rep"]), closes: text(["closeDate", "expected"]) },
-  (rows, { title, unit, unitOf, mixed, hides, id }) => {
-    const adds = !mixed && !hides(["amount"]);
+  (rows, { title, unit, unitOf, mixed, whole, hides, id }) => {
+    const adds = !mixed && whole && !hides(["amount"]);
     const sum = (of: typeof rows) => tidy(of.reduce((n, r) => n + r.amount!, 0));
     const stages = [...new Set(rows.map((r) => r.stage!))].map((name) => ({ name, deals: rows.filter((r) => r.stage === name).sort((a, b) => b.amount! - a.amount!) }));
     const most = Math.max(...stages.map((x) => sum(x.deals)), 0);
@@ -604,7 +606,7 @@ const Pipeline = many(
             </li>
           ))}
         </ol>
-        {mixed ? <p className="prg-x-note">These are in different currencies, so they are not added up.</p> : null}
+        {mixed ? <p className="prg-x-note">{mixed}</p> : null}
       </>
     );
   },
@@ -661,7 +663,7 @@ const Match = one(
   "Match",
   "Two sides and the score. periods: {name, home, away}; when they do not add up to the score, it says so.",
   { home: text(["homeTeam", "team1"], true), away: text(["awayTeam", "team2"], true), homeScore: num(["score1"]), awayScore: num(["score2"]), status: text(["state"]), starts: text(["date", "kickoff", "time"]), venue: text(["place", "stadium"]), league: text(["competition", "tournament"]), periods: list(["quarters", "sets", "halves"]) },
-  (r, { id }) => {
+  (r, { id, hides, read }) => {
     const played = r.homeScore !== undefined && r.awayScore !== undefined;
     const periods = (r.periods ?? []).map((p) => read(p, PERIOD)).filter((p) => p.home !== undefined && p.away !== undefined);
     const side = (who: "home" | "away") => {
@@ -674,7 +676,7 @@ const Match = one(
         </p>
       );
     };
-    const sums = periods.length > 0 && played && (tidy(periods.reduce((n, p) => n + p.home!, 0)) !== r.homeScore || tidy(periods.reduce((n, p) => n + p.away!, 0)) !== r.awayScore);
+    const sums = periods.length > 0 && periods.length === r.periods!.length && !hides(["periods"]) && !hides(["home", "away"], PERIOD) && played && (tidy(periods.reduce((n, p) => n + p.home!, 0)) !== r.homeScore || tidy(periods.reduce((n, p) => n + p.away!, 0)) !== r.awayScore);
     return (
       <>
         {/* The sides are named just below, large: the heading is for those who move by headings. */}
@@ -717,6 +719,7 @@ const Match = one(
           </table>
         ) : null}
         {sums ? <p className="prg-x-note">The parts do not add up to the score, as with sets or extra points.</p> : null}
+        <Dropped count={(r.periods ?? []).length - periods.length} what="part" />
       </>
     );
   },
@@ -731,7 +734,7 @@ const Rota = many(
   "Rota",
   "Who works when. shifts: {day, start, end} with HH:MM; one that ends earlier than it starts runs past midnight. It adds up the hours.",
   { name: text(["person", "employee", "member"], true), shifts: list(["days", "schedule"], true), role: text(["job"]) },
-  (rows, { title, id, hides }) => {
+  (rows, { title, id, hides, read }) => {
     const gone = hides(["shifts"]) || hides(["day", "start", "end"], SHIFT);
     const people = rows.map((r) => ({
       name: r.name!,
@@ -739,10 +742,13 @@ const Rota = many(
       given: r.shifts!.length,
       shifts: r.shifts!.flatMap((x) => {
         const v = read(x, SHIFT);
-        const [a, b] = [moment(v.start).clock, moment(v.end).clock];
-        if (v.day === undefined || !a || !b || a === b) return [];
+        const [from, to] = [moment(v.start), moment(v.end)];
+        const [a, b, day] = [from.clock, to.clock, v.day ?? from.day];
+        if (day === undefined || !a || !b) return [];
         const minute = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-        return [{ day: v.day, a, b, long: (minute(b) - minute(a) + 1440) % 1440 }];
+        const days = daysBetween(from.day, to.day);
+        const long = minute(b) - minute(a) + 1440 * (days ?? (b < a ? 1 : 0));
+        return long > 0 ? [{ day, a, b, long, days: days !== undefined && days > 1 ? days : 0 }] : [];
       }),
     }));
     const days = [...new Set(people.flatMap((p) => p.shifts.map((x) => x.day)))];
@@ -782,6 +788,7 @@ const Rota = many(
                             {x.a}
                             <br />
                             {x.b}
+                            {x.days ? <sup>{`+${x.days}`}</sup> : null}
                           </bdi>
                         ))}
                     </td>
@@ -807,7 +814,7 @@ const Poll = one(
   "Poll",
   "What people chose. It works out the shares and who is ahead. options: {name, votes}.",
   { question: text(["title", "name"], true), options: list(["choices", "answers", "results"], true), closes: text(["ends", "deadline"]) },
-  (r, { id, hides }) => {
+  (r, { id, hides, read }) => {
     const options = r.options!.map((o) => read(o, CHOICE)).filter((o) => o.name !== undefined && o.votes !== undefined && o.votes >= 0);
     // A share is of every vote, so it needs every count.
     const adds = options.length === r.options!.length && !hides(["options"]) && !hides(["votes", "name"], CHOICE);
