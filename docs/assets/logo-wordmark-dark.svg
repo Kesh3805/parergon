@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" width="340" height="96" role="img" aria-labelledby="title">
+  <title id="title">Parergon</title>
+  <g transform="translate(8 8) scale(1.25)">
+    <rect width="64" height="64" rx="18" fill="#7c1023"/>
+    <rect x="11" y="11" width="42" height="42" rx="9" fill="#ffffff"/>
+    <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7"/>
+    <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f"/>
+    <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023"/>
+    <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a"/>
+  </g>
+  <text x="108" y="63" fill="#edf0f1" font-family="'Familjen Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="600" letter-spacing="-0.5">Parergon</text>
+</svg>
