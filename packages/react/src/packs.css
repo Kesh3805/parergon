@@ -1531,7 +1531,7 @@
 }
 
 /* Doses whose time is in words: listed in full, under the day. */
-.prg-doses-also {
+.prg-o .prg-doses-also {
   margin: 12px 0 0;
   padding: 12px 16px;
   border-radius: 14px;
