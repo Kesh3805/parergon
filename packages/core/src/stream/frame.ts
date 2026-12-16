@@ -166,7 +166,7 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
     const before = prior?.nodes[id];
     const unchanged = before && structuralEqual(before.source, node) ? before : undefined;
     let frameNode = unchanged;
-    // Compared before redaction: a withheld value that changes can decide whether a total may be shown.
+    // Compared without taking withheld values out, which costs more than it would save.
     if (!unchanged || !sameRules || (sameRest ? unchanged.bindings.some((b) => !b.dataPointer.startsWith("state:") && !structuralEqual(lookUp(from!.data, b.dataPointer), lookUp(message.data, b.dataPointer))) : unchanged.bindings.length > 0)) {
       const next = resolveNode(node, message, surface.id, context, children, state);
       const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics];

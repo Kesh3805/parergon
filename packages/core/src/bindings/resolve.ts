@@ -5,8 +5,7 @@
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { hasOwn, isBinding, isPlainObject, isStateRef } from "../protocol/guards.js";
 import { put } from "../json/put.js";
-import { structuralEqual } from "../json/equal.js";
-import { applyPipe } from "./pipe.js";
+import { applyPipe, usesWithheld, WITHHELD } from "./pipe.js";
 import type { DataAnnotations } from "../protocol/types.js";
 import { parsePointer, step } from "./pointer.js";
 
@@ -35,18 +34,18 @@ export function annotationFor(pointer: string, annotations: DataAnnotations | un
   return bestState;
 }
 
-/** Copies `value` without what `tokens` points at. An array keeps its length: the item becomes null. */
-function without(value: unknown, tokens: readonly string[]): unknown {
+/** Copies `value` without what `tokens` points at. An array keeps its length: the item becomes null. With `mark`, that stands in its place. */
+function without(value: unknown, tokens: readonly string[], mark?: unknown): unknown {
   const [token, ...rest] = tokens;
   if (token === undefined || step(value, token).kind !== "value") return value;
-  const replace = (old: unknown): unknown => (rest.length === 0 ? null : without(old, rest));
+  const replace = (old: unknown): unknown => (rest.length === 0 ? (mark ?? null) : without(old, rest, mark));
   if (Array.isArray(value)) {
     const copy: unknown[] = value.slice();
     copy[Number(token)] = replace(copy[Number(token)]);
     return copy;
   }
   const copy: Record<string, unknown> = { ...(value as Record<string, unknown>) };
-  if (rest.length === 0) delete copy[token];
+  if (rest.length === 0 && mark === undefined) delete copy[token];
   else put(copy, token, replace(copy[token]));
   return copy;
 }
@@ -55,12 +54,12 @@ function without(value: unknown, tokens: readonly string[]): unknown {
  * Suppression is a policy decision, so it must also hold when a binding targets an ancestor of the
  * suppressed value (a table bound to every row, say): the value is taken out of the container.
  */
-function redact(value: unknown, pointer: string, annotations: DataAnnotations | undefined): unknown {
+function redact(value: unknown, pointer: string, annotations: DataAnnotations | undefined, mark?: unknown): unknown {
   let out = value;
   for (const key of Object.keys(annotations ?? {})) {
     if (annotations![key] !== "suppressed" || !key.startsWith(pointer + "/")) continue;
     const below = parsePointer(key.slice(pointer.length));
-    if (below.ok) out = without(out, below.tokens);
+    if (below.ok) out = without(out, below.tokens, mark);
   }
   return out;
 }
@@ -144,11 +143,10 @@ export function resolveProps(
       if (value.pipe && resolution.state === "present") {
         const piped = applyPipe(resolution.value, value.pipe, state);
         const raw = lookUp(data, value.path);
-        // An aggregate that a suppressed value would change is neither shown (it leaks the value)
-        // nor recomputed without it (it would be wrong): the result is suppressed too.
-        const hidden = raw.state === "present" && raw.value !== resolution.value && !(piped.ok && Array.isArray(piped.value));
-        const whole = hidden ? applyPipe((raw as { value: unknown }).value, value.pipe, state) : piped;
-        if (hidden && !structuralEqual(whole, piped)) resolution = { state: "suppressed" };
+        // A total that rests on a suppressed value is neither shown (it leaks the value) nor
+        // recomputed without it (it would be wrong): the result is suppressed too.
+        const hidden = raw.state === "present" && raw.value !== resolution.value && piped.ok && !Array.isArray(piped.value);
+        if (hidden && usesWithheld(redact(raw.value, value.path, annotations, WITHHELD) as unknown[], value.pipe, state)) resolution = { state: "suppressed" };
         else resolution = !piped.ok
           ? { state: "invalid", reason: piped.reason }
           : piped.value === undefined
@@ -176,7 +174,9 @@ export function resolveProps(
     return value;
   };
 
-  const resolved = visit(props, "") as { [key: string]: unknown };
+  // Prop by prop: an object of props that happens to look like a binding is still an object of props.
+  const resolved: { [key: string]: unknown } = {};
+  for (const key of Object.keys(props)) put(resolved, key, visit(props[key], `/${escapeToken(key)}`));
   return { props: resolved, bindings, diagnostics };
 }
 

@@ -34,6 +34,9 @@ export function checkUrl(raw: string, policy: UrlPolicy | undefined, limits: Lim
   const allowed = policy?.protocols ?? DEFAULT_URL_PROTOCOLS;
   if (!allowed.includes(protocol)) return { ok: false, reason: `protocol ${protocol} is not allowed` };
 
+  // "https:page" is relative to the page it is on, whatever it looks like.
+  if (/^https?:$/.test(protocol) && !/^[^:]+:\/\//.test(cleaned)) return { ok: false, reason: "malformed URL" };
+
   if (!URLCtor) return { ok: false, reason: "URL parser unavailable" };
   let parsed: ParsedUrl;
   try {

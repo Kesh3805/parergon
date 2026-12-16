@@ -18,6 +18,7 @@ const isOperand = (v: unknown): v is Operand => isPrimitive(v) || isStateRef(v);
 export function checkPipe(pipe: unknown): string | undefined {
   if (!Array.isArray(pipe)) return "pipe must be an array";
   if (pipe.length > MAX_PIPE_OPS) return `pipe has more than ${MAX_PIPE_OPS} operators`;
+  let limited = false;
   for (const op of pipe) {
     if (!isPlainObject(op)) return "operator must be an object";
     const keys = Object.keys(op);
@@ -44,6 +45,7 @@ export function checkPipe(pipe: unknown): string | undefined {
         break;
       case "limit":
         if (!Number.isSafeInteger(arg) || (arg as number) < 0) return "limit must be a non-negative integer";
+        limited = true;
         break;
       case "select":
         if (!Array.isArray(arg) || arg.length === 0 || arg.length > 32 || !arg.every(isField)) return "select needs 1–32 valid fields";
@@ -56,6 +58,8 @@ export function checkPipe(pipe: unknown): string | undefined {
         break;
       case "count":
         if (arg !== true) return "count must be true";
+        // `limit: 37` and then `count` is a way to write 37.
+        if (limited) return "count may not follow limit";
         break;
       default:
         return `unknown operator "${name}"`;
@@ -72,10 +76,10 @@ function field(row: unknown, name: string): unknown {
   return d && "value" in d ? d.value : undefined;
 }
 
+const isNothing = (v: unknown): boolean => v === undefined || v === null;
+
 function compare(a: unknown, b: unknown): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
-  if (a === undefined || a === null) return b === undefined || b === null ? 0 : 1;
-  if (b === undefined || b === null) return -1;
   const sa = String(a);
   const sb = String(b);
   return sa < sb ? -1 : sa > sb ? 1 : 0;
@@ -107,6 +111,8 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
         const v = field(row, f.field);
         if (eq.set && v !== eq.value) return false;
         if (ne.set && v === ne.value) return false;
+        // A value that is not there is neither more nor less than anything.
+        if ((gte.set || lte.set) && isNothing(v)) return false;
         if (gte.set && compare(v, gte.value) < 0) return false;
         if (lte.set && compare(v, lte.value) > 0) return false;
         if (f.in && !f.in.includes(v as JsonPrimitive)) return false;
@@ -118,7 +124,11 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
       // Stable sort with index tiebreak: deterministic across engines.
       current = rows
         .map((row, index) => ({ row, index }))
-        .sort((a, b) => sign * compare(field(a.row, name), field(b.row, name)) || a.index - b.index)
+        .sort((a, b) => {
+          const [x, y] = [field(a.row, name), field(b.row, name)];
+          // Rows without a value come last, whichever way the rest is sorted.
+          return Number(isNothing(x)) - Number(isNothing(y)) || (isNothing(x) ? 0 : sign * compare(x, y)) || a.index - b.index;
+        })
         .map((e) => e.row);
     } else if ("limit" in op) {
       current = rows.slice(0, op.limit);
@@ -140,9 +150,23 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
       if (numbers.length === 0) current = null;
       else if ("sum" in op) current = numbers.reduce((a, b) => a + b, 0);
       else if ("avg" in op) current = numbers.reduce((a, b) => a + b, 0) / numbers.length;
-      else if ("min" in op) current = Math.min(...numbers);
-      else current = Math.max(...numbers);
+      else current = numbers.reduce((a, b) => ("min" in op ? Math.min(a, b) : Math.max(a, b)));
     }
   }
   return { ok: true, value: current };
+}
+
+/** Stands where a withheld value was, so that its use can be found without reading it. */
+export const WITHHELD = {};
+
+/**
+ * True when a total over `rows` would depend on a withheld value. It looks at which fields the pipe
+ * uses, never at the value: a total that came and went with the value would give the value away.
+ */
+export function usesWithheld(rows: readonly unknown[], pipe: readonly PipeOp[], state: { readonly [key: string]: unknown }): boolean {
+  const names = pipe.flatMap((op) => ("filter" in op ? op.filter.field : "sort" in op ? op.sort.field : []));
+  if (rows.some((row) => row === WITHHELD || names.some((name) => field(row, name) === WITHHELD))) return true;
+  const total = String(Object.values(pipe[pipe.length - 1] ?? {})[0]);
+  const counted = applyPipe(rows, pipe.slice(0, -1), state);
+  return counted.ok && Array.isArray(counted.value) && counted.value.some((row) => field(row, total) === WITHHELD);
 }

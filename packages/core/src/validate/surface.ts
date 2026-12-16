@@ -152,7 +152,7 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
   }
 
   // Literal-only nodes are schema-checked at commit (ADR-008); bound nodes at frame resolution.
-  if (definition.props && !containsBinding(node.props)) {
+  if (definition.props && !Object.values(node.props).some(containsBinding)) {
     const result = checkSchema(definition.props, node.props);
     if (!result.ok) {
       out.push(
