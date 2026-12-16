@@ -1,31 +1,86 @@
-# Parergon
+<p align="center">
+  <a href="https://kesh3805.github.io/parergon/docs/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
+      <img src="docs/assets/logo-wordmark-light.svg" alt="Parergon" width="340">
+    </picture>
+  </a>
+</p>
 
-An intelligent presentation SDK for streaming AI responses: agent output becomes native, accessible UI inside your chat product, grounded in data your host trusts.
+<p align="center"><strong>Streaming AI answers, drawn as real interface. Every figure on screen comes from data your app trusts.</strong></p>
 
-- Product baseline: [PARERGON_PRD.md](PARERGON_PRD.md)
-- Architecture and plan: [docs/genesis/PROJECT_GENESIS.md](docs/genesis/PROJECT_GENESIS.md)
-- Decisions: [docs/decisions.md](docs/decisions.md) · Traceability: [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md) · Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
-- Studio design: [docs/studio/DESIGN.md](docs/studio/DESIGN.md)
+<p align="center">
+  <a href="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml"><img src="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-7c1023" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/react-18%20%7C%2019-15181a" alt="React 18 and 19">
+  <img src="https://img.shields.io/badge/npm-not%20published%20yet-lightgrey" alt="Not on npm yet">
+</p>
 
-**Try it:** [docs](https://kesh3805.github.io/parergon/docs/) (every example runs in the page) · [showcase](https://kesh3805.github.io/parergon/) (an assistant built on Parergon) · [Studio](https://kesh3805.github.io/parergon/studio/) (devtools and the component catalog). All three run offline; no model is called.
+<p align="center">
+  <a href="https://kesh3805.github.io/parergon/docs/">Docs</a> ·
+  <a href="https://kesh3805.github.io/parergon/">Showcase</a> ·
+  <a href="https://kesh3805.github.io/parergon/studio/">Studio</a> ·
+  <a href="https://kesh3805.github.io/parergon/docs/status/">Status</a>
+</p>
 
-## Workspace
+---
+
+Parergon is a presentation SDK for chat products. An assistant's answer streams in as text and a plan; Parergon turns the plan into native, accessible React components inside your own UI. The model chooses the components. Your app supplies the figures. A model that types a number into a KPI is refused, and the rest of the answer stays.
+
+The docs, the showcase and the Studio all run offline in the browser, with recorded answers. No model is called.
+
+## What it does
+
+- **A model picks the components.** A chart, a table, a form or a component of your own, arranged as it likes.
+- **Your data fills them.** A figure is a pointer such as `{ "path": "/revenue" }` into data your app supplied, never a number the model wrote.
+- **It all streams.** Text, components and data arrive as ordered events. A lost, repeated or out of order event does not break the page.
+- **No code from the model runs.** Answers are JSON, checked against a component list you control. Unknown components, unsafe links and unregistered actions are refused with a reason.
+- **One bad part stays contained.** Each component has its own error boundary. If one throws, its text takes its place and the others carry on.
+- **You choose who plans.** Pass a string and it is a Markdown renderer. Describe your data and fixed rules pick the components (automatic mode). Or let a model send the plan.
+- **It is accessible and branded.** Charts have table fallbacks, motion respects reduced motion, and brands are checked for contrast in light and dark.
+
+### What it does not do
+
+It does not call a model, host anything, or check what a model writes in plain sentences. If a sentence says revenue doubled, Parergon shows that sentence. The [security page](https://kesh3805.github.io/parergon/docs/security/) says exactly where the line is.
+
+## Features
+
+| | |
+|---|---|
+| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
+| **Streaming engine** | Ordered events with gap and duplicate handling, RFC 6901 bindings with six value states, RFC 6902 data patches, operator pipes, replay, and frames that reuse unchanged parts |
+| **Markdown and maths** | Sanitized GFM, maths rendered as MathML, loaded lazily or passed in for server rendering |
+| **Charts** | First-party SVG charts with a table fallback for each |
+| **Adapters** | AI SDK `UIMessage` (`fromUIMessage`) and a subset of A2UI 1.0 (`createA2UISession`) |
+| **Actions** | Host actions with optional confirmation, registered by name |
+| **Themes** | Four brands (Gallery, Harbor, Ember, Graphite), light and dark, `checkBrand` for contrast, and `--prg-*` tokens |
+| **Motion** | Figures settle in, lines draw, bars rise, only changed digits roll. A figure never counts up through numbers that are not real. Off with `motion="none"` or reduced motion |
+| **Small** | The first load is under 45 KB compressed, without React, and every change is checked against that budget |
+
+## Packages
 
 | Package | What it is |
 |---|---|
-| `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter, A2UI 1.0 adapter (a subset) |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 38 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
-| `apps/showcase` | Showcase: an assistant app with its own shell and brand: an introduction, then five conversations, one per PRD flagship experience, rendered through Parergon (offline, no model) |
-| `apps/docs` | Docs: guides, reference and a page for every component, with examples that run (offline, no model) |
-| `apps/studio` | Studio: a chat whose recorded answers stream through the engine with their UI inline (offline, no model), plus devtools to travel through each answer's events, a catalog of every component with a live example, its props and its contract, see where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
+| `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components, lazy Markdown, SVG charts, host actions, brands and motion |
+| `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
+| `apps/showcase` | An assistant app with its own shell and brand: five conversations, one per flagship experience in the PRD |
+| `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, inject faults, and export a scenario as React, JSONL or a Vitest test |
 
-## Smooth by default
+## Install
 
-While an answer streams, its figures, tables and controls settle in one after another, lines draw and bars rise. When data changes, only the digits that changed roll, new rows fade in, and charts glide. A figure never counts up through numbers that are not real. A reopened conversation simply appears. Readers who prefer reduced motion get none of it, and `<ParergonProvider motion="none">` turns it off. Numbers never count up: every figure on screen is a real one.
+Parergon is **not on npm yet**, and the package names may change before it is. To use it today you need Node 20 or newer and pnpm:
 
-## Use it
+```sh
+git clone https://github.com/Kesh3805/parergon
+cd parergon
+pnpm install
+pnpm build
+```
 
-Parergon is **not on npm yet**. To try it, clone this repository, run `pnpm install && pnpm build`, and depend on `packages/core` and `packages/react` from a workspace, or edit an app in `apps/`.
+Then edit one of the apps in `apps/`, or depend on `@parergon/core` and `@parergon/react` from this workspace in an app of your own.
+
+## Quick start
 
 A Markdown answer needs nothing else. With trusted data and descriptors, the same component also shows the data:
 
@@ -42,7 +97,9 @@ export const Answer = ({ text, result }: { text: string; result: { total: number
 );
 ```
 
-Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a reason. Readers see only "Part of this answer could not be shown."
+Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a code and a reason. Readers see only "Part of this answer could not be shown."
+
+## Examples
 
 ### Stream a planned answer
 
@@ -148,19 +205,38 @@ checkBrand(acme); // [] when every text pair is 4.5:1 and every control border 3
 
 Any `--prg-*` token can still be overridden on `.prg-message` directly.
 
+## Status
+
+Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
+
+Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and there is no tested ready-made prompt. It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://kesh3805.github.io/parergon/docs/status/) keeps the full list.
+
 ## Develop
 
-```
+```sh
 pnpm install
 pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
-pnpm e2e                    # Playwright against production builds of the Studio, the showcase and the docs (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
+pnpm e2e                    # Playwright against production builds of the Studio, the showcase and the docs
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
-pnpm -C apps/docs dev       # the docs at http://localhost:5182
-pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
+pnpm -C apps/docs dev       # docs on http://localhost:5182
+pnpm -C apps/showcase dev   # showcase on http://localhost:5180
 pnpm site                   # the GitHub Pages site, built into _site
 ```
 
-The package names and npm scope are placeholders until the first release. Nothing is published.
+For `pnpm e2e`, set `PW_CHANNEL=msedge` or `chrome` to use an installed browser, or run `pnpm --filter @parergon/studio exec playwright install chromium` first.
+
+### Project documents
+
+- Product baseline: [PARERGON_PRD.md](PARERGON_PRD.md)
+- Architecture and plan: [docs/genesis/PROJECT_GENESIS.md](docs/genesis/PROJECT_GENESIS.md)
+- Decisions: [docs/decisions.md](docs/decisions.md)
+- Traceability (each requirement and its test): [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md)
+- Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
+- Design notes: [Studio](docs/studio/DESIGN.md), [showcase](docs/showcase/DESIGN.md), [docs site](apps/docs/DESIGN.md)
+
+## Contributing
+
+Issues and pull requests are welcome. Before you open a pull request, run `pnpm verify`, and `pnpm e2e` if you changed an app; CI runs both on every pull request. For a change in direction, read [docs/decisions.md](docs/decisions.md) first, since it records why things are the way they are. Contributions are accepted under the project's license.
 
 ## License
 
