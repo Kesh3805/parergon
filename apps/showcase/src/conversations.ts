@@ -19,7 +19,6 @@ export interface Conversation {
   readonly id: string;
   readonly flagship: string;
   readonly title: string;
-  readonly blurb: string;
   readonly question: string;
   /** Words that route a typed question here (the showcase runs offline): one of these is enough. */
   readonly strong: readonly string[];
@@ -74,7 +73,6 @@ const about: Conversation = {
   id: "about",
   flagship: "Start here",
   title: "What is Parergon?",
-  blurb: "A React SDK that renders AI answers as real interface.",
   question: "What is Parergon?",
   strong: ["parergon", "install", "npm", "github", "sdk"],
   weak: ["what", "this", "react", "library", "site", "demo", "about", "start"],
@@ -131,7 +129,6 @@ const business: Conversation = {
   id: "analysis",
   flagship: "Business analysis",
   title: "How did the second quarter go?",
-  blurb: "KPIs, a trend and a comparison, all bound to host data. One filter updates every view.",
   question: "How did the second quarter go?",
   strong: ["quarter", "revenue", "sales", "q1", "q2", "region", "kpi"],
   weak: ["business", "growth", "number", "month", "grow", "perform"],
@@ -178,7 +175,6 @@ const learning: Conversation = {
   id: "learning",
   flagship: "Learning",
   title: "How does compound interest work?",
-  blurb: "A concept, a calculator built from declarative filters, and a quiz with instant feedback.",
   question: "How does compound interest work?",
   strong: ["compound", "interest", "savings", "invest"],
   weak: ["rate", "calculator", "quiz", "money", "year", "double"],
@@ -241,7 +237,6 @@ const decision: Conversation = {
   id: "decision",
   flagship: "Decision-making",
   title: "Which plan fits a 40-person team?",
-  blurb: "Comparable attributes side by side, and a choice that calls an action the host approved.",
   question: "Which plan fits a 40-person team?",
   strong: ["plan", "pricing", "price", "seat", "sso", "audit"],
   weak: ["team", "upgrade", "compare", "choose", "cost", "people"],
@@ -316,7 +311,6 @@ const technical: Conversation = {
   id: "technical",
   flagship: "Technical work",
   title: "Why does the upload retry forever?",
-  blurb: "Markdown, code and file references stream together. Blocks that have finished keep their state.",
   question: "Why does the upload retry forever?",
   strong: ["upload", "retry", "retries", "backoff"],
   weak: ["bug", "code", "loop", "forever", "fix", "error", "fail"],
@@ -375,7 +369,6 @@ const compatibility: Conversation = {
   id: "compatibility",
   flagship: "Compatibility",
   title: "Which orders are late?",
-  blurb: "One AI SDK message, two renderers. Switch to Markdown to see the same facts without the interface; nothing in the transport changes.",
   question: "Which orders are late?",
   strong: ["carrier", "shipping", "delivery", "delayed"],
   weak: ["order", "late", "waiting", "held"],
@@ -425,7 +418,6 @@ const travel: Conversation = {
   id: "trip",
   flagship: "Cards for a trade",
   title: "Is my Lisbon trip ready?",
-  blurb: "Cards made for one business. The model names a card and says where the record is; the card does the rest.",
   question: "Is my Lisbon trip ready?",
   strong: ["lisbon", "trip", "flight", "hotel", "travel"],
   weak: ["ready", "booking", "weather", "holiday"],
