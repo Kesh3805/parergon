@@ -24,6 +24,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "data", title: "Data and figures", description: "Point components at your data, filter and total it, and say where it comes from." },
       { path: "automatic", title: "Automatic mode", description: "Turn a tool result into a KPI or a chart with no model involved." },
       { path: "business-cards", title: "Business cards", description: "Cards made for one trade, filled from a path, and a card the model designs itself." },
+      { path: "hard-cases", title: "Hard cases", description: "Long names, missing figures, a loss, a refusal: one answer with nothing easy in it." },
       { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
       { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK or an A2UI agent." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
