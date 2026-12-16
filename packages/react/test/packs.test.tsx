@@ -56,7 +56,7 @@ it("finds a field whatever its case, and lets fields settle any other name", () 
   expect(text()).toContain("$40");
   cleanup();
   show("Product", { title: "Lamp" });
-  expect(text()).toBe("Not shown: there is no price.");
+  expect(text()).toBe("Not shown: there is no price that can be read.");
 });
 
 it("does not take a field the record only inherits", () => {
@@ -67,10 +67,10 @@ it("does not take a field the record only inherits", () => {
 it("adds up a receipt, and says when the total it was given is not the sum", () => {
   const order = { items: [{ name: "A", price: 0.1 }, { name: "B", price: 0.2, quantity: 2 }], tax: 0.05, total: 9, currency: "USD" };
   show("Receipt", order);
-  expect(text()).toContain("The total given was $9.00. The lines add up to $0.55.");
+  expect(text()).toContain("The lines here add up to $0.55, not $9.00.");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: 5 }, { name: "B" }], total: 5 });
-  expect(text()).toContain("1 line without a price, so there is no total.");
+  expect(text()).toContain("1 line without a price that can be read.");
 });
 
 it("works out a flight only from times that say where they are", () => {
@@ -81,6 +81,188 @@ it("works out a flight only from times that say where they are", () => {
   show("Flight", { ...flight, depart: "2026-06-12T11:20", arrive: "2026-06-13T01:15" });
   expect(text()).not.toMatch(/\d h/);
   expect(text()).toContain("+1");
+});
+
+/* Each of these was a false figure or a false statement that a hostile review found. */
+
+const hide = (...paths: string[]) => Object.fromEntries(paths.map((p) => [`/it${p}`, "suppressed"]));
+
+it("trusts the total it was given, whatever the lines are made of", () => {
+  show("Receipt", { items: [{ description: "Seats", quantity: 3, amount: 30 }], total: 30, currency: "usd" });
+  expect(text()).toBe("ReceiptSeatsQuantity 3$30Total$30");
+  cleanup();
+  show("Receipt", { items: [{ name: "A", price: 120 }], vat: 20, total: 120 });
+  expect(text()).toContain("Tax, included");
+  expect(text()).not.toContain("add up");
+  cleanup();
+  show("Receipt", { items: [{ name: "A", price: "100.00" }], tax: "8.50", total: "108.50", currency: "USD" });
+  expect(text()).toContain("Total$108.50");
+  expect(text()).not.toContain("add up");
+  cleanup();
+  show("Receipt", { items: [{ name: "A", price: 100 }], tax: "about 8" });
+  expect(text()).not.toContain("Total");
+  cleanup();
+  show("Receipt", { items: [{ name: "A", price: 1.254 }], currency: "KWD" });
+  expect(text()).toMatch(/Total\D*1\.254$/);
+  cleanup();
+  show("Receipt", { items: [], total: 50 });
+  expect(text()).toContain("Total50");
+});
+
+it("works nothing out around a value that was withheld", () => {
+  const order = { items: [{ name: "A", price: 100, quantity: 3 }], tax: 20 };
+  for (const path of ["/tax", "/items/0/quantity", "/items/0"]) {
+    show("Receipt", order, {}, hide(path));
+    expect(text(), path).not.toMatch(/Total\d|Subtotal/);
+    cleanup();
+  }
+  show("Poll", { question: "Q", options: [{ name: "a", votes: 10 }, { name: "b", votes: 90 }] }, {}, hide("/options/1/votes"));
+  expect(text()).not.toMatch(/%|10 votes/);
+  cleanup();
+  show("Ledger", [{ merchant: "A", amount: 5 }, { merchant: "B", amount: 7 }], {}, hide("/1/amount"));
+  expect(text()).not.toMatch(/In5|Out/);
+  cleanup();
+  show("Product", { name: "Lamp", price: 4 }, {}, hide("/price"));
+  expect(text()).toBe("Not shown: price is withheld.");
+  cleanup();
+  // What has no part in a sum takes nothing from it.
+  show("Receipt", { ...order, number: "A-1" }, {}, hide("/number"));
+  expect(text()).toContain("Total320");
+});
+
+it("never adds one currency to another", () => {
+  const two = [{ currency: "USD" }, { currency: "JPY" }];
+  show("Pipeline", [{ deal: "a", stage: "Won", amount: 100, ...two[0] }, { deal: "b", stage: "Won", amount: 1000000, ...two[1] }]);
+  expect(text()).not.toContain("1,000,100");
+  expect(text()).toContain("¥1,000,000");
+  cleanup();
+  show("Ledger", [{ merchant: "a", amount: 100, ...two[0] }, { merchant: "b", amount: 100, ...two[1] }]);
+  expect(text()).not.toContain("200");
+  expect(text()).toContain("not added up");
+  cleanup();
+  show("Budget", [{ category: "a", spent: 1, limit: 2, ...two[0] }, { category: "b", spent: 1, limit: 2, ...two[1] }]);
+  expect(text()).toContain("$1 left");
+  expect(text()).toContain("¥1 left");
+  expect(text()).not.toContain("2 of 4");
+});
+
+it("drops no dose, and says nothing of how often", () => {
+  show("Doses", [{ medicine: "W", times: ["08:00", "bedtime", "9:00"], dose: 15, unit: "mg", frequency: "weekly" }]);
+  expect(text()).toContain("09:00");
+  expect(text()).toContain("W, bedtime");
+  expect(text()).toContain("15 mg. Weekly");
+  expect(text()).not.toMatch(/a day|Nothing/);
+});
+
+it("adds up no hours when a shift could not be read", () => {
+  show("Rota", [{ name: "R", shifts: [{ day: "Mon", start: "9:00", end: "17:00" }, { day: "Tue", start: "10:00", end: "12:00" }] }]);
+  expect(text()).toContain("10 h");
+  cleanup();
+  show("Rota", [{ name: "R", shifts: [{ day: "Mon", start: "early", end: "17:00" }, { day: "Tue", start: "10:00", end: "12:00" }] }]);
+  expect(text()).toContain("Not known");
+  expect(text()).toContain("1 shift could not be read");
+  expect(text()).not.toContain("2 h");
+});
+
+it("says a service is up only as far as the readings do", () => {
+  for (const [days, says] of [[[100, null], "No reading for 1 service"], [[100, 99.2], "All at 99% or more"], [[99, 100], "All at 100%"], [[100, 20], "1 service below 99%"]] as const) {
+    show("Uptime", [{ service: "API", days }]);
+    expect(text()).toContain(says);
+    cleanup();
+  }
+  show("Uptime", [{ service: "API", days: [...Array(30).fill(0), ...Array(90).fill(100)] }]);
+  expect(text()).toContain("API100%");
+});
+
+it.each([
+  ["Product", { name: "Mug", price: 8, quantity: 2 }, /left|stock/],
+  ["Product", { name: "Mug", price: 5, unit: "kg" }, /kg/],
+  ["Product", { name: "Mug", price: 5, stock: -3 }, /Only/],
+  ["Stay", { hotel: "H", checkIn: "2026-02-27", checkOut: "2026-03-02", price: 552 }, /1,656|A night/],
+  ["Loan", { amount: 1000, rate: 5, term: 360 }, /360|\d/],
+  ["Nutrition", { energy: 1800, nutrients: [] }, /1,800/],
+  ["Course", { course: "C", lessons: [{ name: "a", duration: 754 }] }, /12 h/],
+  ["Course", { course: "C", lessons: [] }, /Finished/],
+  ["Course", { course: "C", lessons: [{ name: "a", done: true }, { id: 4, done: false }] }, /Finished/],
+  ["Forecast", { city: "L", temperature: 9, hourly: [{ time: "09:00", temp: 9, precipitation: 4.2, pop: 0.6 }, { time: "10:00", temp: 9 }] }, /%/],
+  ["Case", { subject: "S", status: "resolved", opened: "2019-06-03T09:12" }, /Jun 3, 09:12/],
+])("%s does not take %j for what it is not", (type, it, wrong) => {
+  show(type, it);
+  expect(text()).not.toBe("");
+  expect(text()).not.toMatch(wrong);
+});
+
+it("writes a reading, a rate and a price as they were given", () => {
+  show("Vitals", [{ test: "T", value: 0.0144, low: 0, high: 0.014, unit: "ng/mL" }]);
+  expect(text()).toContain("0.0144 ng/mL");
+  expect(text()).toContain("Above the range, 0 to 0.014");
+  cleanup();
+  show("Quote", { symbol: "EURUSD", price: 1.0845, dayLow: 1.0801, dayHigh: 1.0912 });
+  expect(text()).toMatch(/1\.0845.*1\.0801.*1\.0912/);
+  cleanup();
+  show("Listing", { address: "A", rent: 900, area: 2000, currency: "USD" });
+  expect(text()).toContain("$0.45");
+  cleanup();
+  show("Ledger", [{ merchant: "Till", amount: 900, type: "debit" }]);
+  expect(text()).toContain("−900");
+});
+
+it("says the year, and when a time is in UTC", () => {
+  show("Case", { subject: "S", opened: "2019-06-03T09:12Z" });
+  expect(text()).toContain("Jun 3, 2019, 09:12 UTC");
+  cleanup();
+  show("Poll", { question: "Q", options: [{ name: "a", votes: 1 }], closes: "2020-01-01" });
+  expect(text()).toContain("closes Jan 1, 2020");
+  expect(text()).not.toContain("open");
+});
+
+it("takes new terms when the data changes, and survives a shorter quiz", async () => {
+  const page = (type: string, it: unknown) => (
+    <ParergonProvider registry={registry}>
+      <ParergonMessage data={{ it } as never} message={{ id: "m", parts: [{ type: "surface", id: "s", surface: { id: "s", revision: 0, rootId: "n", nodes: { n: { id: "n", type, props: { data: { path: "/it" } } } } } }] } as never} />
+    </ParergonProvider>
+  );
+  const q = (question: string) => ({ question, options: ["a", "b"], answer: "a" });
+  const view = render(page("Quiz", [q("One?"), q("Two?"), q("Three?")]));
+  for (let i = 0; i < 2; i++) {
+    await userEvent.click(screen.getByRole("button", { name: /^a/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  }
+  expect(document.activeElement?.textContent).toBe("Three?");
+  view.rerender(page("Quiz", [q("One?")]));
+  expect(text()).toContain("Question 1 of 1");
+  await userEvent.click(screen.getByRole("button", { name: /^a/ }));
+  await userEvent.click(screen.getByRole("button", { name: "See how you did" }));
+  expect(document.activeElement?.textContent).toBe("1 of 1right");
+  view.rerender(page("Recipe", { title: "R", serves: 2, ingredients: [{ name: "Rice", amount: 50, unit: "g" }] }));
+  view.rerender(page("Recipe", { title: "R", serves: 4, ingredients: [{ name: "Rice", amount: 100, unit: "g" }] }));
+  expect(text()).toContain("4 servings");
+  expect(text()).toContain("100 g");
+});
+
+it("refuses a name the card does not know, and a unit that is a figure", () => {
+  for (const props of [{ fields: { cost: "price" } }, { fields: { price: 4 } }, { unit: "000 million" }]) {
+    show("Product", { name: "Lamp", price: 5 }, props);
+    expect(document.querySelector(".prg-x")).toBeNull();
+    cleanup();
+  }
+  show("Product", { name: "Lamp", price: 5, PRICE: 99 }, { fields: null });
+  expect(text()).toContain("5");
+  expect(text()).not.toContain("99");
+});
+
+it("suggests by what is in the data, not by a name and a value", () => {
+  const types = (data: unknown, catalog = registry) => suggest(data, catalog, 20).map((x) => x.type);
+  const kpis = types({ kpis: [{ name: "Revenue", value: 100 }, { name: "Churn", value: 3 }] });
+  expect(kpis).not.toContain("Vitals");
+  expect(kpis).not.toContain("Ledger");
+  expect(kpis).toContain("BarChart");
+  expect(types({ db: { name: "db1", value: 93, last: 4 } })).not.toContain("Quote");
+  const paid = suggest({ rows: [1, 2, 3].map((d) => ({ date: `2026-06-0${d}`, paid: d, orderNumber: 100 + d })) }, registry, 20);
+  expect(paid.filter((x) => x.type === "LineChart").map((x) => x.node.props["y"])).toEqual([["paid"]]);
+  expect(types([2023, 2024, 2025].map((year) => ({ year, revenue: year * 2 })))).toContain("LineChart");
+  expect(types({ name: "Lamp", price: 4, brand: "B" })[0]).toBe("Product");
+  expect(types({ it: { name: "Lamp", price: 4 } }, { Product: { ...businessCatalog["Product"]! } } as never)).toEqual(["Product"]);
 });
 
 it("never says a parcel has arrived, only what its last event says", () => {
@@ -200,6 +382,7 @@ it("draws the layout it is given, from fields alone", () => {
 it.each([
   ["a figure in a label", [{ title: "name" }, { label: "Only 12 left" }]],
   ["a figure in another script", { label: "١٢" }],
+  ["a sign that is a figure", { label: "Only ⑫ left, save ½" }],
   ["a figure beside a field", { figure: "price", label: "Was 90" }],
   ["a figure as a unit", { figure: "price", unit: "000" }],
   ["an empty list", []],
@@ -212,6 +395,20 @@ it.each([
   expect(issues?.[0]?.path[0]).toBe("layout");
   design(layout);
   expect(document.querySelector(".prg-design")).toBeNull();
+});
+
+it("keeps the model's own figures off a card it designs", () => {
+  design([{ fact: "Only 12 left at $5" }, { bar: "Only 12", of: "price" }]);
+  expect(text()).not.toMatch(/12|\$5/);
+  cleanup();
+  design([{ figure: "price", unit: "EUR" }]);
+  expect(text()).toBe("$40");
+  cleanup();
+  design([{ figure: "price" }], undefined, { unit: "000" });
+  expect(document.querySelector(".prg-design")).toBeNull();
+  cleanup();
+  design([{ text: "year" }, { text: "sku" }, { text: "order" }, { each: "tags", show: { pill: "x" } }], { year: 2024, sku: 104822, order: "2024-07", tags: ["New"] });
+  expect(text()).toBe("20241048222024-07New");
 });
 
 it("says when a field has no value, and never reaches past the record", () => {

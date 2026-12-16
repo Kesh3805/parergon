@@ -1,11 +1,11 @@
 "use client";
 /** Cards for support, food, health, property, learning, sales, events and teams. */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
 import { words } from "../statement.js";
-import { any, Bar, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, Quiet, read, text } from "./card.js";
+import { any, Bar, Dropped, Facts, Head, inColumn, lasting, list, many, moment, Money, near, num, one, Picture, Pill, price, Quiet, read, text } from "./card.js";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The first letters of the first and last name. */
@@ -30,24 +30,26 @@ const Case = one(
   "A support request and what was said. messages: {from, text, when, ours: true for your side}.",
   { subject: text(["title", "name"], true), number: text(["id", "ticket", "case"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"]) },
   (r, { id }) => {
+    const opened = r.opened === undefined ? undefined : moment(r.opened);
     const said = (r.messages ?? []).map((m) => read(m, MESSAGE)).filter((m) => m.text !== undefined);
     return (
       <>
-        <Head id={id} over={r.number} name={r.subject} aside={r.status ? <Pill tone={/solved|closed|resolved|done/i.test(r.status) ? "good" : undefined}>{capital(words(r.status))}</Pill> : null} />
-        <Facts of={[["Priority", r.priority && capital(r.priority)], ["Customer", r.customer], ["With", r.owner], ["Opened", r.opened && moment(r.opened).text]]} />
+        <Head id={id} over={r.number} name={r.subject} aside={r.status ? <Pill tone={/^(solved|closed|resolved|done)$/i.test(r.status) ? "good" : undefined}>{capital(words(r.status))}</Pill> : null} />
+        <Facts of={[["Priority", r.priority && capital(r.priority)], ["Customer", r.customer], ["With", r.owner], ["Opened", opened?.text]]} />
         {said.length > 0 ? (
           <ol className="prg-case-talk">
             {said.map((m, i) => (
               <li key={i} data-ours={m.ours === true || undefined}>
                 <small>
                   {m.from}
-                  {m.when ? <bdi>{moment(m.when).text}</bdi> : null}
+                  {m.when ? <bdi>{moment(m.when, opened?.year).text}</bdi> : null}
                 </small>
                 <p>{m.text}</p>
               </li>
             ))}
           </ol>
         ) : null}
+        <Dropped count={(r.messages ?? []).length - said.length} what="message" />
       </>
     );
   },
@@ -57,18 +59,21 @@ const Uptime = many(
   "Uptime",
   "How each service held up, day by day. days: a list of percentages, oldest first; null for a day without a reading.",
   { name: text(["service", "system"], true), days: list(["history", "uptime"], true) },
-  (rows, { title, id }) => {
+  (rows, { title, id, hides }) => {
     const level = (v: unknown) => (!isNumber(v) ? "none" : v >= 100 ? "full" : v >= 99 ? "most" : "low");
-    const all = rows.map((r) => ({ name: r.name!, days: r.days!.slice(-90), known: r.days!.filter(isNumber) }));
-    const down = all.filter((r) => level(r.days[r.days.length - 1]) === "low").length;
+    const all = rows.map((r) => ({ name: r.name!, days: r.days!.slice(-90), known: r.days!.slice(-90).filter(isNumber) }));
+    const last = all.map((r) => level(r.days[r.days.length - 1]));
+    const [down, unknown] = ["low", "none"].map((l) => last.filter((x) => x === l).length) as [number, number];
+    const says = down ? `${plural(down, "service")} below 99% on the last day` : unknown ? `No reading for ${plural(unknown, "service")} on the last day` : last.every((l) => l === "full") ? "All at 100% on the last day" : "All at 99% or more on the last day";
+    const adds = !hides(["days"]);
     return (
       <>
-        <Head id={id} name={title ?? "Service status"} aside={<Pill tone={down ? "bad" : "good"}>{down ? `${plural(down, "service")} below 99% on the last day` : "All up on the last day"}</Pill>} />
+        <Head id={id} name={title ?? "Service status"} aside={<Pill tone={down ? "bad" : unknown ? undefined : "good"}>{says}</Pill>} />
         <ul className="prg-uptime-rows">
           {all.map((r, i) => (
             <li key={i}>
               <span>{r.name}</span>
-              <strong>{r.known.length === 0 ? "No value" : formatNumber(Math.floor((100 * r.known.reduce((n, v) => n + v, 0)) / r.known.length) / 100, "%")}</strong>
+              <strong>{!adds || r.known.length === 0 ? "No value" : formatNumber(Math.floor((100 * r.known.reduce((n, v) => n + v, 0)) / r.known.length) / 100, "%")}</strong>
               <span className="prg-uptime-days" aria-hidden="true">
                 {r.days.map((d, n) => (
                   <i key={n} data-level={level(d)} style={vars({ "--prg-i": n })} />
@@ -98,6 +103,7 @@ function measure(n: number) {
 }
 
 function Cook({ serves, parts, steps }: { readonly serves: number | undefined; readonly parts: readonly { name?: string | undefined; amount?: number | undefined; unit?: string | undefined }[]; readonly steps: readonly string[] }) {
+  const most = Math.max(99, serves ?? 1);
   const [people, setPeople] = useState(serves ?? 1);
   const [ready, setReady] = useState<ReadonlySet<number>>(new Set());
   const times = serves ? people / serves : 1;
@@ -113,7 +119,7 @@ function Cook({ serves, parts, steps }: { readonly serves: number | undefined; r
             <output>
               <bdi>{plural(people, "serving")}</bdi>
             </output>
-            <button type="button" aria-label="More" aria-disabled={people >= 99 || undefined} onClick={() => setPeople(Math.min(99, people + 1))}>
+            <button type="button" aria-label="More" aria-disabled={people >= most || undefined} onClick={() => setPeople(Math.min(most, people + 1))}>
               <Icon name="plus" />
             </button>
           </div>
@@ -161,7 +167,7 @@ function Cook({ serves, parts, steps }: { readonly serves: number | undefined; r
 const Recipe = one(
   "Recipe",
   "Something to cook. The reader changes the servings and the amounts follow. ingredients: {name, amount, unit}; steps: a list of text.",
-  { name: text(["title", "dish"], true), ingredients: list(["items"], true), serves: num(["servings", "yield", "portions"]), minutes: num(["time", "totalMinutes"]), steps: list(["method", "instructions", "directions"]), note: text(["description", "summary"]), image: text(["imageUrl", "photo"]) },
+  { name: text(["title", "dish"], true), ingredients: list(["items"], true), serves: num(["servings", "yield", "portions"]), minutes: num(["totalMinutes"]), steps: list(["method", "instructions", "directions"]), note: text(["description", "summary"]), image: text(["imageUrl", "photo"]) },
   (r, { id }) => {
     const parts = r.ingredients!.map((p) => (typeof p === "string" ? { name: p } : read(p, PART))).filter((p) => p.name !== undefined);
     const steps = (r.steps ?? []).map((t) => (typeof t === "string" ? t : read(t, { text: text(["step", "description"]) }).text)).filter((t) => t !== undefined);
@@ -169,7 +175,8 @@ const Recipe = one(
       <>
         <Picture src={r.image} alt={r.name!} />
         <Head id={id} name={r.name} under={r.note} aside={r.minutes === undefined ? null : <Pill>{lasting(r.minutes)}</Pill>} />
-        <Cook serves={r.serves !== undefined && r.serves >= 1 ? Math.round(r.serves) : undefined} parts={parts} steps={steps} />
+        <Cook key={`${r.serves} ${parts.map((p) => p.name).join()}`} serves={r.serves !== undefined && r.serves >= 1 && Number.isInteger(r.serves) ? r.serves : undefined} parts={parts} steps={steps} />
+        <Dropped count={r.ingredients!.length - parts.length} what="ingredient" />
       </>
     );
   },
@@ -181,7 +188,7 @@ const NUTRIENT = { name: text(["nutrient"], true), amount: num(["value"], true),
 const Nutrition = one(
   "Nutrition",
   "What is in a serving. nutrients: {name, amount, unit, daily: % of a day}.",
-  { calories: num(["energy", "kcal"], true), nutrients: list(["items"], true), name: text(["food", "title"]), serving: text(["servingSize"]) },
+  { calories: num(["kcal"], true), nutrients: list(["items"], true), name: text(["food", "title"]), serving: text(["servingSize"]) },
   (r, { title, id }) => {
     const rows = r.nutrients!.map((n) => read(n, NUTRIENT)).filter((n) => n.name !== undefined && n.amount !== undefined);
     return (
@@ -195,7 +202,7 @@ const Nutrition = one(
           {rows.map((n, i) => (
             <li key={i}>
               <span>
-                {n.name} <strong>{formatNumber(n.amount!, n.unit)}</strong>
+                {n.name} <strong>{price(n.amount!, n.unit)}</strong>
               </span>
               {n.daily === undefined ? null : (
                 <>
@@ -208,6 +215,7 @@ const Nutrition = one(
             </li>
           ))}
         </ul>
+        <Dropped count={r.nutrients!.length - rows.length} what="nutrient" />
       </>
     );
   },
@@ -217,7 +225,7 @@ const Menu = many(
   "Menu",
   "Dishes, services or anything with a price list, by section.",
   { name: text(["dish", "item", "title", "service"], true), price: num(["amount"], true), section: text(["category", "course", "group"]), note: text(["description"]), tags: list(["labels", "diet"]) },
-  (rows, { title, unit, id }) => {
+  (rows, { title, unit, unitOf, mixed, id }) => {
     const money = inColumn(rows.map((r) => r.price!), unit);
     return (
     <>
@@ -232,11 +240,11 @@ const Menu = many(
                 <li key={i}>
                   <span>{r.name}</span>
                   <i aria-hidden="true" />
-                  <strong>{money(r.price!)}</strong>
+                  <strong>{mixed ? price(r.price!, unitOf(r)) : money(r.price!)}</strong>
                   {r.note || r.tags?.length ? (
                     <p>
                       {r.note}
-                      {r.tags?.filter((t): t is string => typeof t === "string").map((t) => <Pill key={t}>{t}</Pill>)}
+                      {[...new Set(r.tags)].filter((t): t is string => typeof t === "string").map((t) => <Pill key={t}>{t}</Pill>)}
                     </p>
                   ) : null}
                 </li>
@@ -270,14 +278,14 @@ const Vitals = many(
                 {r.name}
                 {r.taken ? <small>{moment(r.taken).text}</small> : null}
               </span>
-              <strong>{formatNumber(r.value!, r.unit)}</strong>
+              <strong>{price(r.value!, r.unit)}</strong>
               {ranged ? (
                 <>
                   <span className="prg-vitals-band" aria-hidden="true" data-out={where !== "In the range" || undefined} style={vars({ "--prg-share": at })}>
                     <i />
                   </span>
                   <small>
-                    {where}, {formatNumber(r.low!)} to {formatNumber(r.high!)}
+                    {where}, {price(r.low!)} to {price(r.high!)}
                   </small>
                 </>
               ) : null}
@@ -293,37 +301,50 @@ const PARTS = [["Morning", 4], ["Midday", 11], ["Evening", 16], ["Night", 21]] a
 
 const Doses = many(
   "Doses",
-  "What to take and when. times: a list of HH:MM.",
-  { name: text(["medicine", "medication", "drug", "supplement"], true), times: list(["at", "schedule"], true), dose: text(["amount", "strength"]), note: text(["instructions"]) },
-  (rows, { title, id }) => {
+  "What to take and when. times: a list of HH:MM. Give frequency when it is not every day.",
+  { name: text(["medicine", "medication", "drug", "supplement"], true), times: list(["at", "schedule"], true), dose: text(["amount", "strength"]), unit: text(), frequency: text(["often"]), note: text(["instructions"]) },
+  (rows, { title, id, hides }) => {
+    const doseOf = (r: (typeof rows)[number]) => [r.dose && r.unit && /^[\d.]+$/.test(r.dose) ? `${r.dose} ${r.unit}` : r.dose, r.frequency && capital(r.frequency), r.note].filter(Boolean).join(". ");
     const part = (clock: string) => {
       const h = Number(clock.slice(0, 2));
       return h < 4 ? "Night" : [...PARTS].reverse().find(([, from]) => h >= from)![0];
     };
-    const all = rows.flatMap((r) => r.times!.flatMap((t) => (typeof t === "string" && moment(t).clock ? [{ r, t: moment(t).clock! }] : [])));
-    const unclear = rows.filter((r) => !all.some((x) => x.r === r));
+    const every = rows.flatMap((r) => (r.times!.length === 0 ? [{ r, given: "no time", t: undefined }] : r.times!.map((t) => ({ r, given: typeof t === "string" ? t : "a time that cannot be read", t: typeof t === "string" ? moment(t).clock : undefined }))));
+    const all = every.flatMap((x) => (x.t === undefined ? [] : [{ r: x.r, t: x.t }]));
+    const unclear = every.filter((x) => x.t === undefined);
+    // "Nothing" is said only when every time is known.
+    const sure = unclear.length === 0 && !hides(["times"]);
     return (
       <>
-        <Head id={id} name={title ?? "What to take"} under={`${plural(all.length, "dose")} a day`} />
+        <Head id={id} name={title ?? "What to take"} under={sure ? plural(all.length, "dose") : undefined} />
         <ol className="prg-doses-day">
           {PARTS.map(([name]) => {
             const here = all.filter((x) => part(x.t) === name).sort((a, b) => a.t.localeCompare(b.t));
             return (
               <li key={name} data-none={here.length === 0 || undefined}>
                 <h4>{name}</h4>
-                {here.length === 0 ? <p>Nothing</p> : null}
+                {here.length === 0 ? <p>{sure ? "Nothing" : "See below"}</p> : null}
                 {here.map((x, i) => (
                   <div key={i}>
                     <bdi>{x.t}</bdi>
                     <strong>{x.r.name}</strong>
-                    {x.r.dose || x.r.note ? <small><bdi>{[x.r.dose, x.r.note].filter(Boolean).join(". ")}</bdi></small> : null}
+                    {doseOf(x.r) ? <small><bdi>{doseOf(x.r)}</bdi></small> : null}
                   </div>
                 ))}
               </li>
             );
           })}
         </ol>
-        {unclear.length > 0 ? <p className="prg-x-note">Without a clear time: {unclear.map((r) => r.name).join(", ")}.</p> : null}
+        {unclear.length > 0 ? (
+          <ul className="prg-doses-also">
+            {unclear.map((x, i) => (
+              <li key={i}>
+                <strong>{x.r.name}</strong>, {x.given}
+                {doseOf(x.r) ? `. ${doseOf(x.r)}` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : hides(["times"]) ? <p className="prg-x-note">A time here is withheld.</p> : null}
       </>
     );
   },
@@ -350,18 +371,18 @@ const Listing = one(
           {r.period ? <bdi className="prg-o-quiet">a {r.period}</bdi> : null}
         </p>
         </div>
-        <Facts of={[["Beds", r.beds === undefined ? undefined : formatNumber(r.beds)], ["Baths", r.baths === undefined ? undefined : formatNumber(r.baths)], ["Area", r.area === undefined ? undefined : formatNumber(r.area, square)], [`Per ${square || "unit of area"}`, r.area ? formatNumber(Math.round(r.price! / r.area), unit) : undefined]]} />
+        <Facts of={[["Beds", r.beds === undefined ? undefined : formatNumber(r.beds)], ["Baths", r.baths === undefined ? undefined : formatNumber(r.baths)], ["Area", r.area === undefined ? undefined : formatNumber(r.area, square)], [`Per ${square || "unit of area"}`, r.area && r.area > 0 ? price(near(r.price! / r.area), unit) : undefined]]} />
       </>
     );
   },
 );
 
-function Terms({ price, deposit, rate, years, unit }: { readonly price: number; readonly deposit: number; readonly rate: number; readonly years: number; readonly unit: string | undefined }) {
+function Terms({ price: whole, deposit, rate, years, unit }: { readonly price: number; readonly deposit: number; readonly rate: number; readonly years: number; readonly unit: string | undefined }) {
   const id = useId();
   const [paid, setPaid] = useState(deposit);
   const [over, setOver] = useState(years);
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(price)) - 2);
-  const [owed, months, monthly] = [Math.max(0, price - Math.min(paid, price)), over * 12, rate / 1200];
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(whole)) - 2);
+  const [owed, months, monthly] = [Math.max(0, whole - Math.min(paid, whole)), Math.round(over * 12), rate / 1200];
   const each = monthly > 0 ? (owed * monthly) / (1 - (1 + monthly) ** -months) : owed / months;
   const interest = Math.max(0, each * months - owed);
   const range = (name: string, value: number, says: string, set: (n: number) => void, max: number, by: number, min = 0) => (
@@ -376,18 +397,18 @@ function Terms({ price, deposit, rate, years, unit }: { readonly price: number; 
   return (
     <>
       <p className="prg-o-price" aria-live="polite">
-        <strong className="prg-o-big">{formatNumber(Math.round(each), unit)}</strong>
+        <strong className="prg-o-big">{price(near(each), unit)}</strong>
         <bdi className="prg-o-quiet">a month</bdi>
       </p>
-      {range("Deposit", Math.min(paid, price), formatNumber(Math.min(paid, price), unit), setPaid, price, step)}
-      {range("Over", over, plural(over, "year"), setOver, Math.max(40, years), 1, 1)}
+      {range("Deposit", Math.min(paid, whole), price(Math.min(paid, whole), unit), setPaid, whole, step)}
+      {range("Over", over, plural(over, "year"), setOver, Math.max(40, years), Number.isInteger(years) ? 1 : 0.5, 1)}
       {owed > 0 ? (
         <div className="prg-loan-split" aria-hidden="true">
           <i style={vars({ "--prg-share": owed })} />
           <i style={vars({ "--prg-share": interest })} />
         </div>
       ) : null}
-      <Facts of={[["Borrowed", formatNumber(Math.round(owed), unit)], ["Interest", formatNumber(Math.round(interest), unit)], ["Rate", formatNumber(rate, "%")]]} />
+      <Facts of={[["Borrowed", price(near(owed), unit)], ["Interest", price(interest === 0 ? 0 : near(interest), unit)], ["Rate", price(rate, "%")]]} />
     </>
   );
 }
@@ -395,12 +416,12 @@ function Terms({ price, deposit, rate, years, unit }: { readonly price: number; 
 const Loan = one(
   "Loan",
   "What a loan costs each month. The reader moves the deposit and the years. rate: % a year, fixed.",
-  { price: num(["amount", "principal"], true), rate: num(["interestRate", "apr"], true), years: num(["term"], true), deposit: num(["downPayment", "down"]), name: text(["title"]) },
+  { price: num(["amount", "principal"], true), rate: num(["interestRate", "apr"], true), years: num(["termYears"], true), deposit: num(["downPayment", "down"]), name: text(["title"]) },
   (r, { title, unit, id }) =>
-    r.price! > 0 && r.rate! >= 0 && r.years! >= 1 ? (
+    r.price! > 0 && r.rate! >= 0 && r.years! >= 1 && Number.isInteger(r.years! * 2) ? (
       <>
         <Head id={id} name={title ?? r.name ?? "Monthly cost"} />
-        <Terms price={r.price!} deposit={Math.max(0, r.deposit ?? 0)} rate={r.rate!} years={Math.round(r.years!)} unit={unit} />
+        <Terms key={`${r.price} ${r.deposit} ${r.years}`} price={r.price!} deposit={Math.max(0, r.deposit ?? 0)} rate={r.rate!} years={r.years!} unit={unit} />
         <p className="prg-x-note">Worked out here from a fixed rate. It is not an offer, and leaves out fees, tax and insurance.</p>
       </>
     ) : (
@@ -425,12 +446,19 @@ function Round({ items }: { readonly items: readonly Item[] }) {
   const [at, setAt] = useState(0);
   const [given, setGiven] = useState<readonly number[]>([]);
   const now = items[at];
+  // The button that was pressed is gone, so what took its place is where reading goes on.
+  const next = useRef<HTMLParagraphElement>(null);
+  const was = useRef(at);
+  useEffect(() => {
+    if (was.current !== at) next.current?.focus();
+    was.current = at;
+  }, [at]);
   const mine = given[at];
   const score = given.filter((g, i) => g === items[i]!.right).length;
   if (!now) {
     return (
       <div className="prg-quiz-end">
-        <p>
+        <p ref={next} tabIndex={-1}>
           <strong className="prg-o-big">
             {score} of {items.length}
           </strong>
@@ -440,7 +468,6 @@ function Round({ items }: { readonly items: readonly Item[] }) {
           type="button"
           className="prg-button"
           data-variant="secondary"
-          autoFocus
           onClick={() => {
             setAt(0);
             setGiven([]);
@@ -458,7 +485,7 @@ function Round({ items }: { readonly items: readonly Item[] }) {
           <i key={i} data-now={i === at || undefined} data-right={given[i] === undefined ? undefined : given[i] === q.right} />
         ))}
       </div>
-      <p className="prg-quiz-question">{now.question}</p>
+      <p ref={next} tabIndex={-1} className="prg-quiz-question">{now.question}</p>
       <ul>
         {now.options.map((o, i) => {
           const shown = mine === undefined ? undefined : i === now.right ? "right" : i === mine ? "wrong" : "other";
@@ -501,28 +528,31 @@ const Quiz = many(
     return (
       <>
         <Head id={id} name={title ?? "Check what you know"} />
-        {items.length === 0 ? <p className="prg-value-state">No question here has its answer among its options</p> : <Round items={items} />}
+        {items.length === 0 ? <p className="prg-value-state">No question here has its answer among its options</p> : <Round key={JSON.stringify(items)} items={items} />}
+        {items.length > 0 ? <Dropped count={rows.length - items.length} what="question" /> : null}
       </>
     );
   },
   "interactive",
 );
 
-const LESSON = { name: text(["title", "lesson"], true), minutes: num(["duration", "length"]), done: any(["complete", "completed"]) };
+const LESSON = { name: text(["title", "lesson"], true), minutes: num(["durationMinutes"]), done: any(["complete", "completed"]) };
 
 const Course = one(
   "Course",
   "Lessons, and how much of them is left. lessons: {name, minutes, done}.",
   { name: text(["title", "course"], true), lessons: list(["modules", "units", "chapters"], true), teacher: text(["instructor", "author"]), note: text(["description"]) },
-  (r, { id }) => {
+  (r, { id, hides }) => {
     const lessons = r.lessons!.map((l) => read(l, LESSON)).filter((l) => l.name !== undefined);
     const done = lessons.filter((l) => l.done === true).length;
+    // With a lesson missing from the list, how far along it is cannot be said.
+    const part = lessons.length === 0 || lessons.length < r.lessons!.length || hides(["lessons"]) || hides(["name", "done", "minutes"], LESSON);
     const rest = lessons.filter((l) => l.done !== true);
-    const left = rest.every((l) => l.minutes !== undefined) ? rest.reduce((n, l) => n + l.minutes!, 0) : undefined;
+    const left = !part && rest.every((l) => l.minutes !== undefined) ? rest.reduce((n, l) => n + l.minutes!, 0) : undefined;
     return (
       <>
-        <Head id={id} over={r.teacher} name={r.name} under={r.note} aside={<Pill tone={rest.length === 0 ? "good" : undefined}>{rest.length === 0 ? "Finished" : `${done} of ${lessons.length}`}</Pill>} />
-        <Bar share={lessons.length ? done / lessons.length : 0} />
+        <Head id={id} over={r.teacher} name={r.name} under={r.note} aside={part ? null : <Pill tone={rest.length === 0 ? "good" : undefined}>{rest.length === 0 ? "Finished" : `${done} of ${lessons.length}`}</Pill>} />
+        {part ? null : <Bar share={done / lessons.length} />}
         <ol className="prg-course-rows">
           {lessons.map((l, i) => (
             <li key={i} data-done={l.done === true || undefined} data-now={l === rest[0] || undefined}>
@@ -536,6 +566,8 @@ const Course = one(
           ))}
         </ol>
         {left !== undefined && left > 0 ? <Quiet>{lasting(left)} left</Quiet> : null}
+        {lessons.length === 0 ? <p className="prg-value-state">No lessons</p> : null}
+        <Dropped count={r.lessons!.length - lessons.length} what="lesson" />
       </>
     );
   },
@@ -548,25 +580,31 @@ const Pipeline = many(
   "Pipeline",
   "Deals by stage, with what each stage is worth. Stages keep the order they first appear in.",
   { name: text(["deal", "account", "company", "title"], true), stage: text(["status", "phase"], true), amount: num(["value", "worth"], true), owner: text(["rep"]), closes: text(["closeDate", "expected"]) },
-  (rows, { title, unit, id }) => {
+  (rows, { title, unit, unitOf, mixed, hides, id }) => {
+    const adds = !mixed && !hides(["amount"]);
     const sum = (of: typeof rows) => tidy(of.reduce((n, r) => n + r.amount!, 0));
     const stages = [...new Set(rows.map((r) => r.stage!))].map((name) => ({ name, deals: rows.filter((r) => r.stage === name).sort((a, b) => b.amount! - a.amount!) }));
     const most = Math.max(...stages.map((x) => sum(x.deals)), 0);
     return (
       <>
-        <Head id={id} name={title ?? "Pipeline"} aside={<strong>{formatNumber(sum(rows), unit)}</strong>} />
+        <Head id={id} name={title ?? "Pipeline"} aside={adds ? <strong>{price(sum(rows), unit)}</strong> : null} />
         <ol className="prg-pipeline-stages">
           {stages.map((x, i) => (
             <li key={x.name}>
               <h4>
                 {x.name} <span className="prg-count">{x.deals.length}</span>
               </h4>
-              <strong>{formatNumber(sum(x.deals), unit)}</strong>
-              <Bar share={most > 0 ? sum(x.deals) / most : 0} i={i} />
-              <p>{x.deals.slice(0, 3).map((d) => d.name).join(", ")}{x.deals.length > 3 ? `, and ${x.deals.length - 3} more` : ""}</p>
+              {adds ? (
+                <>
+                  <strong>{price(sum(x.deals), unit)}</strong>
+                  <Bar share={most > 0 ? sum(x.deals) / most : 0} i={i} />
+                </>
+              ) : null}
+              <p>{x.deals.slice(0, 3).map((d) => (mixed ? `${d.name} ${price(d.amount!, unitOf(d))}` : d.name)).join(", ")}{x.deals.length > 3 ? `, and ${x.deals.length - 3} more` : ""}</p>
             </li>
           ))}
         </ol>
+        {mixed ? <p className="prg-x-note">These are in different currencies, so they are not added up.</p> : null}
       </>
     );
   },
@@ -597,7 +635,7 @@ const Pass = one(
   { name: text(["event", "title"], true), date: text(["when", "starts", "start", "day"], true), time: text(["doors"]), venue: text(["place", "location"]), section: text(["block"]), row: text(), seat: text(), gate: text(["entrance"]), holder: text(["guest", "attendee"]), number: text(["ticket", "code", "id"]), price: num() },
   (r, { unit, id }) => {
     const at = moment(r.date);
-    const [month, day] = (at.short ?? "").split(" ");
+    const [month, day] = (at.date ?? "").split(/[ ,]+/);
     return (
       <>
         <div className="prg-pass-top">
@@ -607,10 +645,10 @@ const Pass = one(
               <strong>{day}</strong>
             </p>
           ) : null}
-          <Head id={id} over={r.venue} name={r.name} under={[month ? at.clock : at.text, r.time && r.time !== at.clock ? r.time : undefined].filter(Boolean).join(", ")} />
+          <Head id={id} over={r.venue} name={r.name} under={[at.year ? `${at.year}${at.clock ? `, ${[at.clock, at.utc].filter(Boolean).join(" ")}` : ""}` : at.text, r.time && r.time !== at.clock ? r.time : undefined].filter(Boolean).join(", ")} />
         </div>
         <div className="prg-o-stub">
-          <Facts of={[["Gate", r.gate], ["Section", r.section], ["Row", r.row], ["Seat", r.seat], ["Guest", r.holder], ["Ticket", r.number], ["Price", r.price === undefined ? undefined : formatNumber(r.price, unit)]]} />
+          <Facts of={[["Gate", r.gate], ["Section", r.section], ["Row", r.row], ["Seat", r.seat], ["Guest", r.holder], ["Ticket", r.number], ["Price", r.price === undefined ? undefined : price(r.price, unit)]]} />
         </div>
       </>
     );
@@ -693,14 +731,16 @@ const Rota = many(
   "Rota",
   "Who works when. shifts: {day, start, end} with HH:MM; one that ends earlier than it starts runs past midnight. It adds up the hours.",
   { name: text(["person", "employee", "member"], true), shifts: list(["days", "schedule"], true), role: text(["job"]) },
-  (rows, { title, id }) => {
+  (rows, { title, id, hides }) => {
+    const gone = hides(["shifts"]) || hides(["day", "start", "end"], SHIFT);
     const people = rows.map((r) => ({
       name: r.name!,
       role: r.role,
+      given: r.shifts!.length,
       shifts: r.shifts!.flatMap((x) => {
         const v = read(x, SHIFT);
         const [a, b] = [moment(v.start).clock, moment(v.end).clock];
-        if (v.day === undefined || !a || !b) return [];
+        if (v.day === undefined || !a || !b || a === b) return [];
         const minute = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
         return [{ day: v.day, a, b, long: (minute(b) - minute(a) + 1440) % 1440 }];
       }),
@@ -747,42 +787,46 @@ const Rota = many(
                     </td>
                   ))}
                   <td>
-                    <strong>{hours(p.shifts.reduce((n, x) => n + x.long, 0))}</strong>
+                    <strong>{gone || p.shifts.length < p.given ? "Not known" : hours(p.shifts.reduce((n, x) => n + x.long, 0))}</strong>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <Dropped count={people.reduce((n, p) => n + p.given - p.shifts.length, 0)} what="shift" />
       </>
     );
   },
   "planning",
 );
 
-const CHOICE = { name: text(["option", "label", "choice", "title"], true), votes: num(["count", "total"], true) };
+const CHOICE = { name: text(["option", "label", "choice", "title"], true), votes: num(["count"], true) };
 
 const Poll = one(
   "Poll",
   "What people chose. It works out the shares and who is ahead. options: {name, votes}.",
   { question: text(["title", "name"], true), options: list(["choices", "answers", "results"], true), closes: text(["ends", "deadline"]) },
-  (r, { id }) => {
+  (r, { id, hides }) => {
     const options = r.options!.map((o) => read(o, CHOICE)).filter((o) => o.name !== undefined && o.votes !== undefined && o.votes >= 0);
+    // A share is of every vote, so it needs every count.
+    const adds = options.length === r.options!.length && !hides(["options"]) && !hides(["votes", "name"], CHOICE);
     const whole = options.reduce((n, o) => n + o.votes!, 0);
     const most = Math.max(...options.map((o) => o.votes!), 0);
-    const tie = options.filter((o) => o.votes === most).length > 1;
+    const tie = adds && options.filter((o) => o.votes === most).length > 1;
     return (
       <>
-        <Head id={id} name={r.question} under={[plural(whole, "vote").replace(/^\d+/, formatNumber(whole)), r.closes && `open until ${moment(r.closes).text}`].filter(Boolean).join(", ")} aside={tie && whole > 0 ? <Pill>Tied</Pill> : null} />
+        <Head id={id} name={r.question} under={[adds && plural(whole, "vote").replace(/^\d+/, formatNumber(whole)), r.closes && `closes ${moment(r.closes).text}`].filter(Boolean).join(", ")} aside={tie && whole > 0 ? <Pill>Tied</Pill> : null} />
         <ul className="prg-poll-rows">
           {options.map((o, i) => (
-            <li key={i} data-ahead={(o.votes === most && most > 0 && !tie) || undefined} style={vars({ "--prg-share": whole > 0 ? o.votes! / whole : 0, "--prg-i": i })}>
+            <li key={i} data-ahead={(adds && o.votes === most && most > 0 && !tie) || undefined} style={vars({ "--prg-share": adds && whole > 0 ? o.votes! / whole : 0, "--prg-i": i })}>
               <span>{o.name}</span>
               <small>{formatNumber(o.votes!)}</small>
-              <strong>{whole > 0 ? percent(o.votes!, whole) : "0%"}</strong>
+              {adds ? <strong>{whole > 0 ? percent(o.votes!, whole) : "0%"}</strong> : null}
             </li>
           ))}
         </ul>
+        <Dropped count={r.options!.length - options.length} what="option" />
       </>
     );
   },

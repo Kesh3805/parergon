@@ -2,10 +2,10 @@
  * Finished cards for the data there is. Nothing here is a model: the same data always gives the same list.
  * A model then has only to choose from it, or an app can show the first.
  */
-import { formatDate } from "../catalog/format.js";
+import { formatDate, isYearField } from "../catalog/format.js";
 import { words } from "../statement.js";
 import type { Catalog } from "../types.js";
-import { blueprints, read, score, type Spec } from "./card.js";
+import { blueprintOf, read, score, tells, type Spec } from "./card.js";
 
 export interface Suggestion {
   /** Short enough for a model to answer with. */
@@ -38,7 +38,7 @@ function places(data: unknown): { path: string; name: string; value: Row | reado
       return;
     }
     if (!isRow(v)) return;
-    if (path !== "") out.push({ path, name, value: v });
+    out.push({ path, name, value: v });
     for (const [k, inner] of Object.entries(v)) walk(inner, `${path}/${step(k)}`, k, depth + 1);
   };
   walk(data, "", "", 0);
@@ -60,24 +60,32 @@ function match(row: Row, spec: Spec): number {
 /** The kinds of field that rows have in common, for the general charts. */
 function kinds(rows: readonly Row[]) {
   const sample = rows.slice(0, SAMPLE);
-  const keys = Object.keys(sample[0] ?? {});
+  const keys = [...new Set(sample.flatMap((r) => Object.keys(r)))];
   const all = (test: (v: unknown) => boolean) => keys.filter((k) => sample.some((r) => r[k] != null) && sample.every((r) => r[k] === null || r[k] === undefined || test(r[k])));
-  const dates = all((v) => formatDate(v) !== undefined);
-  return { dates, numbers: all((v) => typeof v === "number").filter((k) => !/(^|_)id$|Id$|year$/i.test(k)), names: all((v) => typeof v === "string").filter((k) => !dates.includes(k) && new Set(sample.map((r) => r[k])).size === sample.length) };
+  const figures = all((v) => typeof v === "number");
+  const years = figures.filter((k) => isYearField(k) && new Set(sample.map((r) => r[k])).size === sample.length);
+  const dates = [...all((v) => formatDate(v) !== undefined), ...years];
+  // A number that names something is not a measure of it: "paid" is, "orderId" and "order_number" are not.
+  const naming = (k: string) => /(^|[_-])id$|[a-z0-9]I[dD]$/.test(k) || /(number|code|zip|phone|sku)$/i.test(k) || isYearField(k);
+  return { dates, numbers: figures.filter((k) => !naming(k)), names: all((v) => typeof v === "string").filter((k) => !dates.includes(k) && new Set(sample.map((r) => r[k])).size === sample.length) };
 }
 
 function charts(path: string, name: string, rows: readonly Row[]): Draft[] {
   const { dates, numbers, names } = kinds(rows);
-  const [date, number, label] = [dates[0], numbers[0], names[0]];
+  const [date, label] = [dates[0], names[0]];
   const data = { path };
   const out: Draft[] = [];
   const add = (type: string, rank: number, shows: string, props: object) => out.push({ type, rank, shows, node: { type, props: { ...props } } });
   const by = (a: string, b: string) => `${title(words(a))} by ${words(b)}`;
-  if (date && number && rows.length >= 3) add("LineChart", 1.5, `${by(number, date)}, as a line`, { title: by(number, date), data, x: date, y: [number] });
-  if (date && number && rows.length >= 14 && rows.every((r) => String(r[date]).length === 10)) add("Calendar", 1.3, `${by(number, date)}, as a calendar`, { title: by(number, date), data, date, value: number });
-  if (label && number && rows.length >= 2 && rows.length <= 12) add("BarChart", 1.4, `${by(number, label)}, as bars`, { title: by(number, label), data, x: label, y: [number] });
-  if (label && number && rows.length >= 2) add("Ranking", 1.35, `${by(number, label)}, highest first`, { title: by(number, label), data, label, value: number });
-  const columns = Object.keys(rows[0]!).filter((k) => !isRow(rows[0]![k]) && !Array.isArray(rows[0]![k]));
+  // Each of the first few measures gets its own, the first one before the others.
+  numbers.slice(0, 3).forEach((number, i) => {
+  const less = i * 0.25;
+  if (date && rows.length >= 3) add("LineChart", 1.5 - less, `${by(number, date)}, as a line`, { title: by(number, date), data, x: date, y: [number] });
+  if (date && rows.length >= 14 && rows.every((r) => String(r[date]).length === 10)) add("Calendar", 1.3 - less, `${by(number, date)}, as a calendar`, { title: by(number, date), data, date, value: number });
+  if (label && rows.length >= 2 && rows.length <= 12) add("BarChart", 1.4 - less, `${by(number, label)}, as bars`, { title: by(number, label), data, x: label, y: [number] });
+  if (label && rows.length >= 2) add("Ranking", 1.35 - less, `${by(number, label)}, highest first`, { title: by(number, label), data, label, value: number });
+  });
+  const columns = [...new Set(rows.slice(0, SAMPLE).flatMap((r) => Object.keys(r)))].filter((k) => rows.slice(0, SAMPLE).every((r) => !isRow(r[k]) && !Array.isArray(r[k])));
   if (columns.length > 1) add("Table", 0.6, `All of ${words(name) || "the rows"}, as a table`, { caption: title(words(name) || "All rows"), rows: data, columns: columns.slice(0, 8).map((key) => ({ key, label: title(words(key)) })) });
   return out;
 }
@@ -88,11 +96,13 @@ export function suggest(data: unknown, catalog: Catalog, limit = 8): Suggestion[
   for (const { path, name, value } of places(data)) {
     const rows = Array.isArray(value) ? (value as readonly Row[]) : undefined;
     for (const [type, entry] of Object.entries(catalog)) {
-      const plan = blueprints.get(entry);
+      const plan = blueprintOf(entry);
       if (!plan || plan.many !== (rows !== undefined)) continue;
       const ranks = rows ? rows.slice(0, SAMPLE).map((r) => match(r, plan.spec)) : [match(value as Row, plan.spec)];
       if (ranks.some((n) => n === 0)) continue;
       const named = plain(name) === plain(type) ? 1 : 0;
+      // A name and a value are in almost every record, and say nothing about which card it wants.
+      if (!named && !(rows ?? [value as Row]).slice(0, SAMPLE).some((r) => tells(r, plan.spec))) continue;
       drafts.push({ type, rank: Math.min(...ranks) + named + 0.2, shows: `${words(name) || "it"}, as ${/^[AEIOU](?!se)/.test(type) ? "an" : "a"} ${words(type)}`, node: { type, props: { data: { path } } } });
     }
     if (rows) drafts.push(...charts(path, name, rows).filter((d) => Object.hasOwn(catalog, d.type)));

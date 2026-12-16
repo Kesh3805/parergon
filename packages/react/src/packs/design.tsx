@@ -6,12 +6,12 @@
  */
 import type { StandardSchemaV1 } from "@parergon/core";
 import type { ReactNode } from "react";
-import { formatCell, formatDate, formatNumber, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { formatCell, formatLabel, isCurrency, isYearField, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { s } from "../catalog/schema.js";
 import { isNumber, vars, type P } from "../sets/shared.js";
 import { words } from "../statement.js";
 import type { CatalogEntry } from "../types.js";
-import { Bar, Curve, Picture, Pill, Quiet } from "./card.js";
+import { Bar, checked, Curve, Picture, Pill, price, Quiet } from "./card.js";
 
 const GROUPS = ["column", "row", "split", "grid"] as const;
 const FIELDS = ["title", "figure", "text", "quiet", "pill", "fact", "bar", "curve", "picture"] as const;
@@ -27,8 +27,8 @@ export type Part = string | readonly Part[] | { readonly [K in Group]?: readonly
 const MAX_DEPTH = 6;
 const MAX_PARTS = 60;
 const MAX_ROWS = 50;
-/** Any script's digits. */
-const DIGIT = /\p{Nd}/u;
+/** Any script's digits, and signs that stand for numbers, such as ½ and ⑫. */
+const DIGIT = /\p{N}/u;
 type Loose = Readonly<Record<string, unknown>>;
 const isLoose = (v: unknown): v is Loose => typeof v === "object" && v !== null && !Array.isArray(v);
 const kindOf = (p: Loose) => [...GROUPS, "each", ...FIELDS, "label"].filter((k) => Object.hasOwn(p, k)).find((k, _, all) => k !== "label" || all.length === 1);
@@ -63,22 +63,10 @@ function check(part: unknown, path: (string | number)[], issues: StandardSchemaV
 }
 
 const base = s.object({ data: s.any().optional(), layout: s.any(), title: s.string().optional(), unit: s.string().optional(), across: s.boolean().optional() });
-const props = {
-  ...base,
-  "~standard": {
-    ...base["~standard"],
-    validate(value: unknown) {
-      const first = base["~standard"].validate(value) as StandardSchemaV1.Result<unknown>;
-      if (first.issues) return first;
-      const issues: StandardSchemaV1.Issue[] = [];
-      check((value as Loose)["layout"], ["layout"], issues, { parts: 0 }, 1);
-      return issues.length > 0 ? { issues } : { value };
-    },
-  },
-};
+const props = checked(base, (value, _, issues) => check(value["layout"], ["layout"], issues, { parts: 0 }, 1));
 
-/** A field by its name, or by the way to it: "customer/name". Only what the record itself holds. */
-const at = (record: unknown, field: string): unknown => field.split("/").reduce<unknown>((v, key) => (typeof v === "object" && v !== null && Object.hasOwn(v, key) ? (v as Loose)[key] : undefined), record);
+/** A field by its name, or by the way to it: "customer/name". Only what the record itself holds. A plain value in a list is its own only field. */
+const at = (record: unknown, field: string): unknown => typeof record !== "object" ? record : field.split("/").reduce<unknown>((v, key) => (typeof v === "object" && v !== null && Object.hasOwn(v, key) ? (v as Loose)[key] : undefined), record);
 
 function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Part; title?: string; unit?: string; across?: boolean }>) {
   const { data, layout, title, across } = given;
@@ -103,10 +91,17 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
     const v = at(record, field);
     if (kind === "each") return list(v, p["show"] as Part, key, false);
     // Its own unit, or the record's, or the one named for the card: a figure in the wrong currency is a wrong figure.
-    const own = at(record, "currency") ?? at(record, "unit");
-    const unit = (p["unit"] as string | undefined) ?? (kind === "figure" && typeof own === "string" ? own : undefined) ?? (kind === "figure" ? given.unit : undefined);
+    const held = [record, data].map((r) => (typeof r === "object" ? at(r, "currency") : undefined)).find((c) => typeof c === "string") as string | undefined;
+    const own = held && /^[a-z]{3}$/i.test(held) ? held.toUpperCase() : held;
+    const asked = (p["unit"] as string | undefined) ?? (kind === "figure" ? given.unit : undefined);
+    const unit = own && (asked === undefined ? kind === "figure" : isCurrency(asked)) ? own : asked;
+    const last = field.split("/").pop()!;
+    // A year, an id or a code is a name written in digits, so its digits are not grouped.
+    const names = isYearField(last) || /(^|[_-])id$|[a-z0-9]I[dD]$/.test(last) || /(number|code|zip|phone|sku)$/i.test(last);
+    // Only the host's own field names are shown. One the record does not have is the model's word, and could hold a figure.
+    const called = label ?? (v === undefined ? undefined : words(last));
     const none = v === undefined || v === null || v === "";
-    const shown = none ? "No value" : typeof v === "object" ? "Not a single value" : isNumber(v) ? formatNumber(v, unit) : (formatDate(v) ?? formatCell(v));
+    const shown = none ? "No value" : typeof v === "object" ? "Not a single value" : isNumber(v) ? (names ? formatLabel(v) : price(v, unit)) : formatCell(v);
     const said = <bdi data-none={none || undefined}>{shown}</bdi>;
     switch (kind as Field) {
       case "title": {
@@ -128,7 +123,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
       case "fact":
         return (
           <p key={key} className="prg-d-fact">
-            <small>{label ?? words(field.split("/").pop()!)}</small>
+            {called ? <small>{called}</small> : null}
             {said}
           </p>
         );
@@ -137,8 +132,8 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
         return isNumber(v) && isNumber(whole) && whole > 0 ? (
           <div key={key} className="prg-d-bar">
             <p>
-              <span>{label ?? words(field.split("/").pop()!)}</span>
-              <bdi>{`${formatNumber(v, unit)} of ${formatNumber(whole, unit)}`}</bdi>
+              <span>{called}</span>
+              <bdi>{`${price(v, unit)} of ${price(whole, unit)}`}</bdi>
             </p>
             <Bar share={v / whole} />
           </div>
@@ -147,7 +142,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
       case "curve": {
         const values = Array.isArray(v) ? v.filter(isNumber) : [];
         return values.length < 2 ? null : (
-          <div key={key} role="img" aria-label={`${label ?? words(field)}: from ${formatNumber(values[0]!, unit)} to ${formatNumber(values[values.length - 1]!, unit)}, lowest ${formatNumber(Math.min(...values), unit)}, highest ${formatNumber(Math.max(...values), unit)}`}>
+          <div key={key} role="img" aria-label={`${called}: from ${price(values[0]!, unit)} to ${price(values[values.length - 1]!, unit)}, lowest ${price(Math.min(...values), unit)}, highest ${price(Math.max(...values), unit)}`}>
             {label ? <Quiet>{label}</Quiet> : null}
             <Curve values={values} />
           </div>
@@ -171,7 +166,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
         <ul className="prg-d-list" data-across={side || undefined} style={vars({ "--prg-n": all.length })}>
           {all.slice(0, MAX_ROWS).map((r, i) => (
             // A list of plain values has no fields: any name stands for the value itself.
-            <li key={i}>{draw(show, typeof r === "object" && r !== null ? r : typeof show === "string" ? { [show]: r } : r, 0, true)}</li>
+            <li key={i}>{draw(show, r, 0, true)}</li>
           ))}
         </ul>
         {all.length === 0 ? <p className="prg-value-state">Nothing to show</p> : all.length > MAX_ROWS ? <p className="prg-x-note">{all.length - MAX_ROWS} more are not shown.</p> : null}
