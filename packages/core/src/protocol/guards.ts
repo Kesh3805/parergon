@@ -92,11 +92,12 @@ export function checkJsonValue(value: unknown, limits: Limits, maxDepth = limits
       for (const key of Object.keys(current)) {
         const descriptor = Object.getOwnPropertyDescriptor(current, key);
         if (!descriptor || !("value" in descriptor)) return "accessor property";
-        stack.push([descriptor.value, depth + 1]);
+        // As JSON.stringify does, a key with no value is passed over.
+        if (descriptor.value !== undefined) stack.push([descriptor.value, depth + 1]);
       }
       continue;
     }
-    return `unsupported value type: ${typeof current}`;
+    return `unsupported value: ${typeof current === "object" ? (current.constructor?.name ?? "object") : typeof current}`;
   }
   return undefined;
 }

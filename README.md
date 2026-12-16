@@ -197,7 +197,8 @@ Markdown loads lazily. For server rendering, pass it directly: `import { Markdow
 The default theme inherits the host's font. To brand it, pass a brand; set colours for light and dark separately, and check them:
 
 ```tsx
-import { brands, checkBrand, ParergonProvider, type Brand } from "@parergon/react";
+import { brands, ParergonProvider, type Brand } from "@parergon/react";
+import { checkBrand } from "@parergon/react/brand";
 const acme: Brand = { ...brands.harbor, name: "Acme", light: { ...brands.harbor.light, accent: "#7a1fa2" } };
 checkBrand(acme); // [] when every text pair is 4.5:1 and every control border 3:1
 <ParergonProvider brand={acme}>…</ParergonProvider>;

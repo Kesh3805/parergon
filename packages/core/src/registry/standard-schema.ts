@@ -40,7 +40,9 @@ export declare namespace StandardSchemaV1 {
   export type InferOutput<Schema extends StandardSchemaV1> = NonNullable<Schema["~standard"]["types"]>["output"];
 }
 
-export type SchemaCheck = { readonly ok: true } | { readonly ok: false; readonly async: boolean; readonly issues: readonly string[] };
+export type SchemaCheck = { readonly ok: true } | { readonly ok: false; readonly async: boolean; readonly issues: readonly string[]; readonly props: readonly string[] };
+
+const keyOf = (p: PropertyKey | StandardSchemaV1.PathSegment | undefined) => (typeof p === "object" && p !== null ? p.key : p);
 
 /**
  * Pass/fail validation only. The schema's (possibly transformed) output is discarded so
@@ -51,15 +53,17 @@ export function checkSchema(schema: StandardSchemaV1, value: unknown): SchemaChe
   if (typeof (result as Promise<unknown>)?.then === "function") {
     // Avoid an unhandled rejection from the discarded promise.
     (result as Promise<unknown>).then(undefined, () => undefined);
-    return { ok: false, async: true, issues: ["schema validation is asynchronous"] };
+    return { ok: false, async: true, issues: ["schema validation is asynchronous"], props: [] };
   }
   const sync = result as StandardSchemaV1.Result<unknown>;
   if (sync.issues) {
     return {
       ok: false,
       async: false,
+      // Names only, and only plain ones: anything else could quote a value.
+      props: [...new Set(sync.issues.map((issue) => String(keyOf(issue.path?.[0]))))].filter((name) => /^\w{1,40}$/.test(name)),
       issues: sync.issues.map((issue) => {
-        const path = issue.path?.map((p) => String(typeof p === "object" && p !== null ? p.key : p)).join(".");
+        const path = issue.path?.map((p) => String(keyOf(p))).join(".");
         return path ? `${path}: ${issue.message}` : issue.message;
       }),
     };

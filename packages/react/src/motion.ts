@@ -98,9 +98,14 @@ export function usePillSlide(list: RefObject<HTMLElement | null>, selected: numb
     if (!from || !to || from === to || !to.animate || !moves()) return;
     const at = shiftOf(from, "::after");
     to.animate([{ transform: `translateX(${from.offsetLeft + at.x - to.offsetLeft}px)`, width: `${at.width}px` }, { transform: "none", width: `${to.offsetWidth}px` }], { duration: 280, easing: EASE, pseudoElement: "::after" });
-    document.getElementById(to.getAttribute("aria-controls") ?? "")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+    // From 0.4: a panel that starts from nothing reads as a blink.
+    document.getElementById(to.getAttribute("aria-controls") ?? "")?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   }, [selected]);
 }
+
+let sliding = false;
+/** True while a slider is held. */
+export const isSliding = (): boolean => sliding;
 
 const slid = (share: number, dir: number) => `translateX(${(share - 1) * 100 * dir}%)`;
 
@@ -223,6 +228,8 @@ export function useGlide(ref: RefObject<HTMLInputElement | null>, value: number,
       if (!el || e.button > 0 || g.drop) return;
       halt();
       g.fresh = true;
+      // Pressed on the thumb, the input says nothing until it moves: then it is under the finger already.
+      el.addEventListener("pointermove", () => (g.fresh = false), { once: true, capture: true });
       el.step = "any";
       const release = (up: PointerEvent) => {
         if (up.pointerId !== e.pointerId) return;
@@ -230,8 +237,10 @@ export function useGlide(ref: RefObject<HTMLInputElement | null>, value: number,
         if (moves()) travel(el, () => g.target);
         else rest(el);
       };
+      sliding = true;
       g.drop = () => {
         g.drop = undefined;
+        sliding = false;
         removeEventListener("pointerup", release);
         removeEventListener("pointercancel", release);
       };

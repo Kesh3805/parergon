@@ -93,12 +93,12 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, {
   else if (resolved.bindings.some((b) => b.state === "loading")) status = "pending";
 
   const definition = registry?.get(node.type);
-  // Issue texts come from the schema library and may quote values, so only their number is reported.
+  // Issue texts come from the schema library and may quote values, so only the props are named.
   if (status === "ok" && definition?.props && resolved.bindings.length > 0) {
     const check = checkSchema(definition.props, resolved.props);
     if (!check.ok) {
       status = "degraded";
-      diagnostics.push(diag(check.async ? "props.async-schema" : "props.invalid", "error", check.async ? "Async schema" : `Resolved props failed schema (${check.issues.length} issue(s))`, context));
+      diagnostics.push(diag(check.async ? "props.async-schema" : "props.invalid", "error", check.async ? "Async schema" : `Missing or of the wrong type: ${check.props.join(", ")}`, context));
     }
   }
   // A bound URL is only known now, so this is where the URL policy applies to it (threat model T2).

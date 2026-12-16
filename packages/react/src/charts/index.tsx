@@ -4,10 +4,11 @@
  * replaces the chart. Charts are drawn at the size they are shown, so labels keep their text size
  * on a phone; the server and the first render assume 640px.
  */
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Icon } from "../icons.js";
 import { useBeforePaint } from "../arrival.js";
-import { formatCell, formatLabel, formatNumber, rowsOf } from "../catalog/format.js";
+import { isSliding } from "../motion.js";
+import { formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
 import type { ComponentRenderProps } from "../types.js";
 
 export const MAX_CHART_POINTS = 500;
@@ -44,11 +45,13 @@ const isValue = (v: unknown): v is number => typeof v === "number" && Number.isF
 const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): number[] => rows.flatMap((r) => keys.map((k) => r[k]).filter(isValue));
 
 /** `unit` is one for every figure, or one for each column. */
-export function DataTable({ rows, columns, caption, unit, headers }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | { readonly [column: string]: string | undefined } | undefined; readonly headers?: readonly string[] | undefined }) {
+export function DataTable({ rows, columns, caption, unit, headers, why }: { readonly why?: string | undefined; readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | { readonly [column: string]: string | undefined } | undefined; readonly headers?: readonly string[] | undefined }) {
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="prg-table">
-        <caption>{caption}</caption>
+        <caption>
+          <span>{caption}</span>
+        </caption>
         <thead>
           <tr>
             {columns.map((c, i) => (
@@ -63,13 +66,14 @@ export function DataTable({ rows, columns, caption, unit, headers }: { readonly 
             <tr key={i}>
               {columns.map((c, j) => (
                 <td key={c} data-numeric={(j > 0 && typeof r[c] === "number") || undefined}>
-                  {j === 0 ? formatLabel(r[c]) : formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
+                  {j === 0 ? formatPoint(r[c]) : formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {why ? <p className="prg-table-why">A table, because {why}.</p> : null}
     </div>
   );
 }
@@ -275,8 +279,8 @@ interface XYProps {
 }
 
 const seriesNames = (p: XYProps) => p.y.map((k, i) => p.labels?.[i] ?? k);
-const xyTable = (p: XYProps, rows: Record<string, unknown>[]) => (
-  <DataTable rows={rows} columns={[p.x, ...p.y]} headers={[p.xLabel ?? p.x, ...seriesNames(p)]} caption={p.title} unit={p.unit} />
+const xyTable = (p: XYProps, rows: Record<string, unknown>[], why?: string) => (
+  <DataTable why={why} rows={rows} columns={[p.x, ...p.y]} headers={[p.xLabel ?? p.x, ...seriesNames(p)]} caption={p.title} unit={p.unit} />
 );
 
 function summarize(kind: string, rows: Record<string, unknown>[], x: string, y: readonly string[], unit: string | undefined, names: readonly string[] = y): string {
@@ -288,11 +292,17 @@ function summarize(kind: string, rows: Record<string, unknown>[], x: string, y: 
     const gaps = rows.length - vals.length;
     return `${name} from ${formatNumber(vals[0]!, unit)} to ${formatNumber(vals[vals.length - 1]!, unit)}, min ${formatNumber(Math.min(...vals), unit)}, max ${formatNumber(Math.max(...vals), unit)}${gaps > 0 ? `, ${gaps} missing` : ""}`;
   });
-  return `${kind}, ${rows.length} points from ${formatLabel(rows[0]![x])} to ${formatLabel(rows[rows.length - 1]![x])}. ${parts.join("; ")}.`;
+  return `${kind}, ${rows.length} points from ${formatPoint(rows[0]![x])} to ${formatPoint(rows[rows.length - 1]![x])}. ${parts.join("; ")}.`;
+}
+
+/** Dates on an axis leave out the year they all share: the reading has it. */
+function shortDates(values: readonly unknown[]): (value: unknown) => string {
+  const years = new Set(values.map((v) => String(v).slice(0, 4)));
+  return (value) => formatDate(value, years.size > 1) ?? formatLabel(value);
 }
 
 /** Where a reading was taken. A bare number says what it counts when the spec names it: "Year 20". */
-const readAt = (p: XYProps, row: Record<string, unknown>) => `${typeof row[p.x] === "number" && p.xLabel ? `${p.xLabel} ` : ""}${formatLabel(row[p.x])}`;
+const readAt = (p: XYProps, row: Record<string, unknown>) => `${typeof row[p.x] === "number" && p.xLabel ? `${p.xLabel} ` : ""}${formatPoint(row[p.x])}`;
 
 const readItems = (p: XYProps, row: Record<string, unknown>, y?: (v: number) => number) =>
   p.y.map((key, series) => {
@@ -300,17 +310,48 @@ const readItems = (p: XYProps, row: Record<string, unknown>, y?: (v: number) => 
     return { series, name: seriesNames(p)[series]!, text: isValue(v) ? formatNumber(v, p.unit) : "No value", ...(y && isValue(v) ? { y: y(v) } : {}) };
   });
 
-export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "time" | "category" }>) {
+/** More than can be told apart, in points or in colours. */
+const tooMuch = (p: XYProps, rows: readonly unknown[]): string | undefined => (p.y.length > SERIES ? `${p.y.length} lines would be too many to tell apart` : rows.length * p.y.length > MAX_CHART_POINTS ? "there are too many points to draw" : undefined);
+
+/**
+ * The scale's steps. While a slider is held the scale stays as it is, unless values leave it or shrink
+ * to less than half: one that kept rescaling would send a falling line upwards.
+ */
+function useTicks(lo: number, hi: number): readonly number[] {
+  const held = useRef<readonly number[]>(undefined);
+  const [, settle] = useState(0);
+  const own = niceTicks(lo, hi, TICKS);
+  const old = held.current;
+  const top = old?.[old.length - 1] ?? 0;
+  const keep = old !== undefined && own.join() !== old.join() && lo >= old[0]! && hi <= top && hi > top / 2 && isSliding();
+  const ticks = keep ? old : own;
+  useEffect(() => {
+    held.current = ticks;
+    if (!keep) return undefined;
+    const rest = () => settle((n) => n + 1);
+    addEventListener("pointerup", rest);
+    addEventListener("pointercancel", rest);
+    return () => {
+      removeEventListener("pointerup", rest);
+      removeEventListener("pointercancel", rest);
+    };
+  });
+  return ticks;
+}
+
+export function LineChart({ props }: ComponentRenderProps<XYProps>) {
   const rows = rowsOf(props.data);
-  const table = xyTable(props, rows);
   const vals = numbers(rows, props.y);
   // Colours are assigned in fixed order and never cycled: more series than colours → table.
-  if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length < 2 || props.y.length > SERIES || vals.length === 0) return <figure className="prg-chart">{table}</figure>;
+  const why = tooMuch(props, rows) ?? (rows.length < 2 ? "a line needs two points" : vals.length === 0 ? "there are no values to draw" : undefined);
+  const table = xyTable(props, rows, why);
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   // A line shows change by position, so it need not start at zero: values that all sit in the top
   // half would otherwise draw as a flat line over empty space. Bars always start at zero.
-  const ticks = niceTicks(min > max / 2 && min < max ? Math.max(0, min - (max - min) * 0.2) : Math.min(0, min), max, TICKS);
+  const ticks = useTicks(why ? 0 : min > max / 2 && min < max ? Math.max(0, min - (max - min) * 0.2) : Math.min(0, min), why ? 1 : max);
+  if (why) return <figure className="prg-chart">{table}</figure>;
+  const short = shortDates(rows.map((r) => r[props.x]));
   return (
     <ChartFrame
       title={props.title}
@@ -323,7 +364,7 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
         const xs = rows.map((_, i) => s.left + inset + (i / (rows.length - 1)) * (s.right - s.left - inset * 2));
         const body = (
           <>
-            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
+            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: short(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
             {props.y.map((key, si) => {
               let d = "";
               let pen = false;
@@ -362,10 +403,12 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
 
 export function BarChart({ props }: ComponentRenderProps<XYProps>) {
   const rows = rowsOf(props.data);
-  const table = xyTable(props, rows);
-  if (rows.length * props.y.length > MAX_CHART_POINTS || rows.length === 0 || props.y.length > SERIES) return <figure className="prg-chart">{table}</figure>;
-  const vals = numbers(rows, props.y);
-  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals), TICKS);
+  const why = tooMuch(props, rows) ?? (rows.length === 0 ? "there is nothing to draw" : undefined);
+  const table = xyTable(props, rows, why);
+  const vals = why ? [] : numbers(rows, props.y);
+  const ticks = useTicks(Math.min(0, ...vals), Math.max(0, ...vals));
+  if (why) return <figure className="prg-chart">{table}</figure>;
+  const short = shortDates(rows.map((r) => r[props.x]));
   return (
     <ChartFrame
       title={props.title}
@@ -383,9 +426,15 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
         const bar = Math.max(1, Math.min(48, (band * 0.64) / props.y.length - gap));
         const group = (bar + gap) * props.y.length - gap;
         const xs = rows.map((_, i) => s.left + band * (i + 0.5));
+        // Every bar keeps its name, cut to its own width if need be: the reading has it in full.
+        const fits = Math.floor((band - 14) / CHAR);
+        const full = rows.map((r) => short(r[props.x]));
+        const dated = rows.every((r) => formatDate(r[props.x]) !== undefined || typeof r[props.x] === "number");
+        const names = dated || fits < 4 ? full : full.map((t) => (t.length > fits ? `${t.slice(0, fits - 1).trimEnd()}…` : t));
+        const cut = names.some((n, i) => n !== full[i]);
         const body = (
           <>
-            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]) }))} />
+            <Axes ticks={ticks} s={s} labels={names.map((text, i) => ({ x: xs[i]!, text }))} />
             {rows.map((r, i) =>
               props.y.map((key, si) => {
                 const v = r[key];
@@ -405,7 +454,7 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
               : null}
           </>
         );
-        return { body, readout: { xs, title: (i) => readAt(props, rows[i]!), items: (i) => readItems(props, rows[i]!), bottom: s.bottom, labelled } };
+        return { body, readout: { xs, title: (i) => readAt(props, rows[i]!), items: (i) => readItems(props, rows[i]!), bottom: s.bottom, labelled: labelled && !cut } };
       }}
     />
   );
@@ -413,12 +462,13 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
 
 export function DonutChart({ props }: ComponentRenderProps<{ title: string; data: unknown; label: string; value: string; unit?: string }>) {
   const rows = rowsOf(props.data);
-  const table = <DataTable rows={rows} columns={[props.label, props.value]} caption={props.title} unit={props.unit} />;
   const vals = rows.map((r) => r[props.value]);
   const valid = vals.every((v) => isValue(v) && v >= 0) && rows.length > 0 && rows.length <= SERIES;
   const total = valid ? (vals as number[]).reduce((a, b) => a + b, 0) : 0;
+  const why = valid && total > 0 ? undefined : rows.length > SERIES ? "there are too many parts to tell apart" : "these are not parts of a whole";
+  const table = <DataTable why={why} rows={rows} columns={[props.label, props.value]} caption={props.title} unit={props.unit} />;
   // Never force a pie when parts don't form a whole (PRD §8): fall back to the table.
-  if (!valid || total <= 0) return <figure className="prg-chart">{table}</figure>;
+  if (why) return <figure className="prg-chart">{table}</figure>;
   const names = rows.map((r) => formatLabel(r[props.label]));
   const tenths = (vals as number[]).map((v) => ((100 * v) / total).toFixed(1));
   // Whole percentages stay whole; otherwise all of them keep one decimal, so they line up.

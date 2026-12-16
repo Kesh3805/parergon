@@ -146,7 +146,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
           return [table(entry)];
         }
         const props = withUnit({ title: labelOf(entry), data: bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])] }, entry.unit);
-        return [{ id: `d${entry.index}.line`, type: "LineChart", props: { ...props, xKind: "time" } }];
+        return [{ id: `d${entry.index}.line`, type: "LineChart", props }];
       }
       return [table(entry)];
     }

@@ -107,7 +107,7 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
       bad("props.invalid", "stateKey must be a valid id", prop);
     }
     if (definition && pointers.length > 0 && !isBindableProp(definition, prop) && !(definition.actionProps ?? []).includes(prop)) {
-      bad("binding.not-permitted", `Prop "${prop}" may not be bound`, prop);
+      bad("binding.not-permitted", `Prop "${prop}" may not be bound. ${node.type} can bind: ${String(definition.bindable ?? "").replaceAll(",", ", ") || "nothing"}`, prop);
     }
   }
 

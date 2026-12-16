@@ -28,11 +28,24 @@ export function formatNumber(value: number, unit?: string, compact = false): str
   return !unit || currency ? n : unit === "%" ? `${n}%` : `${n} ${unit}`;
 }
 
+const days = new Map<string, Intl.DateTimeFormat>();
+
+/** "2026-03-05" and "2026-03" as people write them; anything else, impossible dates included, as it is. */
+export function formatDate(value: unknown, year = true): string | undefined {
+  const [, month, day] = typeof value === "string" ? (/^(\d{4}-\d\d)(-\d\d)?$/.exec(value) ?? []) : [];
+  const time = month ? Date.parse(`${month}${day ?? "-01"}`) : NaN;
+  if (Number.isNaN(time) || new Date(time).getUTCMonth() + 1 !== Number(month!.slice(5))) return undefined;
+  const key = `${day ? 1 : 0}${year}`;
+  if (!days.has(key)) days.set(key, new Intl.DateTimeFormat(LOCALE, { month: "short", timeZone: "UTC", ...(day ? { day: "numeric" } : {}), ...(year ? { year: "numeric" } : {}) }));
+  return days.get(key)!.format(time);
+}
+
 export function formatCell(value: unknown, unit?: string): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "number") return formatNumber(value, unit);
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string") return value;
+  // A month on its own ("2026-03") could as well be a number someone gave an order.
+  if (typeof value === "string") return (value.length === 10 && formatDate(value)) || value;
   return JSON.stringify(value);
 }
 
@@ -41,6 +54,8 @@ export function formatCell(value: unknown, unit?: string): string {
  * Identifiers are never digit-grouped, so 2024 stays "2024" and not "2,024".
  */
 export const formatLabel = (value: unknown): string => (typeof value === "number" ? String(value) : formatCell(value));
+/** A place on a time axis, where a month on its own is a month. */
+export const formatPoint = (value: unknown): string => formatDate(value) ?? formatLabel(value);
 export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */

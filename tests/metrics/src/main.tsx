@@ -116,7 +116,7 @@ const metrics = {
 
   /** Opens the dashboard and queues appends; `append` applies the next ones. */
   openForAppends(count: number) {
-    live = createEngineStore({ registry, policy });
+    live = createEngineStore({ registry, policy, record: true });
     must(live, opening());
     pending = appends(count);
     show(<ParergonMessage store={live} messageId={MESSAGE} mode="planned" />);

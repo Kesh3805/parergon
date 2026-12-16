@@ -41,9 +41,8 @@ export function normalizeMessage(input: unknown, ctx: Omit<ValidationContext, "a
   if (status !== "streaming" && status !== "complete" && status !== "error") return bad("Invalid status", { messageId: id });
   const rawParts = input["parts"];
   if (!Array.isArray(rawParts)) return bad("parts must be an array", { messageId: id });
-  if (Object.prototype.hasOwnProperty.call(input, "data") && checkJsonValue(input["data"], ctx.limits) !== undefined) {
-    return bad("data is not JSON-like or exceeds limits", { messageId: id });
-  }
+  const unusable = input["data"] === undefined ? undefined : checkJsonValue(input["data"], ctx.limits);
+  if (unusable) return bad(`data is not JSON or too large: ${unusable}`, { messageId: id });
   const annotations = input["annotations"];
   if (annotations !== undefined && (!isPlainObject(annotations) || !Object.values(annotations).every((v) => v === "loading" || v === "suppressed"))) {
     return bad("Invalid annotations", { messageId: id });

@@ -24,7 +24,7 @@
     "@parergon/core": "workspace:*",
     "@parergon/react": "workspace:*",
     "codemirror": "6.0.2",
-    "katex": "0.19.1",
+    "katex": "0.16.47",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

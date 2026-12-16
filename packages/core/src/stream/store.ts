@@ -28,7 +28,7 @@ export interface StoreOptions {
   readonly policy?: Policy;
   readonly limits?: Partial<Limits>;
   readonly onDiagnostic?: (diagnostic: Diagnostic) => void;
-  /** Keep a replay log of every input (events and host operations). Default true. */
+  /** Keep a replay log of every input (events and host operations), for as long as the store lives. Default false: it only grows. */
   readonly record?: boolean;
 }
 
@@ -59,14 +59,17 @@ export interface EngineStore {
   setLocalState(messageId: string, surfaceId: string, key: string, value: JsonValue | undefined): DispatchResult;
   getLocalState(messageId: string, surfaceId: string): { readonly [key: string]: unknown };
   getLog(): readonly LogEntry[];
+  /** What was refused or corrected in a message so far: the last 100. */
+  getDiagnostics(messageId: string): readonly Diagnostic[];
   readonly config: EngineConfig;
 }
 
 const NO_STATE: { readonly [key: string]: unknown } = Object.freeze({});
+const NO_REPORTS: readonly Diagnostic[] = Object.freeze([]);
 
 export function createEngineStore(options: StoreOptions = {}): EngineStore {
   const config: EngineConfig = { limits: resolveLimits(options.limits), registry: options.registry, policy: options.policy };
-  const record = options.record ?? true;
+  const record = options.record ?? false;
   const listeners = new Set<() => void>();
   const log: LogEntry[] = [];
   const frames = new Map<string, Frame>();
@@ -74,6 +77,7 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
   const clearLocal = (messageId: string): void => {
     for (const key of [...local.keys()]) if (key.startsWith(`${messageId}\u0000`)) local.delete(key);
   };
+  const reports = new Map<string, readonly Diagnostic[]>();
   let state: EngineState = initialEngineState;
   let version = 0;
   const notify = (): void => {
@@ -88,8 +92,12 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       diagnostics.push(...r.diagnostics);
       removed.push(...r.removed);
     }
-    if (options.onDiagnostic) for (const d of diagnostics) options.onDiagnostic(d);
-    if (state !== before) notify();
+    for (const d of diagnostics) {
+      options.onDiagnostic?.(d);
+      const id = d.messageId ?? "";
+      reports.set(id, [...(reports.get(id) ?? NO_REPORTS).slice(-99), d]);
+    }
+    if (state !== before || diagnostics.some((d) => d.severity !== "info")) notify();
     return { diagnostics, removed };
   };
 
@@ -136,9 +144,11 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       return commit(results, before);
     },
     setMessage(message) {
-      const id = (message as { id?: unknown } | null)?.id;
-      if (typeof id === "string") clearLocal(id);
-      return host({ op: "setMessage", message });
+      const before = state;
+      const result = host({ op: "setMessage", message });
+      // A refused message leaves the old one standing, and what was typed into it.
+      if (state !== before) clearLocal(String((message as { id?: unknown }).id));
+      return result;
     },
     setLocalState(messageId, surfaceId, key, value) {
       if (!isValidId(key, config.limits) || (value !== undefined && checkJsonValue(value, config.limits) !== undefined)) {
@@ -162,9 +172,12 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
     remove(messageId) {
       for (const key of [...frames.keys()]) if (key.startsWith(`${messageId}\u0000`)) frames.delete(key);
       clearLocal(messageId);
-      return host({ op: "remove", messageId });
+      const result = host({ op: "remove", messageId });
+      reports.delete(messageId);
+      return result;
     },
     getLog: () => log.slice(),
+    getDiagnostics: (messageId) => reports.get(messageId) ?? NO_REPORTS,
   };
 }
 

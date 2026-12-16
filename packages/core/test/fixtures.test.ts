@@ -14,7 +14,7 @@ const load = (dir: string) =>
 describe("golden fixtures: valid streams", () => {
   for (const [file, fixture] of load("valid")) {
     it(`${file}: ${fixture.description}`, () => {
-      const store = createEngineStore({ registry, policy });
+      const store = createEngineStore({ registry, policy, record: true });
       const result = store.dispatch(fixture.events);
       expect(result.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
       const message = store.getMessage(fixture.events[0].messageId)!;

@@ -2,7 +2,8 @@ import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
 import { Icon } from "../icons.js";
 import { useParergon } from "../provider.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { formatCell, rowsOf } from "./format.js";
+import { Titled } from "./figure.js";
+import { formatCell, formatPoint, rowsOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -23,12 +24,7 @@ function Checklist({ props, idPrefix }: P<{ title?: string; items: unknown; labe
   const items = rowsOf(props.items);
   const done = items.filter((i) => i[props.doneKey] === true).length;
   return (
-    <section className="prg-checklist" aria-labelledby={props.title ? `${idPrefix}-h` : undefined}>
-      {props.title ? (
-        <h3 className="prg-section-title" id={`${idPrefix}-h`}>
-          {props.title} <span className="prg-count">{done}/{items.length}</span>
-        </h3>
-      ) : null}
+    <Titled kind="checklist" title={props.title} idPrefix={idPrefix} count={`${done}/${items.length}`}>
       <ul>
         {items.map((item, i) => {
           const isDone = item[props.doneKey] === true;
@@ -43,31 +39,26 @@ function Checklist({ props, idPrefix }: P<{ title?: string; items: unknown; labe
           );
         })}
       </ul>
-    </section>
+    </Titled>
   );
 }
 
 function Timeline({ props, idPrefix }: P<{ title?: string; items: unknown; labelKey: string; dateKey: string }>) {
   const items = rowsOf(props.items);
   return (
-    <section className="prg-timeline" aria-labelledby={props.title ? `${idPrefix}-h` : undefined}>
-      {props.title ? (
-        <h3 className="prg-section-title" id={`${idPrefix}-h`}>
-          {props.title}
-        </h3>
-      ) : null}
+    <Titled kind="timeline" title={props.title} idPrefix={idPrefix}>
       <ol>
         {items.map((item, i) => {
           const date = item[props.dateKey];
           return (
             <li key={i}>
-              {typeof date === "string" ? <time dateTime={date}>{date}</time> : <span>{formatCell(date)}</span>}
+              {typeof date === "string" ? <time dateTime={date}>{formatPoint(date)}</time> : <span>{formatCell(date)}</span>}
               <span className="prg-timeline-label">{formatCell(item[props.labelKey])}</span>
             </li>
           );
         })}
       </ol>
-    </section>
+    </Titled>
   );
 }
 

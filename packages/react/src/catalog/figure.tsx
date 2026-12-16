@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useRoll } from "../motion.js";
 import { useStreaming } from "../streaming.js";
 import { formatNumber, STATE_LABEL, type stateOf } from "./format.js";
@@ -10,11 +10,27 @@ export function Figure({ value, unit }: { readonly value: number; readonly unit?
   useRoll(ref, number, value);
   return (
     <>
-      <span ref={ref} className="prg-figure">
+      <span ref={ref} className="prg-figure" style={{ "--prg-chars": number.length } as CSSProperties}>
         {number}
       </span>
       {rest.length ? <span className="prg-figure-unit"> {rest.join(" ")}</span> : null}
     </>
+  );
+}
+
+/** A part of a surface with its own heading. */
+export function Titled({ kind, title, count, idPrefix, children }: { readonly kind: string; readonly title: string | undefined; readonly count?: string; readonly idPrefix: string; readonly children: ReactNode }) {
+  const id = title ? `${idPrefix}-h` : undefined;
+  return (
+    <section className={`prg-${kind}`} aria-labelledby={id}>
+      {title ? (
+        <h3 className="prg-section-title" id={id}>
+          {title}
+          {count ? <span className="prg-count"> {count}</span> : null}
+        </h3>
+      ) : null}
+      {children}
+    </section>
   );
 }
 

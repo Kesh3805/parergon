@@ -49,14 +49,14 @@ describe("Motion after arrival", () => {
     const { set, figure } = open();
     set("/total", 522);
     act(() => void vi.advanceTimersByTime(300));
-    expect(figure().outerHTML).toBe('<span class="prg-figure">$522</span>');
+    expect(figure().outerHTML).toBe('<span class="prg-figure" style="--prg-chars: 4;">$522</span>');
   });
 
   it("replaces values at once when they change faster than they can be read", () => {
     const { set, figure } = open();
     set("/total", 500);
     set("/total", 501);
-    expect(figure().outerHTML).toBe('<span class="prg-figure">$501</span>');
+    expect(figure().outerHTML).toBe('<span class="prg-figure" style="--prg-chars: 4;">$501</span>');
     act(() => void vi.advanceTimersByTime(300));
     set("/total", 502);
     expect(columns(figure())).toEqual(["=>$", "=>5", "=>0", "1>2"]);

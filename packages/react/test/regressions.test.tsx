@@ -7,7 +7,8 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { niceTicks } from "../src/charts/index.js";
-import { checkBrand, createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "../src/index.js";
+import { checkBrand } from "../src/brand-check.js";
+import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "../src/index.js";
 import { Markdown } from "../src/markdown/index.js";
 import { readDollars } from "../src/markdown/dollars.js";
 
