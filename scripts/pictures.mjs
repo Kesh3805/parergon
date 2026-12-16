@@ -39,6 +39,7 @@ if (!git("ls-tree", "--name-only", base, "apps/studio/").includes("gallery.html"
   console.log(`${base.slice(0, 7)} has no gallery, so there is nothing to compare with.`);
   process.exit(0);
 }
+// A squashed merge has to keep the line, as its own message is then the only one.
 const messages = git("log", "--format=%B", `${base}..HEAD`);
 const meant = new Set([...messages.matchAll(/^Pictures:(.*)$/gm)].flatMap((m) => m[1].split(",").map((t) => t.trim())));
 
@@ -69,7 +70,7 @@ const compare = (page, a, b) =>
       for (let i = 0; i < p.data.length; i += 4) {
         const far = [0, 1, 2, 3].some((k) => Math.abs(p.data[i + k] - q.data[i + k]) > 16);
         if (far) count++;
-        q.data.set(far ? [214, 40, 40, 255] : [q.data[i], q.data[i + 1], q.data[i + 2], 70], i);
+        q.data.set(far ? [214, 40, 40, 255] : [0, 1, 2].map((k) => 178 + 0.3 * q.data[i + k]).concat(255), i);
       }
       const canvas = new OffscreenCanvas(w, h);
       canvas.getContext("2d").putImageData(q, 0, 0);
@@ -107,7 +108,10 @@ try {
       pages.push(page);
     }
     const types = await Promise.all(pages.map((p) => p.locator(".of-one").evaluateAll((all) => all.map((e) => e.dataset.of))));
+    for (const type of types[0].filter((t) => !types[1].includes(t))) changed.set(type, "gone");
     for (const type of types[1].filter((t) => types[0].includes(t))) {
+      // Alone at the top: one that starts a fraction of a pixel lower has its letters drawn differently.
+      await Promise.all(pages.map((p) => p.locator(".of-one").evaluateAll((all, type) => all.forEach((e) => (e.style.display = e.dataset.of === type ? "" : "none")), type)));
       const [a, b] = await Promise.all(pages.map((p) => p.locator(`.of-one[data-of="${type}"]`).screenshot({ animations: "disabled" })));
       if (a.equals(b)) continue;
       const { count, picture } = await compare(pages[1], a, b);
@@ -122,11 +126,17 @@ try {
 } finally {
   await browser?.close();
   for (const s of servers) s.close();
-  execFileSync("git", ["worktree", "remove", "--force", before], { cwd: root });
+  try {
+    // Git on Windows stops at the links in node_modules, so the files go first.
+    rmSync(before, { recursive: true, force: true, maxRetries: 5 });
+    git("worktree", "prune");
+  } catch (error) {
+    console.warn(`${before} could not be removed: ${error.message}`);
+  }
 }
 
 const asked = (type) => meant.has("all") || meant.has(type);
-for (const [type, count] of changed) console.log(`${asked(type) ? "meant    " : "NOT MEANT"}  ${type}  ${count} pixels`);
+for (const [type, count] of changed) console.log(`${asked(type) ? "meant    " : "NOT MEANT"}  ${type}  ${count === "gone" ? "is no longer in the gallery" : `${count} pixels`}`);
 const missed = [...changed.keys()].filter((t) => !asked(t));
 console.log(changed.size === 0 ? `Nothing looks different from ${base.slice(0, 7)}.` : `${changed.size} look different from ${base.slice(0, 7)}; ${missed.length} not named in a commit. See .pictures/.`);
 process.exit(missed.length > 0 ? 1 : 0);

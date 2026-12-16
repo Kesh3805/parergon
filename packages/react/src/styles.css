@@ -1254,9 +1254,9 @@ svg:has(.prg-bar) .prg-cursor {
   line-height: 1.45;
 }
 .prg-parts li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 3.4em;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   align-items: baseline;
   padding: 7px 0;
   border-top: 1px solid var(--prg-hairline);
@@ -1273,12 +1273,21 @@ svg:has(.prg-bar) .prg-cursor {
     margin-inline: auto;
   }
 }
+/* As wide as its longest word, at least: the figures go under it before a word is broken. */
+.prg-part-name {
+  flex: 1 1 min-content;
+  min-width: 0;
+  max-width: calc(100% - 20px);
+  overflow-wrap: break-word;
+}
 .prg-part-value {
+  margin-inline-start: auto;
   white-space: nowrap;
   color: var(--prg-muted);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .prg-parts .prg-legend-value {
+  flex: 0 0 3.4em;
   text-align: end;
 }
 .prg-donut-total {

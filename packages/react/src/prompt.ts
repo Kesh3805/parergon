@@ -507,7 +507,9 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
       }
     }
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
-    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
+    // The component would refuse to leave one out of the sum, and so would show nothing.
+    const many = node.type === "WhatIf" && isRecord(props["factors"]) && Object.keys(props["factors"]).length > 4;
+    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }

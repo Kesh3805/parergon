@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber, isCurrency } from "../catalog/format.js";
 import { useGlide } from "../motion.js";
-import { tidy, vars, type useCells } from "./shared.js";
+import { fine, tidy, vars, type useCells } from "./shared.js";
 
 export const share = (v: number, low: number, high: number) => (high > low ? Math.min(1, Math.max(0, (v - low) / (high - low))) : 0.5);
 export const sum = (all: readonly number[]) => tidy(all.reduce((n, v) => n + v, 0));
@@ -33,19 +33,19 @@ export function room(values: readonly number[]): readonly [low: number, high: nu
 }
 
 /** A unit that is a word is said once: "15 to 31 min". A sign or a currency belongs to each figure. */
-const isWord = (unit: string | undefined) => unit !== undefined && unit !== "ratio" && /^[a-z]/i.test(unit) && !/^[A-Z]{3}(\/100)?$/.test(unit);
+export const isWord = (unit: string | undefined) => unit !== undefined && unit !== "ratio" && /^[a-z]/i.test(unit) && !/^[A-Z]{3}(\/100)?$/.test(unit);
 /** A unit that is a word is said once, after the second figure of two. */
 export const beside = (unit: string | undefined) => (isWord(unit) ? undefined : unit);
-/** A figure on an axis. The sentence above has said the word, and 1,250,000 is 1.25M: short, and never rounded to 1.3M. */
-export function axisNumber(v: number, unit: string | undefined, most: number): string {
+/** A figure on an axis. The sentence above has said the word, and 1,250,000 is 1.25M: short, and never rounded to 1.3M. `step` is how far one is from the next. */
+export function axisNumber(v: number, unit: string | undefined, most: number, step: number): string {
   const each = unit?.endsWith("/100") ? 100 : 1;
   const code = unit?.replace(/\/100$/, "");
-  if (Math.abs(most) / each < 10000 || unit === "ratio" || unit === "%") return formatNumber(v, beside(unit));
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3, ...(isCurrency(code) ? { style: "currency", currency: code } : {}) } as Intl.NumberFormatOptions).format(v / each).replace("-", "\u2212");
+  if (Math.abs(most) / each < 10000 || unit === "ratio" || unit === "%") return fine(v, beside(unit), step);
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: Math.min(12, Math.max(3, Math.ceil(Math.log10(most / step)) + 1)), ...(isCurrency(code) ? { style: "currency", currency: code } : {}) } as Intl.NumberFormatOptions).format(v / each).replace("-", "\u2212");
 }
-export const To = ({ from, to, unit }: { readonly from: number; readonly to: number; readonly unit: string | undefined }) => (
+export const To = ({ from, to, unit, like = Math.max(Math.abs(from), Math.abs(to)) }: { readonly from: number; readonly to: number; readonly unit: string | undefined; readonly like?: number }) => (
   <>
-    <bdi>{formatNumber(from, beside(unit))}</bdi> to <bdi>{formatNumber(to, unit)}</bdi>
+    <bdi>{fine(from, beside(unit), like)}</bdi> to <bdi>{fine(to, unit, like)}</bdi>
   </>
 );
 
@@ -87,18 +87,19 @@ export function Plot({ idPrefix, cells, names, said, low, high, unit, marks, chi
   const crosses = low < 0 && high > 0;
   const between = crosses ? 0 : tidy((low + high) / 2);
   const up = share(between, low, high);
+  const scale = (v: number) => axisNumber(v, unit, most, Math.min(high - between, between - low));
   return (
     <div className="prg-field-plot">
       <div className="prg-field-scale" aria-hidden="true">
-        {[high, between, low].map((v) =>
+        {[high, between, low].map((v, i) =>
           v === between && (up < 0.12 || up > 0.88) ? null : (
-            <bdi key={v} style={vars({ "--prg-y": share(v, low, high) })}>
-              {axisNumber(v, unit, most)}
+            <bdi key={i} style={vars({ "--prg-y": share(v, low, high) })}>
+              {scale(v)}
             </bdi>
           ),
         )}
         {/* As wide as the widest, which hold no room of their own. */}
-        <span>{[high, between, low].map((v) => axisNumber(v, unit, most)).reduce((a, b) => (b.length > a.length ? b : a))}</span>
+        <span>{[high, between, low].map(scale).reduce((a, b) => (b.length > a.length ? b : a))}</span>
       </div>
       <div {...cells.group} className="prg-field-box" aria-labelledby={`${idPrefix}-h`}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

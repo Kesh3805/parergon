@@ -1,8 +1,8 @@
 "use client";
 /** Question: did the change work, or was it luck? Data: a row for each version, the one to beat first. */
-import { formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
-import { share, signed, To } from "./plot.js";
-import { How, isNumber, LeftOut, None, Panel, percent, plural, sizeOf, tidy, vars, type P } from "./shared.js";
+import { formatNumber, formatPoint } from "../catalog/format.js";
+import { share } from "./plot.js";
+import { exact, How, isNumber, LeftOut, None, Panel, percent, places, plural, tidy, vars, type P } from "./shared.js";
 
 /** With fewer than this who did, or who did not, a share is still mostly luck. */
 const EVENTS = 10;
@@ -30,17 +30,17 @@ type Says = "early" | "better" | "worse" | "unclear";
 const SAYS: Record<Says, string> = { early: "Too early", better: "Better", worse: "Worse", unclear: "Not clear" };
 
 export function Experiment({ props, node, idPrefix }: P<{ title: string; data: unknown; name: string; people: string; did: string; aim?: "higher" | "lower" }>) {
-  const rows = rowsOf(props.data);
+  const rows = places(props.data);
   const sides = rows.flatMap((r) => {
-    const [of, did] = [r[props.people], r[props.did]];
-    return isNumber(of) && isNumber(did) && of > 0 && did >= 0 && did <= of ? [{ row: r, name: formatPoint(r[props.name]), of, did, rate: did / of }] : [];
+    const [of, did] = [r?.[props.people], r?.[props.did]];
+    return r && isNumber(of) && isNumber(did) && of > 0 && did >= 0 && did <= of ? [{ row: r, name: formatPoint(r[props.name]), of, did, rate: did / of }] : [];
   });
   const first = sides[0];
   // Everything is measured against the first row, so another may not stand in for it in silence.
   if (!first || first.row !== rows[0] || sides.length < 2) {
     return (
       <Panel kind="test" title={props.title} idPrefix={idPrefix}>
-        <None node={node} text={rows.length > 0 ? "It needs two versions, each with how many saw it and how many of them did it" : "Nothing to show"} />
+        <None node={node} text={rows.length === 0 ? "Nothing to show" : sides.length > 1 ? "The version the others are measured against has no count that can be used" : "It needs two versions, each with how many saw it and how many of them did it"} />
       </Panel>
     );
   }
@@ -53,12 +53,17 @@ export function Experiment({ props, node, idPrefix }: P<{ title: string; data: u
     const says: Says = early ? "early" : from > 0 ? (up ? "better" : "worse") : to < 0 ? (up ? "worse" : "better") : "unclear";
     return { ...b, gap: b.rate - first.rate, from, to, says };
   });
-  // To a place that tells the ends of the range apart.
-  const points = (v: number) => tidy(Number((100 * v).toFixed(Math.max(...results.map((r) => r.to - r.from)) < 0.01 ? 2 : 1)));
+  // To a place that tells the ends of the range apart, and that never rounds one onto the line it did not touch.
+  const ends = results.flatMap((r) => [r.from, r.to]);
+  const digits = [1, 2, 3, 4].find((d) => (d > 1 || ends.some((e) => Math.abs(e) >= 0.005)) && ends.every((e) => e === 0 || Number((100 * e).toFixed(d)) !== 0)) ?? 4;
+  // Adding nothing turns a minus nothing into nothing.
+  const points = (v: number) => exact(tidy(Number((100 * v).toFixed(digits))) + 0, undefined, digits);
   // A little room at the ends, for the dot.
   const reach = 1.06 * Math.max(...results.flatMap((r) => [Math.abs(r.from), Math.abs(r.to)]));
   const best = results.filter((r) => r.says === "better").sort((a, b) => (up ? b.gap - a.gap : a.gap - b.gap))[0];
-  const rate = (x: { readonly did: number; readonly of: number }) => percent(x.did, x.of);
+  // Two that are said to differ are shown to.
+  const apart = [1, 2, 3, 4, 5].find((d) => results.every((r) => r.says === "unclear" || r.says === "early" || (100 * r.rate).toFixed(d) !== (100 * first.rate).toFixed(d))) ?? 5;
+  const rate = (x: { readonly did: number; readonly of: number }) => (apart === 1 ? percent(x.did, x.of) : exact(Number(((100 * x.did) / x.of).toFixed(apart)), "%", apart));
   const all = (says: Says) => results.every((r) => r.says === says);
   return (
     <Panel kind="test" title={props.title} idPrefix={idPrefix}>
@@ -102,14 +107,14 @@ export function Experiment({ props, node, idPrefix }: P<{ title: string; data: u
               <b />
             </span>
             <span className="prg-test-gap">
-              <bdi>{signed(points(r.gap), "points")}</bdi>, likely <To from={points(r.from)} to={points(r.to)} unit={undefined} />
+              <bdi>{`${r.gap > 0 && points(r.gap) !== "0" ? "+" : ""}${points(r.gap)} points`}</bdi>, likely <bdi>{points(r.from)}</bdi> to <bdi>{points(r.to)}</bdi>
             </span>
           </li>
         ))}
       </ul>
       <p className="prg-x-note">{`The line in the middle is no difference from ${first.name}. Ranges made this way ${results.length > 1 ? "all " : ""}hold the true gap 95 times in 100, if the test ran as long as planned.`}</p>
       {sides.length - 1 > others.length ? <p className="prg-x-note">{`${plural(sides.length - 1 - others.length, "more version")} not compared.`}</p> : null}
-      <LeftOut count={sizeOf(props.data) - sides.length} what="has no count that can be used" />
+      <LeftOut count={rows.length - sides.length} what="has no count that can be used" />
       <How>
         {[
           "Each percentage is how many did it, out of how many saw it.",

@@ -2,7 +2,7 @@
 /** What the sets share: a panel with a title, the state of a missing list, and one way to move between cells. */
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { formatNumber, noRows } from "../catalog/format.js";
+import { formatNumber, isCurrency, noRows } from "../catalog/format.js";
 
 export type P<T> = ComponentRenderProps<T>;
 export type Entry = CatalogEntry<never>;
@@ -18,6 +18,40 @@ export const gapOf = (n: number, unit: string | undefined): readonly [number, st
 
 /** How many rows the host gave. One withheld whole is no longer a row, and still counts. */
 export const sizeOf = (data: unknown) => (Array.isArray(data) ? data.length : 0);
+/** Rows as the host gave them. One withheld whole is undefined here, and keeps its place. */
+export const places = (data: unknown): readonly (Readonly<Record<string, unknown>> | undefined)[] =>
+  Array.isArray(data) ? data.map((r: unknown) => (typeof r === "object" && r !== null && !Array.isArray(r) ? (r as Record<string, unknown>) : undefined)) : [];
+
+const ISO = /^\d{4}-\d\d(-\d\d([T ].*)?)?$/;
+export const isTime = (v: unknown) => typeof v === "string" && ISO.test(v);
+/** Oldest first, whichever way a query gave them. What is neither a date nor a number keeps the order it came in. */
+export function inOrder<T>(rows: readonly T[], of: (row: T) => unknown): readonly T[] {
+  const keys = rows.map((r) => of(r) ?? undefined) as (string | undefined)[];
+  const known = keys.filter((k) => k !== undefined);
+  if (!known.every(isTime) && !known.every(isNumber)) return rows;
+  if (known.every((k, i) => i === 0 || known[i - 1]! <= k)) return rows;
+  if (known.every((k, i) => i === 0 || known[i - 1]! >= k)) return [...rows].reverse();
+  // A row that does not say when it was stays after the one it followed.
+  let last = known[0]!;
+  const at = keys.map((k) => (last = k ?? last));
+  return rows.map((_, i) => i).sort((a, b) => (at[a]! < at[b]! ? -1 : at[a]! > at[b]! ? 1 : a - b)).map((i) => rows[i]!);
+}
+
+/** A figure to a given number of decimals, where the usual two would make $0.004 into nothing. */
+export function exact(v: number, unit: string | undefined, digits: number): string {
+  if (digits <= 2) return formatNumber(v, unit);
+  const of = unit === "ratio" ? "%" : unit?.replace(/\/100$/, "") || undefined;
+  const n = tidy(unit === "ratio" ? v * 100 : unit?.endsWith("/100") ? v / 100 : v);
+  if (Number.isInteger(n)) return formatNumber(n, of);
+  const said = new Intl.NumberFormat("en-US", { maximumFractionDigits: Math.min(digits, 12), ...(isCurrency(of) ? { style: "currency", currency: of, minimumFractionDigits: 2 } : {}) } as Intl.NumberFormatOptions).format(n).replace("-", "\u2212");
+  return of === undefined || isCurrency(of) ? said : of === "%" ? `${said}%` : `${said} ${of}`;
+}
+/** A figure told finely enough to see something the size of `like` in it: three digits of that, and two decimals at least. */
+export function fine(v: number, unit: string | undefined, like: number = v): string {
+  const size = Math.abs(like) * (unit === "ratio" ? 100 : unit?.endsWith("/100") ? 0.01 : 1);
+  return exact(v, unit, size > 0 ? 2 - Math.floor(Math.log10(size)) : 2);
+}
+
 /** Longer than this and a name has a line to itself. */
 export const LONG = 20;
 /** A share to one decimal. Rounding never makes some into none, nor nearly all into all. */

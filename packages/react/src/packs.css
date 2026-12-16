@@ -408,6 +408,8 @@
 }
 .prg-flight-way p {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   min-width: 0;
   gap: 2px;
 }
@@ -1128,6 +1130,7 @@
   min-width: 0;
 }
 .prg-course-rows small {
+  white-space: nowrap;
   margin-inline-start: 8px;
 }
 .prg-course-rows li > bdi {

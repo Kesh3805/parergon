@@ -3,18 +3,19 @@
  * Question: what is coming, and how sure is it? Data: rows in time order, with what happened, what is expected, and
  * the ends of the range when there is one. The forecast is always the host's. None is made here.
  */
-import { formatNumber, formatPoint, rowsOf, STATE_LABEL } from "../catalog/format.js";
+import { formatNumber, formatPoint, STATE_LABEL } from "../catalog/format.js";
 import { alone, lineOf, MAX_POINTS, Plot, room, spot, type Mark } from "./plot.js";
-import { How, isNumber, None, Panel, sizeOf, useCells, type P } from "./shared.js";
+import { How, inOrder, isNumber, None, Panel, places, useCells, type P } from "./shared.js";
 
 export function Projection({ props, node, idPrefix }: P<{ title: string; data: unknown; x: string; actual: string; expected: string; low?: string; high?: string; chance?: number | null; unit?: string }>) {
   const { unit, chance } = props;
-  const points = rowsOf(props.data)
+  const rows = inOrder(places(props.data), (r) => r?.[props.x]);
+  const points = rows
     .slice(-MAX_POINTS)
     .map((r) => {
-      const of = (key: string | undefined) => (key !== undefined && isNumber(r[key]) ? (r[key] as number) : undefined);
+      const of = (key: string | undefined) => (key !== undefined && isNumber(r?.[key]) ? (r[key] as number) : undefined);
       const [a, b] = [of(props.low), of(props.high)];
-      return { name: formatPoint(r[props.x]), actual: of(props.actual), expected: of(props.expected), ends: a !== undefined && b !== undefined ? { low: Math.min(a, b), high: Math.max(a, b) } : undefined };
+      return { name: r ? formatPoint(r[props.x]) : STATE_LABEL.missing, actual: of(props.actual), expected: of(props.expected), ends: a !== undefined && b !== undefined ? { low: Math.min(a, b), high: Math.max(a, b) } : undefined };
     });
   const count = points.length;
   const cells = useCells(count, 1);
@@ -55,7 +56,9 @@ export function Projection({ props, node, idPrefix }: P<{ title: string; data: u
   const marks: Mark[] = [...alone(actual).filter((m) => m.i !== last), ...(last < 0 ? alone(expected) : [])];
   if (from !== undefined) marks.push({ i: last, value: from, kind: "now" });
   if (value !== undefined && now !== last) marks.push({ i: now, value, kind: "read" });
-  const hidden = sizeOf(props.data) - count;
+  const hidden = rows.length - count;
+  // 0.8 and 80 are the same chance. A 1 could be either, so it is neither.
+  const times = isNumber(chance) && chance > 0 && chance < 100 && chance !== 1 ? (chance < 1 ? chance * 100 : chance) : undefined;
   return (
     <Panel kind="projection" title={props.title} idPrefix={idPrefix}>
       <p className="prg-x-read">
@@ -75,8 +78,8 @@ export function Projection({ props, node, idPrefix }: P<{ title: string; data: u
       <p className="prg-x-note">
         {!ranged
           ? "No range came with this forecast, so how sure it is cannot be said."
-          : isNumber(chance) && chance > 0 && chance < 100
-            ? `About ${formatNumber(Math.round(chance < 1 ? chance * 100 : chance))} in 100 should fall in the shaded range, if what the forecast takes for granted holds.`
+          : times !== undefined
+            ? `About ${formatNumber(Number(times.toFixed(times > 99 || times < 1 ? 2 : 0)))} in 100 should fall in the shaded range, if what the forecast takes for granted holds.`
             : "The shaded range came with the forecast. How often it should hold was not given."}
       </p>
       {hidden > 0 ? <p className="prg-x-note">{`The first ${formatNumber(hidden)} are not drawn.`}</p> : null}

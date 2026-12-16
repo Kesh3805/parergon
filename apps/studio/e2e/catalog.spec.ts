@@ -27,7 +27,7 @@ test.describe("catalog", () => {
     await page.goto("/#c=Table");
     await expect(page.getByRole("heading", { level: 2, name: "Table" })).toBeVisible();
     await page.getByRole("searchbox", { name: "Filter components" }).fill("chart");
-    await expect(page.getByRole("navigation", { name: "Components" }).getByRole("listitem")).toHaveCount(3);
+    await expect(page.getByRole("navigation", { name: "Components" }).getByRole("listitem")).toHaveCount(4);
     await page.locator('[data-type="BarChart"]').click();
     await expect(page).toHaveURL(/#c=BarChart$/);
     // A link followed in the same tab opens what it names.

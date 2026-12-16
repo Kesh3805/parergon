@@ -26,12 +26,23 @@ export function Sensitivity({ props, node, idPrefix }: P<{ title: string; data: 
   }
   const [low, high] = [Math.min(base, ...shown.map((x) => x.from)), Math.max(base, ...shown.map((x) => x.to))];
   const at = shown[read ?? 0]!;
+  const span = (x: typeof at) => x.to - x.from;
+  // Two that are as far apart as each other matter as much.
+  const tied = all.filter((x) => span(all[0]!) - span(x) <= 1e-9 * span(all[0]!));
   const above = shown.some((x) => x.name.length > LONG) || undefined;
   return (
     <Panel kind="tornado" title={props.title} idPrefix={idPrefix} aside={<Tag>{`${formatNumber(base, unit)} today`}</Tag>}>
       <p className="prg-x-read">
-        <strong>{at.name}</strong> {read === undefined && shown.length > 1 ? "matters most: from " : "takes it from "}
-        <To from={at.from} to={at.to} unit={unit} />
+        {read === undefined && tied.length > 1 ? (
+          <>
+            <strong>{tied.length === 2 ? tied.map((x) => x.name).join(" and ") : tied.length === all.length ? `All ${tied.length}` : `${tied.length} of ${all.length}`}</strong> matter {tied.length === all.length ? "as much as each other" : "most, and equally"}
+          </>
+        ) : (
+          <>
+            <strong>{at.name}</strong> {read === undefined && shown.length > 1 ? "matters most: from " : "takes it from "}
+            <To from={at.from} to={at.to} unit={unit} />
+          </>
+        )}
       </p>
       <div {...group} className="prg-tor-rows" data-above={above} aria-labelledby={`${idPrefix}-h`} style={vars({ "--prg-on": share(base, low, high) })}>
         {shown.map((x, i) => {
@@ -53,7 +64,7 @@ export function Sensitivity({ props, node, idPrefix }: P<{ title: string; data: 
       </p>
       <p className="prg-x-note">Each is moved alone, with the others as they are, so the bars cannot be added up.</p>
       {all.length > shown.length ? <p className="prg-x-note">{`${plural(all.length - shown.length, "smaller one")} not shown.`}</p> : null}
-      <LeftOut count={sizeOf(props.data) - all.length} what="has only one of the two values" />
+      <LeftOut count={sizeOf(props.data) - all.length} what="has not got both values" />
       <How>
         {[
           `The two results for each come from “${props.low}” and “${props.high}”. They are sorted by how far apart those are.`,
