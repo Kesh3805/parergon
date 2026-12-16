@@ -4,7 +4,7 @@
  */
 import type { Diagnostic } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
-import { everything } from "./everything.js";
+import { everything, GROUPS } from "./everything.js";
 import { extraCatalog } from "@parergon/react/extras";
 import { businessCatalog, packs } from "@parergon/react/packs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,14 +13,8 @@ import { childrenLabel, list, propRows, ROLES, type Definition } from "./contrac
 import { JsonEditor } from "./editor.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
-const TYPES = Object.keys(everything);
 const definitionOf = (type: string): Definition => everything[type]!.definition;
 const PACKS = Object.entries(packs);
-/** General components by what they do, then business cards under the first business that needs them. */
-const GROUPS = [
-  ...ROLES.map((r) => ({ id: r.id as string, label: r.label as string, types: TYPES.filter((t) => !Object.hasOwn(businessCatalog, t) && (definitionOf(t).role ?? "layout") === r.id) })),
-  ...PACKS.map(([id, pack], i) => ({ id: `pack-${id}`, label: pack.label, types: pack.own.filter((t) => !PACKS.slice(0, i).some(([, earlier]) => earlier.own.includes(t))) })),
-];
 
 export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: Theme; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
@@ -56,7 +50,7 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
       <nav className="catalog-nav" aria-label="Components">
         <div className="catalog-search">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5" /></svg>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${TYPES.length} components`} aria-label="Filter components" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${Object.keys(everything).length} components`} aria-label="Filter components" />
         </div>
         <div className="catalog-list" ref={listRef} onKeyDown={onListKey}>
           {groups.map((g) => (

@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { axe } from "./helpers";
 
 test.describe("catalog", () => {
-  // One test per theme: 60 accessibility scans each take minutes on a slow machine.
+  // One test per theme: 87 accessibility scans each take minutes on a slow machine.
   for (const theme of ["Light theme", "Dark theme"]) {
     test(`every component renders a valid example, with no axe violations, ${theme.toLowerCase()} (PRD §14)`, async ({ page }) => {
       test.setTimeout(360_000);
       await page.goto("/#c=Kpi");
       const items = page.getByRole("navigation", { name: "Components" }).getByRole("listitem");
-      await expect(items).toHaveCount(60);
+      await expect(items).toHaveCount(87);
       const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
       for (const name of names) {
