@@ -324,6 +324,15 @@
   gap: var(--prg-space-4);
   align-items: flex-start;
 }
+.prg-row[data-justify="center"] {
+  justify-content: center;
+}
+.prg-row[data-justify="end"] {
+  justify-content: flex-end;
+}
+.prg-row[data-justify="between"] {
+  justify-content: space-between;
+}
 .prg-row[data-align="center"] {
   align-items: center;
 }
@@ -748,6 +757,24 @@
   cursor: pointer;
   appearance: none;
 }
+.prg-field :is(input:not([type="checkbox"], [type="range"]), textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--prg-target);
+  padding: var(--prg-space-2) var(--prg-space-3);
+  border: 1px solid var(--prg-control-border);
+  border-radius: min(var(--prg-radius), 10px);
+  background: var(--prg-surface);
+  color: var(--prg-text);
+  font: inherit;
+}
+.prg-field textarea {
+  resize: vertical;
+}
+.prg-field ::placeholder {
+  color: var(--prg-muted);
+  opacity: 1;
+}
 .prg-field select option {
   background: var(--prg-surface);
   color: var(--prg-text);
@@ -863,6 +890,16 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--prg-radius);
+}
+.prg-image[data-size="small"] img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+}
+.prg-image[data-size="medium"] img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
 }
 .prg-checklist ul,
 .prg-timeline ol {

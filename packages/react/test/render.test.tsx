@@ -346,10 +346,11 @@ describe("Accessibility (PRD §14)", () => {
       bar: { id: "bar", type: "BarChart", props: { title: "Bars", data: { path: "/sales" }, x: "month", y: ["revenue"] } },
       donut: { id: "donut", type: "DonutChart", props: { title: "Share", data: { path: "/parts" }, label: "label", value: "value" } },
       spark: { id: "spark", type: "Sparkline", props: { label: "Spark", data: { path: "/sales" }, y: "revenue" } },
-      form: { id: "form", type: "Form", props: { title: "Prefs", onSubmit: { action: "save" } }, children: ["sel", "sl", "cb"] },
+      form: { id: "form", type: "Form", props: { title: "Prefs", onSubmit: { action: "save" } }, children: ["sel", "sl", "cb", "tf"] },
       sel: { id: "sel", type: "Select", props: { label: "Plan", stateKey: "plan", options: ["Free", "Pro"] } },
       sl: { id: "sl", type: "Slider", props: { label: "Seats", min: 1, max: 50, stateKey: "seats" } },
       cb: { id: "cb", type: "Checkbox", props: { label: "Annual", stateKey: "annual" } },
+      tf: { id: "tf", type: "TextField", props: { label: "Note", stateKey: "note", placeholder: "Optional" } },
       img: { id: "img", type: "Image", props: { src: "https://cdn.example.com/a.png", alt: "Diagram" } },
       check: { id: "check", type: "Checklist", props: { title: "Tasks", items: { path: "/tasks" }, labelKey: "title", doneKey: "done" } },
       time: { id: "time", type: "Timeline", props: { title: "Plan", items: { path: "/events" }, labelKey: "title", dateKey: "date" } },
@@ -359,7 +360,7 @@ describe("Accessibility (PRD §14)", () => {
     const { container } = wrap(<ParergonMessage message={plannedMessage(nodes, "root", data)} onDiagnostic={(d) => diagnostics.push(d as never)} />, { actions: { save: { handler: () => "ok" } } });
     expect(diagnostics.filter((d) => (d as unknown as { severity: string }).severity === "error")).toEqual([]);
     expect(container.querySelectorAll(".prg-fallback")).toHaveLength(0);
-    expect(Object.keys(defaultCatalog)).toHaveLength(30);
+    expect(Object.keys(defaultCatalog)).toHaveLength(31);
     await expectNoSeriousA11yViolations(container);
   });
 

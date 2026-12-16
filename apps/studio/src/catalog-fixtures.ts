@@ -79,6 +79,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
 
   Select: { use: "Pick one option; the value is local state other nodes can filter on.", node: { type: "Select", props: { label: "Region", stateKey: "region", options: ["North", "South", "West"], defaultValue: "North" } } },
   Slider: { use: "A number in a range, kept as local state.", node: { type: "Slider", props: { label: "Discount", stateKey: "discount", min: 0, max: 30, step: 5, defaultValue: 10, unit: "%" } } },
+  TextField: { use: "Typed text, a number or a date, kept as local state. It has no password kind.", node: { type: "TextField", props: { label: "Project name", stateKey: "project", placeholder: "Quarterly review" } } },
   Checkbox: { use: "A yes or no, kept as local state.", node: { type: "Checkbox", props: { label: "Include refunds", stateKey: "refunds", defaultValue: true } } },
   Button: { use: "Calls a host action the host registered.", node: { type: "Button", props: { label: "Export report", variant: "primary", onPress: { action: "catalog.demo", payload: { from: "Button" } } } } },
   Form: {

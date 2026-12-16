@@ -13,8 +13,8 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 
 | Package | What it is |
 |---|---|
-| `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 30 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
+| `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter, A2UI 1.0 adapter (a subset) |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 31 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
 | `apps/showcase` | Showcase: an assistant app with its own shell and brand: an introduction, then five conversations, one per PRD flagship experience, rendered through Parergon (offline, no model) |
 | `apps/studio` | Studio: a chat whose recorded answers stream through the engine with their UI inline (offline, no model), plus devtools to travel through each answer's events, a catalog of every component with a live example, its props and its contract, see where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
 
@@ -87,6 +87,33 @@ export const Streamed = () => (
 ```
 
 `seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://kesh3805.github.io/parergon/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders.
+
+### Take answers from an A2UI agent
+
+[A2UI](https://github.com/a2ui-project/a2ui) is an open protocol in which an agent sends interface descriptions. In A2UI the agent also sends the data, so a number on screen can be one the model made up. Through Parergon it cannot become a figure: figures come only from `hostData`.
+
+```tsx
+import { createA2UISession } from "@parergon/core/adapters";
+import { defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "@parergon/react";
+
+const session = createA2UISession({
+  registry: registryFromCatalog(defaultCatalog),
+  policy: { actions: ["a2ui"] },
+  hostData: { revenue: 522000 }, // the agent reads it as {"@path": "/host/revenue"}
+});
+// For each message from the agent: session.push(message). When it finishes: session.end().
+const { message, diagnostics } = session.snapshot();
+
+export const FromAgent = () => (
+  <ParergonProvider actions={{ a2ui: { handler: (event) => console.log("send to the agent", event) } }}>
+    <ParergonMessage message={message} />
+  </ParergonProvider>
+);
+```
+
+A2UI's basic catalog covers text, layout and inputs. To let an agent use KPIs, tables, charts and your own components, give it the catalog id `PARERGON_A2UI_CATALOG`. The agent cannot write to `/host`, cannot have host data sent back to itself in an event or a link, and cannot ask for a password.
+
+All 43 of A2UI's official basic-catalog examples render, and none is refused as a whole. It is a subset, and `diagnostics` lists whatever was not honoured. Not supported: input checks, choosing several options, icons, renderer functions, `sendDataModel`, and text that recomputes while someone types. Video and audio become links, and a dialog becomes a section that opens in place.
 
 ### Add your own component
 
