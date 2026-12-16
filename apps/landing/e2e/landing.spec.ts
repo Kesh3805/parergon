@@ -13,7 +13,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.getByRole("button", { name: "It types its own" }).click();
-    await page.getByRole("button", { name: "Show all of it" }).click();
     expect(await axe(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -60,22 +59,18 @@ test("every business shows its own cards, each drawn", async ({ page }) => {
   }
 });
 
-test("the glass follows the pointer, and the button does without one", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("the same answer is there twice, as text and as an interface", async ({ page }) => {
   await page.goto("/");
-  const stage = page.locator(".stage");
-  await stage.scrollIntoViewIfNeeded();
-  const at = () => stage.evaluate((el) => parseFloat(el.style.getPropertyValue("--x")));
-  const width = (await stage.boundingBox())!.width;
-  await stage.hover({ position: { x: 10, y: 80 } });
-  await expect.poll(at).toBeLessThan(width / 2);
-  await stage.hover({ position: { x: width - 10, y: 80 } });
-  await expect.poll(at).toBeGreaterThan(width / 2);
-  // What is hidden behind the text cannot take the focus.
-  await expect(page.locator(".as-interface")).toHaveAttribute("inert", "");
-  await page.getByRole("button", { name: "Show all of it" }).click();
-  await expect(page.getByRole("button", { name: "Back to the text" })).toBeVisible();
-  await expect(page.locator(".rim")).toHaveCSS("opacity", "0");
+  const before = page.getByRole("figure", { name: "Before" });
+  const after = page.getByRole("figure", { name: "After" });
+  await expect(before).toContainText("Team costs $760 a month");
+  await expect(before.locator(".prg-surface")).toHaveCount(0);
+  await expect(after.getByRole("table", { name: "What each plan includes" })).toBeVisible();
+  // Beside each other where there is room, one above the other where there is not.
+  const [left, right] = [(await before.boundingBox())!, (await after.boundingBox())!];
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await after.boundingBox())!.y).toBeGreaterThan((await before.boundingBox())!.y);
 });
 
 test("an old link to a conversation still finds it", async ({ page }) => {

@@ -2,7 +2,7 @@ import { brands, defaultCatalog, ParergonMessage, ParergonProvider, type Diagnos
 import { Markdown } from "@parergon/react/markdown";
 import { businessCatalog, packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { asInterface, asText, bill, first, forecast, forged, honest, JUNE, monthsWith, plans, POINTER, quarter, spoken } from "./answers";
 
 const REPO = "https://github.com/Kesh3805/parergon";
@@ -14,7 +14,7 @@ export function Page() {
     <ParergonProvider registry={registry} markdown={Markdown} theme="system" brand={brands.gallery}>
       <Hero />
       <main>
-        <Lens />
+        <Twice />
         <Refusal />
         <Cards />
         <Start />
@@ -107,88 +107,23 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-/** One answer twice, in the same place. A glass shows the second through the first. */
-function Lens() {
-  const stage = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const el = stage.current!;
-    const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const goal = { x: 0, y: 0 };
-    const at = { ...goal };
-    let frame = 0;
-    let moved = false;
-    /** Near enough to the middle that the glass stays whole. */
-    const aim = (x: number, y: number) => {
-      const r = el.querySelector<HTMLElement>(".rim")!.offsetWidth / 2;
-      const near = (n: number, size: number) => Math.max(Math.min(r * 0.8, size / 2), Math.min(size - Math.min(r * 0.8, size / 2), n));
-      goal.x = near(x, el.clientWidth);
-      goal.y = near(y, el.clientHeight);
-    };
-    const place = () => {
-      el.style.setProperty("--moved", "1");
-      el.style.setProperty("--x", `${at.x}px`);
-      el.style.setProperty("--y", `${at.y}px`);
-    };
-    // Until someone moves it, it shows the answer: Team beside Starter.
-    const start = () => {
-      if (el.dataset["open"] !== undefined) return;
-      const box = el.getBoundingClientRect();
-      const [starter, team] = [...el.querySelectorAll(".as-interface .prg-bar")].map((bar) => bar.getBoundingClientRect());
-      if (moved || !starter || !team) aim(at.x, at.y);
-      else aim((starter.left + team.right) / 2 - box.left, team.top - box.top);
-      Object.assign(at, goal);
-      place();
-    };
-    const tick = () => {
-      const dx = goal.x - at.x;
-      const dy = goal.y - at.y;
-      const done = still.matches || Math.abs(dx) + Math.abs(dy) < 0.4;
-      at.x = done ? goal.x : at.x + dx * 0.22;
-      at.y = done ? goal.y : at.y + dy * 0.22;
-      place();
-      frame = done ? 0 : requestAnimationFrame(tick);
-    };
-    const move = (e: PointerEvent) => {
-      const box = el.getBoundingClientRect();
-      if (el.dataset["open"] !== undefined) return;
-      moved = true;
-      aim(e.clientX - box.left, e.clientY - box.top);
-      frame ||= requestAnimationFrame(tick);
-    };
-    const sized = new ResizeObserver(start);
-    sized.observe(el);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerdown", move);
-    return () => {
-      cancelAnimationFrame(frame);
-      sized.disconnect();
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerdown", move);
-    };
-  }, []);
+/** One answer twice, side by side. */
+function Twice() {
   return (
-    <Section id="lens" title="The same answer, twice" intro={
-        <>
-          <p>Most answers arrive as a column of text with the figures buried in it. Move the glass over this one.</p>
-          <p className="go">
-            <button type="button" className="button" onClick={() => setOpen(!open)}>
-              {open ? "Back to the text" : "Show all of it"}
-            </button>
-          </p>
-        </>
-      }
-    >
-      <div className="stage" ref={stage} data-open={open || undefined}>
-        <div className="as-text" inert={open}>
-          <h3 className="sr">As text</h3>
-          <ParergonMessage message={asText} mode="markdown" />
-        </div>
-        <div className="as-interface" inert={!open}>
-          <h3 className="sr">As interface</h3>
-          <ParergonMessage message={asInterface} data={plans} mode="planned" />
-        </div>
-        <span className="rim" aria-hidden="true" />
+    <Section id="twice" title="The same answer, twice" intro={<p>Most answers arrive as a column of text with the figures buried in it. This is that answer, and the one Parergon draws from your data.</p>}>
+      <div className="pair">
+        <figure>
+          <figcaption>Before</figcaption>
+          <div className="as-text">
+            <ParergonMessage message={asText} mode="markdown" />
+          </div>
+        </figure>
+        <figure>
+          <figcaption>After</figcaption>
+          <div className="as-interface">
+            <ParergonMessage message={asInterface} data={plans} mode="planned" />
+          </div>
+        </figure>
       </div>
     </Section>
   );
