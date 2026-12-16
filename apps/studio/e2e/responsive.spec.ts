@@ -68,6 +68,11 @@ test("no width cuts anything off, with an answer, without one, or in the catalog
     await expect(page.locator(".catalog-stage .prg-message")).toBeVisible();
     expect(await cut(), `${width}px, the catalog`).toEqual([]);
     await noOverflow(page);
+    await page.goto("/#c=Prompt");
+    await page.reload();
+    await expect(page.locator(".prompt-page")).toBeVisible();
+    expect(await cut(), `${width}px, the prompt`).toEqual([]);
+    await noOverflow(page);
     await page.goto("about:blank");
   }
 });

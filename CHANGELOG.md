@@ -11,6 +11,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `@parergon/react/packs`: 26 cards for 11 kinds of business, each filled from one path. `suggest` picks finished cards from your data, and `compose` puts them on a surface.
 - `Design`, a card a model lays out from approved parts. It cannot add a figure of its own.
 - `withheld` on a bound value: where something was taken out of it, so a component does not add up the rest.
+- `@parergon/react/prompt`: `promptFor` writes the prompt for a catalog, `questionFor` describes your data without its values, `readPlan` and `checkPlan` read a reply and say what is wrong with it. The Studio has a page for it.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 

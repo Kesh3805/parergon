@@ -89,6 +89,19 @@ From `@parergon/react/packs`, with `@parergon/react/packs.css`. The [guide](/bus
 | `suggest(data, catalog, limit)` | Finished cards for the data there is, best first |
 | `compose(id, chosen)` | One surface from the suggestions you chose |
 
+## Prompt
+
+From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fit together.
+
+| Name | What it does |
+|---|---|
+| `promptFor(catalog, options)` | How to answer and with what, as a system prompt. Options: `actions`, `policy`, `about` |
+| `questionFor({ question, data, notes, suggestions })` | The question, with the data described by name and kind |
+| `shapeOf(data)` | That description alone |
+| `readPlan(reply, surfaceId)` | `{ ok: true, text, surface }`, or `{ ok: false, problem }` |
+| `checkPlan(surface, catalog, { data, annotations, policy })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
+| `retryFor(problems)` | Asks the model to put them right |
+
 ## Styles
 
 Import `@parergon/react/styles.css` once. Without it, answers are drawn unstyled: raw text, with charts as large as the page.

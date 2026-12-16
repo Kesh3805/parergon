@@ -160,6 +160,13 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Decision.** A prerendered page takes the root, and the showcase moves to `showcase/` with old links sent on. Its frame was first drawn from the characters of the real plan; the product owner rejected that the same day, and a plain frame replaced it here and in the Studio.
 **Cost.** One more app to build and test. It uses the packages as they are and adds no library.
 
+## ADR-031 — The prompt is written from the catalog · Accepted (17 Dec 2026)
+**Context.** Every host had to write its own prompt, and the sample in the docs listed props with nothing about what a component is for. None of the 38 built-in components said so anywhere a model could read it.
+**Decision.** `@parergon/react/prompt` is an entry of its own, so the first load does not change; the lines about the built-in components live there for the same reason. A prop that must be bound is shown as `DATA`, never as a number, and one that names a field as `FIELD`. A model replies with a tree and not with ids and references, and the tree is turned into a surface. Nothing in a reply is mended: it is accepted whole or sent back.
+**Values stay out.** The data is described by name and kind, as the threat model asks for a planner (T10). Even the number of rows is only said roughly, since an exact one is a figure a model could repeat. Field names are shown.
+**Trial.** One small model and sixteen questions, in [prompt-trial.md](prompt-trial.md). It is not a benchmark.
+**Limit.** A pipe cannot group rows, so "the average for each team" needs the host to add it up, or to name the teams in `notes`.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.
