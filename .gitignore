@@ -14,6 +14,7 @@ test-results/
 playwright-report/
 _site/
 apps/docs/.server/
+apps/landing/.server/
 .export-check/
 tests/metrics/results/
 .claude/
