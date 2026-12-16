@@ -75,7 +75,7 @@ import "@parergon/react/extras.css";
 const catalog = { ...defaultCatalog, ...extraCatalog };
 ```
 
-The sets can be taken one at a time: `chartSet`, `compareSet`, `planSet` and `insightSet`.
+The sets can be taken one at a time: `chartSet`, `compareSet`, `planSet`, `insightSet` and `workSet`, whose [Derived](/components/derived) works one figure out from two and whose [Groups](/components/groups) totals, averages or counts rows by a field.
 
 ## Business cards
 
@@ -96,11 +96,21 @@ From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fi
 | Name | What it does |
 |---|---|
 | `promptFor(catalog, options)` | How to answer and with what, as a system prompt. Options: `actions`, `policy`, `about` |
-| `questionFor({ question, data, notes, suggestions })` | The question, with the data described by name and kind |
+| `questionFor({ question, data, today, words, notes, suggestions })` | The question, with the data described by name and kind |
 | `shapeOf(data)` | That description alone |
 | `readPlan(reply, surfaceId)` | `{ ok: true, text, surface }`, or `{ ok: false, problem }` |
 | `checkPlan(surface, catalog, { data, annotations, policy })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
 | `retryFor(problems)` | Asks the model to put them right |
+
+## Units
+
+A `unit` is a currency code, `"%"`, or any word, which is written after the figure. Two more say how a figure is stored:
+
+| Unit | The data has | The reader sees |
+|---|---|---|
+| `"USD/100"` | `1250` | $12.50 |
+| `"/100"` | `1250`, with the currency in a column of its own | 12.5 |
+| `"ratio"` | `0.9` | 90% |
 
 ## Styles
 

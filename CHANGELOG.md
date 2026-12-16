@@ -7,16 +7,21 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 ### Added
 
 - `@parergon/react/extras`: `Total`, a sum a reader can take apart, `Statement`, a sentence whose figures are bound to data and say where they came from when pressed, and `Verdict`, a label the data has to earn.
-- Nineteen more extras, in `chartSet`, `compareSet`, `planSet` and `insightSet`. Their styles are in `@parergon/react/extras.css`.
+- More extras, in `chartSet`, `compareSet`, `planSet` and `insightSet`. Their styles are in `@parergon/react/extras.css`.
 - `@parergon/react/packs`: 26 cards for 11 kinds of business, each filled from one path. `suggest` picks finished cards from your data, and `compose` puts them on a surface.
 - `Design`, a card a model lays out from approved parts. It cannot add a figure of its own.
 - `withheld` on a bound value: where something was taken out of it, so a component does not add up the rest.
 - `@parergon/react/prompt`: `promptFor` writes the prompt for a catalog, `questionFor` describes your data without its values, `readPlan` and `checkPlan` read a reply and say what is wrong with it. The Studio has a page for it.
+- `workSet`, in the extras: `Derived` works one figure out from two and shows how, and `Groups` totals, averages or counts rows by a field.
+- Units that say how a figure is stored: `"USD/100"` for cents and `"ratio"` for a number from 0 to 1.
+- `checkPlan` finds filter words spelled another way, cents and ratios a hundred times out, currencies mixed or mislabelled, fields that hold no numbers, and series too far apart to share a chart. `questionFor` takes `today` and `words`.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 
 ### Changed
 
+- `Receipt` says when a bill adds up, and not only when it does not.
+- The landing page shows one answer before and after, side by side.
 - `checkBrand` and `contrast` moved to `@parergon/react/brand`.
 - `createEngineStore` keeps no log unless you pass `record: true`.
 - `ParergonMessage` with `store` needs `messageId`, and the types say so.

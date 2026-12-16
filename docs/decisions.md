@@ -165,7 +165,13 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Decision.** `@parergon/react/prompt` is an entry of its own, so the first load does not change; the lines about the built-in components live there for the same reason. A prop that must be bound is shown as `DATA`, never as a number, and one that names a field as `FIELD`. A model replies with a tree and not with ids and references, and the tree is turned into a surface. Nothing in a reply is mended: it is accepted whole or sent back.
 **Values stay out.** The data is described by name and kind, as the threat model asks for a planner (T10). Even the number of rows is only said roughly, since an exact one is a figure a model could repeat. Field names are shown.
 **Trial.** One small model and sixteen questions, in [prompt-trial.md](prompt-trial.md). It is not a benchmark.
-**Limit.** A pipe cannot group rows, so "the average for each team" needs the host to add it up, or to name the teams in `notes`.
+**Limit.** A pipe cannot group rows. ADR-032 answers that.
+
+## ADR-032 — Sums between figures are components, and a checker reads meaning · Accepted (17 Dec 2026)
+**Context.** ChatGPT and Gemini, asked for seats left or hours by team, could only hedge: a pipe ends in one figure from one list. Their answers to each other's questions then passed every check and were wrong in meaning ([prompt-trial.md](prompt-trial.md)).
+**Decision.** `Derived` takes one figure from another, and `Groups` totals rows by a field. They are components and not pipe steps, so the protocol does not change, nothing is added to the first load, and the working is on show beside the result. A unit can say how a figure is stored (`"USD/100"`, `"ratio"`). `checkPlan` compares a plan with the data's own words, units and currencies, and refuses only what it can be sure of: a field named `_cents` is in cents, while 0.9 in a field named `fee` may be nine tenths of a percent.
+**Values stay out, with three exceptions.** The model hears how long dates run for in coarse words ("a week or less") and that a number lies from 0 to 1. A refused plan is told how the data spells a word it used, and which currency its rows are in. The host can name fields whose words it may hear.
+**Declined.** Merging look-alike components such as Progress and Gauge, as both models asked: it breaks plans that name them. Choosing components by the data before asking: packs do that, and the host knows its subject.
 
 ## Technology decision matrix
 
