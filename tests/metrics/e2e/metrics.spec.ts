@@ -215,7 +215,7 @@ test("layout: no horizontal overflow at 320, 480, 768 and 1200 px", async ({ pag
       if (group === "stress") await expect(page.locator(".prg-markdown table")).toBeVisible();
       const bad = await page.evaluate(() => {
         // Only these may scroll sideways. Anything else that scrolls hides an overflow.
-        const MAY = ".prg-scroll, pre, .prg-tablist, math, .prg-markdown table";
+        const MAY = ".prg-scroll, pre, .prg-tablist, .katex:has(> math[display=block]), .prg-markdown :is(p, li, td):has(> .katex), .prg-markdown table";
         const scrolls = (el: Element | null): boolean => !!el && el.id !== "root" && ((el.matches(MAY) && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) || scrolls(el.parentElement));
         const out = document.documentElement.scrollWidth > document.documentElement.clientWidth ? [`page is ${document.documentElement.scrollWidth}px wide`] : [];
         for (const el of document.querySelectorAll("#root .prg-message *")) {
