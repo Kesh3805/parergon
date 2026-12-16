@@ -9,7 +9,7 @@
 import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
 import { useRef, type ReactNode } from "react";
 import { UNAVAILABLE } from "../actions.js";
-import { formatDate, formatNumber, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { formatDate, formatNumber, isCurrency, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { ActionFeedback, busy } from "../catalog/interactive.js";
 import { actionRef, s } from "../catalog/schema.js";
 import { useParergon } from "../provider.js";
@@ -191,6 +191,11 @@ export const Pill = ({ tone, children }: { readonly tone?: "good" | "bad" | "war
   </span>
 );
 
+/** Money to its smallest coin, whole amounts too. A unit that is not a currency keeps its own way. */
+const exact = (v: number, unit: string | undefined) => (isCurrency(unit) ? new Intl.NumberFormat("en-US", { style: "currency", currency: unit! }).format(v).replace("-", "\u2212") : formatNumber(v, unit));
+/** How to write the amounts of one column: all with cents when any has them, so that they line up. */
+export const inColumn = (amounts: readonly number[], unit: string | undefined) => (amounts.every(Number.isInteger) ? (v: number) => formatNumber(v, unit) : (v: number) => exact(v, unit));
+
 export const Money = ({ value, unit }: { readonly value: number; readonly unit: string | undefined }) => <bdi>{formatNumber(value, unit)}</bdi>;
 
 /** A line through figures, in a box of its own shape. */
@@ -204,14 +209,14 @@ export function Curve({ values, tall = 64, fill = true }: { readonly values: rea
   return (
     <svg className="prg-o-curve" viewBox={`0 0 300 ${tall}`} preserveAspectRatio="none" aria-hidden="true" style={{ height: tall }}>
       {fill ? <path className="prg-o-under" d={`${d}L300,${tall}L0,${tall}Z`} /> : null}
-      <path className="prg-o-line" d={d} pathLength={1} />
+      <path className="prg-o-line" d={d} />
     </svg>
   );
 }
 
-/** A bar from the start to a share of its track. */
-export const Bar = ({ share, tone, i = 0 }: { readonly share: number; readonly tone?: "bad" | undefined; readonly i?: number }) => (
-  <span className="prg-o-bar" aria-hidden="true" data-tone={tone} style={vars({ "--prg-share": Math.min(1, Math.max(0, share)), "--prg-i": i })}>
+/** A bar from the start to a share of its track. Past the whole it fills the track, and a notch shows where the whole was. */
+export const Bar = ({ share, i = 0 }: { readonly share: number; readonly i?: number }) => (
+  <span className="prg-o-bar" aria-hidden="true" data-over={share > 1 || undefined} style={vars({ "--prg-share": Math.min(1, Math.max(0, share)), "--prg-whole": share > 1 ? 1 / share : 1, "--prg-i": i })}>
     <i />
   </span>
 );

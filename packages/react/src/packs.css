@@ -1,8 +1,18 @@
 /* Styles for @parergon/react/packs. Import them after styles.css and extras.css, whose tokens they use. */
 .prg-o {
+  /* A hole in the card: the page behind it is a little darker than it, in either scheme. */
+  --prg-notch: color-mix(in srgb, #000 6%, var(--prg-surface));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+[data-parergon-theme="dark"] .prg-o {
+  --prg-notch: color-mix(in srgb, #000 32%, var(--prg-surface));
+}
+@media (prefers-color-scheme: dark) {
+  [data-parergon-theme="system"] .prg-o {
+    --prg-notch: color-mix(in srgb, #000 32%, var(--prg-surface));
+  }
 }
 .prg-o :is(h3, h4) {
   margin: 0;
@@ -118,7 +128,7 @@
   --prg-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2.4l2.2 4.7 5.1.7-3.7 3.6.9 5.1L10 14l-4.5 2.5.9-5.1L2.7 7.8l5.1-.7z' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
   width: 90px;
   height: 18px;
-  background: linear-gradient(to var(--prg-end), var(--prg-s5) calc(100% * var(--prg-share)), color-mix(in srgb, var(--prg-text) 16%, transparent) 0);
+  background: linear-gradient(to var(--prg-end), #e0a116 calc(100% * var(--prg-share)), color-mix(in srgb, var(--prg-text) 16%, transparent) 0);
   mask: var(--prg-star) var(--prg-start) center / 18px 18px repeat-x;
 }
 .prg-o-stock {
@@ -164,8 +174,22 @@
   background: var(--prg-s1);
   transition: width 320ms var(--prg-ease);
 }
-.prg-o-bar[data-tone="bad"] i {
-  background: var(--prg-danger);
+.prg-o-bar[data-over] i {
+  background: linear-gradient(to var(--prg-end), var(--prg-s1) calc(100% * var(--prg-whole) - 1.5px), var(--prg-surface) 0 calc(100% * var(--prg-whole) + 1.5px), var(--prg-danger) 0);
+}
+/* What it is, and beside it what it costs. */
+.prg-o-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+.prg-o-lead > :first-child {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 10px;
+  min-width: 0;
 }
 .prg-o-curve {
   display: block;
@@ -195,7 +219,7 @@
   height: 40px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--prg-s1) 14%, var(--prg-surface));
-  color: color-mix(in srgb, var(--prg-s1) 75%, var(--prg-text));
+  color: color-mix(in srgb, var(--prg-s1) 40%, var(--prg-text));
   font-size: var(--prg-size-label);
   font-style: normal;
   font-weight: 600;
@@ -209,9 +233,6 @@
 .prg-o-stub:not(:has(*)) {
   display: none;
 }
-:is(.prg-flight, .prg-pass):has(.prg-o-stub > *) {
-  --prg-bite: 9px;
-}
 .prg-o-stub::before {
   position: absolute;
   inset: 0 18px auto;
@@ -222,7 +243,7 @@
   position: absolute;
   inset: -9px -9px auto;
   height: 18px;
-  background: radial-gradient(circle at 9px 9px, var(--prg-page, var(--prg-seam)) 8.5px, transparent 9px) 0 0 / 18px 18px no-repeat, radial-gradient(circle at 9px 9px, var(--prg-page, var(--prg-seam)) 8.5px, transparent 9px) 100% 0 / 18px 18px no-repeat;
+  background: radial-gradient(circle at 9px 9px, var(--prg-notch) 8.5px, transparent 9px) 0 0 / 18px 18px no-repeat, radial-gradient(circle at 9px 9px, var(--prg-notch) 8.5px, transparent 9px) 100% 0 / 18px 18px no-repeat;
   content: "";
   pointer-events: none;
 }
@@ -437,10 +458,6 @@
   justify-items: center;
   min-width: 0;
 }
-.prg-forecast-hours [data-wet] {
-  color: var(--prg-s1);
-  font-weight: 600;
-}
 
 /* Ledger */
 .prg-ledger-sums {
@@ -462,7 +479,7 @@
   grid-column: 1 / -1;
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(to var(--prg-end), var(--prg-s3) calc(100% * var(--prg-share) - 1px), var(--prg-surface) 0 calc(100% * var(--prg-share) + 1px), var(--prg-s2) 0);
+  background: linear-gradient(to var(--prg-end), var(--prg-success) calc(100% * var(--prg-share) - 1px), var(--prg-surface) 0 calc(100% * var(--prg-share) + 1px), var(--prg-rule) 0);
 }
 .prg-ledger h4 {
   display: flex;
@@ -648,10 +665,10 @@
   border-radius: 3px;
 }
 .prg-uptime [data-level="full"] {
-  background: var(--prg-s3);
+  background: var(--prg-success);
 }
 .prg-uptime [data-level="most"] {
-  background: linear-gradient(to top, var(--prg-s5) 66%, color-mix(in srgb, var(--prg-s5) 25%, transparent) 0);
+  background: linear-gradient(to top, var(--prg-warning) 66%, color-mix(in srgb, var(--prg-warning) 25%, transparent) 0);
 }
 .prg-uptime [data-level="low"] {
   background: linear-gradient(to top, var(--prg-danger) 33%, color-mix(in srgb, var(--prg-danger) 25%, transparent) 0);
@@ -843,7 +860,15 @@
   flex: 1 0 100%;
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(to right, var(--prg-track) 25%, color-mix(in srgb, var(--prg-s3) 45%, var(--prg-surface)) 0 75%, var(--prg-track) 0);
+  background: var(--prg-track);
+}
+.prg-vitals-band::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 25%;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--prg-s1) 38%, var(--prg-surface));
+  content: "";
 }
 .prg-vitals-band i {
   width: 18px;
@@ -851,7 +876,8 @@
   margin: -9px;
 }
 .prg-vitals-band[data-out] i {
-  background: var(--prg-s2);
+  background: var(--prg-surface);
+  box-shadow: inset 0 0 0 3px var(--prg-text), 0 0 0 1px var(--prg-rule);
 }
 
 /* Doses: a day in four parts */
@@ -1152,7 +1178,7 @@
   color: var(--prg-accent-fill-contrast);
   text-align: center;
 }
-.prg-pass-day :is(small, strong) {
+.prg-o .prg-pass-day :is(small, strong) {
   display: block;
   color: inherit;
   line-height: 1.1;
@@ -1163,6 +1189,12 @@
 }
 
 /* Match */
+.prg-match-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .prg-match-side {
   display: flex;
   align-items: center;
@@ -1192,11 +1224,13 @@
 }
 .prg-match-periods :is(th, td) {
   padding: 6px 4px;
+  border: 0;
   color: var(--prg-muted);
   font-weight: 400;
   text-align: center;
 }
 .prg-match-periods th[scope="row"] {
+  padding-inline-start: 0;
   text-align: start;
 }
 .prg-match-periods td[data-ahead] {
@@ -1213,6 +1247,7 @@
 }
 .prg-rota-scroll :is(th, td) {
   padding: 4px;
+  border: 0;
   text-align: center;
   vertical-align: middle;
 }
@@ -1222,7 +1257,7 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.prg-rota-scroll tbody th {
+.prg-rota-scroll tbody tr > th[scope="row"] {
   min-width: 96px;
   padding-inline-start: 0;
   font-weight: 500;
@@ -1267,6 +1302,7 @@
   inset: 0 auto 0 0;
   inset-inline: 0 auto;
   width: calc(100% * var(--prg-share));
+  border-radius: 16px;
   background: color-mix(in srgb, var(--prg-text) 8%, transparent);
   content: "";
 }
@@ -1288,6 +1324,17 @@
   align-content: start;
   gap: 10px;
   min-width: 0;
+}
+.prg-design {
+  gap: 18px;
+}
+.prg-design > .prg-d-column {
+  gap: 18px;
+}
+/* A name and the line under it are one thing. */
+.prg-design .prg-d-column .prg-d-column:has(> .prg-d-title),
+.prg-d-list .prg-d-column:has(> .prg-d-title) {
+  gap: 2px;
 }
 .prg-d-row {
   display: flex;
@@ -1397,8 +1444,7 @@
     transform-origin: var(--prg-start);
     animation: prg-o-fill 520ms calc(40ms * var(--prg-i, 0)) var(--prg-ease) backwards;
   }
-  .prg-o-line {
-    stroke-dasharray: 1;
+  .prg-o-curve {
     animation: prg-o-draw 700ms var(--prg-ease) backwards;
   }
   .prg-o-under {
@@ -1424,7 +1470,10 @@
 }
 @keyframes prg-o-draw {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  to {
+    clip-path: inset(-4px);
   }
 }
 @keyframes prg-o-fade {
