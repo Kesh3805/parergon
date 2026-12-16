@@ -35,7 +35,7 @@ describe("what a withheld value gives away", () => {
 
   it("tells a component what was taken out, by place and never by value", () => {
     const bound = (annotations?: object) => resolveProps({ data: { path: "/rows" } }, { rows: [{ a: 1, b: 73 }] }, annotations as never).bindings[0];
-    expect(bound({ "/rows/0/b": "suppressed", "/rows/0/a": "loading", "/other": "suppressed" })?.withheld).toEqual(["/0/b"]);
+    expect(bound({ "/rows/0/b": "suppressed", "/rows/0/a": "loading", "/other": "suppressed" })?.withheld).toEqual(["/0/b", "/0/a"]);
     expect(bound({})?.withheld).toEqual([]);
     expect(bound()).not.toHaveProperty("withheld");
   });
