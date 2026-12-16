@@ -267,6 +267,8 @@ test.describe("phone @responsive", () => {
     await open(page, "learning");
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Nothing is cut off at the edge either, which a page that hides its overflow would not report.
+    expect(await page.locator(".frame").evaluate((el) => el.getBoundingClientRect().right <= innerWidth)).toBe(true);
     await page.getByRole("button", { name: "Menu" }).click();
     await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Dark", exact: true }).click();
