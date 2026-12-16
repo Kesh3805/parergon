@@ -31,8 +31,8 @@ test.describe("catalog", () => {
     await page.locator('[data-type="BarChart"]').click();
     await expect(page).toHaveURL(/#c=BarChart$/);
     // A link followed in the same tab opens what it names.
-    await page.goto("/#c=Donut");
-    await expect(page.getByRole("heading", { level: 2, name: "Donut" })).toBeVisible();
+    await page.goto("/#c=DonutChart");
+    await expect(page.getByRole("heading", { level: 2, name: "DonutChart" })).toBeVisible();
   });
 
   test("lists props from the schema and the engine's contract", async ({ page }) => {
