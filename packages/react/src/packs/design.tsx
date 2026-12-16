@@ -11,7 +11,7 @@ import { s } from "../catalog/schema.js";
 import { isNumber, vars, type P } from "../sets/shared.js";
 import { words } from "../statement.js";
 import type { CatalogEntry } from "../types.js";
-import { Bar, Curve, Picture, Pill } from "./card.js";
+import { Bar, Curve, Picture, Pill, Quiet } from "./card.js";
 
 const GROUPS = ["column", "row", "split", "grid"] as const;
 const FIELDS = ["title", "figure", "text", "quiet", "pill", "fact", "bar", "curve", "picture"] as const;
@@ -148,7 +148,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
         const values = Array.isArray(v) ? v.filter(isNumber) : [];
         return values.length < 2 ? null : (
           <div key={key} role="img" aria-label={`${label ?? words(field)}: from ${formatNumber(values[0]!, unit)} to ${formatNumber(values[values.length - 1]!, unit)}, lowest ${formatNumber(Math.min(...values), unit)}, highest ${formatNumber(Math.max(...values), unit)}`}>
-            {label ? <p className="prg-o-quiet">{label}</p> : null}
+            {label ? <Quiet>{label}</Quiet> : null}
             <Curve values={values} />
           </div>
         );
