@@ -124,7 +124,7 @@ function rail(current: string): string {
 <div class="brand"><a href="/" class="name">${LOGO}<b>Parergon <span>Docs</span></b></a><button type="button" class="menu" aria-expanded="false" aria-controls="map">Menu</button></div>
 <button type="button" class="find" data-find aria-keyshortcuts="Control+K Meta+K">${icon(GLASS)}<span>Search</span><kbd aria-hidden="true">Ctrl K</kbd></button>
 <div class="panel"><nav id="map" aria-label="Docs">${map}</nav>
-<div class="foot"><p><a href="${SITE}">Showcase</a><a href="${SITE}studio/">Studio</a><a href="${REPO}">GitHub</a></p>
+<div class="foot"><p><a href="${SITE}">Home</a><a href="${SITE}showcase/">Showcase</a><a href="${SITE}studio/">Studio</a><a href="${REPO}">GitHub</a></p>
 <div class="seg" role="group" aria-label="Theme">${([["light", "Light"], ["dark", "Dark"], ["system", "Auto"]] as const).map(([t, label]) => `<button type="button" data-set-theme="${t}" aria-pressed="${t === "system"}">${label}</button>`).join("")}</div></div></div>
 </header>`;
 }

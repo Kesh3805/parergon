@@ -18,13 +18,13 @@
 
 <p align="center">
   <a href="https://kesh3805.github.io/parergon/docs/">Docs</a> ·
-  <a href="https://kesh3805.github.io/parergon/">Showcase</a> ·
+  <a href="https://kesh3805.github.io/parergon/showcase/">Showcase</a> ·
   <a href="https://kesh3805.github.io/parergon/studio/">Studio</a> ·
   <a href="https://kesh3805.github.io/parergon/docs/status/">Status</a>
 </p>
 
 <p align="center">
-  <a href="https://kesh3805.github.io/parergon/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
+  <a href="https://kesh3805.github.io/parergon/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
 </p>
 
 The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.

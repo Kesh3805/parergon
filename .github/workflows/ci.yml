@@ -29,7 +29,7 @@ jobs:
       - run: pnpm verify
 
   e2e:
-    name: End-to-end (Playwright, Studio, showcase and docs)
+    name: End-to-end (Playwright: landing page, Studio, showcase and docs)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -92,7 +92,7 @@ jobs:
           retention-days: 30
 
   deploy:
-    name: Deploy the showcase, Studio and docs to GitHub Pages
+    name: Deploy the landing page, showcase, Studio and docs to GitHub Pages
     needs: [verify, e2e, metrics]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
