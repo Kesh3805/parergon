@@ -1056,6 +1056,7 @@
 
 /* Matrix */
 .prg-matrix-scroll {
+  position: relative; /* So text for screen readers scrolls with its cell, and does not widen the page. */
   margin-inline: calc(-1 * var(--prg-pad));
   margin-bottom: -20px;
   padding-bottom: 8px;
@@ -1443,6 +1444,9 @@
 }
 
 /* Flashcards */
+.prg-flash {
+  overflow-x: clip; /* The next card is dealt from past the edge, which must not widen the page. */
+}
 .prg-flash-known {
   height: 6px;
   margin-bottom: 14px;
