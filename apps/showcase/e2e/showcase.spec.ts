@@ -189,10 +189,10 @@ test("everyday words do not route to an unrelated answer", async ({ page }) => {
   await expect(reply(page)).toContainText("Closest recorded answer: How did the second quarter go?");
 });
 
-test("the wall label says what the answer is made of, from the message itself", async ({ page }) => {
+test("the line over the work says what the answer is made of, from the message itself", async ({ page }) => {
   await open(page, "analysis");
   await settled(page);
-  const label = page.locator(".label");
+  const label = page.locator(".bar");
   await expect(label).toContainText("Text with a total to take apart, a switcher, 2 KPIs, a line chart, and a ranking");
   await expect(label).toContainText(/\d+ events, none refused/);
   await label.getByRole("button", { name: "Markdown", exact: true }).click();

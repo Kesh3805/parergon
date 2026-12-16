@@ -2,7 +2,7 @@ import { flushSync } from "react-dom";
 import type { Policy } from "@parergon/core";
 import { Markdown } from "@parergon/react/markdown";
 import { brands, createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { CONVERSATIONS, FORGED, OFFLINE, refusal, route, type Answer } from "./conversations";
 import { asMarkdown } from "./markdown";
 import { materials } from "./materials";
@@ -143,16 +143,6 @@ export function App() {
   const streaming = useMessage(latest)?.status === "streaming";
   const [stopped, setStopped] = useState<string>();
   const narrow = useNarrow();
-  const label = (
-    <WallLabel title={latest?.answer === FORGED.answer ? "A made-up number" : conversation.flagship} blurb={latest?.answer === FORGED.answer ? "What happens when a model types a figure instead of pointing at your data." : conversation.blurb} turn={latest} renderer={prefs.renderer}>
-      <Segmented label="Show as" value={prefs.renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />
-      {narrow ? null : (
-        <button type="button" className="dare" disabled={streaming} onClick={() => ask(FORGED.question)}>
-          See a made-up number refused
-        </button>
-      )}
-    </WallLabel>
-  );
   // On a phone the conversations are a strip: keep the open one in view.
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -193,16 +183,13 @@ export function App() {
                   </button>
                 </li>
               ))}
-              {narrow ? (
-                <li>
-                  <button type="button" className="convo" disabled={streaming} onClick={() => ask(FORGED.question)}>
-                    A made-up number
-                  </button>
-                </li>
-              ) : null}
+              <li>
+                <button type="button" className="convo" disabled={streaming} onClick={() => ask(FORGED.question)}>
+                  {narrow ? "A made-up number" : "What if the model makes up a number?"}
+                </button>
+              </li>
             </ol>
           </nav>
-          {narrow ? null : label}
           <div className="settings" id="settings" data-open={menu}>
             <nav className="links" aria-label="Project">
               <a href={DOCS}>Docs</a>
@@ -214,9 +201,8 @@ export function App() {
         </aside>
 
         <main className="main">
-          <Log key={active} id={active} turns={list} renderer={prefs.renderer} onOpen={open}>
-            {narrow ? label : null}
-          </Log>
+          <Bar title={latest?.answer === FORGED.answer ? "A made-up number" : conversation.flagship} turn={latest} renderer={prefs.renderer} onRenderer={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />
+          <Log key={active} id={active} turns={list} renderer={prefs.renderer} onOpen={open} />
           <Composer onAsk={ask} streaming={streaming} onStop={() => {
             latest?.playback.stop();
             setStopped(latest?.id);
@@ -260,7 +246,7 @@ function reveal(from: Element, change: () => void) {
   );
 }
 
-/** Below this width the rail becomes a header and the wall label joins the works. Matches showcase.css. */
+/** Below this width the rail becomes a header. Matches showcase.css. */
 const NARROW = "(max-width: 960px)";
 function useNarrow() {
   return useSyncExternalStore(
@@ -273,28 +259,25 @@ function useNarrow() {
   );
 }
 
-/** The label beside the work: what it is, and what the newest answer is made of. */
-function WallLabel({ title, blurb, turn, renderer, children }: { title: string; blurb: string; turn: Turn | undefined; renderer: Renderer; children: ReactNode }) {
+/** Over the work: what the newest answer is made of, and the way to see it as plain Markdown. */
+function Bar({ title, turn, renderer, onRenderer }: { title: string; turn: Turn | undefined; renderer: Renderer; onRenderer: (r: Renderer) => void }) {
   const message = useMessage(turn);
   const done = message && message.status !== "streaming";
   return (
-    <header className="label">
-      <h1>{title}</h1>
-      <p>{blurb}</p>
-      <p className="label-made">
-        {message && turn ? (renderer === "markdown" ? "Markdown, from the same message" : materials(message, turn.answer)) : "\u00a0"}
-        <br />
-        {done && turn ? `${turn.playback.delivered()} events, ${message.refused?.length ? `${message.refused.length} refused` : "none refused"}` : "Arriving"}
+    <header className="bar">
+      <h1 className="sr">{title}</h1>
+      <p className="made">
+        {done && turn ? `${renderer === "markdown" ? "Markdown, from the same message" : materials(message, turn.answer)}. ${turn.playback.delivered()} events, ${message.refused?.length ? `${message.refused.length} refused` : "none refused"}.` : "\u00a0"}
       </p>
-      {children}
+      <Segmented label="Show as" quiet value={renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={onRenderer} />
     </header>
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T, from: Element) => void }) {
+function Segmented<T extends string>({ label, quiet, value, options, onChange }: { label: string; quiet?: boolean; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T, from: Element) => void }) {
   return (
     <div className="seg-row">
-      <span className="seg-label" id={`seg-${label}`}>
+      <span className={quiet ? "sr" : "seg-label"} id={`seg-${label}`}>
         {label}
       </span>
       <div className="seg" role="group" aria-labelledby={`seg-${label}`}>
@@ -315,7 +298,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 
 const places = new Map<string, number>();
 
-function Log({ id, turns, renderer, onOpen, children }: { id: string; turns: readonly Turn[]; renderer: Renderer; onOpen: (id: string) => void; children: ReactNode }) {
+function Log({ id, turns, renderer, onOpen }: { id: string; turns: readonly Turn[]; renderer: Renderer; onOpen: (id: string) => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const count = turns.length;
   const seen = useRef(count);
@@ -338,7 +321,6 @@ function Log({ id, turns, renderer, onOpen, children }: { id: string; turns: rea
   return (
     <div className="log" ref={scroller} onScroll={(e) => places.set(id, e.currentTarget.scrollTop)}>
       <div className="log-inner">
-        {children}
         {turns.map((t) => (
           <TurnView key={t.id} turn={t} renderer={renderer} onOpen={onOpen} />
         ))}
