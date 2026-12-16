@@ -26,7 +26,7 @@ const actions: Record<string, HostAction> = {
   },
 };
 
-const message = (caption: string): NormalizedMessageInput => ({
+const message = (caption: string, limit: string): NormalizedMessageInput => ({
   id: "hard",
   parts: [
     {
@@ -57,7 +57,7 @@ const message = (caption: string): NormalizedMessageInput => ({
               ],
             },
           },
-          form: { id: "form", type: "Form", props: { title: "Credit limit", submitLabel: "Set the limit", onSubmit: { action: "set_limit", payload: { note: { state: "note" } } } }, children: ["note"] },
+          form: { id: "form", type: "Form", props: { title: limit, submitLabel: "Set the limit", onSubmit: { action: "set_limit", payload: { note: { state: "note" } } } }, children: ["note"] },
           note: { id: "note", type: "TextField", props: { label: "Why this account needs a higher limit than the others", stateKey: "note", defaultValue: "Three large orders are due in the same week." } },
         },
       },
@@ -65,10 +65,10 @@ const message = (caption: string): NormalizedMessageInput => ({
   ],
 });
 
-export default function HardCases({ caption = "Accounts" }) {
+export default function HardCases({ caption = "Accounts", limit = "Credit limit" }) {
   return (
     <ParergonProvider actions={actions}>
-      <ParergonMessage message={message(caption)} data={data} annotations={{ "/margin": "suppressed", "/forecast": "loading" }} />
+      <ParergonMessage message={message(caption, limit)} data={data} annotations={{ "/margin": "suppressed", "/forecast": "loading" }} />
     </ParergonProvider>
   );
 }
