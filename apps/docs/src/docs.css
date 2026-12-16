@@ -637,6 +637,9 @@ article > :is(p, ul, ol, aside, dl) a,
   font-size: 14px;
   font-weight: 500;
 }
+.scroll tbody td {
+  min-width: 8.5em;
+}
 .scroll tbody th {
   min-width: min(9em, 26vw);
   font-weight: 500;
