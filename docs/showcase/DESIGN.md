@@ -6,7 +6,7 @@ The showcase is a host product that embeds Parergon, not a second Studio (PRD §
 
 A *parergon* is the frame around a work. So the showcase is a gallery wall: every answer hangs in an oxblood frame, and a wall label beside it says what it is, what it is made of, and how many events built it. Chosen by the product owner on 15 Dec 2026 from three drawn directions; the other two were a printer's press proof and a transit map.
 
-- **The frame is the only ornament.** One flat field of oxblood; a thin inner line and an inner shadow set the work into it. Mitred, shaded sides were tried and dropped: they read as a bevelled CSS border. Nothing else on the page has a shadow deeper than a card's, and there are no rounded corners.
+- **The frame is the only ornament.** One flat band of oxblood with round corners that follow the panels inside it. A square, thicker frame with an inner shadow was used until 16 Dec 2026 and rejected in review as dated. Mitred, shaded sides were tried and dropped: they read as a bevelled CSS border. Nothing else on the page has a shadow deeper than a card's.
 - **One typeface.** Familjen Grotesk (OFL, bundled through Fontsource), from 14 px labels to 40 px questions. Weight and size carry the hierarchy.
 - **Colours.** Wall #dfe3e4, paper #ffffff, ink #15181a, oxblood #7c1023. At night: wall #101314, paper #1c2022, and the accent becomes #f09aa8 where it carries text and #c43d57 where it fills a button or slider (a pink button outshone the frame).
 - **Answers wear the host's brand.** Messages render in the SDK's `Gallery` preset, so controls and charts match the wall. KPIs, forms and the quiz have no boxes of their own: inside a frame they do not need one.
@@ -28,4 +28,4 @@ The composer note says every answer is recorded and streamed through the real en
 
 ## Motion
 
-A new work is hung: it settles 10 px onto the wall and its shadow tightens, once. The blocks inside then arrive with the SDK's own motion (ADR-019), not one written for this site. Three small squares show that an answer is still arriving. Reduced motion delivers each answer at once and removes animations and transitions.
+A new work is hung: it settles 10 px onto the wall and its shadow tightens, once. The blocks inside then arrive with the SDK's own motion (ADR-019), not one written for this site. Three small dots show that an answer is still arriving. Reduced motion delivers each answer at once and removes animations and transitions.

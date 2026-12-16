@@ -536,7 +536,7 @@ export function App() {
       <header className="top">
         <h1 className="brand">
           <svg viewBox="0 0 20 20" aria-hidden="true" className="logo">
-            <path fillRule="evenodd" d="M0 0h20v20H0zM5 5v10h10V5z" />
+            <path fillRule="evenodd" d="M6 0h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6zM6.5 4.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z" />
           </svg>
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>

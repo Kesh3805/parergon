@@ -64,7 +64,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   Accordion: { use: "Native disclosure for secondary detail.", node: { type: "Accordion", props: { title: "How this was calculated" }, children: [text("Sum of settled invoices, net of refunds.")] } },
   Divider: { use: "A rule between groups.", node: { type: "Stack", props: { gap: "sm" }, children: [text("Above"), { type: "Divider", props: {} }, text("Below")] } },
 
-  Kpi: { use: "One number with a label, unit and change. The value must be bound to data.", data: { revenue: 774050, delta: 31200 }, node: { type: "Kpi", props: { label: "Quarter revenue", unit: "USD", value: bind("/revenue"), delta: bind("/delta"), deltaLabel: "vs last quarter" } } },
+  Kpi: { use: "One number with a label, unit and change. The value must be bound to data.", data: { revenue: 774050, delta: 31200 }, node: { type: "Kpi", props: { label: "Quarter revenue", unit: "USD", value: bind("/revenue"), delta: bind("/delta"), deltaLabel: "vs last quarter", goodWhen: "up" } } },
   Table: {
     use: "Rows bound to data, with typed, aligned columns.",
     data: { monthly },

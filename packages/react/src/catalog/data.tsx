@@ -1,10 +1,28 @@
+import { useRef } from "react";
 import { BarChart, DataTable, DonutChart, LineChart, Sparkline } from "../charts/index.js";
+import { Icon } from "../icons.js";
+import { useNewRows, useRoll } from "../motion.js";
 import { useStreaming } from "../streaming.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { formatCell, formatLabel, formatNumber, isCurrency, isYearField, rowsOf, STATE_LABEL, stateOf } from "./format.js";
+import { formatCell, formatLabel, formatNumber, isYearField, rowsOf, STATE_LABEL, stateOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
+
+/** A figure that rolls to its next value. A unit written after the number is set smaller than it. */
+function Figure({ value, unit }: { readonly value: number; readonly unit?: string | undefined }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [number = "", ...rest] = formatNumber(value, unit).split(" ");
+  useRoll(ref, number, value);
+  return (
+    <>
+      <span ref={ref} className="prg-figure">
+        {number}
+      </span>
+      {rest.length ? <span className="prg-figure-unit"> {rest.join(" ")}</span> : null}
+    </>
+  );
+}
 
 function ValueOrState({ value, state, unit }: { readonly value: unknown; readonly state: ReturnType<typeof stateOf>; readonly unit?: string | undefined }) {
   const streaming = useStreaming();
@@ -18,12 +36,15 @@ function ValueOrState({ value, state, unit }: { readonly value: unknown; readonl
       </span>
     );
   }
-  return <>{formatNumber(value, unit)}</>;
+  return <Figure value={value} unit={unit} />;
 }
 
-function Kpi({ props, node, idPrefix }: P<{ label: string; value?: number | null; unit?: string; delta?: number | null; deltaLabel?: string }>) {
+function Kpi({ props, node, idPrefix }: P<{ label: string; value?: number | null; unit?: string; delta?: number | null; deltaLabel?: string; goodWhen?: "up" | "down" }>) {
   const deltaState = stateOf(node, "/delta");
   const delta = typeof props.delta === "number" && deltaState === "present" ? props.delta : undefined;
+  const direction = delta === undefined || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
+  // Up is not always good: without goodWhen the change is shown, and not judged.
+  const tone = direction === "flat" || !props.goodWhen ? undefined : direction === props.goodWhen ? "good" : "bad";
   return (
     <div className="prg-kpi" role="group" aria-labelledby={`${idPrefix}-l`}>
       <div className="prg-kpi-label" id={`${idPrefix}-l`}>
@@ -33,10 +54,13 @@ function Kpi({ props, node, idPrefix }: P<{ label: string; value?: number | null
         <ValueOrState value={props.value} state={stateOf(node, "/value")} unit={props.unit} />
       </div>
       {delta !== undefined ? (
-        <div className="prg-kpi-delta" data-direction={delta > 0 ? "up" : delta < 0 ? "down" : "flat"}>
-          <span aria-hidden="true">{delta > 0 ? "▲" : delta < 0 ? "▼" : "■"}</span> {formatNumber(Math.abs(delta), props.unit)}
-          {props.deltaLabel ? ` ${props.deltaLabel}` : ""}
-          <span className="prg-sr">{delta > 0 ? " increase" : delta < 0 ? " decrease" : " no change"}</span>
+        <div className="prg-kpi-delta" data-direction={direction} data-tone={tone}>
+          <span className="prg-kpi-change">
+            <Icon name={direction} />
+            {formatNumber(Math.abs(delta), props.unit)}
+            <span className="prg-sr">{direction === "up" ? " increase" : direction === "down" ? " decrease" : " no change"}</span>
+          </span>
+          {props.deltaLabel ? <span className="prg-kpi-context"> {props.deltaLabel}</span> : null}
         </div>
       ) : null}
     </div>
@@ -53,6 +77,9 @@ interface Column {
 function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string }>) {
   const rows = rowsOf(props.rows);
   const state = stateOf(node, "/rows");
+  const body = useRef<HTMLTableSectionElement>(null);
+  const keys = rows.map((r, i) => (props.rowKey && (typeof r[props.rowKey] === "string" || typeof r[props.rowKey] === "number") ? String(r[props.rowKey]) : String(i)));
+  useNewRows(body, keys);
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="prg-table">
@@ -62,21 +89,19 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
             {props.columns.map((c) => (
               <th key={c.key} scope="col" data-align={c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start")}>
                 {c.label}
-                {c.unit && !isCurrency(c.unit) ? <span className="prg-unit"> ({c.unit})</span> : null}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {rows.length === 0 ? (
             <tr>
               <td colSpan={props.columns.length}>{state === "present" ? "No rows" : STATE_LABEL[state]}</td>
             </tr>
           ) : (
             rows.map((r, i) => {
-              const key = props.rowKey && (typeof r[props.rowKey] === "string" || typeof r[props.rowKey] === "number") ? String(r[props.rowKey]) : String(i);
               return (
-                <tr key={key}>
+                <tr key={keys[i]}>
                   {props.columns.map((c) => (
                     <td key={c.key} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
                       {c.key === props.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit)}
@@ -139,7 +164,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: {
       type: "Kpi",
       role: "data",
-      props: s.object({ label: s.string(), value: s.nullableNumber().optional(), unit: s.string().optional(), delta: s.nullableNumber().optional(), deltaLabel: s.string().optional() }),
+      props: s.object({ label: s.string(), value: s.nullableNumber().optional(), unit: s.string().optional(), delta: s.nullableNumber().optional(), deltaLabel: s.string().optional(), goodWhen: s.literal("up", "down").optional() }),
       bindable: ["value", "delta", "unit"],
       requiresBinding: ["value", "delta"],
       a11y: { nameProp: "label" },

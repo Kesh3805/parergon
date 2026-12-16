@@ -29,9 +29,25 @@
   --prg-s4: var(--prg-brand-l-s4, #7c3aed);
   --prg-s5: var(--prg-brand-l-s5, #a16207);
   --prg-s6: var(--prg-brand-l-s6, #be185d);
-  --prg-radius: 10px;
-  /* Minimum interactive target (WCAG 2.5.5). */
+  --prg-radius: 18px;
+  /* Corners nest: a panel, then a control inside it, then cells that share one panel. */
+  --prg-control-radius: min(calc(var(--prg-radius) * 0.66), 12px);
+  --prg-cell-radius: min(calc(var(--prg-radius) / 3), 6px);
+  /* Depth: a hairline ring and a soft, low shadow. */
+  --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 7%, transparent), 0 1px 2px rgb(0 0 0 / 4%), 0 10px 24px -14px rgb(0 0 0 / 12%);
+  --prg-cell: var(--prg-surface);
+  --prg-pill: #ffffff;
+  --prg-pad: clamp(14px, 3.4cqi, 20px);
+  /* Lines, strongest first: what a set of data hangs from, a border, a line between rows. */
+  --prg-rule: color-mix(in srgb, var(--prg-text) 28%, transparent);
+  --prg-hairline: color-mix(in srgb, var(--prg-text) 9%, transparent);
+  /* Inside of a field: lifts off the surface it sits on, in either scheme. */
+  --prg-field: #ffffff;
+  /* Interactive height: a finger gets 44px (WCAG 2.5.5), a mouse gets a denser control. */
   --prg-target: 44px;
+  /* iOS zooms the page when a field's text is smaller than this. */
+  --prg-field-size: 16px;
+  --prg-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --prg-space-1: 4px;
   --prg-space-2: 8px;
   --prg-space-3: 12px;
@@ -40,19 +56,31 @@
   --prg-size-0: 0.875rem;
   --prg-size-1: 1rem;
   --prg-size-2: 1.125rem;
-  --prg-size-kpi: 1.75rem;
+  --prg-size-label: 0.8125rem;
+  --prg-size-title: 0.9375rem;
+  --prg-size-kpi: 1.875rem;
   color: var(--prg-text);
   background: var(--prg-bg);
   font-family: var(--prg-font);
   font-size: var(--prg-size-1);
-  line-height: 1.6;
+  line-height: 1.55;
   container-type: inline-size;
   container-name: prg;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .prg-message {
+    --prg-target: 36px;
+    --prg-field-size: 0px;
+  }
+}
+
 .prg-message[data-parergon-theme="dark"] {
+  --prg-field: color-mix(in srgb, var(--prg-text) 5%, transparent);
+  --prg-pill: color-mix(in srgb, var(--prg-text) 16%, transparent);
+  --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent);
   --prg-bg: var(--prg-brand-d-bg, transparent);
   --prg-text: var(--prg-brand-d-text, #e8eaed);
   --prg-muted: var(--prg-brand-d-muted, #a3abb6);
@@ -77,6 +105,9 @@
 
 @media (prefers-color-scheme: dark) {
   .prg-message[data-parergon-theme="system"] {
+    --prg-field: color-mix(in srgb, var(--prg-text) 5%, transparent);
+    --prg-pill: color-mix(in srgb, var(--prg-text) 16%, transparent);
+    --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent);
     --prg-bg: var(--prg-brand-d-bg, transparent);
     --prg-text: var(--prg-brand-d-text, #e8eaed);
     --prg-muted: var(--prg-brand-d-muted, #a3abb6);
@@ -188,8 +219,14 @@
 .prg-heading {
   font-family: var(--prg-font-display);
   line-height: 1.25;
+  letter-spacing: -0.014em;
   margin: var(--prg-space-6) 0 var(--prg-space-2);
   font-weight: 600;
+  text-wrap: balance;
+}
+/* A surface spaces its blocks with gaps; its headings need no margins of their own. */
+.prg-heading {
+  margin: 0;
 }
 .prg-markdown a,
 .prg-citation a {
@@ -204,14 +241,12 @@
 .prg-markdown code {
   font-family: var(--prg-font-mono);
   font-size: 0.9em;
-  background: var(--prg-surface);
-  border: 1px solid var(--prg-border);
+  background: color-mix(in srgb, var(--prg-text) 7%, transparent);
   border-radius: min(var(--prg-radius), 4px);
-  padding: 0 0.25em;
+  padding: 0.1em 0.3em;
 }
 .prg-codeblock {
   margin: 0;
-  border: 1px solid var(--prg-border);
   border-radius: var(--prg-radius);
   background: var(--prg-surface);
   overflow: hidden;
@@ -221,10 +256,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--prg-space-3);
-  padding-left: var(--prg-space-4);
-  border-bottom: 1px solid var(--prg-border);
+  padding-left: var(--prg-pad);
+  border-bottom: 1px solid var(--prg-hairline);
   color: var(--prg-muted);
-  font-size: 0.8125rem;
+  font-size: var(--prg-size-label);
 }
 .prg-code-copy {
   flex: none;
@@ -262,10 +297,47 @@
   color: var(--prg-muted);
 }
 
-/* Deliberate horizontal scrolling for wide tables and code (PRD §14 Layout) */
+/*
+ * One material: every set of data is a soft panel, and things of one kind share it as connected
+ * cells. A panel never sits in a panel: inside a card or a form its contents lie flat.
+ */
+.prg-scroll,
+.prg-chart,
+.prg-card,
+.prg-form,
+.prg-codeblock,
+.prg-accordion {
+  border-radius: var(--prg-radius);
+  background-color: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+}
+.prg-chart,
+.prg-card,
+.prg-form {
+  padding: var(--prg-pad);
+}
+.prg-card,
+.prg-form {
+  --prg-cell: color-mix(in srgb, var(--prg-text) 5%, transparent);
+}
+:is(.prg-card, .prg-form, .prg-accordion) :is(.prg-scroll, .prg-chart, .prg-card, .prg-form, .prg-accordion),
+.prg-chart .prg-scroll {
+  --prg-pad: 0px;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+/* Wide tables and code scroll on purpose (PRD §14 Layout); a shade at the edge says there is more. */
 .prg-scroll {
   overflow-x: auto;
   max-width: 100%;
+  background-image:
+    linear-gradient(to left, var(--prg-surface) 40%, transparent),
+    linear-gradient(to left, rgb(0 0 0 / 14%), transparent);
+  background-position: right;
+  background-repeat: no-repeat;
+  background-size: 36px 100%, 12px 100%;
+  background-attachment: local, scroll;
 }
 
 .prg-table,
@@ -273,43 +345,64 @@
   border-collapse: collapse;
   width: 100%;
   font-size: var(--prg-size-0);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.4;
+}
+.prg-table caption,
+.prg-chart-title,
+.prg-section-title,
+.prg-card-title {
+  font-size: var(--prg-size-title);
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--prg-text);
 }
 .prg-table caption {
-  text-align: left;
-  font-weight: 600;
-  padding-bottom: var(--prg-space-2);
+  padding: var(--prg-pad) var(--prg-pad) var(--prg-space-2);
 }
 .prg-table th,
 .prg-table td,
 .prg-markdown th,
 .prg-markdown td {
-  border-bottom: 1px solid var(--prg-border);
-  padding: var(--prg-space-2) var(--prg-space-3);
+  border-bottom: 1px solid var(--prg-hairline);
+  padding: 9px var(--prg-space-3);
   text-align: left;
   white-space: nowrap;
 }
-/* One left edge: cells line up with the caption and the prose around them. */
 .prg-table th,
 .prg-markdown th {
+  padding-block: 6px 8px;
+  border-bottom-color: var(--prg-border);
   color: var(--prg-muted);
-  font-weight: 400;
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-table tbody tr:last-child td,
+.prg-markdown tbody tr:last-child td {
+  border-bottom-color: transparent;
 }
 .prg-table :is(th, td):first-child,
 .prg-markdown :is(th, td):first-child {
-  padding-left: 0;
+  padding-left: var(--prg-pad);
 }
 .prg-table :is(th, td):last-child,
 .prg-markdown :is(th, td):last-child {
-  padding-right: 0;
+  padding-right: var(--prg-pad);
+}
+.prg-table tbody tr:last-child td,
+.prg-markdown tbody tr:last-child td {
+  padding-bottom: 14px;
 }
 .prg-table [data-align="end"],
 .prg-table td[data-numeric] {
   text-align: right;
 }
-.prg-unit {
-  color: var(--prg-muted);
-  font-weight: 400;
+@media (hover: hover) {
+  .prg-table tbody tr:hover td {
+    background: color-mix(in srgb, var(--prg-text) 4%, transparent);
+  }
 }
 
 /* Layout */
@@ -343,31 +436,37 @@
 .prg-row[data-gap="sm"] {
   gap: var(--prg-space-2);
 }
-.prg-stack[data-gap="lg"],
+.prg-stack[data-gap="lg"] {
+  gap: 28px;
+}
 .prg-row[data-gap="lg"] {
   gap: var(--prg-space-6);
 }
 .prg-grid {
   display: grid;
-  gap: var(--prg-space-3);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 20px var(--prg-space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
 }
-@container prg (min-width: 640px) {
-  .prg-grid[style*="--prg-columns"] {
+@container prg (min-width: 360px) {
+  .prg-grid:is([data-columns="2"], [data-columns="4"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container prg (min-width: 560px) {
+  .prg-grid[data-columns] {
     grid-template-columns: repeat(var(--prg-columns), minmax(0, 1fr));
   }
 }
-.prg-card {
-  border: 1px solid var(--prg-border);
+/* Figures that belong together are cells of one panel: round outside, tight inside. */
+.prg-grid:has(> .prg-node > .prg-kpi):not(:has(> .prg-node > :not(.prg-kpi))) {
+  gap: 2px;
   border-radius: var(--prg-radius);
-  padding: var(--prg-space-4);
-  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  overflow: clip;
 }
-.prg-card-title,
-.prg-section-title {
-  font-size: var(--prg-size-1);
-  font-weight: 600;
-  margin: 0 0 var(--prg-space-3);
+.prg-grid:not(:has(> .prg-node > :not(.prg-kpi))) > .prg-node > .prg-kpi {
+  border-radius: var(--prg-cell-radius);
+  box-shadow: none;
 }
 /* Containers space children with gap: node wrappers are display: contents, so margins on them would not apply. */
 .prg-section,
@@ -381,82 +480,133 @@
   flex-direction: column;
   gap: var(--prg-space-3);
 }
+.prg-card,
+.prg-keyvalue,
+.prg-checklist {
+  gap: var(--prg-space-2);
+}
 .prg-card-title,
 .prg-section-title {
-  margin-bottom: 0;
+  margin: 0;
+}
+.prg-count {
+  margin-left: var(--prg-space-1);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .prg-divider {
   border: 0;
   border-top: 1px solid var(--prg-border);
-  margin: var(--prg-space-4) 0;
+  margin: var(--prg-space-2) 0;
 }
 .prg-tablist {
   display: flex;
-  gap: 24px;
-  border-bottom: 1px solid var(--prg-border);
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: calc(var(--prg-control-radius) + 3px);
+  background: color-mix(in srgb, var(--prg-text) 7%, transparent);
   overflow-x: auto;
+  scrollbar-width: none;
 }
 .prg-tablist [role="tab"] {
-  font: inherit;
-  min-height: var(--prg-target);
-  background: none;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: calc(var(--prg-target) - 4px);
+  padding: 0 14px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  padding: var(--prg-space-2) 0;
+  border-radius: var(--prg-control-radius);
+  background: none;
   color: var(--prg-muted);
+  font: inherit;
+  font-size: var(--prg-size-0);
+  font-weight: 500;
   cursor: pointer;
 }
+/* The pill lies under every label, so words stay readable while it slides. */
+.prg-tablist [role="tab"][aria-selected="true"] {
+  z-index: 0;
+}
+.prg-tablist [role="tab"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+}
+.prg-tablist [role="tab"]:hover,
 .prg-tablist [role="tab"][aria-selected="true"] {
   color: var(--prg-text);
-  border-bottom-color: var(--prg-accent);
+}
+.prg-tablist [role="tab"][aria-selected="true"]::after {
+  background: var(--prg-pill);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 2px 6px -2px rgb(0 0 0 / 14%);
+}
+.prg-tablist [role="tab"]:focus-visible {
+  outline-offset: -2px;
 }
 .prg-tabs [role="tabpanel"] {
-  padding-top: var(--prg-space-3);
+  padding-top: var(--prg-space-4);
 }
 .prg-accordion {
-  border: 1px solid var(--prg-border);
-  border-radius: var(--prg-radius);
-  padding: var(--prg-space-2) var(--prg-space-3);
+  padding-inline: var(--prg-pad);
 }
 .prg-accordion summary {
   cursor: pointer;
-  min-height: var(--prg-target);
+  min-height: max(var(--prg-target), 48px);
   display: flex;
   align-items: center;
-  font-weight: 600;
+  font-size: var(--prg-size-title);
+  font-weight: 500;
 }
 /* display: flex drops the native marker, so the open/closed state is drawn here. */
 .prg-accordion summary::after {
   content: "";
   width: 7px;
   height: 7px;
-  margin: 0 var(--prg-space-1) 3px auto;
+  margin: 0 var(--prg-space-1) 0 auto;
   border: solid var(--prg-muted);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
 }
-.prg-accordion[open] summary::after,
-.prg-accordion details[open] > summary::after {
-  margin-bottom: -4px;
-  transform: rotate(225deg);
+.prg-accordion[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.prg-accordion summary:hover::after {
+  border-color: var(--prg-text);
 }
 .prg-accordion-body {
-  padding-top: var(--prg-space-2);
+  padding: var(--prg-space-1) 0 var(--prg-space-4);
 }
 
 /* Callouts and status */
+.prg-icon {
+  flex: none;
+}
 .prg-callout {
   --prg-tone: var(--prg-accent);
   display: flex;
-  flex-direction: column;
-  gap: var(--prg-space-1);
-  border: 1px solid color-mix(in srgb, var(--prg-tone) 40%, var(--prg-border));
+  gap: 10px;
   border-radius: var(--prg-radius);
-  background: color-mix(in srgb, var(--prg-tone) 6%, transparent);
-  padding: var(--prg-space-3) var(--prg-space-4);
+  background: color-mix(in srgb, var(--prg-tone) 8%, transparent);
+  padding: 14px var(--prg-pad);
+  font-size: var(--prg-size-title);
+  line-height: 1.5;
+}
+.prg-callout > .prg-icon {
+  margin-top: 0.2em;
+  color: var(--prg-tone);
+}
+.prg-callout > div {
+  min-width: 0;
 }
 .prg-callout-title {
-  color: var(--prg-tone);
+  display: block;
+  font-weight: 600;
 }
 .prg-callout[data-tone="success"] {
   --prg-tone: var(--prg-success);
@@ -483,16 +633,7 @@
   background: var(--prg-surface);
   padding: var(--prg-space-3);
   color: var(--prg-muted);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .prg-pending {
-    animation: prg-pulse 1.6s ease-in-out infinite;
-  }
-}
-@keyframes prg-pulse {
-  50% {
-    opacity: 0.6;
-  }
+  font-size: var(--prg-size-0);
 }
 .prg-citation {
   font-style: normal;
@@ -502,77 +643,239 @@
   color: var(--prg-muted);
 }
 
-/* Data */
+/* Figures */
 .prg-kpi {
-  border: 1px solid var(--prg-border);
-  border-radius: var(--prg-radius);
-  padding: var(--prg-space-3) var(--prg-space-4);
   min-width: 0;
+  padding: 14px var(--prg-pad) var(--prg-space-4);
+  border-radius: var(--prg-radius);
+  background: var(--prg-cell);
+  box-shadow: var(--prg-raise);
+}
+:is(.prg-card, .prg-form) .prg-kpi {
+  border-radius: var(--prg-control-radius);
+  box-shadow: none;
 }
 .prg-kpi-label {
   color: var(--prg-muted);
-  font-size: var(--prg-size-0);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+  line-height: 1.4;
 }
 .prg-kpi-value {
+  margin-top: 2px;
   font-family: var(--prg-font-display);
-  font-size: var(--prg-size-kpi);
+  font-size: clamp(1.5rem, 4.4cqi, var(--prg-size-kpi));
   font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.2;
 }
-.prg-kpi-delta {
-  font-size: var(--prg-size-0);
+.prg-figure {
+  position: relative;
+  display: inline-block;
+  max-width: 100%; /* A number too long for its place wraps, like any long word. */
 }
-.prg-kpi-delta[data-direction="up"] {
+.prg-figure-unit {
+  color: var(--prg-muted);
+  font-size: 0.5em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.prg-progress .prg-figure-unit {
+  font-size: 1em;
+}
+.prg-kpi-delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  margin-top: var(--prg-space-1);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.45;
+}
+.prg-kpi-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+}
+.prg-kpi-change .prg-icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.prg-kpi-context {
+  color: var(--prg-muted);
+}
+.prg-kpi-delta[data-tone="good"] .prg-kpi-change {
   color: var(--prg-success);
 }
-.prg-kpi-delta[data-direction="down"] {
+.prg-kpi-delta[data-tone="bad"] .prg-kpi-change {
   color: var(--prg-danger);
 }
 .prg-value-state {
   color: var(--prg-muted);
   font-family: var(--prg-font);
   font-size: var(--prg-size-1);
-  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+/* Side by side in a tight space, every figure breaks its line at the same place. */
+@container prg (min-width: 360px) and (max-width: 559px) {
+  .prg-grid > .prg-node > .prg-kpi .prg-kpi-context {
+    flex-basis: 100%;
+  }
+}
+/* In a narrow chat a set of figures reads as a list: label and change on the left, figure on the right. */
+@container prg (max-width: 359px) {
+  .prg-grid:has(> .prg-node > .prg-kpi) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prg-grid > .prg-node > .prg-kpi {
+    display: grid;
+    padding: 12px 14px;
+    grid-template-columns: minmax(30%, 1fr) auto;
+    column-gap: var(--prg-space-4);
+    align-items: center;
+  }
+  .prg-grid > .prg-node > .prg-kpi > .prg-kpi-value {
+    grid-area: 1 / 2 / span 2;
+    margin: 0;
+    font-size: 1.375rem;
+  }
+  .prg-grid > .prg-node > .prg-kpi > .prg-kpi-delta {
+    margin: 0;
+  }
+  .prg-grid > .prg-node > .prg-kpi:not(:has(> .prg-kpi-delta)) > .prg-kpi-value {
+    grid-row: 1;
+  }
 }
 .prg-keyvalue dl {
-  margin: 0;
   display: grid;
-  gap: var(--prg-space-1);
+  gap: 2px;
+  margin: 0;
+  border-radius: var(--prg-radius);
+  box-shadow: var(--prg-raise);
+  overflow: clip;
+  font-size: var(--prg-size-0);
+}
+:is(.prg-card, .prg-form) .prg-keyvalue dl {
+  border-radius: var(--prg-control-radius);
+  box-shadow: none;
 }
 .prg-kv-row {
   display: flex;
   justify-content: space-between;
   gap: var(--prg-space-4);
-  border-bottom: 1px solid var(--prg-border);
-  padding: var(--prg-space-1) 0;
+  border-radius: var(--prg-cell-radius);
+  padding: 10px var(--prg-pad);
+  background: var(--prg-cell);
+  line-height: 1.45;
 }
 .prg-kv-row dt {
   color: var(--prg-muted);
 }
 .prg-kv-row dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
 }
 .prg-progress-head {
   display: flex;
   justify-content: space-between;
+  gap: var(--prg-space-4);
+  margin-bottom: 6px;
   font-size: var(--prg-size-0);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-progress-head > :last-child {
+  color: var(--prg-muted);
+}
+.prg-progress .prg-figure {
+  color: var(--prg-text);
 }
 .prg-progress progress {
+  display: block;
   width: 100%;
-  accent-color: var(--prg-accent);
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--prg-text) 12%, transparent);
+  overflow: hidden;
+  appearance: none;
+}
+.prg-progress progress::-webkit-progress-bar {
+  background: none;
+}
+.prg-progress progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--prg-accent-fill);
+}
+.prg-progress progress::-moz-progress-bar {
+  border-radius: 4px;
+  background: var(--prg-accent-fill);
 }
 
 /* Charts */
 .prg-chart {
+  position: relative;
   margin: 0;
   min-width: 0;
 }
 .prg-chart-title {
-  font-weight: 600;
-  margin-bottom: var(--prg-space-2);
+  padding-right: 68px;
 }
+.prg-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--prg-space-3);
+  margin: 2px 0 var(--prg-space-2);
+  font-size: var(--prg-size-label);
+  line-height: 1.6;
+}
+.prg-read-at {
+  color: var(--prg-muted);
+}
+.prg-read[data-quiet] :is(.prg-legend-value, .prg-read-at) {
+  visibility: hidden;
+}
+.prg-legend,
+.prg-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--prg-text);
+}
+.prg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--prg-space-4);
+}
+.prg-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.prg-legend-value {
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--prg-s1);
+}
+.prg-swatch[data-series="1"] { background: var(--prg-s2); }
+.prg-swatch[data-series="2"] { background: var(--prg-s3); }
+.prg-swatch[data-series="3"] { background: var(--prg-s4); }
+.prg-swatch[data-series="4"] { background: var(--prg-s5); }
+.prg-swatch[data-series="5"] { background: var(--prg-s6); }
 .prg-plot {
   position: relative;
 }
@@ -580,18 +883,24 @@
   width: 100%;
   height: auto;
   display: block;
+  overflow: visible;
+  touch-action: pan-y;
 }
 .prg-axes text {
   fill: var(--prg-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-family: var(--prg-font);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .prg-axes .prg-gridline {
-  stroke: var(--prg-border);
+  stroke: var(--prg-hairline);
   stroke-width: 1;
 }
+.prg-axes .prg-gridline[data-base] {
+  stroke: var(--prg-rule);
+}
 .prg-series {
-  stroke-width: 2.25;
+  stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -601,109 +910,129 @@
 .prg-series[data-series="3"] { stroke: var(--prg-s4); }
 .prg-series[data-series="4"] { stroke: var(--prg-s5); }
 .prg-series[data-series="5"] { stroke: var(--prg-s6); }
-.prg-bar[data-series="0"], .prg-slice[data-series="0"] { fill: var(--prg-s1); }
-.prg-bar[data-series="1"], .prg-slice[data-series="1"] { fill: var(--prg-s2); }
-.prg-bar[data-series="2"], .prg-slice[data-series="2"] { fill: var(--prg-s3); }
-.prg-bar[data-series="3"], .prg-slice[data-series="3"] { fill: var(--prg-s4); }
-.prg-bar[data-series="4"], .prg-slice[data-series="4"] { fill: var(--prg-s5); }
-.prg-bar[data-series="5"], .prg-slice[data-series="5"] { fill: var(--prg-s6); }
-.prg-dot {
-  stroke: none;
+.prg-bar[data-series="0"], .prg-slice[data-series="0"], .prg-dot[data-series="0"] { fill: var(--prg-s1); }
+.prg-bar[data-series="1"], .prg-slice[data-series="1"], .prg-dot[data-series="1"] { fill: var(--prg-s2); }
+.prg-bar[data-series="2"], .prg-slice[data-series="2"], .prg-dot[data-series="2"] { fill: var(--prg-s3); }
+.prg-bar[data-series="3"], .prg-slice[data-series="3"], .prg-dot[data-series="3"] { fill: var(--prg-s4); }
+.prg-bar[data-series="4"], .prg-slice[data-series="4"], .prg-dot[data-series="4"] { fill: var(--prg-s5); }
+.prg-bar[data-series="5"], .prg-slice[data-series="5"], .prg-dot[data-series="5"] { fill: var(--prg-s6); }
+/* Round at the data end, square on the baseline, which is where a bar is measured from. */
+.prg-bar {
+  clip-path: inset(0 round var(--prg-cell-radius) var(--prg-cell-radius) 0 0);
 }
-.prg-dot[data-series="0"] { fill: var(--prg-s1); }
-.prg-dot[data-series="1"] { fill: var(--prg-s2); }
-.prg-dot[data-series="2"] { fill: var(--prg-s3); }
-.prg-dot[data-series="3"] { fill: var(--prg-s4); }
-.prg-dot[data-series="4"] { fill: var(--prg-s5); }
-.prg-dot[data-series="5"] { fill: var(--prg-s6); }
+.prg-bar[data-negative] {
+  clip-path: inset(0 round 0 0 var(--prg-cell-radius) var(--prg-cell-radius));
+}
+.prg-line .prg-dot {
+  r: 4.5px; /* Solid and joined to its line: a ring would cover a neighbour that ends close by. */
+}
+.prg-bar-label {
+  fill: var(--prg-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-bar-label[data-none] {
+  fill: var(--prg-muted);
+  font-weight: 400;
+}
+/* What is pointed at stays; the rest steps back. */
+svg[data-pointed] .prg-bar:not([data-on]),
+.prg-ring:hover .prg-slice:not(:hover) {
+  opacity: 0.4;
+}
 .prg-cursor {
   stroke: var(--prg-control-border);
-  stroke-dasharray: 3 3;
 }
-.prg-tip {
-  position: absolute;
-  top: var(--prg-space-2);
+svg:has(.prg-bar) .prg-cursor {
+  display: none;
+}
+.prg-chart[data-parts] .prg-chart-main {
   display: grid;
-  gap: 2px;
-  max-width: 60%;
-  padding: var(--prg-space-2) var(--prg-space-3);
-  border: 1px solid var(--prg-border);
-  border-radius: min(var(--prg-radius), 8px);
-  background: var(--prg-surface);
-  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 35%);
-  color: var(--prg-text);
-  font-size: 0.8125rem;
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.45;
-  pointer-events: none;
-}
-.prg-tip > span {
-  display: flex;
+  grid-template-columns: clamp(104px, 34cqi, 168px) minmax(0, 1fr);
+  gap: clamp(16px, 5cqi, 32px);
   align-items: center;
-  gap: var(--prg-space-1);
+  margin-top: var(--prg-space-3);
 }
-.prg-legend-value {
+.prg-parts {
+  font-size: var(--prg-size-0);
+  line-height: 1.45;
+}
+.prg-parts li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.4em;
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--prg-hairline);
+}
+.prg-parts li:first-child {
+  border-top: 0;
+}
+.prg-part-value {
   color: var(--prg-muted);
   font-variant-numeric: lining-nums tabular-nums;
 }
-.prg-slice {
-  stroke: var(--prg-surface);
-  stroke-width: 2;
+.prg-parts .prg-legend-value {
+  text-align: right;
 }
 .prg-donut-total {
   fill: var(--prg-text);
-  font-size: 28px;
   font-family: var(--prg-font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
-.prg-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--prg-space-1) var(--prg-space-4);
-  margin: 0 0 var(--prg-space-2);
-  padding: 0;
-  list-style: none;
+.prg-chart-data {
   font-size: var(--prg-size-0);
+}
+/* The way to the numbers sits beside the title: always there, and out of the data's way. */
+.prg-chart-data > summary {
+  position: absolute;
+  top: calc(var(--prg-pad) + (1.35 * var(--prg-size-title) - var(--prg-target)) / 2);
+  right: calc(var(--prg-pad) - 10px);
+  padding: 0 10px;
+  border-radius: var(--prg-control-radius);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--prg-target);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+  text-transform: capitalize;
+  list-style: none;
+  cursor: pointer;
+}
+.prg-chart-data > summary::-webkit-details-marker {
+  display: none;
+}
+.prg-chart-data > summary .prg-icon {
+  width: 14px;
+  height: 14px;
+}
+.prg-chart-data > summary:hover,
+.prg-chart-data[open] > summary {
+  background: color-mix(in srgb, var(--prg-text) 6%, transparent);
   color: var(--prg-text);
 }
-.prg-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--prg-space-1);
-}
-.prg-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: min(var(--prg-radius), 2px);
-  background: var(--prg-s1);
-}
-.prg-swatch[data-series="1"] { background: var(--prg-s2); }
-.prg-swatch[data-series="2"] { background: var(--prg-s3); }
-.prg-swatch[data-series="3"] { background: var(--prg-s4); }
-.prg-swatch[data-series="4"] { background: var(--prg-s5); }
-.prg-swatch[data-series="5"] { background: var(--prg-s6); }
-.prg-chart-data {
-  margin-top: var(--prg-space-2);
-  font-size: var(--prg-size-0);
-}
-.prg-chart-data summary {
-  cursor: pointer;
-  min-height: var(--prg-target);
-  display: inline-flex;
-  align-items: center;
-  color: var(--prg-accent);
+.prg-chart-data[open] > .prg-scroll {
+  margin-top: var(--prg-space-3);
 }
 .prg-sparkline {
   display: inline-flex;
   align-items: center;
-  gap: var(--prg-space-2);
+  gap: 10px;
+  font-size: var(--prg-size-0);
+}
+.prg-sparkline .prg-series {
+  stroke-width: 1.5;
 }
 .prg-sparkline-label {
   color: var(--prg-muted);
-  font-size: var(--prg-size-0);
 }
-
 .prg-sparkline-value {
-  font-size: var(--prg-size-0);
+  font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -713,60 +1042,56 @@
   max-width: 28rem;
   display: flex;
   flex-direction: column;
-  gap: var(--prg-space-1);
+  gap: 6px;
   min-width: 0;
 }
-.prg-field label {
-  font-size: var(--prg-size-0);
-  font-weight: 600;
+.prg-field label,
+.prg-field-head {
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+  line-height: 1.4;
 }
 .prg-field-head {
   display: flex;
   justify-content: space-between;
   gap: var(--prg-space-2);
-  font-size: var(--prg-size-0);
 }
 .prg-field-head output {
-  font-variant-numeric: tabular-nums;
-  color: var(--prg-text);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
 }
-.prg-field-inline {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--prg-space-2);
-  min-height: var(--prg-target);
-}
-.prg-field-inline input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--prg-accent);
-}
-.prg-field select {
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])) {
   width: 100%;
   min-height: var(--prg-target);
-  padding: var(--prg-space-1) 2.25rem var(--prg-space-1) var(--prg-space-3);
+  padding: 6px var(--prg-space-3);
   border: 1px solid var(--prg-control-border);
-  border-radius: min(var(--prg-radius), 10px);
-  background:
-    linear-gradient(45deg, transparent 50%, var(--prg-muted) 50%) right 17px center / 6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--prg-muted) 50%) right 12px center / 6px 6px no-repeat,
-    var(--prg-surface);
+  border-radius: var(--prg-control-radius);
+  background-color: var(--prg-field);
   color: var(--prg-text);
   font: inherit;
+  font-size: max(var(--prg-field-size), var(--prg-size-0));
+  line-height: 1.4;
+}
+.prg-field select {
+  padding-right: 2.25rem;
   text-overflow: ellipsis;
   cursor: pointer;
   appearance: none;
 }
-.prg-field :is(input:not([type="checkbox"], [type="range"]), textarea) {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--prg-target);
-  padding: var(--prg-space-2) var(--prg-space-3);
-  border: 1px solid var(--prg-control-border);
-  border-radius: min(var(--prg-radius), 10px);
-  background: var(--prg-surface);
-  color: var(--prg-text);
-  font: inherit;
+.prg-field:has(> select) {
+  position: relative;
+}
+.prg-field:has(> select)::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--prg-target) / 2 - 2px);
+  width: 7px;
+  height: 7px;
+  border: solid var(--prg-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 .prg-field textarea {
   resize: vertical;
@@ -779,89 +1104,163 @@
   background: var(--prg-surface);
   color: var(--prg-text);
 }
-.prg-field input[type="range"] {
-  --prg-track: linear-gradient(to right, var(--prg-accent-fill) var(--prg-fill, 0%), var(--prg-control-border) var(--prg-fill, 0%));
-  width: 100%;
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])):hover {
+  border-color: var(--prg-muted);
+}
+/* The border itself becomes the focus ring: crisp, and nothing around it moves. */
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])):focus-visible {
+  border-color: var(--prg-focus);
+  border-radius: var(--prg-control-radius);
+  outline: 1px solid var(--prg-focus);
+  outline-offset: 0;
+}
+.prg-field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
   min-height: var(--prg-target);
+}
+.prg-field-inline label {
+  padding-block: 8px;
+  font-size: var(--prg-size-0);
+  cursor: pointer;
+}
+.prg-field-inline input[type="checkbox"] {
+  display: grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--prg-control-border);
+  border-radius: var(--prg-cell-radius);
+  background: var(--prg-field);
+  cursor: pointer;
+  appearance: none;
+}
+.prg-field-inline input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--prg-accent-fill-contrast);
+  clip-path: polygon(13% 45%, 2% 57%, 38% 92%, 98% 20%, 86% 9%, 37% 69%);
+  transform: scale(0);
+}
+.prg-field-inline input[type="checkbox"]:checked {
+  border-color: var(--prg-accent-fill);
+  background: var(--prg-accent-fill);
+}
+.prg-field-inline input[type="checkbox"]:checked::before {
+  transform: none;
+}
+.prg-field input[type="range"] {
+  --prg-track: linear-gradient(to right, var(--prg-accent-fill) var(--prg-fill, 0%), color-mix(in srgb, var(--prg-text) 18%, transparent) var(--prg-fill, 0%));
+  width: 100%;
+  min-height: 28px;
   margin: 0;
   background: none;
   cursor: pointer;
   appearance: none;
 }
 .prg-field input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--prg-track);
 }
 .prg-field input[type="range"]::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--prg-track);
 }
 .prg-field input[type="range"]::-webkit-slider-thumb {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   margin-top: -8px;
-  border: 0;
+  border: 3px solid var(--prg-surface);
   border-radius: 50%;
   background: var(--prg-accent-fill);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
   appearance: none;
 }
 .prg-field input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border: 0;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--prg-surface);
   border-radius: 50%;
   background: var(--prg-accent-fill);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+}
+.prg-field input[type="range"]:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+}
+.prg-field input[type="range"]:hover::-moz-range-thumb {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
 }
 /* High-contrast modes replace colours: give the native controls back rather than invisible ones. */
 @media (forced-colors: active) {
   .prg-field select,
-  .prg-field input[type="range"] {
+  .prg-field input:is([type="range"], [type="checkbox"]),
+  .prg-progress progress {
     appearance: auto;
+  }
+  .prg-tablist [role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .prg-field:has(> select)::after,
+  .prg-field-inline input[type="checkbox"]::before {
+    content: none;
   }
 }
 .prg-form {
   display: flex;
   flex-direction: column;
-  gap: var(--prg-space-3);
-  border: 1px solid var(--prg-border);
-  border-radius: var(--prg-radius);
-  padding: var(--prg-space-4);
+  gap: var(--prg-space-4);
 }
 .prg-action {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--prg-space-2);
+  gap: var(--prg-space-2) var(--prg-space-3);
 }
 .prg-button {
+  --prg-fill-color: var(--prg-field);
+  min-height: var(--prg-target);
+  padding: 6px 16px;
+  border: 1px solid var(--prg-control-border);
+  border-radius: var(--prg-control-radius);
+  background: var(--prg-fill-color);
+  color: var(--prg-text);
   font: inherit;
   font-size: var(--prg-size-0);
   font-weight: 600;
-  min-height: var(--prg-target);
-  padding: var(--prg-space-1) var(--prg-space-4);
-  border-radius: var(--prg-radius);
-  border: 1px solid var(--prg-control-border);
-  background: var(--prg-surface);
-  color: var(--prg-text);
+  line-height: 1.4;
   cursor: pointer;
 }
 .prg-button[data-variant="primary"] {
-  background: var(--prg-accent-fill);
-  border-color: var(--prg-accent-fill);
+  --prg-fill-color: var(--prg-accent-fill);
+  border-color: transparent;
   color: var(--prg-accent-fill-contrast);
 }
 .prg-button[data-variant="danger"] {
   border-color: var(--prg-danger);
   color: var(--prg-danger);
 }
+.prg-button:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 7%);
+}
+.prg-button[data-variant="primary"]:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 14%);
+}
+.prg-button:focus-visible {
+  border-radius: var(--prg-control-radius);
+}
 .prg-button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }
 .prg-action-status {
-  font-size: var(--prg-size-0);
+  font-size: var(--prg-size-label);
   color: var(--prg-muted);
 }
 .prg-action-status[data-status="error"] {
@@ -873,13 +1272,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--prg-space-2);
-  padding: var(--prg-space-3);
+  padding: var(--prg-space-3) 14px;
   border: 1px solid var(--prg-control-border);
-  border-radius: min(var(--prg-radius), 12px);
+  border-radius: var(--prg-control-radius);
   background: var(--prg-surface);
+  font-size: var(--prg-size-0);
 }
 .prg-confirm > span {
-  flex: 1 1 16rem;
+  flex: 1 1 14rem;
 }
 
 /* Media and planning */
@@ -890,6 +1290,17 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--prg-radius);
+}
+.prg-image-blocked {
+  border-radius: var(--prg-radius);
+  padding: var(--prg-space-3) 14px;
+  background: var(--prg-surface);
+  font-size: var(--prg-size-0);
+}
+.prg-image figcaption {
+  margin-top: 6px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
 }
 .prg-image[data-size="small"] img {
   width: 48px;
@@ -906,90 +1317,224 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  font-size: var(--prg-size-0);
+  line-height: 1.45;
+}
+.prg-checklist li {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+}
+.prg-checklist .prg-icon {
+  margin-top: 0.15em;
+  color: var(--prg-control-border);
+}
+.prg-checklist [data-icon="success"] {
+  color: var(--prg-success);
 }
 .prg-checklist li[data-done="true"] {
   color: var(--prg-muted);
-  text-decoration: line-through;
 }
 .prg-timeline li {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(6rem, auto) 1fr;
-  gap: var(--prg-space-3);
-  padding: var(--prg-space-1) 0;
-  border-left: 2px solid var(--prg-border);
-  padding-left: var(--prg-space-3);
+  grid-template-columns: minmax(5.5rem, auto) 1fr;
+  gap: 0 var(--prg-space-3);
+  padding: 0 0 14px 22px;
+}
+.prg-timeline li:last-child {
+  padding-bottom: 0;
+}
+.prg-timeline li::before,
+.prg-timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+}
+.prg-timeline li::before {
+  top: calc(0.725em - 4.5px);
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--prg-accent);
+  border-radius: 50%;
+}
+.prg-timeline li:not(:last-child)::after {
+  top: calc(0.725em + 8px);
+  bottom: calc(3.5px - 0.725em);
+  width: 1px;
+  background: var(--prg-border);
 }
 .prg-timeline time {
   color: var(--prg-muted);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-timeline-label {
+  font-weight: 500;
 }
 @container prg (max-width: 420px) {
   .prg-table :is(th, td):not(:first-child, :last-child),
   .prg-markdown :is(th, td):not(:first-child, :last-child) {
     padding-inline: 8px;
   }
+}
+@container prg (max-width: 300px) {
   .prg-timeline li {
     grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .prg-kpi-value {
-    font-size: 1.4rem;
   }
 }
 
 /*
- * Motion. Blocks that land while an answer streams settle in, one after another; a chart draws its
- * data as it settles. arrival.ts decides what has arrived. Only opacity and transform move, so a
- * busy page stays smooth, and figures never count up: every number shown is a real one.
+ * Motion. Each movement answers one event, and a render by itself is not an event.
+ *   Arriving: a block that lands while an answer streams settles in once (arrival.ts marks it).
+ *   Changing: digits roll, rows join, the tab line slides (motion.ts); marks glide (here).
+ *   Touching: hover and press (here).
+ * Figures never count up: every number shown is a real one. Readers who prefer reduced motion get
+ * the colour changes and none of the movement.
  */
-.prg-message {
-  --prg-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
 /* A placeholder holds the room its content will need. */
 .prg-pending[data-type$="Chart"] {
-  min-height: 300px;
+  min-height: 270px;
 }
 .prg-pending[data-type="Table"] {
   min-height: 160px;
 }
+.prg-roll {
+  position: absolute;
+  inset: 0;
+  -webkit-text-fill-color: currentcolor;
+}
+.prg-figure[data-roll] {
+  -webkit-text-fill-color: transparent;
+}
+.prg-roll i {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+}
+.prg-roll i::before {
+  content: attr(data-to);
+  display: inline-block;
+}
+.prg-roll i[data-was] {
+  clip-path: inset(0);
+}
+.prg-roll i[data-was]::after {
+  content: attr(data-was);
+  position: absolute;
+  inset: 0;
+}
+.prg-button,
+.prg-tablist [role="tab"],
+.prg-field :is(select, input, textarea),
+.prg-chart-data > summary,
+.prg-code-copy,
+.prg-table td {
+  transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.prg-bar,
+.prg-slice {
+  transition: opacity 120ms ease-out;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .prg-pending {
+    animation: prg-pulse 1.6s ease-in-out infinite;
+  }
   .prg-node[data-prg-arrive] {
-    --prg-wait: calc(var(--prg-step, 0) * 60ms);
+    --prg-wait: calc(var(--prg-step, 0) * 45ms);
   }
   .prg-node[data-prg-arrive] > * {
-    animation: prg-arrive 460ms var(--prg-ease) var(--prg-wait) both;
+    animation: prg-arrive 280ms var(--prg-ease) var(--prg-wait) both;
   }
   .prg-node[data-prg-arrive] .prg-line {
-    animation: prg-draw 800ms cubic-bezier(0.45, 0, 0.15, 1) calc(var(--prg-wait) + 120ms) both;
+    animation: prg-draw 620ms cubic-bezier(0.45, 0, 0.15, 1) calc(var(--prg-wait) + 80ms) both;
   }
   .prg-node[data-prg-arrive] .prg-bar {
     transform-box: fill-box;
     transform-origin: 50% 100%;
-    animation: prg-rise 560ms var(--prg-ease) calc(var(--prg-wait) + 100ms + var(--prg-at, 0) * 240ms) both;
+    animation: prg-rise 440ms var(--prg-ease) calc(var(--prg-wait) + 60ms + var(--prg-at, 0) * 160ms) both;
   }
   .prg-node[data-prg-arrive] .prg-bar[data-negative] {
     transform-origin: 50% 0;
   }
+  .prg-node[data-prg-arrive] .prg-bar-label {
+    animation: prg-show 200ms ease-out calc(var(--prg-wait) + 320ms) both;
+  }
   .prg-node[data-prg-arrive] .prg-ring {
     transform-box: fill-box;
     transform-origin: 50% 50%;
-    animation: prg-turn 700ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+    animation: prg-turn 520ms var(--prg-ease) calc(var(--prg-wait) + 60ms) both;
   }
   /* A filter, a slider or a patch moves marks to their new values. */
   svg[data-steady] .prg-bar {
-    transition: x 320ms var(--prg-ease), y 320ms var(--prg-ease), width 320ms var(--prg-ease), height 320ms var(--prg-ease);
+    transition: opacity 120ms ease-out, x 280ms var(--prg-ease), y 280ms var(--prg-ease), width 280ms var(--prg-ease), height 280ms var(--prg-ease);
   }
   svg[data-steady] .prg-line path {
-    transition: d 320ms var(--prg-ease);
+    transition: d 280ms var(--prg-ease);
   }
   svg[data-steady] .prg-line .prg-dot {
-    transition: cx 320ms var(--prg-ease), cy 320ms var(--prg-ease);
+    transition: cx 280ms var(--prg-ease), cy 280ms var(--prg-ease);
+  }
+  .prg-roll i[data-was]::before {
+    animation: prg-roll-in 200ms var(--prg-ease) both;
+  }
+  .prg-roll i[data-was]::after {
+    animation: prg-roll-out 200ms var(--prg-ease) both;
+  }
+  .prg-progress progress::-webkit-progress-value {
+    transition: inline-size 280ms var(--prg-ease);
+  }
+  .prg-button:not([aria-disabled="true"]):active {
+    transform: scale(0.975);
+  }
+  .prg-button {
+    transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out;
+  }
+  .prg-field-inline input[type="checkbox"]::before {
+    transition: transform 140ms var(--prg-ease);
+  }
+  .prg-field input[type="range"]::-webkit-slider-thumb {
+    transition: box-shadow 140ms ease-out;
+  }
+  .prg-field input[type="range"]::-moz-range-thumb {
+    transition: box-shadow 140ms ease-out;
+  }
+  .prg-accordion summary::after {
+    transition: transform 200ms var(--prg-ease);
+  }
+  /* Height opens smoothly where the browser can do it without script; elsewhere it simply opens. */
+  .prg-accordion,
+  .prg-chart-data {
+    interpolate-size: allow-keywords;
+  }
+  :is(.prg-accordion, .prg-chart-data)::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 220ms var(--prg-ease), opacity 160ms ease-out, content-visibility 220ms allow-discrete;
+  }
+  :is(.prg-accordion, .prg-chart-data)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  .prg-confirm {
+    animation: prg-arrive 200ms var(--prg-ease);
+  }
+}
+@keyframes prg-pulse {
+  50% {
+    opacity: 0.6;
   }
 }
 @keyframes prg-arrive {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
+  }
+}
+@keyframes prg-show {
+  from {
+    opacity: 0;
   }
 }
 /* Clipped a little outside the marks, so strokes and dots at the edges stay whole. */
@@ -1009,6 +1554,18 @@
 @keyframes prg-turn {
   from {
     opacity: 0;
-    transform: rotate(-50deg) scale(0.92);
+    transform: rotate(-40deg);
+  }
+}
+@keyframes prg-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--prg-from) * 70%));
+  }
+}
+@keyframes prg-roll-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--prg-from) * -70%));
   }
 }

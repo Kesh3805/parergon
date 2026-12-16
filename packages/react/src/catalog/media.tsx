@@ -1,4 +1,5 @@
 import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
+import { Icon } from "../icons.js";
 import { useParergon } from "../provider.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { formatCell, rowsOf } from "./format.js";
@@ -25,7 +26,7 @@ function Checklist({ props, idPrefix }: P<{ title?: string; items: unknown; labe
     <section className="prg-checklist" aria-labelledby={props.title ? `${idPrefix}-h` : undefined}>
       {props.title ? (
         <h3 className="prg-section-title" id={`${idPrefix}-h`}>
-          {props.title} <span className="prg-muted">({done}/{items.length})</span>
+          {props.title} <span className="prg-count">{done}/{items.length}</span>
         </h3>
       ) : null}
       <ul>
@@ -33,8 +34,11 @@ function Checklist({ props, idPrefix }: P<{ title?: string; items: unknown; labe
           const isDone = item[props.doneKey] === true;
           return (
             <li key={i} data-done={isDone}>
-              <span aria-hidden="true">{isDone ? "☑" : "☐"}</span> {formatCell(item[props.labelKey])}
-              <span className="prg-sr">{isDone ? " (done)" : " (not done)"}</span>
+              <Icon name={isDone ? "success" : "todo"} />
+              <span>
+                {formatCell(item[props.labelKey])}
+                <span className="prg-sr">{isDone ? " (done)" : " (not done)"}</span>
+              </span>
             </li>
           );
         })}

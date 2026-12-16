@@ -81,8 +81,12 @@ test.describe("flagship experiences (PRD §4)", () => {
   test("technical: a finished block keeps its state while later text streams", async ({ page }) => {
     await open(page, "technical", { instant: false });
     const r = reply(page);
-    await r.getByRole("tab", { name: "Before" }).click();
-    await expect(page.locator(".reply[data-streaming]")).toHaveCount(1);
+    // Clicked and checked in one step: on a busy machine the stream can end between two.
+    const during = await r.getByRole("tab", { name: "Before" }).evaluate((tab) => {
+      (tab as HTMLElement).click();
+      return document.querySelector(".reply[data-streaming]") !== null;
+    });
+    expect(during).toBe(true);
     await settled(page);
     await expect(r.getByText("backs off exponentially")).toBeVisible();
     await expect(r.getByRole("tab", { name: "Before" })).toHaveAttribute("aria-selected", "true");

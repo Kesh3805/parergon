@@ -33,7 +33,7 @@ describe("Branded themes (PRD §12)", () => {
     expect(root.dataset.parergonBrand).toBe("Ember");
     expect(root.style.getPropertyValue("--prg-brand-l-accent")).toBe("#b23c17");
     expect(root.style.getPropertyValue("--prg-brand-d-accent")).toBe("#ff9b73");
-    expect(root.style.getPropertyValue("--prg-radius")).toBe("8px");
+    expect(root.style.getPropertyValue("--prg-radius")).toBe("16px");
     expect(root.style.getPropertyValue("--prg-brand-l-s1")).toBe("#b23c17");
     expect(root.style.getPropertyValue("--prg-brand-d-s2")).toBe("#4f86f0");
   });

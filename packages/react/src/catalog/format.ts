@@ -20,6 +20,8 @@ function formatter(opts: Intl.NumberFormatOptions): Intl.NumberFormat {
   return f;
 }
 
+const minus = (s: string) => s.replace("-", "\u2212"); // a real minus sign: as wide as a digit, and read as "minus"
+
 /** Deterministic number formatting (fixed locale for hydration safety). */
 export function formatNumber(value: number, unit?: string, compact = false): string {
   const opts: Intl.NumberFormatOptions = compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 2 };
@@ -27,12 +29,12 @@ export function formatNumber(value: number, unit?: string, compact = false): str
     try {
       // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
       const cents = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-      return formatter({ ...opts, style: "currency", currency: unit, ...(compact ? {} : cents) }).format(value);
+      return minus(formatter({ ...opts, style: "currency", currency: unit, ...(compact ? {} : cents) }).format(value));
     } catch {
       /* fall through to suffix */
     }
   }
-  const n = formatter(opts).format(value);
+  const n = minus(formatter(opts).format(value));
   if (!unit) return n;
   return unit === "%" ? `${n}%` : `${n} ${unit}`;
 }
