@@ -56,7 +56,7 @@ function Heatmap({ props, node, idPrefix }: P<{ title: string; data: unknown; x:
             })}
           </div>
         ))}
-        <div className="prg-heat-row prg-heat-axis" aria-hidden="true">
+        <div className="prg-heat-row prg-heat-axis" aria-hidden="true" style={vars({ "--prg-every": every })}>
           <span />
           {xs.map((x, i) => (
             <span key={x}>{i % every === 0 ? <bdi>{x}</bdi> : null}</span>

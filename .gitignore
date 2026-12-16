@@ -18,3 +18,4 @@ apps/landing/.server/
 .export-check/
 tests/metrics/results/
 .claude/
+.pictures/

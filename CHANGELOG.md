@@ -13,6 +13,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `withheld` on a bound value: where something was taken out of it, so a component does not add up the rest.
 - `@parergon/react/prompt`: `promptFor` writes the prompt for a catalog, `questionFor` describes your data without its values, `readPlan` and `checkPlan` read a reply and say what is wrong with it. The Studio has a page for it.
 - `workSet`, in the extras: `Derived` works one figure out from two and shows how, and `Groups` totals, averages or counts rows by a field.
+- `analysisSet`, in the extras: `Histogram`, `BoxPlot`, `Retention`, `ControlChart`, `Projection`, `Pareto`, `Sensitivity`, `Experiment`, `BreakEven` and `WhatIf`. Each works out its own sums, shows them on request, and says when the data cannot carry the claim.
+- A gallery of every component in every state, and a check in CI that says which of them look different from the last version.
 - Units that say how a figure is stored: `"USD/100"` for cents and `"ratio"` for a number from 0 to 1.
 - `checkPlan` finds filter words spelled another way, cents and ratios a hundred times out, currencies mixed or mislabelled, fields that hold no numbers, and series too far apart to share a chart. `questionFor` takes `today` and `words`.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
@@ -32,6 +34,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- Long names were squeezed into a column of letters in `Match` and `Scorecard`, and ran out of `Versus` and `Heatmap`, in a narrow space. A `Match` with many parts ran out of its card.
 - A withheld value could be worked out by sorting, filtering or limiting on it, or appear when rows were added before it.
 - An A2UI agent could read host data back through an event, or a link it built.
 - Right to left was broken in production builds.

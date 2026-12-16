@@ -31,7 +31,7 @@ jobs:
   e2e:
     name: End-to-end (Playwright, landing page, Studio, showcase and docs)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -65,6 +65,33 @@ jobs:
             apps/*/test-results
           retention-days: 7
 
+  pictures:
+    name: Pictures (what looks different, and was it meant)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The version before this one is built too, and the messages since it are read.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @parergon/studio exec playwright install --with-deps chromium
+      - run: node scripts/pictures.mjs "$(git rev-parse --verify --quiet "$BEFORE^{commit}" || echo HEAD~1)"
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: .pictures
+          include-hidden-files: true
+          retention-days: 7
+
   metrics:
     name: PRD metrics (Chromium, Firefox, WebKit)
     runs-on: ubuntu-latest
@@ -93,7 +120,7 @@ jobs:
 
   deploy:
     name: Deploy the landing page, showcase, Studio and docs to GitHub Pages
-    needs: [verify, e2e, metrics]
+    needs: [verify, e2e, pictures, metrics]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1244,8 +1244,33 @@
   font-size: var(--prg-size-title);
 }
 .prg-match-side > span {
-  flex: 1;
+  flex: 1 1 5em;
   min-width: 0;
+}
+/* A very long score goes under the name, and does not press it into a column of letters. */
+.prg-match-side {
+  flex-wrap: wrap;
+}
+.prg-match-side strong {
+  margin-inline-start: auto;
+}
+/* More parts than fit: they scroll, with the sides' names held still. */
+.prg-match-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+.prg-match-scroll tr > :first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  background: var(--prg-surface);
+}
+.prg-match-scroll :is(td, thead th) {
+  min-width: 34px;
+}
+.prg-match-scroll th[scope="row"] {
+  padding-inline-end: 12px;
+  white-space: nowrap;
 }
 .prg-match-side strong {
   font-size: 2rem;

@@ -5,7 +5,7 @@ import { formatCell, formatNumber, formatPoint, rowsOf } from "../catalog/format
 import { s } from "../catalog/schema.js";
 import { Icon } from "../icons.js";
 import type { Catalog } from "../types.js";
-import { gapOf, isNumber, LeftOut, None, Panel, plural, sizeOf, Tag, vars, type P } from "./shared.js";
+import { gapOf, isNumber, LeftOut, LONG, None, Panel, plural, sizeOf, Tag, vars, type P } from "./shared.js";
 
 interface Field {
   readonly key: string;
@@ -52,7 +52,9 @@ function Versus({ props, node, idPrefix }: P<{ title: string; data: unknown; nam
       <ul className="prg-versus-rows">
         {pairs.map((p, i) => (
           <li key={`${i} ${p.name}`} style={vars({ "--prg-a": part(p.a, p), "--prg-b": part(p.b, p), "--prg-i": i })}>
-            <span className="prg-versus-name">{p.name}</span>
+            <span className="prg-versus-name" data-long={p.name.length > LONG || undefined}>
+              {p.name}
+            </span>
             <span className="prg-versus-value" data-more={p.a > p.b || undefined}>
               <span className="prg-sr">{props.leftLabel}: </span>
               <bdi>{formatNumber(p.a, p.unit)}</bdi>
@@ -227,7 +229,9 @@ function Scorecard({ props, node, idPrefix }: P<{ title: string; data: unknown; 
           const top = Math.max(m.value, m.goal, 0);
           return (
             <li key={`${i} ${m.name}`}>
-              <span className="prg-x-name">{m.name}</span>
+              <span className="prg-x-name" data-long={m.name.length > LONG || undefined}>
+                {m.name}
+              </span>
               <span className="prg-score-said" data-met={m.met || undefined}>
                 <Icon name={m.met ? "check" : "info"} />
                 <bdi>{said(m)}</bdi>

@@ -677,6 +677,35 @@ const Match = one(
       );
     };
     const sums = periods.length > 0 && periods.length === r.periods!.length && !hides(["periods"]) && !hides(["home", "away"], PERIOD) && played && (tidy(periods.reduce((n, p) => n + p.home!, 0)) !== r.homeScore || tidy(periods.reduce((n, p) => n + p.away!, 0)) !== r.awayScore);
+    const parts = (
+      <table className="prg-match-periods">
+        <thead>
+          <tr>
+            <td />
+            {periods.map((p, i) => (
+              <th key={i} scope="col">
+                {p.name ?? i + 1}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(["home", "away"] as const).map((who) => (
+            <tr key={who}>
+              <th scope="row">
+                <span aria-hidden="true">{initials(r[who]!)}</span>
+                <span className="prg-sr">{r[who]}</span>
+              </th>
+              {periods.map((p, i) => (
+                <td key={i} data-ahead={(who === "home" ? p.home! > p.away! : p.away! > p.home!) || undefined}>
+                  {formatNumber(p[who]!)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
     return (
       <>
         {/* The sides are named just below, large: the heading is for those who move by headings. */}
@@ -690,33 +719,13 @@ const Match = one(
         {side("home")}
         {side("away")}
         {periods.length > 0 ? (
-          <table className="prg-match-periods">
-            <thead>
-              <tr>
-                <td />
-                {periods.map((p, i) => (
-                  <th key={i} scope="col">
-                    {p.name ?? i + 1}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(["home", "away"] as const).map((who) => (
-                <tr key={who}>
-                  <th scope="row">
-                    <span aria-hidden="true">{initials(r[who]!)}</span>
-                    <span className="prg-sr">{r[who]}</span>
-                  </th>
-                  {periods.map((p, i) => (
-                    <td key={i} data-ahead={(who === "home" ? p.home! > p.away! : p.away! > p.home!) || undefined}>
-                      {formatNumber(p[who]!)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          periods.length > 8 ? (
+            <div className="prg-match-scroll" tabIndex={0} role="group" aria-labelledby={`${id}-h`}>
+              {parts}
+            </div>
+          ) : (
+            parts
+          )
         ) : null}
         {sums ? <p className="prg-x-note">The parts do not add up to the score, as with sets or extra points.</p> : null}
         <Dropped count={(r.periods ?? []).length - periods.length} what="part" />

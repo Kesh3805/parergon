@@ -11,6 +11,8 @@ pnpm install
 pnpm verify   # build, types, tests, React 18, size
 ```
 
+Every component is in the gallery in each state it can meet: `/gallery.html` in the Studio, with `?type=Pareto&theme=dark&width=320&state=long&dir=rtl` to narrow it down. A new one needs a sample in `catalog-fixtures.ts` or `analysis-fixtures.ts`, and its own hard cases. `node scripts/pictures.mjs` compares every picture with the last commit. If you meant a change, name it in the commit message: `Pictures: Pareto`.
+
 `pnpm e2e` runs the three sites in a real browser. Set `PW_CHANNEL=msedge` or `chrome` to use one you have.
 
 Apps and tests read the packages from `dist`, so run `pnpm build` after changing a package.

@@ -1,0 +1,45 @@
+/* Room for the specimens, and nothing that competes with them. */
+:root {
+  background: #f4f4f2;
+  color: #1c1c1a;
+  font-family: "Familjen Grotesk Variable", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  background: #131312;
+  color: #f0f0ec;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+}
+main {
+  display: grid;
+  gap: 56px;
+  padding: 32px;
+}
+main > h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+.of-one > h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.specimens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(var(--w), 100%));
+  align-items: start;
+  gap: 36px 32px;
+}
+.specimens > figure {
+  min-width: 0;
+  margin: 0;
+}
+.specimens > figure > figcaption {
+  margin-bottom: 10px;
+  opacity: 0.7;
+  font-size: 13px;
+}
