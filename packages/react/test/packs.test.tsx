@@ -83,6 +83,20 @@ it("works out a flight only from times that say where they are", () => {
   expect(text()).toContain("+1");
 });
 
+it("never says a parcel has arrived, only what its last event says", () => {
+  const events = [{ status: "Left the depot", at: "2026-06-11T18:20" }, { status: "Out for delivery", at: "2026-06-12T07:45" }];
+  for (const order of [events, [...events].reverse()]) {
+    show("Parcel", { from: "Leeds", to: "York", events: order });
+    expect(text()).toMatch(/^Latest updateOut for delivery/);
+    expect(text()).not.toContain("Arrived");
+    expect(document.querySelector(".prg-parcel-way")).toBeNull();
+    cleanup();
+  }
+  show("Parcel", { events: [...events, { status: "Delivered", done: false }] });
+  expect(text()).toMatch(/^On its wayOut for delivery/);
+  expect(document.querySelector(".prg-parcel-way")).not.toBeNull();
+});
+
 it("never rounds a price, or a fall, to a figure that is not so", () => {
   show("Quote", { name: "Coin", price: 0.00001234, previous: 98765.4, currency: "USD" });
   expect(text()).toContain("$0.00001234");

@@ -133,21 +133,28 @@ const EVENT = { what: text(["status", "event", "title", "name", "label"], true),
 
 const Parcel = one(
   "Parcel",
-  "Where a delivery is. events are in order, oldest first; one is done unless it says done: false.",
+  "Where a delivery is. Each event has happened unless it says done: false. Events with times may come newest or oldest first; without, oldest first.",
   { events: list(["steps", "history", "updates"], true), number: text(["tracking", "trackingNumber", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate"]) },
   (r, { title, id }) => {
     const events = r.events!.map((e) => read(e, EVENT)).filter((e) => e.what !== undefined);
+    const times = events.map((e) => moment(e.when)).flatMap(({ at, day, clock }) => (day ? [at ?? Date.parse(`${day}T${clock ?? "00:00"}Z`)] : []));
+    if (times.length > 1 && times[0]! > times[times.length - 1]!) events.reverse();
     const done = events.filter((e) => e.done !== false).length;
     const last = events[done - 1];
     const eta = moment(r.eta);
     return (
       <>
-        <Head id={id} over={title ?? (done === events.length ? "Arrived" : r.eta ? `Expected ${eta.text}` : "On its way")} name={last?.what ?? "Not sent yet"} under={[r.carrier, r.number].filter(Boolean).join(" ")} />
-        <div className="prg-parcel-way">
-          <span>{r.from}</span>
-          <Bar share={events.length > 1 ? Math.max(0, done - 1) / (events.length - 1) : done} />
-          <span>{r.to}</span>
-        </div>
+        <Head id={id} over={title ?? (r.eta ? `Expected ${eta.text}` : done === 0 ? undefined : done < events.length ? "On its way" : "Latest update")} name={last?.what ?? "Not sent yet"} under={[r.carrier, r.number].filter(Boolean).join(" ")} />
+        {/* How far along it is can be drawn only when the steps ahead are known. */}
+        {done < events.length ? (
+          <div className="prg-parcel-way">
+            <span>{r.from}</span>
+            <Bar share={Math.max(0, done - 1) / Math.max(1, events.length - 1)} />
+            <span>{r.to}</span>
+          </div>
+        ) : r.from && r.to ? (
+          <Quiet>{`${r.from} to ${r.to}`}</Quiet>
+        ) : null}
         <ol className="prg-parcel-events">
           {[...events].reverse().map((e, i) => {
             const at = events.length - 1 - i;
