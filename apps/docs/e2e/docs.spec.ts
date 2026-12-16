@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const)
     for (const path of PAGES) {
       await page.goto(path);
       if (await page.locator("[data-live]").count()) await ready(page);
-      expect(await axe(page), `/${path}`).toEqual([]);
+      expect.soft(await axe(page), `/${path}`).toEqual([]);
     }
   });
 

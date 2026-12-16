@@ -9,8 +9,8 @@ const Seats = defineComponent<{ label: string; taken: number; of: number }>({
     requiresBinding: ["taken", "of"], // The model may place it. Only your data may fill it.
   },
   component: ({ props }) => (
-    <figure className="seats" role="img" aria-label={`${props.label}: ${props.taken} of ${props.of} taken`}>
-      <div>
+    <figure className="seats">
+      <div role="img" aria-label={`${props.label}: ${props.taken} of ${props.of} taken`}>
         {Array.from({ length: props.of }, (_, i) => (
           <i key={i} data-taken={i < props.taken || undefined} />
         ))}

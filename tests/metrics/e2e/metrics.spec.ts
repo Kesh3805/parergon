@@ -237,11 +237,13 @@ test("layout: no horizontal overflow at 320, 480, 768 and 1200 px", async ({ pag
         // Only these may scroll sideways. Anything else that scrolls hides an overflow.
         const MAY = ".prg-scroll, pre, .prg-tablist, .katex:has(> math[display=block]), .prg-markdown :is(p, li, td):has(> .katex), .prg-markdown table";
         const scrolls = (el: Element | null): boolean => !!el && el.id !== "root" && ((el.matches(MAY) && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) || scrolls(el.parentElement));
+        // A ranking bar is full width and slid back under its track, which must really clip it.
+        const slid = (el: Element) => el.matches(".prg-ranking-track > i") && /(hidden|clip)/.test(getComputedStyle(el.parentElement!).overflowX);
         const out = document.documentElement.scrollWidth > document.documentElement.clientWidth ? [`page is ${document.documentElement.scrollWidth}px wide`] : [];
         for (const el of document.querySelectorAll("#root .prg-message *")) {
           const box = el.getBoundingClientRect();
           // Screen-reader-only text is clipped on purpose; tables and code scroll on purpose.
-          if (box.width > 1 && (box.right > document.documentElement.clientWidth + 1 || box.left < -1) && !el.closest(".prg-sr") && !scrolls(el.parentElement)) out.push(`${el.tagName.toLowerCase()}.${el.getAttribute("class")} spans ${Math.round(box.left)} to ${Math.round(box.right)}px`);
+          if (box.width > 1 && (box.right > document.documentElement.clientWidth + 1 || box.left < -1) && !el.closest(".prg-sr") && !slid(el) && !scrolls(el.parentElement)) out.push(`${el.tagName.toLowerCase()}.${el.getAttribute("class")} spans ${Math.round(box.left)} to ${Math.round(box.right)}px`);
         }
         return out.slice(0, 3);
       });
