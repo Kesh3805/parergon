@@ -20,6 +20,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `createEngineStore` keeps no log unless you pass `record: true`.
 - `ParergonMessage` with `store` needs `messageId`, and the types say so.
 - In automatic mode the figures come first, and anything marked `evidence` comes after the text.
+- The site opens on a landing page. The showcase moved to `/showcase/`, and old links still work.
 - Dates such as `2026-03-05` are written out in tables and on axes.
 
 ### Fixed
@@ -27,5 +28,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - A withheld value could be worked out by sorting, filtering or limiting on it, or appear when rows were added before it.
 - An A2UI agent could read host data back through an event, or a link it built.
 - Right to left was broken in production builds.
+- Every part that arrived in a stream made the browser restyle the whole answer.
+- A very long figure ran out of a narrow list of KPIs.
 - A large figure could break over two lines and read as another number.
 - `motion="none"` left charts and small transitions moving.
