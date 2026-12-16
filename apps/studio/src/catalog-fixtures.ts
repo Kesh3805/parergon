@@ -3,6 +3,7 @@
  * engine (validation, bindings, policy), never as a hand-built React tree. Data is sample data.
  */
 import type { JsonValue } from "@parergon/core";
+import { packExamples } from "@parergon/react/packs/examples";
 import { SET_FIXTURES } from "./set-fixtures";
 
 type Props = { readonly [key: string]: JsonValue };
@@ -176,6 +177,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   },
 
   ...SET_FIXTURES,
+  ...(packExamples as unknown as { readonly [type: string]: Fixture }),
 };
 
 /** The fixture as a planned message: a single surface, node ids derived from position. */
