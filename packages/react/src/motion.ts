@@ -5,10 +5,9 @@
  * All of it runs on the Web Animations API or a short-lived overlay outside React's tree, so nothing
  * renders twice, the message state never knows, and the DOM afterwards is what a fresh render gives.
  */
-import { useContext, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { ArrivalContext } from "./arrival.js";
+import { useContext, useEffect, useRef, type RefObject } from "react";
+import { ArrivalContext, useBeforePaint } from "./arrival.js";
 
-export const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 export const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const ROLL_MS = 220;
 /** More new rows than this are simply there. */
@@ -78,20 +77,171 @@ export function useNewRows(ref: RefObject<HTMLElement | null>, keys: readonly st
   }, [id]);
 }
 
-/** The line under the tabs slides to the one picked, and its panel fades in. At rest both are plain CSS. */
-export function useTabSlide(list: RefObject<HTMLElement | null>, selected: number): void {
+/** Where a running animation has an element right now, so the next one can set out from there. */
+const shiftOf = (el: Element, pseudo?: string) => {
+  const style = getComputedStyle(el, pseudo);
+  const m = new DOMMatrixReadOnly(style.transform);
+  return { x: m.m41, y: m.m42, width: parseFloat(style.width) };
+};
+
+/** The pill behind tabs or options slides to the one picked, and a tab's panel fades in. At rest both are plain CSS. */
+export function usePillSlide(list: RefObject<HTMLElement | null>, selected: number): void {
   const moves = useMoves();
   const last = useRef(selected);
   useBeforePaint(() => {
-    const tabs = list.current?.children;
-    const from = tabs?.[last.current] as HTMLElement | undefined;
-    const to = tabs?.[selected] as HTMLElement | undefined;
+    const items = list.current?.children;
+    const from = items?.[last.current] as HTMLElement | undefined;
+    const to = items?.[selected] as HTMLElement | undefined;
     last.current = selected;
+    // Where the options scroll, the one picked is in view.
+    if (list.current && to && list.current.scrollWidth > list.current.clientWidth) list.current.scrollLeft = to.offsetLeft - list.current.offsetLeft - (list.current.clientWidth - to.offsetWidth) / 2;
     if (!from || !to || from === to || !to.animate || !moves()) return;
-    to.animate(
-      [{ transform: `translateX(${from.offsetLeft - to.offsetLeft}px)`, width: `${from.offsetWidth}px` }, { transform: "none", width: `${to.offsetWidth}px` }],
-      { duration: 220, easing: EASE, pseudoElement: "::after" },
-    );
+    const at = shiftOf(from, "::after");
+    to.animate([{ transform: `translateX(${from.offsetLeft + at.x - to.offsetLeft}px)`, width: `${at.width}px` }, { transform: "none", width: `${to.offsetWidth}px` }], { duration: 280, easing: EASE, pseudoElement: "::after" });
     document.getElementById(to.getAttribute("aria-controls") ?? "")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
   }, [selected]);
+}
+
+const slid = (share: number, dir: number) => `translateX(${(share - 1) * 100 * dir}%)`;
+
+/**
+ * Rows that change places travel there with their bars, and new ones fade in. A list that was not on
+ * screen has no places to leave. Bars move here too, because a row that changes places in the page
+ * loses its CSS transitions.
+ */
+export function useReorder(ref: RefObject<HTMLElement | null>, keys: readonly string[], shares: readonly number[]): void {
+  const moves = useMoves();
+  const places = useRef<ReadonlyMap<string, readonly [top: number, share: number]>>(undefined);
+  useBeforePaint(() => {
+    const list = ref.current;
+    const before = places.current;
+    places.current = undefined;
+    if (!list?.offsetParent) return;
+    const rows = [...list.children] as HTMLElement[];
+    const tops = rows.map((row) => row.offsetTop - list.offsetTop);
+    places.current = new Map(keys.map((k, i) => [k, [tops[i]!, shares[i]!] as const]));
+    if (!before || !moves()) return;
+    const dir = getComputedStyle(list).direction === "rtl" ? -1 : 1;
+    rows.forEach((row, i) => {
+      const was = before.get(keys[i]!);
+      if (!was) {
+        row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+        return;
+      }
+      const by = was[0] + shiftOf(row).y - tops[i]!;
+      if (by) row.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 360, easing: EASE });
+      const bar = row.querySelector("[data-bar]");
+      if (bar && was[1] !== shares[i]) bar.animate([{ transform: bar.getAnimations().length ? `translateX(${shiftOf(bar).x}px)` : slid(was[1], dir) }, { transform: slid(shares[i]!, dir) }], { duration: 360, easing: EASE });
+    });
+  }, [JSON.stringify([keys, shares])]);
+}
+
+const places = (n: number): number => {
+  const [digits = "", power = "0"] = String(n).split("e");
+  return Math.max(0, (digits.split(".")[1]?.length ?? 0) - Number(power));
+};
+/** Clears the dust of adding decimals: 0.1 + 0.2 is 0.3, and a large whole number keeps every digit. */
+export const onGrid = (value: number, min: number, step: number): number => Number(value.toFixed(Math.min(100, Math.max(places(min), places(step)))));
+
+const GLIDE_MS = 240;
+
+/**
+ * A range input whose thumb follows the finger exactly and comes to rest on a step. Only real steps
+ * are ever reported: between them, the thumb moves and the value does not. Keys and assistive
+ * technology meet a plain stepped input, because the step is lifted only while the thumb travels.
+ */
+export function useGlide(ref: RefObject<HTMLInputElement | null>, value: number, min: number, max: number, step: number) {
+  const moves = useMoves();
+  const g = useRef({ shown: value, target: value, raw: value, frame: 0, min, max, step, fresh: false, drop: undefined as (() => void) | undefined }).current;
+  const show = (el: HTMLInputElement, v: number) => {
+    g.shown = v;
+    // Fewer digits than the browser keeps, so it reads back the same: otherwise React takes a thumb
+    // still gliding at release for a new choice.
+    el.value = String(Number(v.toPrecision(14)));
+    el.style.setProperty("--prg-fill", `${100 * Math.min(1, Math.max(0, (v - g.min) / (g.max - g.min || 1)))}%`);
+  };
+  const halt = () => {
+    cancelAnimationFrame(g.frame);
+    g.frame = 0;
+  };
+  const rest = (el: HTMLInputElement) => {
+    halt();
+    el.step = String(g.step);
+    show(el, g.target);
+  };
+  /** Travels from where the thumb is to `to()`, which may itself be moving. */
+  const travel = (el: HTMLInputElement, to: () => number) => {
+    halt();
+    const from = g.shown;
+    const start = performance.now();
+    el.step = "any";
+    show(el, from);
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - start) / GLIDE_MS);
+      show(el, from + (to() - from) * (1 - (1 - t) ** 4));
+      if (t < 1) g.frame = requestAnimationFrame(tick);
+      else if (g.drop) g.frame = 0;
+      else rest(el);
+    };
+    g.frame = requestAnimationFrame(tick);
+  };
+  useBeforePaint(() => {
+    const el = ref.current;
+    Object.assign(g, { min, max, step, target: value });
+    if (!el) return;
+    if (g.drop) show(el, g.shown);
+    else if (g.shown === value || !moves()) rest(el);
+    else travel(el, () => g.target);
+  }, [value, min, max, step]);
+  useEffect(
+    () => () => {
+      g.drop?.();
+      halt();
+    },
+    [g],
+  );
+  return {
+    /** Takes what the input says and returns the step it stands for. */
+    read(raw: number): number {
+      const last = Math.floor((max - min) / step + 1e-9);
+      const next = onGrid(min + Math.min(Math.max(Math.round((raw - min) / step), 0), last) * step, min, step);
+      const el = ref.current;
+      if (g.drop && el) {
+        const far = g.fresh && (Math.abs(raw - g.shown) / (max - min)) * el.clientWidth > 2;
+        g.fresh = false;
+        g.raw = raw;
+        g.target = next;
+        // A press beside the thumb brings it over; from then on it is under the finger.
+        if (g.frame) show(el, g.shown);
+        else if (far && moves()) travel(el, () => g.raw);
+        else show(el, raw);
+      }
+      return next;
+    },
+    onPointerDown(e: { readonly button: number; readonly pointerId: number }) {
+      const el = ref.current;
+      if (!el || e.button > 0 || g.drop) return;
+      halt();
+      g.fresh = true;
+      el.step = "any";
+      const release = (up: PointerEvent) => {
+        if (up.pointerId !== e.pointerId) return;
+        g.drop?.();
+        if (moves()) travel(el, () => g.target);
+        else rest(el);
+      };
+      g.drop = () => {
+        g.drop = undefined;
+        removeEventListener("pointerup", release);
+        removeEventListener("pointercancel", release);
+      };
+      addEventListener("pointerup", release);
+      addEventListener("pointercancel", release);
+    },
+    onKeyDown() {
+      if (!ref.current || !(g.frame || g.drop)) return;
+      g.drop?.();
+      rest(ref.current);
+    },
+  };
 }

@@ -3,7 +3,17 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to soft nested panels and event-driven motion (ADR-021).
+**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to one-story cards and host-declared sources (ADR-022).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 193 tests, React 150, React 18 smoke 6 |
+| Size, minified + gzip | core + react initial **41.38 KB** (PRD ≤ 45 KB) |
+| Playwright, production build, Microsoft Edge | showcase 15 of 15; Studio 32 of 32. The first run found a contrast failure of 4.39:1 on the Studio's refusal button, since fixed |
+| PRD §14 measurements (`pnpm metrics`) | 9 of 9 in Edge: commit p95 6.3 ms, 33.2 ms with the CPU 4x slower |
+| By eye | all 31 components and five brands in light, components in dark, both sites on a phone, one card in forced colours |
+
+**Run before it:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to soft nested panels and event-driven motion (ADR-021).
 
 | Check | Result |
 |---|---|
@@ -12,7 +22,7 @@ A level is only recorded after the corresponding test **passed** in this reposit
 | Playwright, production build, Microsoft Edge | showcase 15 of 15. Studio: every test passed at least once, but no single run passed whole: another program held the CPU at 100% and two or three long axe tests ran out of time in each run, with no violation reported |
 | Metrics, Microsoft Edge | 8 of 9. The run with the CPU slowed 4x missed its 50 ms bar on that busy machine; see ADR-021 for the comparison |
 
-**Run before it:** 16 Dec 2026, on the change that added the A2UI 1.0 adapter.
+**Earlier the same day:** 16 Dec 2026, on the change that added the A2UI 1.0 adapter.
 
 | Check | Result |
 |---|---|
@@ -46,7 +56,7 @@ A level is only recorded after the corresponding test **passed** in this reposit
 |---|---|---|---|---|
 | P01 | Markdown renderer (GFM, math, safe HTML, incomplete tokens) | `react/markdown` (unified → remark-gfm/math → rehype-sanitize → rehype-katex, lazy); `core/stream/text.ts` | `render.test.tsx › Markdown mode` (raw HTML dropped, unsafe links, blocked remote images, partial tokens, lazy fallback); `stream.property.test.ts` | **unit**, **browser** (Studio: table, code, KaTeX, task list) |
 | P02 | Incremental streaming (order, UTF-8 splits, duplicates) | `core/stream/reducer.ts`, `core/stream/text.ts`, `react` StoreMessage | `reducer.test.ts`, `stream.property.test.ts`, `fixtures.test.ts`, `render.test.tsx › Streaming via store` (stable DOM for finished blocks) | **unit**, **integ**, **browser** (Studio replay; duplicate dispatch surfaced as `stream.duplicate`) |
-| P03 | Typed catalog (schema, impl, fallback, a11y contract) | `core/registry`; `react/catalog` (31 components) | `validate.test.ts › registry`; `render.test.tsx › full catalog fixture` | **unit**, **integ** |
+| P03 | Typed catalog (schema, impl, fallback, a11y contract) | `core/registry`; `react/catalog` (38 components) | `validate.test.ts › registry`; `render.test.tsx › full catalog fixture` | **unit**, **integ** |
 | P04 | Data bindings (RFC 6901, diagnostics, 0 preserved) | `core/bindings` (pointer, resolve, pipe) | `bindings.test.ts`, `interaction.test.ts`, `stream.property.test.ts`; zero preserved in `render.test.tsx` | **unit**, **browser** ($0 month in Studio) |
 | P05 | Deterministic composition | `core/compose` | `compose.test.ts` (17 golden fixtures), `compose.property.test.ts` (random + seeded coverage) | **unit**, **browser** (Revenue overview) |
 | P06 | Declarative layout validation | `core/validate` | `validate.test.ts`, `fixtures/invalid/*`, `render.test.tsx › rejects an invalid spec` | **unit**, **browser** (Rejected spec: invented number, `javascript:` URL, unknown type) |
@@ -105,7 +115,7 @@ Measured with `pnpm metrics` (`tests/metrics`) against a production build in Edg
 | p95 event-to-commit < 50 ms, 100 visible nodes, 10 events/s | 300 events: reducer p95 **0.7 ms**, React commit p95 **6.9 ms**, next paint p95 21.8 ms. With the CPU slowed 4×: commit p95 **42 ms**, though one kind of event, new table and chart rows, reaches 55 ms | **met** |
 | No lost input state over 100 appends | selection, checkbox, tab, focus and slider kept while typing continues; the recorded log replays to the same state and DOM | **met** |
 | Validation: invalid fixtures refused | 10 of 10 refused for their own fault, each with prose kept and a line for the reader; a valid control renders | **met** |
-| Accessibility | axe: no violations on the chat, devtools, all 30 catalog examples and every showcase answer, light and dark | **automated part met**; no manual screen-reader check |
+| Accessibility | axe: no violations on the chat, devtools, all 38 catalog examples and every showcase answer, light and dark | **automated part met**; no manual screen-reader check |
 | Data grounding | 17 golden fixtures, 52 values compared with expectations written by hand from the host data; swapped and missing values are caught | **met** |
 | Layout at 320, 480, 768, 1200 px | 54 cases including long words and huge numbers, no overflow | **met**; no visual-regression suite |
 | Presentation: 60 labelled cases | needs people to label them | **not measured** |

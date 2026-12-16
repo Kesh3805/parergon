@@ -8,7 +8,7 @@
  */
 import { createContext, useContext, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+export const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** Longer than the last delay plus the longest animation in styles.css. */
 const SETTLED_MS = 1600;
 /** Blocks cascade in order, but the last never waits for a long queue. */

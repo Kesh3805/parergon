@@ -2,30 +2,38 @@
  * Interactive controls write surface-local state (P07) or dispatch host actions (P08).
  * Native form elements are used for built-in keyboard and screen-reader support.
  */
-import { useLayoutEffect, useRef, type CSSProperties, type FormEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
 import { UNAVAILABLE } from "../actions.js";
+import { Icon } from "../icons.js";
+import { useGlide } from "../motion.js";
 import type { ActionState, CatalogEntry, ComponentRenderProps } from "../types.js";
 import { formatNumber } from "./format.js";
 import { actionRef, s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
-type Option = string | number | { label: string; value: string | number };
 
-const optionValue = (o: Option) => (typeof o === "object" ? o.value : o);
-const optionLabel = (o: Option) => (typeof o === "object" ? o.label : String(o));
+export const isPlain = (v: unknown): v is string | number => typeof v === "string" || typeof v === "number";
+/** Options are a value, or a value with a name. Anything else is left out, so one bad option never takes the rest with it. */
+export function optionsOf(raw: unknown): { readonly value: string | number; readonly label: string }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((o) => {
+    const { value, label } = typeof o === "object" && o !== null ? (o as Record<string, unknown>) : { value: o, label: o };
+    return isPlain(value) ? [{ value, label: String(isPlain(label) ? label : value) }] : [];
+  });
+}
 
-function Select({ props, state, idPrefix }: P<{ label: string; options: Option[]; stateKey: string; defaultValue?: string | number }>) {
-  const options = Array.isArray(props.options) ? props.options : [];
+function Select({ props, state, idPrefix }: P<{ label: string; options: unknown; stateKey: string; defaultValue?: string | number }>) {
+  const options = optionsOf(props.options);
   const current = state.get(props.stateKey);
-  const index = options.findIndex((o) => optionValue(o) === current);
+  const index = options.findIndex((o) => o.value === current);
   return (
     <div className="prg-field">
       <label htmlFor={`${idPrefix}-s`}>{props.label}</label>
-      <select id={`${idPrefix}-s`} value={index >= 0 ? String(index) : ""} onChange={(e) => state.set(props.stateKey, optionValue(options[Number(e.target.value)]!))}>
+      <select id={`${idPrefix}-s`} value={index >= 0 ? String(index) : ""} onChange={(e) => state.set(props.stateKey, options[Number(e.target.value)]!.value)}>
         {index < 0 ? <option value="">Choose…</option> : null}
         {options.map((o, i) => (
           <option key={i} value={String(i)}>
-            {optionLabel(o)}
+            {o.label}
           </option>
         ))}
       </select>
@@ -36,6 +44,11 @@ function Select({ props, state, idPrefix }: P<{ label: string; options: Option[]
 function Slider({ props, state, idPrefix }: P<{ label: string; min: number; max: number; step?: number; stateKey: string; defaultValue?: number; unit?: string }>) {
   const raw = state.get(props.stateKey);
   const value = typeof raw === "number" ? raw : props.min;
+  const step = props.step && props.step > 0 ? props.step : 1;
+  const input = useRef<HTMLInputElement>(null);
+  const glide = useGlide(input, value, props.min, props.max, step);
+  // The first position only: after that the thumb belongs to useGlide.
+  const [first] = useState({ value, style: { "--prg-fill": `${(100 * (value - props.min)) / (props.max - props.min || 1)}%` } as CSSProperties });
   return (
     <div className="prg-field">
       <div className="prg-field-head">
@@ -45,15 +58,21 @@ function Slider({ props, state, idPrefix }: P<{ label: string; min: number; max:
         </output>
       </div>
       <input
+        ref={input}
         id={`${idPrefix}-r`}
         type="range"
         min={props.min}
         max={props.max}
-        step={props.step ?? 1}
-        value={value}
-        style={{ "--prg-fill": `${(100 * (value - props.min)) / (props.max - props.min || 1)}%` } as CSSProperties}
+        step={step}
+        defaultValue={first.value}
+        style={first.style}
         aria-valuetext={formatNumber(value, props.unit)}
-        onChange={(e) => state.set(props.stateKey, Number(e.target.value))}
+        onPointerDown={glide.onPointerDown}
+        onKeyDown={glide.onKeyDown}
+        onChange={(e) => {
+          const next = glide.read(Number(e.target.value));
+          if (next !== raw) state.set(props.stateKey, next);
+        }}
       />
     </div>
   );
@@ -140,6 +159,7 @@ function ActionFeedback({ action: a, trigger }: { readonly action: Controller; r
     <>
       {status === "confirming" ? <Confirm action={a} trigger={trigger} /> : null}
       <span className="prg-action-status" role="status" data-status={status}>
+        {status === "success" ? <Icon name="success" /> : null}
         {status === "pending" ? "Working…" : status === "success" ? (messageOf(result) ?? "Done") : status === "error" ? (error ?? "Failed") : ""}
       </span>
     </>
@@ -192,31 +212,25 @@ export const interactiveEntries: Record<string, CatalogEntry<never>> = {
   Select: {
     definition: { type: "Select", role: "interactive", props: s.object({ label: s.string(), options: s.array(option), stateKey: s.string(), defaultValue: s.any().optional() }), bindable: ["options", "defaultValue"], a11y: { nameProp: "label" } },
     component: Select as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   Slider: {
     definition: { type: "Slider", role: "interactive", props: s.object({ label: s.string(), min: s.number(), max: s.number(), step: s.number().optional(), stateKey: s.string(), defaultValue: s.number().optional(), unit: s.string().optional() }), bindable: ["min", "max", "defaultValue"], a11y: { nameProp: "label" } },
     component: Slider as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   TextField: {
     definition: { type: "TextField", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), kind: s.literal("text", "multiline", "number", "date", "time", "datetime-local").optional(), defaultValue: s.string().optional(), placeholder: s.string().optional() }), bindable: ["defaultValue"], a11y: { nameProp: "label" } },
     component: TextField as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   Checkbox: {
     definition: { type: "Checkbox", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), defaultValue: s.boolean().optional() }), a11y: { nameProp: "label" } },
     component: Checkbox as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   Button: {
     definition: { type: "Button", role: "interactive", props: s.object({ label: s.string(), onPress: actionRef(), variant: s.literal("primary", "secondary", "danger").optional() }), actionProps: ["onPress"], a11y: { nameProp: "label" } },
     component: Button as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   Form: {
-    definition: { type: "Form", role: "interactive", props: s.object({ title: s.string().optional(), submitLabel: s.string().optional(), onSubmit: actionRef() }), children: ["Select", "Slider", "Checkbox", "TextField", "Text", "Callout", "Stack", "Row"], actionProps: ["onSubmit"] },
+    definition: { type: "Form", role: "interactive", props: s.object({ title: s.string().optional(), submitLabel: s.string().optional(), onSubmit: actionRef() }), children: ["Select", "Slider", "Checkbox", "TextField", "Segmented", "Switch", "Stepper", "Choices", "Text", "Callout", "Stack", "Row"], actionProps: ["onSubmit"] },
     component: Form as never,
-    fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },
 };

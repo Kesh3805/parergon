@@ -3,74 +3,16 @@
  * it, its props as its schema declares them, and a live example rendered through the engine.
  */
 import type { Diagnostic } from "@parergon/core";
-import { defaultCatalog, describeSchema, ParergonMessage, ParergonProvider, type HostAction, type SchemaInfo, type Theme } from "@parergon/react";
+import { defaultCatalog, ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
+import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
 import { JsonEditor } from "./editor.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
-const ROLES = [
-  { id: "text", label: "Text" },
-  { id: "layout", label: "Layout" },
-  { id: "data", label: "Data" },
-  { id: "interactive", label: "Input" },
-  { id: "media", label: "Media" },
-  { id: "planning", label: "Planning" },
-] as const;
-
-type Definition = (typeof defaultCatalog)[string]["definition"];
 
 const TYPES = Object.keys(defaultCatalog);
 const definitionOf = (type: string): Definition => defaultCatalog[type]!.definition;
-
-/** A schema as a short TypeScript-like type. */
-export function typeLabel(info: SchemaInfo, depth = 0): string {
-  switch (info.kind) {
-    case "nullable-number":
-      return "number | null";
-    case "literal":
-      return info.values.map((v) => (typeof v === "string" ? `"${v}"` : String(v))).join(" | ");
-    case "array": {
-      const item = typeLabel(info.item, depth + 1);
-      return info.item.kind === "literal" || info.item.kind === "nullable-number" ? `(${item})[]` : `${item}[]`;
-    }
-    case "object": {
-      if (depth > 0) return `{ ${Object.entries(info.shape).map(([k, v]) => `${k}${v.optional ? "?" : ""}`).join(", ")} }`;
-      return "object";
-    }
-    default:
-      return info.kind;
-  }
-}
-
-interface PropRow {
-  readonly name: string;
-  readonly type: string;
-  readonly required: boolean;
-  readonly binding: "must" | "may" | undefined;
-}
-
-export function propRows(def: Definition): PropRow[] | undefined {
-  const info = describeSchema(def.props);
-  if (!info || info.kind !== "object") return undefined;
-  const bindable = def.bindable === "*" ? undefined : new Set(def.bindable ?? []);
-  const must = new Set(def.requiresBinding ?? []);
-  return Object.entries(info.shape).map(([name, v]) => ({
-    name,
-    type: typeLabel(v, 1),
-    required: !v.optional,
-    binding: must.has(name) ? "must" : def.bindable === "*" || bindable?.has(name) ? "may" : undefined,
-  }));
-}
-
-const list = (xs: readonly string[] | undefined) => (xs && xs.length > 0 ? xs.join(", ") : undefined);
-
-function childrenLabel(def: Definition): string {
-  const c = def.children ?? "none";
-  if (c === "none") return "None (a leaf)";
-  if (c === "any") return "Any component";
-  return c.join(", ");
-}
 
 export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: Theme; initial: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
@@ -207,7 +149,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
             Reset
           </button>
         </div>
-        <div className="catalog-stage">
+        <div className="catalog-stage" data-plain={brand !== "gallery" || undefined}>
           {built ? (
             <ParergonProvider key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
               <ParergonMessage message={built.message as never} data={built.data} mode="planned" onDiagnostic={onDiagnostic} />

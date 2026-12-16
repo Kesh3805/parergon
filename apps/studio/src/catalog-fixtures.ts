@@ -58,7 +58,19 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
       ],
     },
   },
-  Card: { use: "A bordered group with an optional title.", node: { type: "Card", props: { title: "Deploy 412" }, children: [text("Shipped to 100% of traffic at 14:02.")] } },
+  Card: {
+    use: "One story on one card: a figure, its trend and its controls share it without boxes of their own.",
+    data: { monthly },
+    node: {
+      type: "Card",
+      props: {},
+      children: [
+        { type: "Kpi", props: { label: "Revenue so far", unit: "USD", value: { path: "/monthly", pipe: [{ filter: { field: "month", lte: { state: "until" } } }, { sum: "revenue" }] } } },
+        { type: "LineChart", props: { title: "By month", unit: "USD", x: "month", y: ["revenue"], data: bind("/monthly") } },
+        { type: "Grid", props: { columns: 1 }, children: [{ type: "Select", props: { label: "Up to", stateKey: "until", options: monthly.map((m) => m.month), defaultValue: "2026-04" } }] },
+      ],
+    },
+  },
   Section: { use: "A titled region without a border.", node: { type: "Section", props: { title: "Highlights" }, children: [text("North grew fastest this quarter.")] } },
   Tabs: { use: "Switch between children; the choice is local state.", node: { type: "Tabs", props: { labels: ["Summary", "Detail"], stateKey: "tab" }, children: [text("Revenue is up 4%."), text("North +9%, South +1%, West −2%.")] } },
   Accordion: { use: "Native disclosure for secondary detail.", node: { type: "Accordion", props: { title: "How this was calculated" }, children: [text("Sum of settled invoices, net of refunds.")] } },
@@ -75,12 +87,44 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   LineChart: { use: "Change over time; the table is one click away.", data: { monthly }, node: { type: "LineChart", props: { title: "Monthly revenue", unit: "USD", x: "month", y: ["revenue"], data: bind("/monthly") } } },
   BarChart: { use: "Compare magnitudes across categories.", data: { share }, node: { type: "BarChart", props: { title: "Revenue by region", unit: "USD", x: "region", y: ["revenue"], data: bind("/share") } } },
   DonutChart: { use: "Parts of a whole, for a few categories.", data: { share }, node: { type: "DonutChart", props: { title: "Share of revenue", unit: "USD", label: "region", value: "revenue", data: bind("/share") } } },
+  Ranking: {
+    use: "Largest first. Rows travel to their new places when the data changes: switch the quarter.",
+    data: { sales: [["Q1", "North", 520, 3], ["Q1", "West", 435, 8.5], ["Q1", "South", 310, -2.5], ["Q1", "East", 264, 1.2], ["Q2", "West", 600, 37.9], ["Q2", "North", 560, 7.7], ["Q2", "East", 381, 44.3], ["Q2", "South", 322, 3.9]].map(([quarter, region, revenue, change]) => ({ quarter: quarter!, region: region!, revenue: (revenue as number) * 1000, change: change! })) },
+    node: {
+      type: "Card",
+      props: {},
+      children: [
+        { type: "Segmented", props: { label: "Quarter", stateKey: "quarter", options: ["Q1", "Q2"], defaultValue: "Q1" } },
+        { type: "Ranking", props: { title: "Revenue by region", label: "region", value: "revenue", unit: "USD", change: "change", changeUnit: "%", data: { path: "/sales", pipe: [{ filter: { field: "quarter", eq: { state: "quarter" } } }] } } },
+      ],
+    },
+  },
+  Gauge: {
+    use: "How far along one figure is. The arc sweeps to each new value: move the week.",
+    data: { weeks: [12, 31, 46, 58, 71, 84].map((ready, i) => ({ week: i + 1, ready })) },
+    node: {
+      type: "Card",
+      props: {},
+      children: [
+        { type: "Gauge", props: { label: "Ready to launch", unit: "%", value: { path: "/weeks", pipe: [{ filter: { field: "week", eq: { state: "week" } } }, { sum: "ready" }] } } },
+        { type: "Slider", props: { label: "Week", stateKey: "week", min: 1, max: 6, defaultValue: 4 } },
+      ],
+    },
+  },
   Sparkline: { use: "A trend in a line of text.", data: { monthly }, node: { type: "Sparkline", props: { label: "Revenue trend", y: "revenue", data: bind("/monthly") } } },
 
   Select: { use: "Pick one option; the value is local state other nodes can filter on.", node: { type: "Select", props: { label: "Region", stateKey: "region", options: ["North", "South", "West"], defaultValue: "North" } } },
   Slider: { use: "A number in a range, kept as local state.", node: { type: "Slider", props: { label: "Discount", stateKey: "discount", min: 0, max: 30, step: 5, defaultValue: 10, unit: "%" } } },
   TextField: { use: "Typed text, a number or a date, kept as local state. It has no password kind.", node: { type: "TextField", props: { label: "Project name", stateKey: "project", placeholder: "Quarterly review" } } },
   Checkbox: { use: "A yes or no, kept as local state.", node: { type: "Checkbox", props: { label: "Include refunds", stateKey: "refunds", defaultValue: true } } },
+  Segmented: { use: "Pick one of a few, all in view; the pill travels to the choice.", node: { type: "Segmented", props: { label: "View", stateKey: "view", options: ["Day", "Week", "Month"], defaultValue: "Week" } } },
+  Switch: { use: "On or off, in effect at once.", node: { type: "Switch", props: { label: "Compare with last year", stateKey: "compare", defaultValue: true } } },
+  Stepper: { use: "A small count, one step at a time; only the digit that changed rolls.", node: { type: "Stepper", props: { label: "Guests", stateKey: "guests", min: 1, max: 12, defaultValue: 4 } } },
+  Choices: {
+    use: "Pick one of the host's options, each with its own words and figure. Figures must be bound.",
+    data: { plans: [{ plan: "Starter", price: 8, seats: "Up to 10 seats" }, { plan: "Team", price: 14, seats: "Up to 50 seats" }, { plan: "Business", price: 24, seats: "Unlimited seats" }] },
+    node: { type: "Choices", props: { label: "Plan", stateKey: "plan", options: bind("/plans"), valueKey: "plan", amountKey: "price", unit: "USD", amountLabel: "per seat", detailKey: "seats", defaultValue: "Team" } },
+  },
   Button: { use: "Calls a host action the host registered.", node: { type: "Button", props: { label: "Export report", variant: "primary", onPress: { action: "catalog.demo", payload: { from: "Button" } } } } },
   Form: {
     use: "Groups inputs and submits their values to a host action.",
@@ -103,6 +147,11 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
     use: "Tasks with a done count.",
     data: { tasks: [{ label: "Freeze schema", done: true }, { label: "Run migration", done: true }, { label: "Backfill data", done: false }] },
     node: { type: "Checklist", props: { title: "Launch", items: bind("/tasks"), labelKey: "label", doneKey: "done" } },
+  },
+  Steps: {
+    use: "Where a process stands. The line fills as steps finish.",
+    data: { steps: [{ name: "Build", status: "done", note: "2 min" }, { name: "Test", status: "done", note: "6 min" }, { name: "Roll out", status: "active", note: "25% of traffic" }, { name: "Verify", status: "todo", note: null }] },
+    node: { type: "Steps", props: { title: "Release", items: bind("/steps"), labelKey: "name", statusKey: "status", detailKey: "note" } },
   },
   Timeline: {
     use: "Dated milestones in order.",

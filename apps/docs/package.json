@@ -1,0 +1,31 @@
+{
+  "name": "@parergon/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Parergon documentation: static pages whose examples run through the SDK.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --outDir dist --emptyOutDir && vite build --ssr src/render.tsx --outDir .server --emptyOutDir && node scripts/prerender.mjs dist",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "5.3.1",
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

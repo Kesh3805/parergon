@@ -1,0 +1,45 @@
+/** The site map: what is in the side column, in order. */
+export const SITE = "https://kesh3805.github.io/parergon/";
+export const REPO = "https://github.com/Kesh3805/parergon";
+
+export interface Page {
+  /** Path under the docs, without slashes at the ends. "" is the front page. */
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+}
+
+export const GROUPS: readonly { readonly title: string; readonly pages: readonly Page[] }[] = [
+  {
+    title: "Start",
+    pages: [
+      { path: "", title: "Introduction", description: "Parergon is a React SDK. A model plans an answer from your components, and every figure in them comes from your data." },
+      { path: "quick-start", title: "Quick start", description: "Show a first answer, with a figure from your own data." },
+      { path: "how-it-works", title: "How it works", description: "What a model may decide, what it may not, and what happens when it tries." },
+    ],
+  },
+  {
+    title: "Guides",
+    pages: [
+      { path: "data", title: "Data and figures", description: "Point components at your data, filter and total it, and say where it comes from." },
+      { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
+      { path: "automatic", title: "Automatic mode", description: "Turn a tool result into a KPI or a chart with no model involved." },
+      { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
+      { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
+      { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },
+      { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK or an A2UI agent." },
+    ],
+  },
+  {
+    title: "Reference",
+    pages: [
+      { path: "components", title: "Components", description: "Every built-in component, drawn by the engine. Open one to use it and see its rules." },
+      { path: "api", title: "API", description: "The provider, the message, the store and the helpers." },
+      { path: "protocol", title: "Protocol", description: "Events, surfaces, bindings, limits and diagnostics." },
+      { path: "security", title: "Security", description: "What is trusted, what is checked, and what stays your job." },
+      { path: "accessibility", title: "Accessibility", description: "What the components do for keyboards, screen readers, contrast and motion." },
+      { path: "status", title: "Status", description: "What works today, what is missing, and what nobody has tested yet." },
+    ],
+  },
+];
+export const PAGES = GROUPS.flatMap((g) => g.pages);

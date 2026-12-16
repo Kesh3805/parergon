@@ -1,0 +1,38 @@
+## Pass a brand
+
+Answers take on your page's font by themselves. A brand sets the rest, for light and dark separately.
+
+::example theming
+
+Start from one of the four in `brands`, or write your own. Anything you leave out keeps the default.
+
+| Field | What it sets |
+|---|---|
+| `font`, `fontDisplay` | Text, and headings with large figures |
+| `radius` | The corner of a card. Smaller corners follow from it |
+| `light`, `dark` | `text`, `muted`, `surface`, `border`, `accent` and the others |
+| `accentFill` | Filled controls, when the accent is too bright for them |
+| `series` | Up to six chart colours, in order |
+
+## Check it
+
+`checkBrand(brand)` returns what is hard to read: text below 4.5 to 1, and control edges below 3 to 1. It also lists values it ignored. An empty list is a pass.
+
+It does not check that chart colours are distinct for people with colour blindness. Do that before you ship new ones.
+
+## Light, dark or the reader's choice
+
+`theme` on the provider is `"light"`, `"dark"` or `"system"`, which follows the reader's device and is the default.
+
+## Go further with CSS
+
+Everything is drawn from `--prg-*` properties on `.prg-message`. You can set any of them in your own stylesheet:
+
+```css theme.css
+.prg-message {
+  --prg-radius: 8px;
+  --prg-size-kpi: 2.25rem;
+}
+```
+
+Styles stay inside `.prg-message`, so nothing on your page changes. Components size themselves to the space they are in, not the window, so they work in a narrow chat panel.

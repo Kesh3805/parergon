@@ -1,0 +1,36 @@
+## Get the code
+
+Parergon is not on npm yet, so you run it from a copy of the repository. You need Node 20 or newer and pnpm.
+
+```sh
+git clone https://github.com/Kesh3805/parergon
+cd parergon
+pnpm install
+pnpm build
+```
+
+Then start one of the apps and edit it, or add `@parergon/react` and `@parergon/core` from this workspace to an app of your own inside `apps/`.
+
+```sh
+pnpm -C apps/showcase dev   # http://localhost:5180
+```
+
+## Show an answer
+
+`ParergonMessage` takes a Markdown string, so it can stand in for the Markdown component you already have. Give it data and a description of that data, and the same component shows a figure too.
+
+::example quick-start
+
+Three things happened there:
+
+1. The sentence was drawn as Markdown, with raw HTML removed.
+2. `descriptors` told Parergon that `/total` is a figure in US dollars. With no model involved, it chose a KPI.
+3. The line under the figure is your `provenance`, word for word. Leave it out and nothing is claimed.
+
+## See what was refused
+
+Pass `onDiagnostic` while you build. Anything the engine turns down is reported there with a code and a reason. Your readers only see "Part of this answer could not be shown."
+
+## Next
+
+Let a model plan the interface: [Streaming](/streaming). Or keep it automatic: [Automatic mode](/automatic).

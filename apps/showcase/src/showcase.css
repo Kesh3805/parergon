@@ -7,6 +7,7 @@
   --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --wall: #dfe3e4;
   --paper: #ffffff;
+  --mat: #f1f3f3;
   --ink: #15181a;
   --ink-2: #4b5357;
   --rule: #dde1e2;
@@ -24,13 +25,14 @@
 :root[data-theme="dark"] {
   --wall: #101314;
   --paper: #1c2022;
+  --mat: #1c2022;
   --ink: #edf0f1;
   --ink-2: #a6b0b4;
   --rule: #353c3f;
   --rule-strong: #7f8a8f;
   --frame: #7c1226;
   --accent: #f09aa8;
-  --fill: #c43d57;
+  --fill: #cc415c;
   --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 40px -18px rgb(0 0 0 / 90%);
   --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
   color-scheme: dark;
@@ -40,13 +42,14 @@
   :root[data-theme="system"] {
     --wall: #101314;
     --paper: #1c2022;
+    --mat: #1c2022;
     --ink: #edf0f1;
     --ink-2: #a6b0b4;
     --rule: #353c3f;
     --rule-strong: #7f8a8f;
     --frame: #7c1226;
     --accent: #f09aa8;
-    --fill: #c43d57;
+    --fill: #cc415c;
     --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 40px -18px rgb(0 0 0 / 90%);
     --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
     color-scheme: dark;
@@ -70,8 +73,38 @@ body {
   background: var(--wall);
   color: var(--ink);
   font: 400 16px/1.5 var(--sans);
-  scrollbar-color: var(--rule-strong) transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+/* One quiet scrollbar everywhere: a round thumb, no arrows, no track. Windows draws its own otherwise. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: none;
+}
+::-webkit-scrollbar-track {
+  margin: 8px 14px;
+  background: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+  }
 }
 
 ::selection {
@@ -271,6 +304,38 @@ textarea {
   font-weight: 600;
 }
 
+/* The mark of where you are travels, where the browser can hang one element on another. */
+@supports (anchor-scope: --here) {
+  .convos,
+  .seg {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --here;
+  }
+
+  :is(.convo[aria-current="page"], .seg button[aria-pressed="true"]) {
+    anchor-name: --here;
+    background: none;
+    box-shadow: none;
+  }
+
+  :is(.convos, .seg)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: anchor(--here top) anchor(--here right) anchor(--here bottom) anchor(--here left);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    transition: inset 280ms var(--ease);
+  }
+
+  .seg::before {
+    border-radius: 999px;
+    background: light-dark(#ffffff, rgb(255 255 255 / 16%));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 14%), 0 2px 6px -2px rgb(0 0 0 / 14%);
+  }
+}
+
 /* The works ----------------------------------------------------------------------------------- */
 
 .main {
@@ -282,8 +347,10 @@ textarea {
 
 .log {
   min-height: 0;
+  margin-bottom: -28px; /* The work slides behind the round of the question box, not into a straight cut. */
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: 16px 44px;
 }
 
 .log-inner,
@@ -295,7 +362,7 @@ textarea {
 .log-inner {
   display: grid;
   gap: 64px;
-  padding: 40px 0 56px;
+  padding: 40px 0 84px;
 }
 
 /* Room below the newest work, so a short answer can still scroll to the top. */
@@ -310,7 +377,7 @@ textarea {
   padding: clamp(24px, 5vw, 52px) clamp(18px, 5.5vw, 60px) clamp(28px, 4vw, 48px);
   border: var(--side) solid var(--frame);
   border-radius: calc(var(--round) + var(--side) + 12px); /* Follows the panels inside it. */
-  background: var(--paper);
+  background: var(--mat);
   box-shadow: var(--hung);
   animation: hang 520ms var(--ease) both;
 }
@@ -423,6 +490,7 @@ textarea {
 /* Composer ------------------------------------------------------------------------------------ */
 
 .composer {
+  position: relative;
   padding: 0 0 14px;
 }
 
@@ -532,11 +600,15 @@ textarea {
   gap: 12px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--prg-control-border);
+  border: 1px solid color-mix(in srgb, var(--prg-text) 8%, transparent);
   border-radius: var(--prg-control-radius);
-  background: var(--prg-field);
+  background: color-mix(in srgb, var(--prg-text) 3.5%, var(--prg-field));
   cursor: pointer;
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.quiz-option:hover {
+  background: color-mix(in srgb, var(--prg-text) 7%, var(--prg-field));
 }
 
 .quiz-option input {
@@ -574,6 +646,13 @@ textarea {
 }
 
 /* Motion ------------------------------------------------------------------------------------ */
+
+/* Light to dark. The page takes no clicks while it fades, so the fade is short. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
 
 /* A work is hung: it comes to rest against the wall and its shadow tightens. */
 @keyframes hang {
@@ -613,8 +692,21 @@ textarea {
   }
 
   .convo {
-    min-height: 32px;
-    padding: 4px 0;
+    min-height: 34px;
+    padding-block: 5px;
+  }
+
+  /* The question says what the answer is about; what it was made of is the part worth the room. */
+  .label p:not(.label-made) {
+    display: none;
+  }
+
+  .label {
+    padding-block: 16px;
+  }
+
+  .label .label-made {
+    margin-top: 0;
   }
 
   .log-inner {
@@ -731,7 +823,7 @@ textarea {
 
   .log-inner {
     gap: 20px;
-    padding: 12px 0 32px;
+    padding: 12px 0 60px;
   }
 
   .frame {
@@ -740,7 +832,7 @@ textarea {
   }
 
   .ask,
-  .reply :is(.prg-text, .prg-markdown > :is(p, ul, ol, h2, h3)) {
+  .reply :is(.prg-text, .prg-heading, .prg-citation, .prg-markdown > :is(p, ul, ol, h2, h3)) {
     margin-inline: 4px;
   }
 }

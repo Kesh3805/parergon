@@ -1,8 +1,9 @@
 import { diag, type Frame, type FrameNode } from "@parergon/core";
-import { Component, memo, useId, useRef, type ErrorInfo, type ReactNode } from "react";
+import { Component, memo, useContext, useId, useRef, type ErrorInfo, type ReactNode } from "react";
 import { useNodeActions } from "./actions.js";
 import { UnitContext, useArrival } from "./arrival.js";
 import { useParergon } from "./provider.js";
+import { SOURCE_INSIDE, SourceLinesContext, useSourceLines } from "./sources.js";
 import type { CatalogEntry, ComponentRenderProps } from "./types.js";
 
 interface BoundaryProps {
@@ -53,9 +54,13 @@ export interface SurfaceViewProps {
 }
 
 export function SurfaceView({ frame, setState }: SurfaceViewProps) {
+  const { registry } = useParergon();
+  const lines = useSourceLines(frame, registry);
   return (
     <div className="prg-surface" data-surface={frame.surfaceId}>
-      <NodeView id={frame.rootId} frame={frame} setState={setState} />
+      <SourceLinesContext.Provider value={lines}>
+        <NodeView id={frame.rootId} frame={frame} setState={setState} />
+      </SourceLinesContext.Provider>
     </div>
   );
 }
@@ -95,6 +100,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   const node = frame.nodes[id];
   const reactId = useId();
   const actions = useNodeActions(node, frame.messageId);
+  const line = useContext(SourceLinesContext)?.get(id);
   if (!node) return null;
   const entry = catalog[node.type] as CatalogEntry | undefined;
   const fallbackText = entry?.fallbackText ? safeFallback(entry, node) : genericFallback(node);
@@ -102,7 +108,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   if (!entry) return <FallbackText text={fallbackText} reason="unknown" />;
   if (node.status === "degraded") return <FallbackText text={fallbackText} reason="degraded" />;
 
-  const children = node.children.map((childId) => <NodeView key={frame.nodes[childId]?.stateKey ?? childId} id={childId} frame={frame} setState={setState} />);
+  const children: ReactNode[] = node.children.map((childId) => <NodeView key={frame.nodes[childId]?.stateKey ?? childId} id={childId} frame={frame} setState={setState} />);
   if (node.status === "pending") {
     return (
       <div className="prg-pending" aria-busy="true" data-type={node.type}>
@@ -113,6 +119,9 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   }
 
   const Impl = entry.component;
+  const source = line ? <p key="prg-source" className="prg-source">{line}</p> : null;
+  const inside = SOURCE_INSIDE.has(node.type);
+  if (inside && source) children.push(source);
   const renderProps: ComponentRenderProps = {
     node,
     props: node.props as Record<string, unknown>,
@@ -130,6 +139,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
       }
     >
       <Impl {...renderProps} />
+      {inside ? null : source}
     </NodeBoundary>
   );
 }

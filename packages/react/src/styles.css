@@ -11,19 +11,19 @@
   --prg-text: var(--prg-brand-l-text, #1c1f23);
   --prg-muted: var(--prg-brand-l-muted, #5a6270);
   --prg-bg: var(--prg-brand-l-bg, transparent);
-  --prg-surface: var(--prg-brand-l-surface, #f5f6f8);
+  --prg-surface: var(--prg-brand-l-surface, #ffffff);
   --prg-border: var(--prg-brand-l-border, #d6dae0);
   /* Borders that identify a control need 3:1 against the surface (WCAG 1.4.11). */
   --prg-control-border: var(--prg-brand-l-control-border, #7d8693);
-  --prg-accent: var(--prg-brand-l-accent, #2f5bd3);
+  --prg-accent: var(--prg-brand-l-accent, #1d4f91);
   --prg-accent-contrast: var(--prg-brand-l-accent-contrast, #ffffff);
   --prg-accent-fill: var(--prg-brand-l-accent-fill, var(--prg-accent));
   --prg-accent-fill-contrast: var(--prg-brand-l-accent-fill-contrast, var(--prg-accent-contrast));
   --prg-success: var(--prg-brand-l-success, #1f7a4a);
   --prg-warning: var(--prg-brand-l-warning, #8a5a00);
   --prg-danger: var(--prg-brand-l-danger, #b42318);
-  --prg-focus: var(--prg-brand-l-focus, #2f5bd3);
-  --prg-s1: var(--prg-brand-l-s1, #2f5bd3);
+  --prg-focus: var(--prg-brand-l-focus, #1d4f91);
+  --prg-s1: var(--prg-brand-l-s1, #1d4f91);
   --prg-s2: var(--prg-brand-l-s2, #c2410c);
   --prg-s3: var(--prg-brand-l-s3, #0d9488);
   --prg-s4: var(--prg-brand-l-s4, #7c3aed);
@@ -36,6 +36,8 @@
   /* Depth: a hairline ring and a soft, low shadow. */
   --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 7%, transparent), 0 1px 2px rgb(0 0 0 / 4%), 0 10px 24px -14px rgb(0 0 0 / 12%);
   --prg-cell: var(--prg-surface);
+  /* Between connected cells. Opaque, so it looks the same on any page. */
+  --prg-seam: color-mix(in srgb, var(--prg-text) 9%, var(--prg-surface));
   --prg-pill: #ffffff;
   --prg-pad: clamp(14px, 3.4cqi, 20px);
   /* Lines, strongest first: what a set of data hangs from, a border, a line between rows. */
@@ -45,9 +47,19 @@
   --prg-field: #ffffff;
   /* Interactive height: a finger gets 44px (WCAG 2.5.5), a mouse gets a denser control. */
   --prg-target: 44px;
+  /* A control that sits in a track: as tall as the rest for a finger, level with them for a mouse. */
+  --prg-inner: var(--prg-target);
   /* iOS zooms the page when a field's text is smaller than this. */
   --prg-field-size: 16px;
+  --prg-tick: polygon(13% 45%, 2% 57%, 38% 92%, 98% 20%, 86% 9%, 37% 69%);
+  /* Which way lines of text run, for what is drawn rather than laid out. */
+  --prg-dir: 1;
+  --prg-end: right;
   --prg-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* For things a hand moves: passes its mark by a hair, then rests on it. */
+  --prg-spring: cubic-bezier(0.3, 1.35, 0.45, 1);
+  /* A control is round enough to be a pill at its usual height, and squares off with the brand. */
+  --prg-round: var(--prg-radius);
   --prg-space-1: 4px;
   --prg-space-2: 8px;
   --prg-space-3: 12px;
@@ -55,7 +67,6 @@
   --prg-space-6: 24px;
   --prg-size-0: 0.875rem;
   --prg-size-1: 1rem;
-  --prg-size-2: 1.125rem;
   --prg-size-label: 0.8125rem;
   --prg-size-title: 0.9375rem;
   --prg-size-kpi: 1.875rem;
@@ -73,6 +84,7 @@
 @media (hover: hover) and (pointer: fine) {
   .prg-message {
     --prg-target: 36px;
+    --prg-inner: calc(var(--prg-target) - 4px);
     --prg-field-size: 0px;
   }
 }
@@ -87,15 +99,15 @@
   --prg-surface: var(--prg-brand-d-surface, #1c1f24);
   --prg-border: var(--prg-brand-d-border, #343a42);
   --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
-  --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
+  --prg-accent: var(--prg-brand-d-accent, #9cc1f2);
   --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
   --prg-accent-fill: var(--prg-brand-d-accent-fill, var(--prg-accent));
   --prg-accent-fill-contrast: var(--prg-brand-d-accent-fill-contrast, var(--prg-accent-contrast));
   --prg-success: var(--prg-brand-d-success, #6fd39b);
   --prg-warning: var(--prg-brand-d-warning, #f0c060);
   --prg-danger: var(--prg-brand-d-danger, #ff8a80);
-  --prg-focus: var(--prg-brand-d-focus, #8fb0ff);
-  --prg-s1: var(--prg-brand-d-s1, #4f86f0);
+  --prg-focus: var(--prg-brand-d-focus, #9cc1f2);
+  --prg-s1: var(--prg-brand-d-s1, #4b8ad6);
   --prg-s2: var(--prg-brand-d-s2, #e46f24);
   --prg-s3: var(--prg-brand-d-s3, #0f9e8f);
   --prg-s4: var(--prg-brand-d-s4, #9a74ec);
@@ -114,21 +126,31 @@
     --prg-surface: var(--prg-brand-d-surface, #1c1f24);
     --prg-border: var(--prg-brand-d-border, #343a42);
   --prg-control-border: var(--prg-brand-d-control-border, #7a8390);
-    --prg-accent: var(--prg-brand-d-accent, #8fb0ff);
+    --prg-accent: var(--prg-brand-d-accent, #9cc1f2);
     --prg-accent-contrast: var(--prg-brand-d-accent-contrast, #0b1430);
     --prg-accent-fill: var(--prg-brand-d-accent-fill, var(--prg-accent));
     --prg-accent-fill-contrast: var(--prg-brand-d-accent-fill-contrast, var(--prg-accent-contrast));
     --prg-success: var(--prg-brand-d-success, #6fd39b);
     --prg-warning: var(--prg-brand-d-warning, #f0c060);
     --prg-danger: var(--prg-brand-d-danger, #ff8a80);
-    --prg-focus: var(--prg-brand-d-focus, #8fb0ff);
-    --prg-s1: var(--prg-brand-d-s1, #4f86f0);
+    --prg-focus: var(--prg-brand-d-focus, #9cc1f2);
+    --prg-s1: var(--prg-brand-d-s1, #4b8ad6);
     --prg-s2: var(--prg-brand-d-s2, #e46f24);
     --prg-s3: var(--prg-brand-d-s3, #0f9e8f);
     --prg-s4: var(--prg-brand-d-s4, #9a74ec);
     --prg-s5: var(--prg-brand-d-s5, #c08f00);
     --prg-s6: var(--prg-brand-d-s6, #dc5a98);
   }
+}
+
+.prg-message:dir(rtl) {
+  --prg-dir: -1;
+  --prg-end: left;
+}
+/* A figure reads the same way in every language: its sign and its unit keep their sides. */
+.prg-message .prg-figure {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .prg-message *,
@@ -144,7 +166,41 @@
 .prg-message :focus-visible {
   outline: 2px solid var(--prg-focus);
   outline-offset: 2px;
-  border-radius: min(var(--prg-radius), 4px);
+}
+/* The ring follows the shape it surrounds. Only what has no shape of its own, like a link, gets one here. */
+:where(.prg-message :focus-visible) {
+  border-radius: 4px;
+}
+
+/* One quiet scrollbar everywhere: a round thumb, no arrows, no track. Windows draws its own otherwise. */
+.prg-message ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.prg-message ::-webkit-scrollbar-button,
+.prg-message ::-webkit-scrollbar-corner {
+  display: none;
+  background: none;
+}
+.prg-message ::-webkit-scrollbar-track {
+  margin: 4px 12px;
+  background: none;
+}
+.prg-message ::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prg-text) 20%, transparent) padding-box;
+}
+.prg-message ::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: color-mix(in srgb, var(--prg-text) 42%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .prg-message * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--prg-text) 24%, transparent) transparent;
+  }
 }
 
 .prg-node {
@@ -163,7 +219,6 @@
   border: 0;
 }
 
-.prg-muted,
 .prg-text[data-tone="muted"] {
   color: var(--prg-muted);
 }
@@ -206,7 +261,7 @@
 }
 .prg-markdown .contains-task-list {
   list-style: none;
-  padding-left: var(--prg-space-1);
+  padding-inline-start: var(--prg-space-1);
 }
 .prg-markdown .task-list-item input[type="checkbox"] {
   accent-color: var(--prg-accent);
@@ -234,8 +289,8 @@
   text-underline-offset: 2px;
 }
 .prg-markdown blockquote {
-  border-left: 3px solid var(--prg-border);
-  padding-left: var(--prg-space-3);
+  border-inline-start: 3px solid var(--prg-border);
+  padding-inline-start: var(--prg-space-3);
   color: var(--prg-muted);
 }
 .prg-markdown code {
@@ -256,7 +311,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--prg-space-3);
-  padding-left: var(--prg-pad);
+  padding-inline-start: var(--prg-pad);
   border-bottom: 1px solid var(--prg-hairline);
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
@@ -264,8 +319,9 @@
 .prg-code-copy {
   flex: none;
   min-height: 36px;
-  padding: 0 var(--prg-space-4);
+  padding: 0 var(--prg-pad);
   border: 0;
+  border-radius: var(--prg-control-radius);
   background: none;
   color: inherit;
   font: inherit;
@@ -280,11 +336,8 @@
 .prg-code {
   font-family: var(--prg-font-mono);
   font-size: var(--prg-size-0);
-  padding: var(--prg-space-3) var(--prg-space-4);
+  padding: var(--prg-space-3) var(--prg-pad);
   overflow-x: auto;
-  margin: 0;
-}
-.prg-markdown .prg-code {
   margin: 0;
 }
 .prg-code code {
@@ -316,10 +369,6 @@
 .prg-form {
   padding: var(--prg-pad);
 }
-.prg-card,
-.prg-form {
-  --prg-cell: color-mix(in srgb, var(--prg-text) 5%, transparent);
-}
 :is(.prg-card, .prg-form, .prg-accordion) :is(.prg-scroll, .prg-chart, .prg-card, .prg-form, .prg-accordion),
 .prg-chart .prg-scroll {
   --prg-pad: 0px;
@@ -333,10 +382,10 @@
   max-width: 100%;
   background-image:
     linear-gradient(to left, var(--prg-surface) 40%, transparent),
-    linear-gradient(to left, rgb(0 0 0 / 14%), transparent);
+    linear-gradient(to left, rgb(0 0 0 / 24%), transparent);
   background-position: right;
   background-repeat: no-repeat;
-  background-size: 36px 100%, 12px 100%;
+  background-size: 44px 100%, 18px 100%;
   background-attachment: local, scroll;
 }
 
@@ -356,7 +405,7 @@
   font-weight: 600;
   letter-spacing: -0.006em;
   line-height: 1.35;
-  text-align: left;
+  text-align: start;
   color: var(--prg-text);
 }
 .prg-table caption {
@@ -368,7 +417,7 @@
 .prg-markdown td {
   border-bottom: 1px solid var(--prg-hairline);
   padding: 9px var(--prg-space-3);
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
 }
 .prg-table th,
@@ -385,11 +434,11 @@
 }
 .prg-table :is(th, td):first-child,
 .prg-markdown :is(th, td):first-child {
-  padding-left: var(--prg-pad);
+  padding-inline-start: var(--prg-pad);
 }
 .prg-table :is(th, td):last-child,
 .prg-markdown :is(th, td):last-child {
-  padding-right: var(--prg-pad);
+  padding-inline-end: var(--prg-pad);
 }
 .prg-table tbody tr:last-child td,
 .prg-markdown tbody tr:last-child td {
@@ -397,7 +446,7 @@
 }
 .prg-table [data-align="end"],
 .prg-table td[data-numeric] {
-  text-align: right;
+  text-align: end;
 }
 @media (hover: hover) {
   .prg-table tbody tr:hover td {
@@ -457,15 +506,23 @@
     grid-template-columns: repeat(var(--prg-columns), minmax(0, 1fr));
   }
 }
+/* Controls keep room for a finger: on a phone they stand under each other. */
+@container prg (max-width: 439px) {
+  .prg-grid.prg-grid:has(> .prg-node > .prg-field) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
 /* Figures that belong together are cells of one panel: round outside, tight inside. */
 .prg-grid:has(> .prg-node > .prg-kpi):not(:has(> .prg-node > :not(.prg-kpi))) {
-  gap: 2px;
+  gap: 1px;
   border-radius: var(--prg-radius);
+  background: var(--prg-seam);
   box-shadow: var(--prg-raise);
   overflow: clip;
 }
 .prg-grid:not(:has(> .prg-node > :not(.prg-kpi))) > .prg-node > .prg-kpi {
-  border-radius: var(--prg-cell-radius);
+  border-radius: 0;
   box-shadow: none;
 }
 /* Containers space children with gap: node wrappers are display: contents, so margins on them would not apply. */
@@ -475,6 +532,7 @@
 .prg-keyvalue,
 .prg-checklist,
 .prg-timeline,
+.prg-steps,
 .prg-tabs [role="tabpanel"]:not([hidden]) {
   display: flex;
   flex-direction: column;
@@ -490,7 +548,7 @@
   margin: 0;
 }
 .prg-count {
-  margin-left: var(--prg-space-1);
+  margin-inline-start: var(--prg-space-1);
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
   font-weight: 500;
@@ -501,25 +559,28 @@
   border-top: 1px solid var(--prg-border);
   margin: var(--prg-space-2) 0;
 }
-.prg-tablist {
+/* One choice of a few, all in view: tabs, and Segmented. */
+:is(.prg-tablist, .prg-segmented) {
   display: flex;
   gap: 2px;
   width: fit-content;
   max-width: 100%;
   padding: 3px;
-  border-radius: calc(var(--prg-control-radius) + 3px);
+  border-radius: calc(var(--prg-round) + 3px);
   background: color-mix(in srgb, var(--prg-text) 7%, transparent);
   overflow-x: auto;
   scrollbar-width: none;
 }
-.prg-tablist [role="tab"] {
+:is(.prg-tablist [role="tab"], .prg-segmented label) {
   position: relative;
   z-index: 1;
+  display: grid;
   flex: none;
-  min-height: calc(var(--prg-target) - 4px);
-  padding: 0 14px;
+  place-items: center;
+  min-height: var(--prg-inner);
+  padding: 0 15px;
   border: 0;
-  border-radius: var(--prg-control-radius);
+  border-radius: var(--prg-round);
   background: none;
   color: var(--prg-muted);
   font: inherit;
@@ -527,22 +588,24 @@
   font-weight: 500;
   cursor: pointer;
 }
-/* The pill lies under every label, so words stay readable while it slides. */
-.prg-tablist [role="tab"][aria-selected="true"] {
-  z-index: 0;
-}
-.prg-tablist [role="tab"]::after {
+:is(.prg-tablist [role="tab"], .prg-segmented label)::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
 }
-.prg-tablist [role="tab"]:hover,
-.prg-tablist [role="tab"][aria-selected="true"] {
+@media (hover: hover) {
+  :is(.prg-tablist [role="tab"], .prg-segmented label):hover {
+    color: var(--prg-text);
+  }
+}
+/* The pill lies under every label, so words stay readable while it slides. */
+:is(.prg-tablist [aria-selected="true"], .prg-segmented label:has(:checked)) {
+  z-index: 0;
   color: var(--prg-text);
 }
-.prg-tablist [role="tab"][aria-selected="true"]::after {
+:is(.prg-tablist [aria-selected="true"], .prg-segmented label:has(:checked))::after {
   background: var(--prg-pill);
   box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 2px 6px -2px rgb(0 0 0 / 14%);
 }
@@ -550,12 +613,32 @@
   outline-offset: -2px;
 }
 .prg-tabs [role="tabpanel"] {
-  padding-top: var(--prg-space-4);
+  margin-top: var(--prg-space-4);
+  border-radius: var(--prg-radius);
+}
+/* More options than fit: the edge they continue past fades, and clears at the end of the scroll. */
+@property --prg-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes prg-more {
+  from {
+    --prg-more: 32px;
+  }
+}
+@supports (animation-timeline: scroll(self x)) {
+  :is(.prg-tablist, .prg-segmented) {
+    mask-image: linear-gradient(to var(--prg-end), #000 calc(100% - var(--prg-more)), transparent);
+    animation: prg-more linear both;
+    animation-timeline: scroll(self x);
+  }
 }
 .prg-accordion {
   padding-inline: var(--prg-pad);
 }
 .prg-accordion summary {
+  border-radius: var(--prg-control-radius);
   cursor: pointer;
   min-height: max(var(--prg-target), 48px);
   display: flex;
@@ -588,7 +671,7 @@
   flex: none;
 }
 .prg-callout {
-  --prg-tone: var(--prg-accent);
+  --prg-tone: var(--prg-muted);
   display: flex;
   gap: 10px;
   border-radius: var(--prg-radius);
@@ -650,10 +733,6 @@
   border-radius: var(--prg-radius);
   background: var(--prg-cell);
   box-shadow: var(--prg-raise);
-}
-:is(.prg-card, .prg-form) .prg-kpi {
-  border-radius: var(--prg-control-radius);
-  box-shadow: none;
 }
 .prg-kpi-label {
   color: var(--prg-muted);
@@ -753,22 +832,18 @@
 }
 .prg-keyvalue dl {
   display: grid;
-  gap: 2px;
+  gap: 1px;
+  background: var(--prg-seam);
   margin: 0;
   border-radius: var(--prg-radius);
   box-shadow: var(--prg-raise);
   overflow: clip;
   font-size: var(--prg-size-0);
 }
-:is(.prg-card, .prg-form) .prg-keyvalue dl {
-  border-radius: var(--prg-control-radius);
-  box-shadow: none;
-}
 .prg-kv-row {
   display: flex;
   justify-content: space-between;
   gap: var(--prg-space-4);
-  border-radius: var(--prg-cell-radius);
   padding: 10px var(--prg-pad);
   background: var(--prg-cell);
   line-height: 1.45;
@@ -780,7 +855,7 @@
   margin: 0;
   font-weight: 500;
   font-variant-numeric: lining-nums tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 .prg-progress-head {
   display: flex;
@@ -819,6 +894,93 @@
   background: var(--prg-accent-fill);
 }
 
+/*
+ * One card, one story: what is inside lies on the card itself, parted by space. A figure on its own
+ * leads; controls that belong together sit in a shallow tray, so what you set reads apart from what
+ * you get.
+ */
+:is(.prg-card, .prg-form) {
+  gap: 20px;
+}
+.prg-card-title,
+.prg-form > .prg-section-title {
+  margin-bottom: -8px;
+}
+:is(.prg-card, .prg-form) .prg-kpi {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:is(.prg-card, .prg-form) .prg-grid:has(> .prg-node > .prg-kpi):not(:has(> .prg-node > :not(.prg-kpi))) {
+  gap: 16px var(--prg-space-6);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+:is(.prg-card, .prg-form) > .prg-node > .prg-kpi > .prg-kpi-value {
+  font-size: clamp(2rem, 7cqi, 2.75rem);
+  letter-spacing: -0.036em;
+  line-height: 1.12;
+}
+:is(.prg-card, .prg-form) .prg-keyvalue dl {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:is(.prg-card, .prg-form) .prg-kv-row {
+  padding-inline: 0;
+  border-top: 1px solid var(--prg-hairline);
+  background: none;
+}
+:is(.prg-card, .prg-form) .prg-kv-row:first-child {
+  border-top: 0;
+}
+.prg-card > .prg-node > :is(.prg-grid, .prg-row):has(> .prg-node + .prg-node > .prg-field):not(:has(> .prg-node > :not(.prg-field))) {
+  padding: 12px 16px 10px;
+  border-radius: var(--prg-control-radius);
+  background: color-mix(in srgb, var(--prg-text) 4.5%, transparent);
+}
+@container prg (max-width: 359px) {
+  :is(.prg-card, .prg-form) .prg-grid > .prg-node > .prg-kpi {
+    padding: 0;
+  }
+  :is(.prg-card, .prg-form) .prg-grid:has(> .prg-node > .prg-kpi):not(:has(> .prg-node > :not(.prg-kpi))) {
+    gap: 14px;
+  }
+}
+/* The card has its title and its figure: a chart inside it is named and read quietly. */
+.prg-card-title ~ .prg-node :is(.prg-chart-title, .prg-section-title, .prg-table caption) {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-card:has(.prg-kpi) .prg-read[data-headline] .prg-legend {
+  gap: 0 var(--prg-space-4);
+}
+.prg-card:has(.prg-kpi) .prg-read[data-headline] .prg-legend li .prg-legend-value {
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: 0;
+  line-height: inherit;
+}
+/* Where the figures come from, in the host's words. */
+.prg-source {
+  margin: 10px 0 0;
+  padding-inline: var(--prg-pad);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  line-height: 1.45;
+}
+.prg-stack > .prg-node > .prg-source {
+  margin-top: -6px;
+}
+:is(.prg-card, .prg-form) .prg-source {
+  margin: 0;
+  padding: 0;
+}
+
 /* Charts */
 .prg-chart {
   position: relative;
@@ -826,7 +988,7 @@
   min-width: 0;
 }
 .prg-chart-title {
-  padding-right: 68px;
+  padding-inline-end: 68px;
 }
 .prg-read {
   display: flex;
@@ -836,6 +998,23 @@
   margin: 2px 0 var(--prg-space-2);
   font-size: var(--prg-size-label);
   line-height: 1.6;
+}
+.prg-read[data-headline] .prg-legend {
+  gap: 0 28px;
+}
+.prg-read[data-headline] .prg-legend li {
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.prg-read[data-headline] .prg-legend-value {
+  font-family: var(--prg-font-display);
+  font-size: 1.625rem;
+  letter-spacing: -0.026em;
+  line-height: 1.25;
+}
+/* With several lines the place comes first, so it never ends up alone on a line of its own. */
+.prg-read[data-many] .prg-read-at {
+  order: -1;
 }
 .prg-read-at {
   color: var(--prg-muted);
@@ -974,7 +1153,7 @@ svg:has(.prg-bar) .prg-cursor {
   font-variant-numeric: lining-nums tabular-nums;
 }
 .prg-parts .prg-legend-value {
-  text-align: right;
+  text-align: end;
 }
 .prg-donut-total {
   fill: var(--prg-text);
@@ -990,7 +1169,7 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-chart-data > summary {
   position: absolute;
   top: calc(var(--prg-pad) + (1.35 * var(--prg-size-title) - var(--prg-target)) / 2);
-  right: calc(var(--prg-pad) - 10px);
+  inset-inline-end: calc(var(--prg-pad) - 10px);
   padding: 0 10px;
   border-radius: var(--prg-control-radius);
   display: inline-flex;
@@ -1036,6 +1215,247 @@ svg:has(.prg-bar) .prg-cursor {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* Each row keeps its bar under its words, so a long name never squeezes the figure. */
+.prg-ranking ol {
+  margin: var(--prg-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--prg-size-0);
+  line-height: 1.4;
+}
+.prg-ranking .prg-chart-title {
+  padding-inline-end: 0;
+}
+.prg-ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 7px var(--prg-space-3);
+  padding-bottom: 16px;
+}
+.prg-ranking li:last-child {
+  padding-bottom: 2px;
+}
+.prg-ranking-name {
+  font-weight: 500;
+}
+.prg-ranking-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-ranking-change .prg-icon {
+  width: 12px;
+  height: 12px;
+}
+.prg-ranking-value {
+  grid-column: 3;
+  min-width: 5em;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+}
+.prg-ranking-track {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--prg-text) 7%, transparent);
+  overflow: hidden;
+}
+@container prg (max-width: 359px) {
+  .prg-ranking-name {
+    grid-column: 1 / -1;
+  }
+  .prg-ranking-change {
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+/* Slid in rather than scaled, so its round end keeps its shape. */
+.prg-ranking-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--prg-s1);
+  transform: translateX(calc((var(--prg-share) - 1) * 100% * var(--prg-dir)));
+}
+.prg-ranking-track i[data-negative] {
+  background: var(--prg-control-border);
+}
+.prg-gauge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.prg-gauge-dial {
+  position: relative;
+  width: 8.25rem;
+}
+.prg-gauge-dial svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--prg-text) 9%, transparent);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.prg-gauge-dial path + path {
+  stroke: var(--prg-s1);
+  stroke-dasharray: 100 200;
+}
+.prg-gauge-dial path[data-empty] {
+  opacity: 0;
+}
+.prg-gauge-value {
+  position: absolute;
+  inset: 8px 14px 0;
+  display: grid;
+  place-content: center;
+  font-family: var(--prg-font-display);
+  font-size: min(1.625rem, 10.5rem / var(--prg-chars));
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.026em;
+  text-align: center;
+  white-space: nowrap;
+}
+.prg-gauge-label {
+  font-size: var(--prg-size-title);
+  font-weight: 600;
+}
+.prg-gauge-max {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-steps ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--prg-size-0);
+  line-height: 1.4;
+}
+.prg-steps li {
+  --prg-step-color: var(--prg-control-border);
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 1px 12px;
+  padding-bottom: 18px;
+}
+.prg-steps li:is([data-status="done"], [data-status="active"]) {
+  --prg-step-color: var(--prg-accent-fill);
+}
+.prg-steps li[data-status="failed"] {
+  --prg-step-color: var(--prg-danger);
+}
+.prg-steps li:last-child {
+  padding-bottom: 0;
+}
+.prg-step-mark {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--prg-step-color);
+  color: var(--prg-accent-fill-contrast);
+}
+/* The tick is always there and undrawn until its step is done. */
+.prg-steps li:not([data-status="done"], [data-status="failed"]) .prg-step-mark .prg-icon {
+  visibility: hidden;
+}
+.prg-steps li:not([data-status="failed"]) .prg-step-mark path {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+}
+.prg-steps li[data-status="done"] .prg-step-mark path {
+  stroke-dashoffset: 0;
+}
+.prg-steps li[data-status="done"] .prg-step-mark {
+  background: var(--prg-step-color);
+}
+.prg-steps li[data-status="active"] .prg-step-mark {
+  box-shadow: inset 0 0 0 6.5px var(--prg-step-color), 0 0 0 4px color-mix(in srgb, var(--prg-step-color) 16%, transparent);
+}
+.prg-steps li[data-status="failed"] .prg-step-mark {
+  color: var(--prg-danger);
+}
+.prg-step-label {
+  padding-top: 1px;
+  font-weight: 500;
+}
+.prg-steps li[data-status="active"] .prg-step-label {
+  font-weight: 600;
+}
+.prg-steps li[data-status="todo"] .prg-step-label,
+.prg-step-word,
+.prg-step-detail {
+  color: var(--prg-muted);
+}
+.prg-step-detail {
+  grid-column: 2;
+  font-size: var(--prg-size-label);
+}
+.prg-steps li:not(:last-child)::before,
+.prg-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 4px;
+  inset-inline-start: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--prg-text) 12%, transparent);
+}
+.prg-steps li:not(:last-child)::after {
+  background: var(--prg-accent-fill);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+}
+.prg-steps li[data-status="done"]:not(:last-child)::after {
+  transform: none;
+}
+/* Side by side while each step has room for its words. */
+@container prg (min-width: 560px) {
+  .prg-steps ol:not(:has(> :nth-child(7))) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) > li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2px;
+    padding: 0;
+    padding-inline-end: 12px;
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) .prg-step-mark {
+    grid-row: auto;
+    margin-bottom: 6px;
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) .prg-step-detail {
+    grid-column: auto;
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) > li:not(:last-child)::before,
+  .prg-steps ol:not(:has(> :nth-child(7))) > li:not(:last-child)::after {
+    top: 10px;
+    inset-inline-end: 6px;
+    bottom: auto;
+    inset-inline-start: 28px;
+    width: auto;
+    height: 2px;
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) > li:not(:last-child)::after {
+    transform: scaleX(0);
+    transform-origin: calc(50% - 50% * var(--prg-dir)) 50%;
+  }
+}
+
 /* Controls. The field sets the width, so a slider's label, value and track share their edges. */
 .prg-field {
   width: 100%;
@@ -1046,6 +1466,8 @@ svg:has(.prg-bar) .prg-cursor {
   min-width: 0;
 }
 .prg-field label,
+.prg-field-name,
+.prg-choices legend,
 .prg-field-head {
   font-size: var(--prg-size-label);
   font-weight: 500;
@@ -1060,12 +1482,12 @@ svg:has(.prg-bar) .prg-cursor {
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])) {
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"], [type="radio"])) {
   width: 100%;
   min-height: var(--prg-target);
-  padding: 6px var(--prg-space-3);
+  padding: 6px 14px;
   border: 1px solid var(--prg-control-border);
-  border-radius: var(--prg-control-radius);
+  border-radius: var(--prg-round);
   background-color: var(--prg-field);
   color: var(--prg-text);
   font: inherit;
@@ -1073,7 +1495,7 @@ svg:has(.prg-bar) .prg-cursor {
   line-height: 1.4;
 }
 .prg-field select {
-  padding-right: 2.25rem;
+  padding-inline-end: 2.25rem;
   text-overflow: ellipsis;
   cursor: pointer;
   appearance: none;
@@ -1084,7 +1506,7 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-field:has(> select)::after {
   content: "";
   position: absolute;
-  right: 14px;
+  inset-inline-end: 14px;
   bottom: calc(var(--prg-target) / 2 - 2px);
   width: 7px;
   height: 7px;
@@ -1094,7 +1516,59 @@ svg:has(.prg-bar) .prg-cursor {
   pointer-events: none;
 }
 .prg-field textarea {
+  border-radius: var(--prg-control-radius);
   resize: vertical;
+}
+/* The open list, where the browser lets a page draw it. Elsewhere the system's own list opens. */
+@supports (appearance: base-select) {
+  .prg-field select,
+  .prg-field select::picker(select) {
+    appearance: base-select;
+  }
+  .prg-field select::picker-icon {
+    display: none;
+  }
+  .prg-field select::picker(select) {
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    scrollbar-width: thin;
+    margin-block: 6px;
+    padding: 5px;
+    border: 0;
+    border-radius: min(calc(var(--prg-round) + 1px), 18px);
+    background: var(--prg-surface);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--prg-text) 10%, transparent), 0 4px 10px -2px rgb(0 0 0 / 10%), 0 18px 40px -12px rgb(0 0 0 / 28%);
+    color: var(--prg-text);
+  }
+  .prg-field select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--prg-target);
+    padding: 6px 10px;
+    border-radius: min(calc(var(--prg-round) - 4px), 13px);
+    background: none;
+    font-size: var(--prg-size-0);
+  }
+  .prg-field select option:checked {
+    font-weight: 600;
+  }
+  .prg-field select option:hover {
+    background: color-mix(in srgb, var(--prg-text) 7%, transparent);
+  }
+  .prg-field select option:focus-visible {
+    outline: 2px solid var(--prg-focus);
+    outline-offset: -2px;
+  }
+  .prg-field select option::checkmark {
+    content: "";
+    order: 1;
+    width: 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: var(--prg-accent);
+    clip-path: var(--prg-tick);
+  }
 }
 .prg-field ::placeholder {
   color: var(--prg-muted);
@@ -1104,13 +1578,12 @@ svg:has(.prg-bar) .prg-cursor {
   background: var(--prg-surface);
   color: var(--prg-text);
 }
-.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])):hover {
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"], [type="radio"])):hover {
   border-color: var(--prg-muted);
 }
 /* The border itself becomes the focus ring: crisp, and nothing around it moves. */
-.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"])):focus-visible {
+.prg-field :is(select, textarea, input:not([type="checkbox"], [type="range"], [type="radio"])):focus-visible {
   border-color: var(--prg-focus);
-  border-radius: var(--prg-control-radius);
   outline: 1px solid var(--prg-focus);
   outline-offset: 0;
 }
@@ -1142,24 +1615,36 @@ svg:has(.prg-bar) .prg-cursor {
   width: 10px;
   height: 10px;
   background: var(--prg-accent-fill-contrast);
-  clip-path: polygon(13% 45%, 2% 57%, 38% 92%, 98% 20%, 86% 9%, 37% 69%);
-  transform: scale(0);
+  clip-path: var(--prg-tick);
+  opacity: 0;
+  transform: scale(0.6);
 }
 .prg-field-inline input[type="checkbox"]:checked {
   border-color: var(--prg-accent-fill);
   background: var(--prg-accent-fill);
 }
 .prg-field-inline input[type="checkbox"]:checked::before {
+  opacity: 1;
   transform: none;
 }
 .prg-field input[type="range"] {
-  --prg-track: linear-gradient(to right, var(--prg-accent-fill) var(--prg-fill, 0%), color-mix(in srgb, var(--prg-text) 18%, transparent) var(--prg-fill, 0%));
+  --prg-track: linear-gradient(to var(--prg-end), var(--prg-accent-fill) var(--prg-fill, 0%), color-mix(in srgb, var(--prg-text) 18%, transparent) var(--prg-fill, 0%));
   width: 100%;
-  min-height: 28px;
+  min-height: var(--prg-target);
   margin: 0;
   background: none;
+  outline: 0;
   cursor: pointer;
   appearance: none;
+}
+.prg-field:has(input[type="range"]) {
+  max-width: none;
+}
+.prg-field input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--prg-focus);
+}
+.prg-field input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--prg-focus);
 }
 .prg-field input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
@@ -1190,14 +1675,221 @@ svg:has(.prg-bar) .prg-cursor {
   background: var(--prg-accent-fill);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
 }
-.prg-field input[type="range"]:hover::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+@media (hover: hover) {
+  .prg-field input[type="range"]:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+  }
 }
-.prg-field input[type="range"]:hover::-moz-range-thumb {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+@media (hover: hover) {
+  .prg-field input[type="range"]:hover::-moz-range-thumb {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+  }
+}
+.prg-field input[type="range"]:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+  scale: 1.1;
+}
+.prg-field input[type="range"]:active::-moz-range-thumb {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--prg-accent-fill) 18%, transparent);
+  scale: 1.1;
+}
+/* A switch takes effect at once. The thumb leans into a press, then springs across. */
+.prg-switch {
+  justify-content: space-between;
+}
+.prg-switch label {
+  flex: 1;
+  padding-block: max(8px, (var(--prg-target) - 1.4em) / 2);
+}
+.prg-field.prg-switch input[type="checkbox"] {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 42px;
+  height: 26px;
+  border: 0;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--prg-text) 56%, var(--prg-surface));
+}
+.prg-field.prg-switch input[type="checkbox"]::before {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+  clip-path: none;
+  opacity: 1;
+  transform: none;
+}
+.prg-field.prg-switch input[type="checkbox"]:checked {
+  background: var(--prg-accent-fill);
+}
+.prg-field.prg-switch input[type="checkbox"]:checked::before {
+  background: var(--prg-accent-fill-contrast);
+  transform: translateX(calc(16px * var(--prg-dir)));
+}
+.prg-switch input[type="checkbox"]:active::before {
+  width: 24px;
+}
+.prg-switch input[type="checkbox"]:checked:active::before {
+  margin-inline-start: -4px;
+}
+.prg-segmented label:has(:focus-visible) {
+  outline: 2px solid var(--prg-focus);
+  outline-offset: -2px;
+}
+:is(.prg-segmented, .prg-choice) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.prg-stepper {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  padding: 3px;
+  border-radius: calc(var(--prg-round) + 3px);
+  background: color-mix(in srgb, var(--prg-text) 7%, transparent);
+}
+.prg-stepper output {
+  min-width: 3.5em;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+}
+.prg-stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--prg-inner);
+  height: var(--prg-inner);
+  padding: 0;
+  border: 0;
+  border-radius: var(--prg-round);
+  background: var(--prg-pill);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  color: var(--prg-text);
+  cursor: pointer;
+}
+.prg-stepper button[aria-disabled="true"] {
+  background: none;
+  box-shadow: none;
+  color: var(--prg-muted);
+  cursor: default;
+}
+.prg-choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.prg-choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.prg-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+.prg-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-content: start;
+  gap: 2px 8px;
+  padding: 13px 14px 14px;
+  border-radius: min(var(--prg-radius), 16px);
+  /* The round mark is what says this can be picked, so the card around it stays quiet. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--prg-text) 8%, transparent);
+  background: color-mix(in srgb, var(--prg-text) 3.5%, var(--prg-field));
+  font-size: var(--prg-size-0);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.prg-choice::before {
+  content: "";
+  grid-area: 1 / 2;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--prg-control-border);
+}
+.prg-choice::after {
+  content: "";
+  grid-area: 1 / 2;
+  place-self: start center;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  background: var(--prg-accent-fill-contrast);
+  clip-path: var(--prg-tick);
+  opacity: 0;
+  transform: scale(0.6);
+}
+@media (hover: hover) {
+  .prg-choice:hover {
+    background: color-mix(in srgb, var(--prg-text) 7%, var(--prg-field));
+  }
+}
+.prg-choice:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--prg-accent-fill);
+  background: color-mix(in srgb, var(--prg-accent-fill) 6%, var(--prg-field));
+}
+.prg-choice:has(:checked)::before {
+  background: var(--prg-accent-fill);
+  box-shadow: none;
+}
+.prg-choice:has(:checked)::after {
+  opacity: 1;
+  transform: none;
+}
+.prg-choice:has(:focus-visible) {
+  outline: 2px solid var(--prg-focus);
+  outline-offset: 2px;
+}
+.prg-choice-name {
+  font-weight: 600;
+}
+.prg-choice-amount,
+.prg-choice-detail {
+  grid-column: 1 / -1;
+}
+.prg-choice-amount {
+  font-family: var(--prg-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+}
+.prg-choice-amount small {
+  color: var(--prg-muted);
+  font-family: var(--prg-font);
+  font-size: var(--prg-size-label);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.prg-choice-detail {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
 }
 /* High-contrast modes replace colours: give the native controls back rather than invisible ones. */
 @media (forced-colors: active) {
+  /* Shadows and tints are dropped here, so panels and the seams between cells become lines. */
+  :is(.prg-card, .prg-form, .prg-chart, .prg-scroll, .prg-codeblock, .prg-callout, .prg-accordion, .prg-kpi, .prg-kv-row):not(:focus-visible) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  :is(.prg-card, .prg-form, .prg-chart, .prg-accordion) :is(.prg-chart, .prg-scroll, .prg-accordion, .prg-kpi, .prg-kv-row):not(:focus-visible) {
+    outline: 0;
+  }
   .prg-field select,
   .prg-field input:is([type="range"], [type="checkbox"]),
   .prg-progress progress {
@@ -1210,6 +1902,45 @@ svg:has(.prg-bar) .prg-cursor {
   .prg-field:has(> select)::after,
   .prg-field-inline input[type="checkbox"]::before {
     content: none;
+  }
+  .prg-segmented label:has(:checked),
+  .prg-choice:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .prg-choice,
+  .prg-stepper button {
+    border: 1px solid CanvasText;
+  }
+  .prg-ranking-track i,
+  .prg-steps li[data-status] .prg-step-mark,
+  .prg-steps li:not(:last-child)::before,
+  .prg-gauge-dial path {
+    forced-color-adjust: none;
+  }
+  .prg-ranking-track i,
+  .prg-steps li:not(:last-child)::before {
+    background: CanvasText;
+  }
+  .prg-steps li .prg-step-mark {
+    border: 2px solid CanvasText;
+    color: CanvasText;
+  }
+  .prg-steps li[data-status="done"] .prg-step-mark {
+    background: CanvasText;
+    color: Canvas;
+  }
+  .prg-steps li[data-status="active"] .prg-step-mark {
+    box-shadow: inset 0 0 0 4px Canvas, inset 0 0 0 11px CanvasText;
+  }
+  .prg-gauge-dial path {
+    stroke: GrayText;
+  }
+  .prg-gauge-dial path + path {
+    stroke: Highlight;
+  }
+  :is(.prg-segmented label, .prg-choice):has(:focus-visible) {
+    outline: 4px double CanvasText;
   }
 }
 .prg-form {
@@ -1228,7 +1959,7 @@ svg:has(.prg-bar) .prg-cursor {
   min-height: var(--prg-target);
   padding: 6px 16px;
   border: 1px solid var(--prg-control-border);
-  border-radius: var(--prg-control-radius);
+  border-radius: var(--prg-round);
   background: var(--prg-fill-color);
   color: var(--prg-text);
   font: inherit;
@@ -1246,14 +1977,15 @@ svg:has(.prg-bar) .prg-cursor {
   border-color: var(--prg-danger);
   color: var(--prg-danger);
 }
-.prg-button:not([aria-disabled="true"]):hover {
-  background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 7%);
+@media (hover: hover) {
+  .prg-button:not([aria-disabled="true"]):hover {
+    background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 7%);
+  }
 }
-.prg-button[data-variant="primary"]:not([aria-disabled="true"]):hover {
-  background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 14%);
-}
-.prg-button:focus-visible {
-  border-radius: var(--prg-control-radius);
+@media (hover: hover) {
+  .prg-button[data-variant="primary"]:not([aria-disabled="true"]):hover {
+    background: color-mix(in srgb, var(--prg-fill-color), var(--prg-text) 14%);
+  }
 }
 .prg-button[aria-disabled="true"] {
   opacity: 0.6;
@@ -1262,6 +1994,11 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-action-status {
   font-size: var(--prg-size-label);
   color: var(--prg-muted);
+}
+.prg-action-status[data-status="success"] .prg-icon {
+  margin-inline-end: 5px;
+  color: var(--prg-success);
+  vertical-align: -3px;
 }
 .prg-action-status[data-status="error"] {
   color: var(--prg-danger);
@@ -1349,11 +2086,11 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-timeline li:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: 4px;
+  inset-inline-start: 4px;
 }
 .prg-timeline li::before {
   top: calc(0.725em - 4.5px);
-  left: 0;
+  inset-inline-start: 0;
   width: 9px;
   height: 9px;
   border: 2px solid var(--prg-accent);
@@ -1375,7 +2112,17 @@ svg:has(.prg-bar) .prg-cursor {
 @container prg (max-width: 420px) {
   .prg-table :is(th, td):not(:first-child, :last-child),
   .prg-markdown :is(th, td):not(:first-child, :last-child) {
-    padding-inline: 8px;
+    padding-inline: 5px;
+  }
+  .prg-tablist [role="tab"] {
+    padding-inline: 11px;
+  }
+}
+@container prg (min-width: 560px) {
+  /* Figures end where the next column's words begin: keep them apart. */
+  .prg-table td[data-align="end"] + td[data-align="start"],
+  .prg-table th[data-align="end"] + th[data-align="start"] {
+    padding-inline-start: 28px;
   }
 }
 @container prg (max-width: 300px) {
@@ -1402,6 +2149,7 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-roll {
   position: absolute;
   inset: 0;
+  white-space: nowrap;
   -webkit-text-fill-color: currentcolor;
 }
 .prg-figure[data-roll] {
@@ -1429,8 +2177,12 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-field :is(select, input, textarea),
 .prg-chart-data > summary,
 .prg-code-copy,
-.prg-table td {
-  transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
+.prg-table td,
+.prg-segmented label,
+.prg-stepper button,
+.prg-choice,
+.prg-switch input[type="checkbox"] {
+  transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
 }
 .prg-bar,
 .prg-slice {
@@ -1469,8 +2221,104 @@ svg:has(.prg-bar) .prg-cursor {
   svg[data-steady] .prg-bar {
     transition: opacity 120ms ease-out, x 280ms var(--prg-ease), y 280ms var(--prg-ease), width 280ms var(--prg-ease), height 280ms var(--prg-ease);
   }
-  svg[data-steady] .prg-line path {
-    transition: d 280ms var(--prg-ease);
+  svg[data-steady] :is(.prg-line path, .prg-slice) {
+    transition: opacity 120ms ease-out, d 280ms var(--prg-ease);
+  }
+  /* The scale travels with the marks it measures, and what it gains fades in. */
+  svg[data-steady] :is(.prg-tick, .prg-bar-label) {
+    transition: transform 280ms var(--prg-ease), opacity 200ms ease-out;
+  }
+  @starting-style {
+    svg[data-steady] .prg-tick {
+      opacity: 0;
+    }
+  }
+  /* Reading along a line: the cursor and its dots slip from point to point. */
+  .prg-cursor {
+    transition: transform 110ms ease-out, opacity 110ms ease-out;
+  }
+  svg[data-pointed] > .prg-dot {
+    transition: cx 110ms ease-out, cy 110ms ease-out, r 160ms var(--prg-spring);
+  }
+  @starting-style {
+    .prg-cursor {
+      opacity: 0;
+    }
+    svg[data-pointed] > .prg-dot {
+      r: 0;
+    }
+  }
+  .prg-gauge-dial path + path {
+    transition: stroke-dashoffset 450ms var(--prg-ease), opacity 120ms ease-out;
+  }
+  .prg-node[data-prg-arrive] .prg-ranking-track i {
+    animation: prg-slide-in 520ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+  }
+  .prg-node[data-prg-arrive] .prg-gauge-dial path + path {
+    animation: prg-sweep 700ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+  }
+  .prg-step-mark {
+    transition: background-color 200ms ease-out, box-shadow 320ms var(--prg-spring);
+  }
+  .prg-steps li::after {
+    transition: transform 360ms var(--prg-ease);
+  }
+  /* A tick is drawn the way a hand would, at the moment something is done. */
+  .prg-step-mark .prg-icon path {
+    transition: stroke-dashoffset 320ms ease-out;
+  }
+  .prg-action-status .prg-icon path {
+    stroke-dasharray: 46;
+    transition: stroke-dashoffset 320ms ease-out;
+  }
+  @starting-style {
+    .prg-action-status .prg-icon path {
+      stroke-dashoffset: 46;
+    }
+  }
+  .prg-field:has(> select)::after {
+    transition: transform 220ms var(--prg-spring);
+  }
+  .prg-field:has(> select:open)::after {
+    transform: translateY(3px) rotate(225deg);
+  }
+  .prg-field select::picker(select) {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: 50% 0;
+    transition: opacity 110ms ease-out, transform 150ms ease-out, overlay 150ms allow-discrete, display 150ms allow-discrete;
+  }
+  .prg-field select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+    transition-duration: 140ms, 200ms, 200ms, 200ms; /* Closing is quicker than opening. */
+  }
+  @starting-style {
+    .prg-field select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+  .prg-switch input[type="checkbox"]::before {
+    transition: transform 260ms var(--prg-spring), width 160ms ease-out, margin 160ms ease-out;
+  }
+  .prg-choice {
+    transition: background-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms var(--prg-ease);
+  }
+  .prg-choice::before {
+    transition: background-color 140ms ease-out;
+  }
+  .prg-choice::after {
+    transition: opacity 100ms ease-out, transform 200ms var(--prg-ease);
+  }
+  .prg-choice:active {
+    transform: scale(0.985);
+  }
+  .prg-stepper button {
+    transition: color 120ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out, transform 120ms ease-out;
+  }
+  .prg-stepper button:not([aria-disabled="true"]):active {
+    transform: scale(0.9);
   }
   svg[data-steady] .prg-line .prg-dot {
     transition: cx 280ms var(--prg-ease), cy 280ms var(--prg-ease);
@@ -1491,13 +2339,13 @@ svg:has(.prg-bar) .prg-cursor {
     transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out;
   }
   .prg-field-inline input[type="checkbox"]::before {
-    transition: transform 140ms var(--prg-ease);
+    transition: opacity 100ms ease-out, transform 200ms var(--prg-ease);
   }
   .prg-field input[type="range"]::-webkit-slider-thumb {
-    transition: box-shadow 140ms ease-out;
+    transition: box-shadow 180ms ease-out, scale 220ms var(--prg-spring);
   }
   .prg-field input[type="range"]::-moz-range-thumb {
-    transition: box-shadow 140ms ease-out;
+    transition: box-shadow 180ms ease-out, scale 220ms var(--prg-spring);
   }
   .prg-accordion summary::after {
     transition: transform 200ms var(--prg-ease);
@@ -1530,6 +2378,16 @@ svg:has(.prg-bar) .prg-cursor {
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+@keyframes prg-slide-in {
+  from {
+    transform: translateX(calc(-100% * var(--prg-dir)));
+  }
+}
+@keyframes prg-sweep {
+  from {
+    stroke-dashoffset: 100;
   }
 }
 @keyframes prg-show {

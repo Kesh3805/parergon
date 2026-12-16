@@ -1,0 +1,27 @@
+Parergon is early. This page is the honest version.
+
+## Works today
+
+- React 18 and 19, with server rendering.
+- {{count}} components, four brands, and light and dark.
+- Streaming with lost, repeated and out of order events.
+- Automatic mode, planned answers, actions, and your own components.
+- Messages from the AI SDK, and part of A2UI 1.0.
+- The first load is under 45 KB, compressed, without React. Markdown and maths load separately when an answer needs them. Every change is checked against that limit.
+
+## Not there yet
+
+- **It is not on npm.** The package names may change before it is.
+- **Breaking changes will happen.** There is no version to pin.
+- **React only.** The engine has no framework in it, but nobody has written another renderer.
+- **US English number formats**, and English words such as "No value".
+- **No AG-UI adapter.**
+- **No ready-made prompt** that has been tested with models.
+
+## Not tested yet
+
+- With a screen reader, by a person.
+- By anyone outside the project, in a real product.
+- Against people's own judgement of which answers look best as a chart, a table or plain text.
+
+Tests run in Chromium, with a smaller set in Firefox and Safari's engine. The [traceability table](https://github.com/Kesh3805/parergon/blob/main/docs/genesis/TRACEABILITY.md) lists each requirement with its test.
