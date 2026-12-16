@@ -293,10 +293,6 @@ h2 {
   transform: scale(1.12);
 }
 
-main {
-  overflow-x: clip; /* The glass may hang over the edge of a small screen. */
-}
-
 /* Below it ------------------------------------------------------------------------- */
 
 main > section {
@@ -309,86 +305,36 @@ main > section {
   gap: 22px;
 }
 
-/* A glass over the text */
-@property --r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+/* The same answer, twice: the first as it would arrive, the second in the frame. */
+.as-text,
+.as-interface {
+  padding: 34px;
+  border-radius: 46px;
 }
 
-.stage {
-  --r: clamp(120px, 14vw, 195px);
-  position: relative;
-  display: grid;
-  align-items: start;
-  touch-action: pan-y;
-  transition: --r 650ms var(--ease);
-}
-
-.stage[data-open] {
-  --r: 1600px;
-}
-
-.stage > div {
-  grid-area: 1 / 1;
-  padding: 12px 4px;
-}
-
+/* As wide a margin as the frame and its own, so both start on one line; larger, as it has no picture. */
 .as-text {
-  font-size: clamp(1.125rem, 1.95vw, 1.75rem);
+  padding: 46px;
+  background: var(--groove);
+  font-size: clamp(1.1875rem, 1.55vw, 1.4375rem);
 }
 
 .as-text .prg-message {
-  max-width: 44em;
   font-size: inherit;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-/* It reaches a little past the stage, so the glass is full where it hangs over the edge. */
-.stage > .as-interface {
-  --past: 40px;
-  margin: calc(-1 * var(--past));
-  padding: calc(12px + var(--past)) calc(4px + var(--past));
-  background: var(--wall);
-  clip-path: circle(var(--r) at calc(var(--x, 50%) + var(--past) * var(--moved, 0)) calc(var(--y, 50%) + var(--past) * var(--moved, 0)));
+.as-interface {
+  border: 12px solid var(--frame);
+  background: var(--mat);
 }
 
-/* Closed, the text decides how tall this is. */
-.stage:not([data-open]) > .as-interface {
-  position: absolute;
-  inset: 0 0 auto;
-  min-height: calc(100% + 2 * var(--past));
-}
-
-.rim {
-  position: absolute;
-  top: var(--y, 50%);
-  left: var(--x, 50%);
-  width: calc(2 * var(--r) + 16px);
-  aspect-ratio: 1;
-  border: 10px solid var(--frame);
-  border-radius: 50%;
-  box-shadow: 0 26px 44px -22px rgb(0 0 0 / 45%);
-  translate: -50% -50%;
-  transition: opacity 200ms;
-  pointer-events: none;
-}
-
-.stage[data-open] .rim {
-  opacity: 0;
-}
-
-.lens,
 .refusal,
 .start {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 48px clamp(40px, 7vw, 110px);
   align-items: center;
-}
-
-.lens {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
 }
 
 /* A plan that is refused */
@@ -430,6 +376,10 @@ main > section {
   width: 100%;
 }
 
+.twice .pair {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
 .pair figure {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -437,7 +387,7 @@ main > section {
   margin: 0;
 }
 
-.pair figcaption {
+.pair > figure > figcaption {
   padding-left: 26px;
   color: var(--ink-2);
   font-weight: 500;
@@ -492,12 +442,14 @@ mark {
   border-color: var(--groove);
 }
 
+.twice,
 .refusal {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 40px;
 }
 
-.refusal .words {
+:is(.twice, .refusal) .words {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 22px clamp(32px, 5vw, 88px);
   align-items: end;
@@ -605,15 +557,11 @@ footer span {
 
 @media (max-width: 1020px) {
   .hero,
-  .lens,
-  .refusal .words,
+  :is(.twice, .refusal) .words,
   .pair,
+  .twice .pair,
   .start {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .as-text {
-    font-size: 1.3125rem;
   }
 
   .hero {
@@ -686,8 +634,19 @@ footer span {
     padding: 0 8px;
   }
 
+  .as-text,
+  .as-interface {
+    padding: 22px 18px;
+    border-radius: 36px;
+  }
+
   .as-text {
+    padding: 26px;
     font-size: 1.125rem;
+  }
+
+  .as-interface {
+    border-width: 9px;
   }
 
   .switch {
@@ -724,7 +683,6 @@ footer span {
 /* Without script the frames are plain, and what cannot work is not offered. */
 @media (scripting: none) {
   .hand,
-  .lens .go,
   .switch,
   .trades {
     display: none;
