@@ -57,6 +57,10 @@
       "types": "./dist/packs/index.d.ts",
       "default": "./dist/packs/index.js"
     },
+    "./packs/examples": {
+      "types": "./dist/packs/examples.d.ts",
+      "default": "./dist/packs/examples.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./extras.css": "./dist/extras.css",
     "./packs.css": "./dist/packs.css",
