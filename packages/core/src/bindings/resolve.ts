@@ -43,8 +43,8 @@ function without(value: unknown, tokens: readonly string[], mark?: unknown): unk
   return copy;
 }
 
-/** What is withheld inside a container, as pointers relative to it. */
-const withheldIn = (pointer: string, annotations: DataAnnotations = {}) => Object.keys(annotations).flatMap((key) => (annotations[key] === "suppressed" && key.startsWith(pointer + "/") ? [key.slice(pointer.length)] : []));
+/** What is withheld inside a container, as pointers relative to it; with `loading`, what is still on its way too. */
+const withheldIn = (pointer: string, annotations: DataAnnotations = {}, loading?: boolean) => Object.keys(annotations).flatMap((key) => ((loading || annotations[key] === "suppressed") && key.startsWith(pointer + "/") ? [key.slice(pointer.length)] : []));
 
 /**
  * Suppression is a policy decision, so it must also hold when a binding targets an ancestor of the
@@ -87,7 +87,7 @@ export interface BoundValue {
   readonly propPointer: string;
   readonly dataPointer: string;
   readonly state: ValueState;
-  /** Where values were taken out of it, relative to `dataPointer`: a figure worked out from the rest would be wrong. */
+  /** Where values were taken out of it or are still loading, relative to `dataPointer`: a figure worked out from the rest would be wrong. */
   readonly withheld?: readonly string[];
 }
 
@@ -135,7 +135,7 @@ export function resolveProps(
           ? { state: "invalid", reason: piped.reason }
           : stateFor(piped.value);
       }
-      bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state, ...(annotations && { withheld: withheldIn(value.path, annotations) }) });
+      bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state, ...(annotations && { withheld: withheldIn(value.path, annotations, true) }) });
       if (resolution.state === "invalid") {
         diagnostics.push(diag("value.invalid", "error", `Binding could not be resolved: ${resolution.reason}`, { ...context, pointer: value.path, prop: pointer }));
       } else if (resolution.state === "missing") {
