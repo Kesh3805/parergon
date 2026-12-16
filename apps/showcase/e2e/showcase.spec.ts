@@ -30,14 +30,14 @@ test.describe("flagship experiences (PRD §4)", () => {
     await settled(page);
     const r = reply(page);
     await expect(r.getByText("$1,482,000")).toBeVisible();
-    await expect(r.getByRole("table", { name: "Revenue by region" }).locator("tbody tr").first()).toContainText("West");
+    await expect(r.locator(".prg-ranking-name").first()).toHaveText("West");
     const chart = r.getByRole("img", { name: /^Line chart/ });
     await expect(chart).toHaveAttribute("aria-label", /from Apr to Jun/);
-    await r.getByLabel("Period").selectOption({ label: "Q1 2026" });
+    await r.getByRole("radio", { name: "Q1 2026" }).check();
     await expect(chart).toHaveAttribute("aria-label", /from Jan to Mar/);
     await expect(r.getByText("$1,265,000")).toBeVisible();
     await expect(r.locator(".prg-source")).toHaveText("Source: Sample sales data, as of Jun 30, 2026");
-    await expect(r.getByRole("table", { name: "Revenue by region" }).locator("tbody tr").first()).toContainText("North");
+    await expect(r.locator(".prg-ranking-name").first()).toHaveText("North");
   });
 
   test("learning: the calculator follows its sliders and the quiz answers at once", async ({ page }) => {
@@ -81,7 +81,7 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(r.getByRole("alertdialog")).toContainText("Switch to Team for 40 seats?");
     await r.getByRole("button", { name: "Confirm" }).click();
     await expect(r.getByRole("status").filter({ hasText: "Switched to Team, 40 seats." })).toBeVisible();
-    await r.getByLabel("Plan", { exact: true }).selectOption("Starter");
+    await r.getByRole("radio", { name: /^Starter/ }).check();
     // The old outcome goes, there is no price for a plan that cannot hold 40 people, and it is refused before asking.
     await expect(r.getByText("Switched to Team")).toHaveCount(0);
     await expect(r.locator(".prg-kpi-value")).toHaveText("No value");
@@ -154,7 +154,7 @@ test("the wall label says what the answer is made of, from the message itself", 
   await open(page, "analysis");
   await settled(page);
   const label = page.locator(".label");
-  await expect(label).toContainText("Text with a select, 3 KPIs, a line chart, and a table");
+  await expect(label).toContainText("Text with a switcher, 3 KPIs, a line chart, and a ranking");
   await expect(label).toContainText(/\d+ events, none refused/);
   await label.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(label).toContainText("Markdown, from the same message");
@@ -257,7 +257,7 @@ test("streamed blocks arrive in order, charts draw, and a reopened answer simply
   const played = () => page.evaluate(() => [...(window as unknown as { played: Set<string> }).played].filter((n) => n.startsWith("prg-")).sort());
   await page.goto("/#c=analysis");
   await expect(page.locator(".reply .prg-line")).toBeVisible();
-  await expect.poll(played).toEqual(["prg-arrive", "prg-draw"]);
+  await expect.poll(played).toEqual(["prg-arrive", "prg-draw", "prg-slide-in"]);
   await expect(page.locator("[data-prg-arrive]")).toHaveCount(0);
   // Leave and come back: the finished answer is already on the wall.
   await page.locator(".convo").first().click();
