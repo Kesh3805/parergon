@@ -93,14 +93,14 @@ Parergon's own layout, tokens and components were written for this project.
 
 - Refusals are orange, not red: next to an oxblood frame a red would read as decoration.
 - The tracks are muted so the timeline does not outshout the oxblood frame, and were checked with the palette validator. A still quieter set suggested in review failed it: text and surface could not be told apart.
-- There is one "selected" style: an oxblood underline.
-- Corners are square. Only dots (status, playhead) are round.
+- There is one "selected" style: a filled pill that slides.
+- Corners nest: 22px sheets, 12px controls, 8px rows, and full pills for switches. Square corners were used until 16 Dec 2026 and rejected in review as dated.
 - The type is Familjen Grotesk at 14 px, with Geist Mono at 11–12 px for code, ids and events. Both are self-hosted through `@fontsource-variable`.
 - Paper lies on the wall with one small shadow; only frames hang with a deeper one.
 
 ### Brands
 
-The Brand picker (chat header, each catalog example, and the palette as "Brand: …") re-skins only the answers and examples, never the Studio chrome: brands belong to the product embedding Parergon, and the Studio's own identity stays fixed so the difference is easy to see. The default is Gallery (the site's own look: oxblood, square corners); "Parergon" is the SDK with no brand. The other presets are Harbor (deep teal, serif display, 14px radius), Ember (rust, 8px) and Graphite (monochrome, mono display, 2px). Graphite keeps the default chart series: a monochrome brand still needs hue to tell series apart.
+The Brand picker (chat header, each catalog example, and the palette as "Brand: …") re-skins only the answers and examples, never the Studio chrome: brands belong to the product embedding Parergon, and the Studio's own identity stays fixed so the difference is easy to see. The default is Gallery (the site's own look: oxblood, soft corners); "Parergon" is the SDK with no brand. The other presets are Harbor (deep teal, serif display, 24px radius), Ember (rust, 16px) and Graphite (monochrome, mono display, 10px). Graphite keeps the default chart series: a monochrome brand still needs hue to tell series apart.
 
 ## Motion
 

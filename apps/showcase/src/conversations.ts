@@ -146,9 +146,9 @@ const business: Conversation = {
           root: { type: "Stack", props: { gap: "lg" }, children: ["period", "kpis", "trend", "table"] },
           period: { type: "Select", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
           kpis: { type: "Grid", props: { columns: 3 }, children: ["rev", "orders", "best"] },
-          rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "revenue" }] }, deltaLabel: "on the quarter" } },
-          orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "orders" }] }, deltaLabel: "on the quarter" } },
-          best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "best" }] }, deltaLabel: "on the quarter" } },
+          rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "revenue" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
+          orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "orders" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
+          best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "best" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           trend: { type: "LineChart", props: { title: "Revenue by month", unit: "USD", x: "month", xLabel: "Month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months", pipe: inPeriod } } },
           table: {
             type: "Table",

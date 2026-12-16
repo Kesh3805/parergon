@@ -3,7 +3,16 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change that added the A2UI 1.0 adapter.
+**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to soft nested panels and event-driven motion (ADR-021).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 193 tests, React 143, React 18 smoke 6 |
+| Size, minified + gzip | core + react initial **40.60 KB** (PRD ≤ 45 KB) |
+| Playwright, production build, Microsoft Edge | showcase 15 of 15. Studio: every test passed at least once, but no single run passed whole: another program held the CPU at 100% and two or three long axe tests ran out of time in each run, with no violation reported |
+| Metrics, Microsoft Edge | 8 of 9. The run with the CPU slowed 4x missed its 50 ms bar on that busy machine; see ADR-021 for the comparison |
+
+**Run before it:** 16 Dec 2026, on the change that added the A2UI 1.0 adapter.
 
 | Check | Result |
 |---|---|

@@ -1,5 +1,6 @@
 import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
 import { CodeFrame } from "../code.js";
+import { Icon } from "../icons.js";
 import { useParergon } from "../provider.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { s } from "./schema.js";
@@ -28,8 +29,11 @@ function Callout({ props }: P<{ title?: string; text: string; tone?: "info" | "s
   const tone = props.tone ?? "info";
   return (
     <aside className="prg-callout" data-tone={tone} role={tone === "danger" || tone === "warning" ? "note" : undefined}>
-      {props.title ? <strong className="prg-callout-title">{props.title}</strong> : null}
-      <span>{props.text}</span>
+      <Icon name={tone} />
+      <div>
+        {props.title ? <strong className="prg-callout-title">{props.title}</strong> : null}
+        <span>{props.text}</span>
+      </div>
     </aside>
   );
 }

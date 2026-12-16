@@ -20,7 +20,7 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 
 ## Smooth by default
 
-While an answer streams, its cards, tables and controls settle in one after another, lines draw, bars rise, and new data glides to its place. A reopened conversation simply appears. Readers who prefer reduced motion get none of it, and `<ParergonProvider motion="none">` turns it off. Numbers never count up: every figure on screen is a real one.
+While an answer streams, its figures, tables and controls settle in one after another, lines draw and bars rise. When data changes, only the digits that changed roll, new rows fade in, and charts glide. A figure never counts up through numbers that are not real. A reopened conversation simply appears. Readers who prefer reduced motion get none of it, and `<ParergonProvider motion="none">` turns it off. Numbers never count up: every figure on screen is a real one.
 
 ## Use it
 

@@ -226,7 +226,7 @@ test("inline actions do not re-render components", () => {
 // Fuzz: the incrementally updated DOM must equal a fresh mount of the same store.
 test("after any sequence of updates the page equals a fresh render", { timeout: 60_000 }, () => {
   let seed = 7; const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; };
-  const norm = (h: string) => h.replace(/prg[_A-Za-z0-9«»]*?-(?=n|root|pick|c\d)/g, "ID-").replace(/ style="--prg-step: \d;" data-prg-arrive=""/g, "").replace(/(id|for|aria-labelledby|aria-controls)="[^"]*"/g, "");
+  const norm = (h: string) => h.replace(/prg[_A-Za-z0-9«»]*?-(?=n|root|pick|c\d)/g, "ID-").replace(/ style="--prg-step: \d;" data-prg-arrive=""/g, "").replace(/ data-roll=""|<span class="prg-roll".*?<\/span>/g, "").replace(/(id|for|aria-labelledby|aria-controls)="[^"]*"/g, "");
   let applied = 0;
   for (let run = 0; run < 40; run++) {
     const st = createEngineStore({ registry: reg });

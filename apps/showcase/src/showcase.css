@@ -1,6 +1,6 @@
 /*
  * Showcase shell: a gallery wall. "Parergon" means the frame around a work, so every answer hangs
- * in one, with a wall label saying what it is made of. One sans, one oxblood, square corners.
+ * in one, with a wall label saying what it is made of. One sans, one oxblood, corners that nest.
  * Answers render in the "Gallery" brand, so their tokens match the wall.
  */
 :root {
@@ -16,6 +16,7 @@
   --fill: #7c1023;
   --hung: 0 2px 3px rgb(21 24 26 / 20%), 0 26px 40px -18px rgb(21 24 26 / 45%);
   --lifted: 0 1px 2px rgb(21 24 26 / 14%), 0 6px 14px -8px rgb(21 24 26 / 30%);
+  --round: 22px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
 }
@@ -151,28 +152,33 @@ textarea {
 }
 
 .convo {
-  width: 100%;
-  min-height: 38px;
-  padding: 7px 0;
+  min-height: 40px;
+  width: calc(100% + 28px);
+  margin-inline: -14px;
+  padding: 8px 14px;
   border: 0;
+  border-radius: 20px;
   background: none;
   color: var(--ink-2);
   text-align: left;
   cursor: pointer;
-  transition: color 160ms var(--ease);
+  transition: color 160ms var(--ease), background-color 160ms var(--ease);
 }
 
 .convo:hover {
-  color: var(--accent);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
 }
 
 .convo[aria-current="page"] {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--ink);
   font-weight: 700;
 }
 
 .label {
-  padding: 16px 18px 18px;
+  padding: 18px 20px 20px;
+  border-radius: var(--round);
   background: var(--paper);
   box-shadow: var(--lifted);
   font-size: 14.5px;
@@ -235,20 +241,23 @@ textarea {
 
 .seg {
   display: inline-flex;
-  gap: 14px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .seg button {
   min-height: 28px;
   min-width: 28px;
-  padding: 0;
+  padding: 0 12px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 999px;
   background: none;
   color: var(--ink-2);
   font-size: 14.5px;
   cursor: pointer;
-  transition: color 160ms var(--ease), border-color 160ms var(--ease);
+  transition: color 160ms var(--ease), background-color 160ms var(--ease);
 }
 
 .seg button:hover {
@@ -256,7 +265,8 @@ textarea {
 }
 
 .seg button[aria-pressed="true"] {
-  border-color: var(--accent);
+  background: light-dark(#ffffff, rgb(255 255 255 / 16%));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
   color: var(--ink);
   font-weight: 600;
 }
@@ -295,12 +305,13 @@ textarea {
 
 /* One flat field of colour, with the work set into it: the inner line and shadow carry the depth. */
 .frame {
-  --side: 18px;
+  --side: 10px;
   min-height: 260px;
   padding: clamp(24px, 5vw, 52px) clamp(18px, 5.5vw, 60px) clamp(28px, 4vw, 48px);
   border: var(--side) solid var(--frame);
+  border-radius: calc(var(--round) + var(--side) + 12px); /* Follows the panels inside it. */
   background: var(--paper);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--frame) 60%, #000), inset 0 3px 10px rgb(0 0 0 / 20%), var(--hung);
+  box-shadow: var(--hung);
   animation: hang 520ms var(--ease) both;
 }
 
@@ -339,32 +350,6 @@ textarea {
   max-width: 66ch;
 }
 
-/* The frame is the only box a figure needs. */
-.reply .prg-kpi {
-  padding: 0;
-  border: 0;
-}
-
-.reply .prg-kpi-value {
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.reply .prg-kpi-delta {
-  color: var(--accent);
-}
-
-.reply .prg-grid {
-  gap: 20px 28px;
-}
-
-.reply .prg-form {
-  gap: 20px;
-  padding: 12px 0 0;
-  border: 0;
-}
-
 .reply .prg-callout {
   margin-top: 12px;
 }
@@ -372,17 +357,6 @@ textarea {
 .reply .prg-tabs [role="tabpanel"]:not([hidden]) {
   gap: 24px;
   padding-top: 20px;
-}
-
-.reply .prg-chart-data {
-  margin: 0 0 -12px;
-}
-
-/* A shadow at the edge while there is more of a wide table to see. */
-.reply .prg-scroll {
-  background:
-    linear-gradient(to left, var(--paper) 40%, transparent) right / 36px 100% no-repeat local,
-    linear-gradient(to left, rgb(0 0 0 / 18%), transparent) right / 12px 100% no-repeat scroll;
 }
 
 @media (min-width: 961px) {
@@ -433,6 +407,7 @@ textarea {
 .writing i {
   width: 7px;
   height: 7px;
+  border-radius: 50%;
   background: var(--accent);
   animation: blink 1.1s ease-in-out infinite;
 }
@@ -455,7 +430,8 @@ textarea {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 6px 6px 6px 20px;
+  padding: 7px 7px 7px 22px;
+  border-radius: 28px;
   background: var(--paper);
   box-shadow: var(--lifted);
 }
@@ -492,6 +468,7 @@ textarea {
   width: 42px;
   height: 42px;
   border: 0;
+  border-radius: 50%;
   background: var(--fill);
   color: #fff;
   cursor: pointer;
@@ -525,9 +502,11 @@ textarea {
 
 .quiz {
   margin: 0;
-  padding: 24px 0 0;
+  padding: var(--prg-pad);
   border: 0;
-  border-top: 1px solid var(--prg-border);
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
 }
 
 .quiz-q {
@@ -544,7 +523,7 @@ textarea {
 .quiz-options {
   display: grid;
   clear: both;
-  gap: 8px;
+  gap: 6px;
 }
 
 .quiz-option {
@@ -554,8 +533,8 @@ textarea {
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--prg-control-border);
-  border-radius: var(--prg-radius);
-  background: var(--prg-bg);
+  border-radius: var(--prg-control-radius);
+  background: var(--prg-field);
   cursor: pointer;
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
@@ -601,7 +580,7 @@ textarea {
   from {
     opacity: 0;
     transform: translateY(-10px) scale(1.008);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--frame) 60%, #000), 0 50px 70px -20px rgb(0 0 0 / 40%);
+    box-shadow: 0 50px 70px -20px rgb(0 0 0 / 40%);
   }
 }
 
@@ -689,8 +668,8 @@ textarea {
 
   .convos {
     display: flex;
-    gap: 20px;
-    padding: 0 16px;
+    gap: 2px;
+    padding: 4px 12px;
     overflow-x: auto;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, transparent, #000 16px calc(100% - 32px), transparent);
@@ -701,12 +680,9 @@ textarea {
   }
 
   .convo {
+    width: auto;
     min-height: 42px;
-    border-bottom: 2px solid transparent;
-  }
-
-  .convo[aria-current="page"] {
-    border-color: var(--accent);
+    margin: 0;
   }
 
   .settings {
@@ -716,7 +692,8 @@ textarea {
     gap: 12px;
     width: min(300px, calc(100vw - 24px));
     margin: 0;
-    padding: 16px 18px;
+    padding: 18px 20px;
+    border-radius: var(--round);
     background: var(--paper);
     box-shadow: var(--hung);
   }
@@ -758,6 +735,12 @@ textarea {
   }
 
   .frame {
-    --side: 10px;
+    --side: 6px;
+    padding-inline: 14px;
+  }
+
+  .ask,
+  .reply :is(.prg-text, .prg-markdown > :is(p, ul, ol, h2, h3)) {
+    margin-inline: 4px;
   }
 }

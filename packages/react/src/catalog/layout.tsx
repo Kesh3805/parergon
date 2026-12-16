@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useTabSlide } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { s } from "./schema.js";
 
@@ -24,7 +25,7 @@ function Row({ props, children }: P<{ gap?: "sm" | "md" | "lg"; align?: "start" 
 function Grid({ props, children }: P<{ columns?: number }>) {
   const columns = Math.min(Math.max(Math.round(props.columns ?? 0), 0), 6);
   return (
-    <div className="prg-grid" style={columns ? ({ "--prg-columns": columns } as CSSProperties) : undefined}>
+    <div className="prg-grid" data-columns={columns || undefined} style={columns ? ({ "--prg-columns": columns } as CSSProperties) : undefined}>
       {children}
     </div>
   );
@@ -63,6 +64,8 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
   const count = Math.min(props.labels.length, children.length);
   const selected = Math.trunc(typeof raw === "number" && raw >= 0 && raw < count ? raw : Math.min(Math.max(props.defaultValue ?? 0, 0), Math.max(count - 1, 0)));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  useTabSlide(list, selected);
   const select = (i: number) => {
     state.set(key, i);
     refs.current[i]?.focus();
@@ -76,7 +79,7 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
   };
   return (
     <div className="prg-tabs">
-      <div role="tablist" className="prg-tablist" onKeyDown={onKey}>
+      <div ref={list} role="tablist" className="prg-tablist" onKeyDown={onKey}>
         {props.labels.slice(0, count).map((label, i) => (
           <button
             key={i}

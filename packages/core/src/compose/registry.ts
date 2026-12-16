@@ -30,7 +30,7 @@ export function composeRegistryDefinitions(): ComponentDefinition[] {
       type: "Kpi",
       role: "data",
       children: "none",
-      description: "Single metric. Props: label: string, value: Binding, unit?: string, delta?: Binding, deltaLabel?: string.",
+      description: "Single metric. Props: label: string, value: Binding, unit?: string, delta?: Binding, deltaLabel?: string, goodWhen?: 'up'|'down' (colours the change; leave it out when neither direction is clearly good).",
       bindable: ["value", "delta"],
       requiresBinding: ["value", "delta"],
       a11y: { nameProp: "label" },
