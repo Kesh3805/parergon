@@ -62,7 +62,10 @@ It does not call a model, host anything, or check what a model writes in plain s
 
 | | |
 |---|---|
-| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines. Three more load on demand: a total to take apart, sentences whose figures say where they came from, and labels the data has to earn |
+| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
+| **22 extras** | Load only if you import them: a total to take apart, sentences whose figures say where they came from, labels the data has to earn, and sets for charts, comparing, planning and insight |
+| **26 business cards** | Boarding passes, receipts, recipes, rotas and more, in 11 packs. A model names the card and says where the record is; the card finds the fields and works out the rest. `suggest` picks cards from your data with no model at all |
+| **A card the model designs** | It says what goes beside what, from approved parts. It writes no markup, styles or figures |
 | **Streaming engine** | Events put in order, pointers into your data with six states (present, missing, withheld and so on), filters and totals, changes to data or plan afterwards, and replay |
 | **Markdown and maths** | GitHub-style Markdown with raw HTML removed, loaded with the first text or passed in for server rendering. Maths appears once the page's script runs |
 | **Charts** | SVG charts of our own. Line, bar and donut charts each open as a table |
@@ -77,9 +80,9 @@ It does not call a model, host anything, or check what a model writes in plain s
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components and three extras, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components, extras, business cards, lazy Markdown, SVG charts, host actions, brands and motion |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
-| `apps/showcase` | An assistant app with its own shell and brand: six recorded answers, with a total to take apart and a made-up number to see refused |
+| `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused |
 | `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, inject faults, and export a scenario as React, JSONL or a Vitest test |
 
 ## Install
