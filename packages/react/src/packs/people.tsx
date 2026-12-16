@@ -5,12 +5,14 @@ import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
 import { words } from "../statement.js";
-import { any, Bar, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
+import { any, Bar, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, Quiet, read, text } from "./card.js";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The first letters of the first and last name. */
 const initials = (name: string) => {
-  const parts = name.trim().split(/\s+/);
+  const all = name.trim().split(/\s+/);
+  const letters = all.filter((p) => /^[\p{L}\p{N}]/u.test(p));
+  const parts = letters.length > 0 ? letters : all;
   return [...new Set([parts[0], parts[parts.length - 1]])].map((p) => [...(p ?? "")][0] ?? "").join("").toUpperCase();
 };
 const Face = ({ name }: { readonly name: string }) => (
@@ -77,7 +79,7 @@ const Uptime = many(
           ))}
         </ul>
         <p className="prg-uptime-key" aria-hidden="true">
-          <i data-level="full" /> 100% <i data-level="most" /> 99% or more <i data-level="low" /> Less
+          <i data-level="full" /> 100% <i data-level="most" /> <bdi>99% or more</bdi> <i data-level="low" /> Less
         </p>
       </>
     );
@@ -187,7 +189,7 @@ const Nutrition = one(
         <Head id={id} name={title ?? r.name ?? "Nutrition"} under={r.serving ? `In ${r.serving}` : "In a serving"} />
         <p className="prg-nutrition-energy">
           <strong className="prg-o-big">{formatNumber(r.calories!)}</strong>
-          <span className="prg-o-quiet">calories</span>
+          <bdi className="prg-o-quiet">calories</bdi>
         </p>
         <ul className="prg-budget-rows">
           {rows.map((n, i) => (
@@ -314,7 +316,7 @@ const Doses = many(
                   <div key={i}>
                     <bdi>{x.t}</bdi>
                     <strong>{x.r.name}</strong>
-                    {x.r.dose || x.r.note ? <small>{[x.r.dose, x.r.note].filter(Boolean).join(". ")}</small> : null}
+                    {x.r.dose || x.r.note ? <small><bdi>{[x.r.dose, x.r.note].filter(Boolean).join(". ")}</bdi></small> : null}
                   </div>
                 ))}
               </li>
@@ -345,7 +347,7 @@ const Listing = one(
           <strong className="prg-o-big">
             <Money value={r.price!} unit={unit} />
           </strong>
-          {r.period ? <span className="prg-o-quiet">a {r.period}</span> : null}
+          {r.period ? <bdi className="prg-o-quiet">a {r.period}</bdi> : null}
         </p>
         </div>
         <Facts of={[["Beds", r.beds === undefined ? undefined : formatNumber(r.beds)], ["Baths", r.baths === undefined ? undefined : formatNumber(r.baths)], ["Area", r.area === undefined ? undefined : formatNumber(r.area, square)], [`Per ${square || "unit of area"}`, r.area ? formatNumber(Math.round(r.price! / r.area), unit) : undefined]]} />
@@ -375,14 +377,16 @@ function Terms({ price, deposit, rate, years, unit }: { readonly price: number; 
     <>
       <p className="prg-o-price" aria-live="polite">
         <strong className="prg-o-big">{formatNumber(Math.round(each), unit)}</strong>
-        <span className="prg-o-quiet">a month</span>
+        <bdi className="prg-o-quiet">a month</bdi>
       </p>
       {range("Deposit", Math.min(paid, price), formatNumber(Math.min(paid, price), unit), setPaid, price, step)}
       {range("Over", over, plural(over, "year"), setOver, Math.max(40, years), 1, 1)}
-      <div className="prg-loan-split" aria-hidden="true">
-        <i style={vars({ "--prg-share": owed })} />
-        <i style={vars({ "--prg-share": interest })} />
-      </div>
+      {owed > 0 ? (
+        <div className="prg-loan-split" aria-hidden="true">
+          <i style={vars({ "--prg-share": owed })} />
+          <i style={vars({ "--prg-share": interest })} />
+        </div>
+      ) : null}
       <Facts of={[["Borrowed", formatNumber(Math.round(owed), unit)], ["Interest", formatNumber(Math.round(interest), unit)], ["Rate", formatNumber(rate, "%")]]} />
     </>
   );
@@ -430,7 +434,7 @@ function Round({ items }: { readonly items: readonly Item[] }) {
           <strong className="prg-o-big">
             {score} of {items.length}
           </strong>
-          <span className="prg-o-quiet">right</span>
+          <bdi className="prg-o-quiet">right</bdi>
         </p>
         <button
           type="button"
@@ -470,7 +474,7 @@ function Round({ items }: { readonly items: readonly Item[] }) {
         })}
       </ul>
       <div className="prg-quiz-foot">
-        {mine === undefined ? <p className="prg-o-quiet">{`Question ${at + 1} of ${items.length}`}</p> : null}
+        {mine === undefined ? <Quiet>{`Question ${at + 1} of ${items.length}`}</Quiet> : null}
         <p role="status">{mine === undefined ? "" : `${mine === now.right ? "Right." : "Not quite."}${now.why ? ` ${now.why}` : ""}`}</p>
         {mine === undefined ? null : (
           <button type="button" className="prg-button" data-variant="primary" onClick={() => setAt(at + 1)}>
@@ -531,7 +535,7 @@ const Course = one(
             </li>
           ))}
         </ol>
-        {left !== undefined && left > 0 ? <p className="prg-o-quiet">{lasting(left)} left</p> : null}
+        {left !== undefined && left > 0 ? <Quiet>{lasting(left)} left</Quiet> : null}
       </>
     );
   },
@@ -637,10 +641,12 @@ const Match = one(
       <>
         {/* The sides are named just below, large: the heading is for those who move by headings. */}
         <h3 id={`${id}-h`} className="prg-sr">{`${r.home} and ${r.away}`}</h3>
+        {r.league || r.venue || r.status || r.starts ? (
         <div className="prg-match-top">
-          <p className="prg-o-quiet">{[r.league, r.venue].filter(Boolean).join(", ")}</p>
+          <Quiet>{[r.league, r.venue].filter(Boolean).join(", ")}</Quiet>
           {r.status || r.starts ? <Pill>{r.status ?? moment(r.starts).text}</Pill> : null}
         </div>
+        ) : null}
         {side("home")}
         {side("away")}
         {periods.length > 0 ? (
@@ -658,7 +664,10 @@ const Match = one(
             <tbody>
               {(["home", "away"] as const).map((who) => (
                 <tr key={who}>
-                  <th scope="row">{r[who]}</th>
+                  <th scope="row">
+                    <span aria-hidden="true">{initials(r[who]!)}</span>
+                    <span className="prg-sr">{r[who]}</span>
+                  </th>
                   {periods.map((p, i) => (
                     <td key={i} data-ahead={(who === "home" ? p.home! > p.away! : p.away! > p.home!) || undefined}>
                       {formatNumber(p[who]!)}

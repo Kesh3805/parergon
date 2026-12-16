@@ -147,14 +147,23 @@ export const many = <const S extends Spec>(type: string, about: string, spec: S,
 
 /* What the cards are made of ---------------------------------------------------------------------- */
 
+/** A line beside the point. Isolated, so "36 votes" keeps its order on a page that runs the other way. */
+export const Quiet = ({ children }: { readonly children: ReactNode }) => (
+  <p className="prg-o-quiet">
+    <bdi>{children}</bdi>
+  </p>
+);
+
 /** The card's name, with a quiet line over or under it and a fact beside it. */
 export function Head({ id, over, name, under, aside }: { readonly id: string; readonly over?: ReactNode; readonly name: ReactNode; readonly under?: ReactNode; readonly aside?: ReactNode }) {
   return (
     <header className="prg-o-head">
       <div>
-        {over ? <p className="prg-o-quiet">{over}</p> : null}
-        <h3 id={`${id}-h`}>{name}</h3>
-        {under ? <p className="prg-o-quiet">{under}</p> : null}
+        {over ? <Quiet>{over}</Quiet> : null}
+        <h3 id={`${id}-h`}>
+          <bdi>{name}</bdi>
+        </h3>
+        {under ? <Quiet>{under}</Quiet> : null}
       </div>
       {aside}
     </header>
@@ -168,7 +177,9 @@ export function Facts({ of }: { readonly of: readonly (readonly [name: string, v
     <dl className="prg-o-facts">
       {known.map(([name, v]) => (
         <div key={name}>
-          <dt>{name}</dt>
+          <dt>
+            <bdi>{name}</bdi>
+          </dt>
           <dd>
             <bdi>{v}</bdi>
           </dd>
@@ -196,7 +207,14 @@ const exact = (v: number, unit: string | undefined) => (isCurrency(unit) ? new I
 /** How to write the amounts of one column: all with cents when any has them, so that they line up. */
 export const inColumn = (amounts: readonly number[], unit: string | undefined) => (amounts.every(Number.isInteger) ? (v: number) => formatNumber(v, unit) : (v: number) => exact(v, unit));
 
-export const Money = ({ value, unit }: { readonly value: number; readonly unit: string | undefined }) => <bdi>{formatNumber(value, unit)}</bdi>;
+/** A price that may be a small part of a coin: rounding one to nothing would be a false figure. */
+export const price = (v: number, unit: string | undefined) => {
+  if (v === 0 || Math.abs(v) >= 0.01) return formatNumber(v, unit);
+  const small = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4, ...(isCurrency(unit) ? { style: "currency" as const, currency: unit! } : {}) }).format(v).replace("-", "\u2212");
+  return !unit || isCurrency(unit) ? small : `${small} ${unit}`;
+};
+
+export const Money = ({ value, unit }: { readonly value: number; readonly unit: string | undefined }) => <bdi>{price(value, unit)}</bdi>;
 
 /** A line through figures, in a box of its own shape. */
 export function Curve({ values, tall = 64, fill = true }: { readonly values: readonly number[]; readonly tall?: number; readonly fill?: boolean }) {

@@ -2,8 +2,8 @@
 /** Cards for shops, travel and money. Every sum, saving and duration is worked out from the record. */
 import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
-import { isNumber, plural, tidy, vars } from "../sets/shared.js";
-import { any, Bar, Curve, daysBetween, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
+import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
+import { any, Bar, Curve, daysBetween, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, price, Quiet, read, text } from "./card.js";
 
 /** The stars a rating fills, of five. The figure is beside them for everyone. */
 const Stars = ({ rating, reviews }: { readonly rating: number | undefined; readonly reviews?: number | undefined }) =>
@@ -12,7 +12,7 @@ const Stars = ({ rating, reviews }: { readonly rating: number | undefined; reado
       <span aria-hidden="true" style={vars({ "--prg-share": rating / 5 })} />
       <strong>{formatNumber(rating)}</strong>
       <span className="prg-sr"> of 5</span>
-      {reviews === undefined ? null : <span className="prg-o-quiet">{plural(reviews, "review").replace(/^\d+/, formatNumber(reviews))}</span>}
+      {reviews === undefined ? null : <bdi className="prg-o-quiet">{plural(reviews, "review").replace(/^\d+/, formatNumber(reviews))}</bdi>}
     </span>
   );
 
@@ -123,7 +123,7 @@ const Receipt = one(
             The total given was {money(r.total)}. The lines add up to {money(sum)}.
           </p>
         ) : null}
-        {r.due ? <p className="prg-o-quiet">Due {moment(r.due).date ?? r.due}</p> : null}
+        {r.due ? <Quiet>Due {moment(r.due).date ?? r.due}</Quiet> : null}
       </>
     );
   },
@@ -182,7 +182,7 @@ const Flight = one(
     return (
       <>
         <Head id={id} over={a.date} name={[r.carrier, r.number].filter(Boolean).join(" ") || `${r.from} to ${r.to}`} aside={r.status ? <Pill tone={late ? "bad" : "good"}>{r.status}</Pill> : null} />
-        <div className="prg-flight-way">
+        <div className="prg-flight-way" data-long={Math.max(r.from!.length, r.to!.length) > 4 || undefined}>
           <p>
             <strong>{r.from}</strong>
             <bdi>{a.clock ?? r.depart}</bdi>
@@ -257,8 +257,8 @@ const Forecast = one(
         <Head id={id} name={r.place} under={r.sky} aside={r.high !== undefined && r.low !== undefined ? <Pill>{`${t(r.low)} to ${t(r.high)}`}</Pill> : null} />
         <p className="prg-forecast-now">
           <strong>{`${formatNumber(r.temperature!)}${mark}`}</strong>
-          {r.feels !== undefined && r.feels !== r.temperature ? <span className="prg-o-quiet">Feels like {t(r.feels)}</span> : null}
-          {r.wind ? <span className="prg-o-quiet">Wind {r.wind}</span> : null}
+          {r.feels !== undefined && r.feels !== r.temperature ? <bdi className="prg-o-quiet">Feels like {t(r.feels)}</bdi> : null}
+          {r.wind ? <bdi className="prg-o-quiet">Wind {r.wind}</bdi> : null}
         </p>
         {hours.length > 1 ? (
           <div className="prg-forecast-hours">
@@ -301,7 +301,7 @@ const Ledger = many(
     const [into, out] = [sum(rows.filter((r) => r.amount! > 0)), sum(rows.filter((r) => r.amount! < 0))];
     return (
       <>
-        <Head id={id} name={title ?? "Transactions"} aside={into !== 0 && out !== 0 ? <span className="prg-o-quiet">{signed(sum(rows))} overall</span> : null} />
+        <Head id={id} name={title ?? "Transactions"} aside={into !== 0 && out !== 0 ? <bdi className="prg-o-quiet">{signed(sum(rows))} overall</bdi> : null} />
         <div className="prg-ledger-sums">
           <p>
             <small>In</small>
@@ -356,9 +356,9 @@ const Budget = many(
         <Head id={id} name={title ?? "Budget"} />
         <p className="prg-budget-left">
           <strong className="prg-o-big">{says(left)}</strong>
-          <span className="prg-o-quiet">
+          <bdi className="prg-o-quiet">
             {formatNumber(spent, unit)} of {formatNumber(limit, unit)} spent
-          </span>
+          </bdi>
         </p>
         <Bar share={limit > 0 ? spent / limit : spent > 0 ? 1 : 0} />
         <ul className="prg-budget-rows">
@@ -399,8 +399,8 @@ const Quote = one(
             <span data-way={way}>
               <Icon name={way} />
               <bdi>
-                {formatNumber(Math.abs(change), unit)}
-                {r.previous! > 0 ? ` (${formatNumber(Math.round((10000 * Math.abs(change)) / r.previous!) / 100, "%")})` : ""}
+                {price(Math.abs(change), unit)}
+                {r.previous! > 0 ? ` (${Math.abs(change) < r.previous! && Math.abs(change) / r.previous! < 0.9995 && Math.abs(change) / r.previous! >= 0.0001 ? formatNumber(Math.round((10000 * Math.abs(change)) / r.previous!) / 100, "%") : percent(Math.abs(change), r.previous!)})` : ""}
               </bdi>
               <span className="prg-sr"> {way}</span>
             </span>
@@ -412,13 +412,13 @@ const Quote = one(
         {r.low !== undefined && r.high !== undefined && r.high > r.low ? (
           <div className="prg-quote-day">
             <bdi>
-              <small>Low</small> {formatNumber(r.low, unit)}
+              <small>Low</small> {price(r.low, unit)}
             </bdi>
             <span aria-hidden="true" style={vars({ "--prg-share": Math.min(1, Math.max(0, (r.price! - r.low) / (r.high - r.low))) })}>
               <i />
             </span>
             <bdi>
-              <small>High</small> {formatNumber(r.high, unit)}
+              <small>High</small> {price(r.high, unit)}
             </bdi>
           </div>
         ) : null}

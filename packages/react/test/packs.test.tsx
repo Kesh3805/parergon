@@ -83,6 +83,13 @@ it("works out a flight only from times that say where they are", () => {
   expect(text()).toContain("+1");
 });
 
+it("never rounds a price, or a fall, to a figure that is not so", () => {
+  show("Quote", { name: "Coin", price: 0.00001234, previous: 98765.4, currency: "USD" });
+  expect(text()).toContain("$0.00001234");
+  expect(text()).toContain(">99.9%");
+  expect(text()).not.toMatch(/\$0\.00(?!\d)|100%/);
+});
+
 it("counts nights, savings and price for each unit of area", () => {
   show("Stay", { name: "H", checkIn: "2026-02-27", checkOut: "2026-03-02", night: 100, currency: "USD" });
   expect(text()).toContain("3 nights");
