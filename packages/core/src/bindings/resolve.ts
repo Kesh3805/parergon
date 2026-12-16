@@ -21,17 +21,10 @@ export type Resolution =
 
 /** Longest annotated prefix of `pointer` (the pointer itself or an ancestor), if any. */
 export function annotationFor(pointer: string, annotations: DataAnnotations | undefined): "loading" | "suppressed" | undefined {
-  if (!annotations) return undefined;
   let best: string | undefined;
-  let bestState: "loading" | "suppressed" | undefined;
-  for (const key of Object.keys(annotations)) {
-    const matches = key === "" || key === pointer || pointer.startsWith(key + "/");
-    if (matches && (best === undefined || key.length > best.length)) {
-      best = key;
-      bestState = annotations[key];
-    }
-  }
-  return bestState;
+  // "" stands for everything, and every pointer starts with "/".
+  for (const key of Object.keys(annotations ?? {})) if (`${pointer}/`.startsWith(`${key}/`) && key.length >= (best ?? "").length) best = key;
+  return best === undefined ? undefined : annotations![best];
 }
 
 /** Copies `value` without what `tokens` points at. An array keeps its length: the item becomes null. With `mark`, that stands in its place. */
@@ -50,18 +43,18 @@ function without(value: unknown, tokens: readonly string[], mark?: unknown): unk
   return copy;
 }
 
+/** What is withheld inside a container, as pointers relative to it. */
+const withheldIn = (pointer: string, annotations: DataAnnotations = {}) => Object.keys(annotations).flatMap((key) => (annotations[key] === "suppressed" && key.startsWith(pointer + "/") ? [key.slice(pointer.length)] : []));
+
 /**
  * Suppression is a policy decision, so it must also hold when a binding targets an ancestor of the
  * suppressed value (a table bound to every row, say): the value is taken out of the container.
  */
 function redact(value: unknown, pointer: string, annotations: DataAnnotations | undefined, mark?: unknown): unknown {
-  let out = value;
-  for (const key of Object.keys(annotations ?? {})) {
-    if (annotations![key] !== "suppressed" || !key.startsWith(pointer + "/")) continue;
-    const below = parsePointer(key.slice(pointer.length));
-    if (below.ok) out = without(out, below.tokens, mark);
-  }
-  return out;
+  return withheldIn(pointer, annotations).reduce((out, key) => {
+    const below = parsePointer(key);
+    return below.ok ? without(out, below.tokens, mark) : out;
+  }, value);
 }
 
 /** Resolves a pointer. Suppressed values inside a resolved container are removed from it. */
@@ -70,25 +63,23 @@ export function resolvePointer(root: unknown, pointer: string, annotations?: Dat
   return resolution.state === "present" ? { state: "present", value: redact(resolution.value, pointer, annotations) } : resolution;
 }
 
+const stateFor = (value: unknown): Resolution => (value === undefined ? { state: "missing" } : value === null ? { state: "null" } : { state: "present", value });
+
 /** What is at a pointer, with nothing taken out of it. For the engine: what is shown goes through `resolvePointer`. @internal */
 export function lookUp(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
   const parsed = parsePointer(pointer);
   if (!parsed.ok) return { state: "invalid", reason: parsed.reason };
   const annotated = annotationFor(pointer, annotations);
-  if (annotated === "loading") return { state: "loading" };
-  if (annotated === "suppressed") return { state: "suppressed" };
+  if (annotated) return { state: annotated };
 
   let current: unknown = root;
   for (const token of parsed.tokens) {
-    if (current === undefined) return { state: "missing" };
     const result = step(current, token);
     if (result.kind === "invalid") return { state: "invalid", reason: result.reason };
     if (result.kind === "missing") return { state: "missing" };
     current = result.value;
   }
-  if (current === undefined) return { state: "missing" };
-  if (current === null) return { state: "null" };
-  return { state: "present", value: current };
+  return stateFor(current);
 }
 
 export interface BoundValue {
@@ -96,6 +87,8 @@ export interface BoundValue {
   readonly propPointer: string;
   readonly dataPointer: string;
   readonly state: ValueState;
+  /** Where values were taken out of it, relative to `dataPointer`: a figure worked out from the rest would be wrong. */
+  readonly withheld?: readonly string[];
 }
 
 export interface ResolvedProps {
@@ -106,16 +99,7 @@ export interface ResolvedProps {
 
 const escapeToken = (t: string): string => t.replace(/~/g, "~0").replace(/\//g, "~1");
 
-function valueFor(resolution: Resolution): unknown {
-  switch (resolution.state) {
-    case "present":
-      return resolution.value;
-    case "null":
-      return null;
-    default:
-      return undefined;
-  }
-}
+const valueFor = (resolution: Resolution): unknown => (resolution.state === "present" ? resolution.value : resolution.state === "null" ? null : undefined);
 
 /**
  * Replaces every Binding inside props with its resolved value. Non-present states become
@@ -149,13 +133,9 @@ export function resolveProps(
         if (hidden && usesWithheld(redact(raw.value, value.path, annotations, WITHHELD) as unknown[], value.pipe, state)) resolution = { state: "suppressed" };
         else resolution = !piped.ok
           ? { state: "invalid", reason: piped.reason }
-          : piped.value === undefined
-            ? { state: "missing" }
-            : piped.value === null
-              ? { state: "null" }
-              : { state: "present", value: piped.value };
+          : stateFor(piped.value);
       }
-      bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state });
+      bindings.push({ propPointer: pointer, dataPointer: value.path, state: resolution.state, ...(annotations && { withheld: withheldIn(value.path, annotations) }) });
       if (resolution.state === "invalid") {
         diagnostics.push(diag("value.invalid", "error", `Binding could not be resolved: ${resolution.reason}`, { ...context, pointer: value.path, prop: pointer }));
       } else if (resolution.state === "missing") {
