@@ -1,6 +1,7 @@
 /** Attacks that once worked (16 Dec 2026 review). Each one is the attack itself, not the fix. */
 import { describe, expect, it } from "vitest";
 import { applyPipe, checkPipe, checkUrl, computeFrame, createEngineStore, DEFAULT_LIMITS, type Message, type Surface } from "../src/index.js";
+import { resolveProps } from "../src/bindings/resolve.js";
 
 const ev = (seq: number, type: string, rest: object, ids: object = {}) => ({ v: 1, messageId: "m", streamId: "s", seq, type, ...rest, ...ids });
 const surface = (props: object, type = "T"): Surface => ({ id: "s", revision: 0, rootId: "n", nodes: { n: { id: "n", type, props } } }) as unknown as Surface;
@@ -30,6 +31,13 @@ describe("what a withheld value gives away", () => {
     store.dispatch([ev(0, "message.start", { data: { rows }, annotations: { [pointer]: "suppressed" } }), ev(1, "surface.snapshot", { surface }), ev(2, "data.patch", { ops })]);
     expect(JSON.stringify(store.getFrame("m", "s")!.nodes["n"]!.props)).toMatch(/"B"/);
     expect(JSON.stringify(store.getFrame("m", "s")!.nodes["n"]!.props)).not.toMatch(/91000/);
+  });
+
+  it("tells a component what was taken out, by place and never by value", () => {
+    const bound = (annotations?: object) => resolveProps({ data: { path: "/rows" } }, { rows: [{ a: 1, b: 73 }] }, annotations as never).bindings[0];
+    expect(bound({ "/rows/0/b": "suppressed", "/rows/0/a": "loading", "/other": "suppressed" })?.withheld).toEqual(["/0/b"]);
+    expect(bound({})?.withheld).toEqual([]);
+    expect(bound()).not.toHaveProperty("withheld");
   });
 
   it("stays withheld when its row moves", () => {

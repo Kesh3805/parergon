@@ -45,17 +45,10 @@ export type StepResult =
  */
 export function step(container: unknown, token: string): StepResult {
   if (BLOCKED_KEYS.has(token)) return { kind: "invalid", reason: "blocked key" };
-  if (Array.isArray(container)) {
-    if (token === "-") return { kind: "invalid", reason: "'-' is not readable" };
-    if (!isArrayIndex(token)) return { kind: "missing" };
-    const index = Number(token);
-    if (index >= container.length) return { kind: "missing" };
-    const descriptor = Object.getOwnPropertyDescriptor(container, token);
-    if (!descriptor) return { kind: "missing" };
-    if (!("value" in descriptor)) return { kind: "invalid", reason: "accessor property" };
-    return { kind: "value", value: descriptor.value };
-  }
-  if (isPlainObject(container)) {
+  const list = Array.isArray(container);
+  if (list && token === "-") return { kind: "invalid", reason: "'-' is not readable" };
+  if (list && !isArrayIndex(token)) return { kind: "missing" };
+  if (list || isPlainObject(container)) {
     const descriptor = Object.getOwnPropertyDescriptor(container, token);
     if (!descriptor) return { kind: "missing" };
     if (!("value" in descriptor)) return { kind: "invalid", reason: "accessor property" };
