@@ -11,12 +11,14 @@ test.describe("catalog", () => {
       await expect(items).toHaveCount(87);
       const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
+      // The whole page once; after that only what a choice changes. The list is the same each time.
+      expect(await axe(page)).toEqual([]);
       for (const name of names) {
         await page.locator(`[data-type="${name}"]`).click();
         await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
         await expect(page.locator(".validity"), name).toHaveText("Valid");
         await expect(page.locator(".catalog-stage .prg-message"), name).not.toBeEmpty();
-        expect(await axe(page), name).toEqual([]);
+        expect(await axe(page, ".catalog-page"), name).toEqual([]);
       }
     });
   }

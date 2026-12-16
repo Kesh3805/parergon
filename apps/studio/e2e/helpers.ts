@@ -25,7 +25,7 @@ export async function ask(page: Page, text: string) {
   await composer(page).press("Enter");
 }
 
-export async function axe(page: Page) {
+export async function axe(page: Page, within = ".studio") {
   // Check the settled page, not a frame of an entrance fade.
   await page.evaluate(() =>
     document.getAnimations().forEach((a) => {
@@ -36,6 +36,6 @@ export async function axe(page: Page) {
       }
     }),
   );
-  const { violations } = await new AxeBuilder({ page }).include(".studio").analyze();
+  const { violations } = await new AxeBuilder({ page }).include(within).analyze();
   return violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
 }
