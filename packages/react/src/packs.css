@@ -155,7 +155,7 @@
   display: flex;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
   background: color-mix(in srgb, var(--prg-warning) 12%, var(--prg-surface));
   font-size: var(--prg-size-label);
 }
@@ -524,7 +524,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 12px;
+  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
   background: var(--prg-track);
   font-size: var(--prg-size-label);
   font-style: normal;
@@ -551,10 +551,10 @@
 }
 .prg-budget > .prg-o-bar {
   height: 14px;
-  border-radius: 7px;
+  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
 }
 .prg-budget > .prg-o-bar i {
-  border-radius: 7px;
+  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
 }
 .prg-budget-rows {
   display: grid;
@@ -654,13 +654,13 @@
 }
 .prg-case-talk p {
   padding: 10px 16px;
-  border-radius: 20px;
+  border-radius: calc(var(--prg-radius) * 20 / 18);
   border-end-start-radius: 6px;
   background: var(--prg-track);
   white-space: pre-line;
 }
 .prg-case-talk li[data-ours] p {
-  border-radius: 20px;
+  border-radius: calc(var(--prg-radius) * 20 / 18);
   border-end-end-radius: 6px;
   background: color-mix(in srgb, var(--prg-s1) 16%, var(--prg-surface));
 }
@@ -739,7 +739,7 @@
   padding: 0;
   border-radius: 50%;
   background: var(--prg-pill);
-  transition: scale 120ms var(--prg-ease);
+  transition: scale 100ms var(--prg-ease);
 }
 .prg-recipe-for button:active:not([aria-disabled]) {
   scale: 0.92;
@@ -762,7 +762,7 @@
   padding: 4px 10px;
   margin-inline: -10px;
   width: calc(100% + 20px);
-  border-radius: 12px;
+  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
   background: none;
   text-align: start;
 }
@@ -1043,10 +1043,10 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 18px;
-  border-radius: 16px;
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in srgb, var(--prg-text) 5%, transparent);
   text-align: start;
-  transition: background 160ms ease, scale 120ms var(--prg-ease);
+  transition: background 160ms ease, scale 100ms var(--prg-ease);
 }
 .prg-quiz-item li button:active:not([aria-disabled]) {
   scale: 0.985;
@@ -1096,7 +1096,7 @@
   min-height: 44px;
   padding: 6px 12px;
   margin-inline: -12px;
-  border-radius: 14px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
 }
 .prg-course-rows li > i {
   display: grid;
@@ -1148,10 +1148,10 @@
 }
 .prg-pipeline-stages .prg-o-bar {
   height: 16px;
-  border-radius: 8px;
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
 }
 .prg-pipeline-stages .prg-o-bar i {
-  border-radius: 8px;
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
 }
 .prg-pipeline-stages p {
   color: var(--prg-muted);
@@ -1201,7 +1201,7 @@
   flex: none;
   min-width: 60px;
   padding: 8px 12px 10px;
-  border-radius: 18px;
+  border-radius: var(--prg-radius);
   background: var(--prg-accent-fill);
   color: var(--prg-accent-fill-contrast);
   text-align: center;
@@ -1308,7 +1308,7 @@
   display: block;
   min-width: 58px;
   padding: 7px 8px;
-  border-radius: 12px;
+  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
   background: color-mix(in srgb, var(--prg-s1) 13%, var(--prg-surface));
   font-size: var(--prg-size-label);
   line-height: 1.3;
@@ -1330,7 +1330,7 @@
   min-height: 48px;
   padding: 8px 18px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   isolation: isolate;
 }
@@ -1340,7 +1340,7 @@
   inset: 0 auto 0 0;
   inset-inline: 0 auto;
   width: calc(100% * var(--prg-share));
-  border-radius: 16px;
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in srgb, var(--prg-text) 8%, transparent);
   content: "";
 }
@@ -1476,13 +1476,13 @@
   .prg-o-bar i,
   .prg-poll-rows li::before {
     transform-origin: var(--prg-start);
-    animation: prg-o-fill 520ms calc(40ms * var(--prg-i, 0)) var(--prg-ease) backwards;
+    animation: prg-o-fill 400ms calc(40ms * var(--prg-i, 0)) var(--prg-ease) backwards;
   }
   .prg-o-curve {
-    animation: prg-o-draw 700ms var(--prg-ease) backwards;
+    animation: prg-o-draw 480ms var(--prg-ease) backwards;
   }
   .prg-o-under {
-    animation: prg-o-fade 400ms 350ms ease-out backwards;
+    animation: prg-o-fade 240ms 280ms ease-out backwards;
   }
   .prg-uptime-days i {
     animation: prg-o-fade 240ms calc(6ms * var(--prg-i)) ease-out backwards;
@@ -1534,7 +1534,7 @@
 .prg-o .prg-doses-also {
   margin: 12px 0 0;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
   background: var(--prg-track);
   list-style: none;
 }

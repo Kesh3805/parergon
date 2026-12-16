@@ -1180,7 +1180,7 @@
 }
 .prg-axes text {
   fill: var(--prg-muted);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-family: var(--prg-font);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -1220,7 +1220,7 @@
 }
 .prg-bar-label {
   fill: var(--prg-text);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -2322,15 +2322,15 @@ svg:has(.prg-bar) .prg-cursor {
     --prg-wait: calc(var(--prg-step, 0) * 45ms);
   }
   .prg-node[data-prg-arrive] > * {
-    animation: prg-arrive 280ms var(--prg-ease) var(--prg-wait) both;
+    animation: prg-arrive 240ms var(--prg-ease) var(--prg-wait) both;
   }
   .prg-node[data-prg-arrive] .prg-line {
-    animation: prg-draw 620ms cubic-bezier(0.45, 0, 0.15, 1) calc(var(--prg-wait) + 80ms) both;
+    animation: prg-draw 480ms cubic-bezier(0.45, 0, 0.15, 1) calc(var(--prg-wait) + 80ms) both;
   }
   .prg-node[data-prg-arrive] .prg-bar {
     transform-box: fill-box;
     transform-origin: 50% 100%;
-    animation: prg-rise 440ms var(--prg-ease) calc(var(--prg-wait) + 60ms + var(--prg-at, 0) * 160ms) both;
+    animation: prg-rise 360ms var(--prg-ease) calc(var(--prg-wait) + 60ms + var(--prg-at, 0) * 160ms) both;
   }
   .prg-node[data-prg-arrive] .prg-bar[data-negative] {
     transform-origin: 50% 0;
@@ -2341,7 +2341,7 @@ svg:has(.prg-bar) .prg-cursor {
   .prg-node[data-prg-arrive] .prg-ring {
     transform-box: fill-box;
     transform-origin: 50% 50%;
-    animation: prg-turn 520ms var(--prg-ease) calc(var(--prg-wait) + 60ms) both;
+    animation: prg-turn 400ms var(--prg-ease) calc(var(--prg-wait) + 60ms) both;
   }
   /* A filter, a slider or a patch moves marks to their new values. */
   svg[data-steady] .prg-bar {
@@ -2375,19 +2375,19 @@ svg:has(.prg-bar) .prg-cursor {
     }
   }
   .prg-gauge-dial path + path {
-    transition: stroke-dashoffset 450ms var(--prg-ease), opacity 120ms ease-out;
+    transition: stroke-dashoffset 320ms var(--prg-ease), opacity 120ms ease-out;
   }
   .prg-node[data-prg-arrive] .prg-ranking-track i {
-    animation: prg-slide-in 520ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+    animation: prg-slide-in 400ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
   }
   .prg-node[data-prg-arrive] .prg-gauge-dial path + path {
-    animation: prg-sweep 700ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
+    animation: prg-sweep 480ms var(--prg-ease) calc(var(--prg-wait) + 80ms) both;
   }
   .prg-step-mark {
     transition: background-color 200ms ease-out, box-shadow 320ms var(--prg-spring);
   }
   .prg-steps li::after {
-    transition: transform 360ms var(--prg-ease);
+    transition: transform 280ms var(--prg-ease);
   }
   /* A tick is drawn the way a hand would, at the moment something is done. */
   .prg-step-mark .prg-icon path {

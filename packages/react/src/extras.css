@@ -15,7 +15,7 @@
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
   background: none;
   color: inherit;
   font: inherit;
@@ -70,7 +70,7 @@
   min-height: 52px;
   padding: 12px 20px;
   border: 1.5px solid transparent;
-  border-radius: 26px;
+  border-radius: calc(var(--prg-radius) * 26 / 18);
   background: color-mix(in srgb, var(--prg-s1) 14%, var(--prg-surface));
   color: inherit;
   font: inherit;
@@ -103,7 +103,7 @@
   color: var(--prg-text);
 }
 .prg-total-parts li:has([data-held], [data-settling]) {
-  border-radius: 26px;
+  border-radius: calc(var(--prg-radius) * 26 / 18);
   outline: 1.5px dashed var(--prg-control-border);
   outline-offset: -1.5px;
 }
@@ -217,7 +217,7 @@
   gap: 6px;
   margin: 12px 0 0;
   padding: 14px 20px;
-  border-radius: 22px;
+  border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-s1) 9%, var(--prg-surface));
   font-size: var(--prg-size-0);
 }
@@ -313,7 +313,7 @@
   align-items: baseline;
   gap: 0 14px;
   padding: 10px 18px;
-  border-radius: 22px;
+  border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   font-size: var(--prg-size-0);
   font-variant-numeric: lining-nums tabular-nums;
@@ -553,7 +553,7 @@
   min-width: 0;
   height: 30px;
   padding: 0;
-  border-radius: 9px;
+  border-radius: min(calc(var(--prg-radius) * 9 / 18), 9px);
   background: var(--prg-heat-ink);
 }
 .prg-heat button[data-empty],
@@ -570,7 +570,7 @@
 .prg-heat-axis > span {
   min-width: 0;
   color: var(--prg-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
   white-space: nowrap;
   overflow: clip;
@@ -582,7 +582,7 @@
 }
 .prg-heat:has(.prg-heat-row > button:nth-of-type(13)) button {
   height: 24px;
-  border-radius: 6px;
+  border-radius: min(calc(var(--prg-radius) * 6 / 18), 6px);
 }
 .prg-heat:has(.prg-heat-row > button:nth-of-type(13)) .prg-heat-axis > span {
   overflow: visible;
@@ -612,14 +612,14 @@
 .prg-cal-name {
   padding-bottom: 2px;
   color: var(--prg-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
 }
 .prg-cal button {
   min-width: 0;
   height: 44px;
   padding: 0;
-  border-radius: 15px;
+  border-radius: min(calc(var(--prg-radius) * 15 / 18), 15px);
   /* Never so deep that the date on it is hard to read. */
   background: color-mix(in oklab, var(--prg-s1) calc(6% + 34% * var(--prg-share)), var(--prg-surface));
   font-size: var(--prg-size-label);
@@ -657,7 +657,7 @@
   inset-block: 0;
   inset-inline-start: calc(100% * var(--prg-a));
   width: max(4px, calc(100% * (var(--prg-b) - var(--prg-a))));
-  border-radius: 10px;
+  border-radius: min(calc(var(--prg-radius) * 10 / 18), 10px);
   background: var(--prg-s1);
 }
 .prg-fall li[data-kind="down"] i {
@@ -711,7 +711,7 @@
   /* Wide enough to see, unless there is none. */
   width: calc(max(10px, 100% * var(--prg-share)) * min(1, 1000000 * var(--prg-share)));
   height: 46px;
-  border-radius: 16px;
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in oklab, var(--prg-s1) calc(100% - 13% * min(var(--prg-i), 4)), var(--prg-surface));
 }
 .prg-funnel-steps strong {
@@ -904,7 +904,7 @@
 .prg-ranges-track {
   position: relative;
   height: 12px;
-  border-radius: 6px;
+  border-radius: min(calc(var(--prg-radius) * 6 / 18), 6px);
   background: var(--prg-track);
 }
 .prg-ranges-track i {
@@ -913,7 +913,7 @@
   inset-inline-start: calc(100% * var(--prg-a));
   width: max(12px, calc(100% * (var(--prg-b) - var(--prg-a))));
   max-width: 100%;
-  border-radius: 6px;
+  border-radius: min(calc(var(--prg-radius) * 6 / 18), 6px);
   background: var(--prg-s1);
 }
 
@@ -927,7 +927,7 @@
 .prg-mix-bar i {
   flex: calc(1000 * var(--prg-share)) 1 0;
   min-width: 6px;
-  border-radius: 7px;
+  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
   background: var(--prg-ink);
 }
 .prg-mix-bar i:first-child {
@@ -952,7 +952,7 @@
   min-height: 40px;
   margin-inline: -12px;
   padding: 6px 12px;
-  border-radius: 16px;
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: none;
   text-align: start;
 }
@@ -1136,7 +1136,7 @@
   gap: 8px;
   max-width: 340px;
   padding: 18px 20px 20px;
-  border-radius: 22px;
+  border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, var(--prg-surface));
   scroll-snap-align: start;
 }
@@ -1171,7 +1171,7 @@
 .prg-board-lanes > section {
   flex: 1 0 min(166px, 70cqi);
   padding: 12px;
-  border-radius: 24px;
+  border-radius: calc(var(--prg-radius) * 24 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, var(--prg-surface));
   scroll-snap-align: start;
 }
@@ -1191,7 +1191,7 @@
   display: grid;
   gap: 2px;
   padding: 12px 14px;
-  border-radius: 15px;
+  border-radius: min(calc(var(--prg-radius) * 15 / 18), 15px);
   background: var(--prg-surface);
   box-shadow: var(--prg-raise);
 }
@@ -1215,14 +1215,14 @@
   flex: 0 0 100%;
   margin-block: 2px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: min(calc(var(--prg-radius) * 6 / 18), 6px);
   background: var(--prg-track);
 }
 .prg-score-track i {
   display: block;
   width: calc(max(12px, 100% * var(--prg-share)) * min(1, 1000000 * var(--prg-share)));
   height: 100%;
-  border-radius: 6px;
+  border-radius: min(calc(var(--prg-radius) * 6 / 18), 6px);
   background: color-mix(in oklab, var(--prg-s1) 50%, var(--prg-surface));
 }
 .prg-score-track[data-met] i {
@@ -1289,7 +1289,7 @@
   gap: 0 12px;
   min-height: calc(28px + 0.72px * var(--prg-long));
   padding: 12px 18px;
-  border-radius: 20px;
+  border-radius: calc(var(--prg-radius) * 20 / 18);
   background: color-mix(in oklab, var(--prg-s1) 13%, var(--prg-surface));
 }
 .prg-schedule-block strong {
@@ -1328,7 +1328,7 @@
   padding-inline-start: 7px;
   border-inline-start: 1px solid var(--prg-hairline);
   color: var(--prg-muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .prg-roadmap-ticks span[data-late] {
@@ -1364,14 +1364,14 @@
   inset-block: 0;
   inset-inline-start: calc(100% * var(--prg-a));
   width: max(20px, calc(100% * (var(--prg-b) - var(--prg-a))));
-  border-radius: 10px;
+  border-radius: min(calc(var(--prg-radius) * 10 / 18), 10px);
   background: var(--prg-s1);
 }
 
 /* Draft */
 .prg-draft-text {
   padding: 18px 20px;
-  border-radius: 22px;
+  border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   font-size: var(--prg-size-1);
   line-height: 2.15;
@@ -1429,7 +1429,7 @@
 .prg-ask li button {
   min-height: 42px;
   padding: 8px 18px;
-  border-radius: 21px;
+  border-radius: calc(var(--prg-radius) * 21 / 18);
   background: color-mix(in srgb, var(--prg-s1) 12%, var(--prg-surface));
   text-align: start;
 }
@@ -1461,7 +1461,7 @@
   display: block;
   width: 100%;
   padding: 0;
-  border-radius: 28px;
+  border-radius: calc(var(--prg-radius) * 28 / 18);
   background: none;
   perspective: 1400px;
   touch-action: manipulation;
@@ -1479,7 +1479,7 @@
   gap: 12px;
   min-height: 190px;
   padding: 30px 26px;
-  border-radius: 28px;
+  border-radius: calc(var(--prg-radius) * 28 / 18);
   background: color-mix(in srgb, var(--prg-s1) 11%, var(--prg-surface));
   backface-visibility: hidden;
   font-size: clamp(1.125rem, 4.6cqi, 1.5rem);
@@ -1574,7 +1574,7 @@
   }
   .prg-cal button {
     height: 40px;
-    border-radius: 13px;
+    border-radius: min(calc(var(--prg-radius) * 13 / 18), 13px);
   }
   .prg-dots-field {
     grid-template-columns: repeat(10, 1fr);
@@ -1596,7 +1596,7 @@
   .prg-funnel-bar {
     grid-area: 2 / 1 / auto / -1;
     height: 26px;
-    border-radius: 10px;
+    border-radius: min(calc(var(--prg-radius) * 10 / 18), 10px);
   }
   /* Every other name, whole, rather than all of them cut short. */
   .prg-heat:has(.prg-heat-axis > :nth-child(7)) .prg-heat-axis > span {
@@ -1633,7 +1633,7 @@
   .prg-heat button,
   .prg-cal button,
   .prg-spread-field button {
-    transition: background-color 280ms ease-out, scale 180ms var(--prg-spring), box-shadow 120ms ease-out, inset-inline-start 420ms var(--prg-ease), bottom 420ms var(--prg-ease);
+    transition: background-color 280ms ease-out, scale 180ms var(--prg-spring), box-shadow 120ms ease-out, inset-inline-start 320ms var(--prg-ease), bottom 320ms var(--prg-ease);
   }
   .prg-fall-track i,
   .prg-fall-track::after,
@@ -1645,10 +1645,10 @@
   .prg-versus-bars i,
   .prg-flash-known i,
   .prg-spread-middle {
-    transition: inset-inline-start 420ms var(--prg-ease), width 420ms var(--prg-ease), background-color 200ms ease-out;
+    transition: inset-inline-start 320ms var(--prg-ease), width 320ms var(--prg-ease), background-color 200ms ease-out;
   }
   .prg-mix-bar i {
-    transition: flex-grow 420ms var(--prg-ease), opacity 180ms ease-out;
+    transition: flex-grow 320ms var(--prg-ease), opacity 180ms ease-out;
   }
   .prg-dots-field i {
     transition: background-color 200ms ease-out calc(4ms * var(--prg-i));
@@ -1660,15 +1660,15 @@
     scale: 0.96;
   }
   .prg-flash-in {
-    animation: prg-deal 380ms var(--prg-spring);
-    transition: transform 620ms cubic-bezier(0.3, 1.25, 0.4, 1);
+    animation: prg-deal 320ms var(--prg-spring);
+    transition: transform 480ms cubic-bezier(0.3, 1.25, 0.4, 1);
   }
   .prg-flash-card:active .prg-flash-in {
     scale: 0.985;
   }
   /* They grow from where they start, one after another, once. */
   .prg-node[data-prg-arrive] :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-ranges-track i, .prg-roadmap-track i, .prg-score-track i, .prg-versus-bars i) {
-    animation: prg-grow 560ms var(--prg-ease) calc(120ms + 45ms * min(var(--prg-i, 0), 10)) backwards;
+    animation: prg-grow 400ms var(--prg-ease) calc(120ms + 45ms * min(var(--prg-i, 0), 10)) backwards;
   }
   .prg-node[data-prg-arrive] :is(.prg-heat button, .prg-cal button, .prg-dots-field i[data-full]) {
     animation: prg-pop 320ms var(--prg-ease) calc(80ms + 9ms * min(var(--prg-i, 0), 60)) backwards;
