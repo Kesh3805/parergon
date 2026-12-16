@@ -93,7 +93,7 @@ const about: Conversation = {
           spec: { type: "CodeBlock", props: { code: spec, language: "json", title: "Surface nodes" } },
           usage: { type: "CodeBlock", props: { code: usage, language: "tsx", title: "Answer.tsx" } },
         }),
-        text("next", `A typed figure, an unknown component or an action you did not approve is refused, and the text stays readable.\n\nIt is open source under Apache 2.0 and not on npm yet, so for now you [run it from GitHub](https://github.com/Kesh3805/parergon). To watch the engine work event by event, open the [Studio](${studioUrl()}). Or pick one of the five conversations to see it in use.`),
+        text("next", `A typed figure, an unknown component or an action you did not approve is refused, and the text stays readable.\n\nIt is open source under Apache 2.0 and not on npm yet, so for now you [run it from GitHub](https://github.com/Kesh3805/parergon). To watch the engine work event by event, open the [Studio](${studioUrl()}). Or pick one of the other conversations to see it in use.`),
       ],
     },
   },
@@ -390,7 +390,69 @@ const compatibility: Conversation = {
   },
 };
 
-export const CONVERSATIONS: readonly Conversation[] = [about, business, learning, decision, technical, compatibility];
+/* 6 · Cards from a name and a path -------------------------------------------------------- */
+
+const trip = {
+  flight: { airline: "Meridian", flight: "MD 2140", from: "LHR", originCity: "London", to: "LIS", destinationCity: "Lisbon", departure: "2026-06-12T09:40+01:00", arrival: "2026-06-12T12:25+01:00", boarding: "08:55", terminal: "2", gate: "A14", seat: "11C", status: "On time" },
+  hotel: { hotel: "The Harbour House", location: "Old Town, Lisbon", checkIn: "2026-06-12", checkOut: "2026-06-16", pricePerNight: 184, currency: "EUR", rating: 4.8, reviewCount: 612, roomType: "Double, sea view", guests: 2 },
+  weather: { city: "Lisbon", temperature: 24, feelsLike: 26, condition: "Clear, then cloud", high: 27, low: 17, scale: "C", hourly: [["09:00", 19, 0], ["12:00", 24, 0], ["15:00", 27, 10], ["18:00", 25, 35], ["21:00", 20, 70]].map(([time, temp, rain]) => ({ time: time!, temp: temp!, rain: rain! })) },
+  plan: {
+    name: "Three days, one splurge",
+    spent: 310,
+    budget: 450,
+    currency: "EUR",
+    stops: [
+      { place: "Alfama", plan: "Walk up before the heat", cost: 0 },
+      { place: "Belém", plan: "The tower, then custard tarts", cost: 48 },
+      { place: "Sintra", plan: "Day trip by train, lunch booked", cost: 262 },
+    ],
+  },
+};
+const cards = {
+  flight: { type: "Flight", props: { data: { path: "/flight" } } },
+  hotel: { type: "Stay", props: { data: { path: "/hotel" } } },
+  weather: { type: "Forecast", props: { data: { path: "/weather" } } },
+};
+const designed = {
+  type: "Design",
+  props: {
+    data: { path: "/plan" },
+    layout: [{ split: [[{ title: "name" }, { figure: "spent", label: "Planned so far" }], [{ bar: "spent", of: "budget", label: "Of the budget", unit: "EUR" }]] }, { each: "stops", show: [[[{ title: "place" }, { quiet: "plan" }], { text: "cost", unit: "EUR" }]] }],
+  },
+};
+
+const travel: Conversation = {
+  id: "trip",
+  flagship: "Cards for a trade",
+  title: "Is my Lisbon trip ready?",
+  blurb: "Cards made for one business. The model names a card and says where the record is; the card does the rest.",
+  question: "Is my Lisbon trip ready?",
+  strong: ["lisbon", "trip", "flight", "hotel", "travel"],
+  weak: ["ready", "booking", "weather", "holiday"],
+  answer: {
+    id: "trip",
+    mode: "planned",
+    data: trip,
+    message: {
+      id: "trip",
+      status: "complete",
+      parts: [
+        text("a", "Yes. You fly on Friday morning, and the room is booked until Tuesday (sample data)."),
+        surface("booked", "root", { root: { type: "Stack", props: { gap: "md" }, children: ["flight", "hotel", "weather"] }, ...cards }),
+        text("b", "Nobody had made a card for your plan, so this one was designed for it from approved parts:"),
+        surface("plan", "plan", { plan: designed }),
+        text("c", "Here is all it took. The time in the air, the nights and what they cost were worked out by the cards:"),
+        surface("sent", "tabs", {
+          tabs: { type: "Tabs", props: { labels: ["The three cards", "The designed card"], stateKey: "sent" }, children: ["three", "one"] },
+          three: { type: "CodeBlock", props: { code: Object.values(cards).map((n) => JSON.stringify(n)).join("\n"), language: "json", title: "Three cards" } },
+          one: { type: "CodeBlock", props: { code: JSON.stringify(designed, null, 1).replace(/\n {3,}/g, " ").replace(/\n {2}\]/g, " ]"), language: "json", title: "One layout" } },
+        }),
+      ],
+    },
+  },
+};
+
+export const CONVERSATIONS: readonly Conversation[] = [about, business, travel, learning, decision, technical, compatibility];
 
 /** The offline reply for questions no recorded answer matches. */
 export const OFFLINE: Answer = {

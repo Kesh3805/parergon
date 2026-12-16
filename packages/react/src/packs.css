@@ -1401,6 +1401,10 @@
 .prg-d-list {
   display: grid;
 }
+.prg-design > .prg-d-column > div:not(:first-child) > .prg-d-list:not([data-across]) {
+  padding-top: 14px;
+  border-top: 1px solid var(--prg-hairline);
+}
 .prg-d-list > li:not(:first-child) {
   margin-top: 12px;
   padding-top: 12px;

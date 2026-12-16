@@ -8,12 +8,13 @@ import { asMarkdown } from "./markdown";
 import { materials } from "./materials";
 import { docsUrl, studioUrl } from "./links";
 import { extraCatalog } from "@parergon/react/extras";
+import { designCatalog, packs } from "@parergon/react/packs";
 import { quizEntry } from "./quiz";
 import { eventsOf, play, type Playback } from "./stream";
 
 /* The host: its catalog (the built-in one plus its own Quiz), its actions, and its brand: the Gallery preset. */
 
-const catalog: Catalog = { ...defaultCatalog, ...extraCatalog, Quiz: quizEntry as never };
+const catalog: Catalog = { ...defaultCatalog, ...extraCatalog, ...packs.travel.catalog, ...designCatalog, Quiz: quizEntry as never };
 const registry = registryFromCatalog(catalog);
 const policy: Policy = { actions: ["choose_plan"] };
 
