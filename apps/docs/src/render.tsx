@@ -1,12 +1,14 @@
 /** Draws every page to HTML. Runs at build time, and on request in development. */
 import { DEFAULT_LIMITS } from "@parergon/core";
 import { defaultCatalog } from "@parergon/react";
+import { extraCatalog } from "@parergon/react/extras";
 import { Markdown } from "@parergon/react/markdown";
+import { businessCatalog, packs } from "@parergon/react/packs";
 import type { ComponentType, ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { everything } from "../../studio/src/everything";
+import { everything, GROUPS as KINDS } from "../../studio/src/everything";
 import { FIXTURES, fixtureSpec } from "../../studio/src/catalog-fixtures";
-import { childrenLabel, list, propRows, ROLES } from "../../studio/src/contract";
+import { childrenLabel, list, propRows } from "../../studio/src/contract";
 import { ComponentDemo } from "./demos";
 import { setMarkdown } from "./host";
 import { codeBlock, escape, inline, markdown, type Heading, type Rendered } from "./markdown";
@@ -18,8 +20,7 @@ const texts = import.meta.glob<string>("./pages/*.md", { eager: true, query: "?r
 const sources = import.meta.glob<string>("./examples/*", { eager: true, query: "?raw", import: "default" });
 const examples = import.meta.glob<{ default: ComponentType }>("./examples/*.tsx", { eager: true });
 
-const inRole = (role: string) => Object.keys(everything).filter((t) => (everything[t]!.definition.role ?? "layout") === role);
-const TYPES = ROLES.flatMap((r) => inRole(r.id));
+const TYPES = KINDS.flatMap((k) => k.types);
 const componentPage = (type: string): Page => ({ path: `components/${type.toLowerCase()}`, title: type, description: FIXTURES[type]!.use });
 /** Every page there is, in reading order. */
 export const ALL: readonly Page[] = PAGES.flatMap((p) => (p.path === "components" ? [p, ...TYPES.map(componentPage)] : [p]));
@@ -52,6 +53,8 @@ function directive(name: string, argument: string): string {
       return source(argument);
     case "components":
       return wall();
+    case "packs":
+      return table("Packs", ["Pack", "For", "Its own cards"], Object.entries(packs).map(([name, p]) => [`<code>packs.${name}</code>`, escape(p.about), p.own.map((t) => `<a href="/components/${t.toLowerCase()}">${t}</a>`).join(", ")]));
     case "limits":
       return table("Limits", ["Limit", "Default"], Object.entries(DEFAULT_LIMITS).map(([k, v]) => [`<code>${k}</code>`, v.toLocaleString("en-US")]));
     default:
@@ -61,9 +64,9 @@ function directive(name: string, argument: string): string {
 
 /** All components on one wall. Each is drawn by the engine but does not react; the page behind it does. */
 const wall = () =>
-  ROLES.map(
-    (role) =>
-      `<section class="hall"><h2 id="${role.id}"><a href="#${role.id}">${role.label}</a></h2><ul>${inRole(role.id)
+  KINDS.map(
+    (kind) =>
+      `<section class="hall"><h2 id="${kind.id}"><a href="#${kind.id}">${kind.label}</a></h2><ul>${kind.types
         .map((t) => `<li><a href="/components/${t.toLowerCase()}"><span class="peek" inert aria-hidden="true"><span class="peek-in">${draw(<ComponentDemo type={t} />)}</span></span><b>${t}</b><span>${escape(FIXTURES[t]!.use)}</span></a></li>`)
         .join("")}</ul></section>`,
   ).join("");
@@ -101,8 +104,8 @@ function bodyOf(page: Page): Rendered {
   const type = TYPES.find((t) => componentPage(t).path === page.path);
   const text = texts[`./pages/${page.path || "index"}.md`];
   if (!type && text === undefined) throw new Error(`No text for /${page.path}`);
-  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)), directive);
-  const result = page.path === "components" ? { html: body.html, headings: ROLES.map((r): Heading => ({ level: 2, id: r.id, text: r.label })) } : body;
+  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)).replaceAll("{{extras}}", String(Object.keys(extraCatalog).length)).replaceAll("{{cards}}", String(Object.keys(businessCatalog).length)).replaceAll("{{packs}}", String(Object.keys(packs).length)), directive);
+  const result = page.path === "components" ? { html: body.html, headings: KINDS.map((k): Heading => ({ level: 2, id: k.id, text: k.label })) } : body;
   bodies.set(page.path, result);
   return result;
 }
@@ -115,7 +118,7 @@ function rail(current: string): string {
   const link = (p: Page) => `<li><a href="/${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${p.title}</a></li>`;
   const group = (title: string, pages: readonly Page[]) => `<section><h2>${title}</h2><ul>${pages.map(link).join("")}</ul></section>`;
   const map = current.startsWith("components")
-    ? `<ul class="up"><li><a href="/">${icon("M10 3 5 8l5 5")}All docs</a></li>${link(PAGES.find((p) => p.path === "components")!)}</ul>${ROLES.map((r) => group(r.label, inRole(r.id).map(componentPage))).join("")}`
+    ? `<ul class="up"><li><a href="/">${icon("M10 3 5 8l5 5")}All docs</a></li>${link(PAGES.find((p) => p.path === "components")!)}</ul>${KINDS.map((k) => group(k.label, k.types.map(componentPage))).join("")}`
     : GROUPS.map((g) => group(g.title, g.pages)).join("");
   return `<header class="rail">
 <div class="brand"><a href="/" class="name">${LOGO}<b>Parergon <span>Docs</span></b></a><button type="button" class="menu" aria-expanded="false" aria-controls="map">Menu</button></div>

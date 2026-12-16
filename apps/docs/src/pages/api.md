@@ -67,12 +67,27 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Extras
 
-`extraCatalog`, from `@parergon/react/extras`, adds [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, and [Verdict](/components/verdict), a label the data has to earn. They are separate, so apps that do not use them do not load them:
+`extraCatalog`, from `@parergon/react/extras`, adds {{extras}} components that load only if you import them: [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, [Verdict](/components/verdict), a label the data has to earn, and sets for charts, comparing, planning and insight.
 
 ```ts
 import { extraCatalog } from "@parergon/react/extras";
+import "@parergon/react/extras.css";
 const catalog = { ...defaultCatalog, ...extraCatalog };
 ```
+
+The sets can be taken one at a time: `chartSet`, `compareSet`, `planSet` and `insightSet`.
+
+## Business cards
+
+From `@parergon/react/packs`, with `@parergon/react/packs.css`. The [guide](/business-cards) shows them at work.
+
+| Name | What it does |
+|---|---|
+| `packs` | {{packs}} catalogs, one for each kind of business |
+| `businessCatalog` | All {{cards}} business cards in one catalog |
+| `designCatalog` | [Design](/components/design), a card the model lays out from approved parts |
+| `suggest(data, catalog, limit)` | Finished cards for the data there is, best first |
+| `compose(id, chosen)` | One surface from the suggestions you chose |
 
 ## Styles
 

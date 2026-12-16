@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "automatic/", "actions/", "custom-components/", "theming/", "models-and-agents/", "components/", "components/choices/", "api/", "protocol/", "security/", "accessibility/", "status/"];
+const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "automatic/", "business-cards/", "actions/", "custom-components/", "theming/", "models-and-agents/", "components/", "components/choices/", "api/", "protocol/", "security/", "accessibility/", "status/"];
 
 /** Page errors and console errors are failures, whatever the test is about. */
 test.beforeEach(({ page }) => {
