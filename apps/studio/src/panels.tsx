@@ -1,7 +1,7 @@
 import { applyPipe, resolvePointer, type Diagnostic, type Frame, type FrameNode, type PipeOp, type Surface } from "@parergon/core";
 import { formatNumber } from "./format.js";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { hintFor } from "./hints.js";
+import { causes, hintFor } from "./hints.js";
 import { at, isComposed, preview, type DiagnosticEntry, type Model, type Selection } from "./model.js";
 import { lastWriter, type RefusedSurface } from "./trace.js";
 
@@ -56,7 +56,7 @@ function treeRows(model: Model): Row[] {
   }
   for (const r of model.refused) {
     const sel: Selection = { surfaceId: r.surfaceId, nodeId: r.surfaceId, refused: true };
-    rows.push({ key: `r:${r.surfaceId}`, level: 1, label: "Refused surface", id: r.surfaceId, selection: sel, count: r.diagnostics.filter((d) => d.severity === "error").length, refused: true });
+    rows.push({ key: `r:${r.surfaceId}`, level: 1, label: "Refused surface", id: r.surfaceId, selection: sel, count: causes(r.diagnostics.filter((d) => d.severity === "error")).length, refused: true });
     const surface = r.surface;
     if (!surface) continue;
     const seen = new Set<string>();

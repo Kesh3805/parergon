@@ -49,3 +49,25 @@ test.describe("phone @responsive", () => {
     expect(await axe(page)).toEqual([]);
   });
 });
+
+test("no width cuts anything off, with an answer, without one, or in the catalog", async ({ page }) => {
+  test.setTimeout(90_000);
+  await prefs(page, { speed: "instant" });
+  for (const width of [320, 390, 600, 768, 901, 960, 981, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await settled(page);
+    const cut = () =>
+      page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".top > *, .devtools, .chat-empty > *, .leader > *, .catalog-page > *")].filter((el) => el.offsetParent && el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.className || el.tagName));
+    expect(await cut(), `${width}px, an answer`).toEqual([]);
+    await page.getByRole("button", { name: "New chat" }).click();
+    await expect(page.locator(".chat-empty")).toBeVisible();
+    expect(await cut(), `${width}px, a new chat`).toEqual([]);
+    await page.goto("/#c=Kpi");
+    await page.reload();
+    await expect(page.locator(".catalog-stage .prg-message")).toBeVisible();
+    expect(await cut(), `${width}px, the catalog`).toEqual([]);
+    await noOverflow(page);
+    await page.goto("about:blank");
+  }
+});

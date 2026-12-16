@@ -49,12 +49,6 @@
   --row: 30px;
   --track-h: 26px;
 
-  --ring-band: #7c1023;
-  --ring-loose: #7c1023;
-  --ring-etched: #f3ccd3;
-  --ring-refused: #a03f00;
-  --ring-lit: #ffffff;
-  --ring-lit-ink: #15181a;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 150ms;
@@ -93,10 +87,6 @@
   --t-surface: #b8892e;
   --t-data: #9a78c8;
   --t-life: #8a8a94;
-  --ring-band: #7c1226;
-  --ring-loose: #f09aa8;
-  --ring-etched: #f6c3cc;
-  --ring-refused: #ff9057;
   --code-key: #8cb8ff;
   --code-string: #8fd6a6;
   --code-number: #f3a66f;
@@ -122,6 +112,7 @@ html.resizing * {
 .studio {
   height: 100vh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 52px minmax(0, 1fr);
   background: var(--bg);
   color: var(--ink);
@@ -472,9 +463,11 @@ html.resizing * {
   --fade-e: 0px;
   mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent 100%);
 }
+.chips-row[data-more-start],
 .dock-tabs[data-more-start] {
   --fade-s: 28px;
 }
+.chips-row[data-more-end],
 .dock-tabs[data-more-end] {
   --fade-e: 28px;
 }
@@ -1106,8 +1099,8 @@ kbd {
   animation: fade-in var(--fast) var(--ease);
 }
 .outline.flash {
-  box-shadow: 0 0 0 1.5px var(--t-data);
-  background: color-mix(in srgb, var(--t-data) 7%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--t-data) 12%, transparent);
+  background: color-mix(in srgb, var(--t-data) 12%, transparent);
   animation: flash 900ms var(--ease) forwards;
 }
 .xray {
@@ -1237,27 +1230,17 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* As in the frame: an event is characters until it is applied, and one that was refused stays characters. */
-.mark-chars {
-  display: none;
-  font: 500 9.5px/1 var(--mono);
-  white-space: pre;
-}
-.mark:is(.future, .refused) .mark-chars {
-  display: block;
-}
 .mark.refused {
-  background: none !important;
-  color: var(--refused) !important;
+  background: var(--refused) !important;
 }
 /* Labels sit on the mark colour: white on the saturated light-theme tracks, ink on grey and on the brighter dark-theme tracks. */
 .mark[data-track="life"] .mark-text,
 .studio[data-theme="dark"] .mark-text {
   color: #0a0a0c;
 }
-/* The names of those live in the tooltip and the Events list. */
-.mark:is(.future, .refused) .mark-text {
-  display: none;
+/* Unapplied marks are faded; their names live in the tooltip and the Events list. */
+.mark.future .mark-text {
+  visibility: hidden;
 }
 .action-mark {
   position: absolute;
@@ -1301,23 +1284,19 @@ kbd {
   font-weight: 500;
 }
 .mark[data-track="text"] {
-  color: var(--t-text);
   background: var(--t-text);
 }
 .mark[data-track="surface"] {
-  color: var(--t-surface);
   background: var(--t-surface);
 }
 .mark[data-track="data"] {
-  color: var(--t-data);
   background: var(--t-data);
 }
 .mark[data-track="life"] {
-  color: var(--muted);
   background: var(--t-life);
 }
 .mark.future {
-  background: none;
+  opacity: 0.22;
 }
 .refusal {
   position: absolute;
@@ -1497,6 +1476,7 @@ kbd {
   font-size: 12px;
 }
 .diag-children {
+  grid-column: 1 / -1;
   display: grid;
   gap: 6px;
   margin: 8px 0 2px;
@@ -1504,6 +1484,7 @@ kbd {
   list-style: none;
 }
 .diag-list .diag-children li {
+  border-radius: 0;
   display: block;
   padding: 6px 0 0;
   border-top: 1px solid var(--line);
@@ -1718,7 +1699,7 @@ kbd {
   }
 }
 
-/* ---------- Compact (≤ 900 px) ---------- */
+/* ---------- Compact (≤ 980 px) ---------- */
 .studio.compact {
   height: auto;
   min-height: 100vh;
@@ -1765,10 +1746,26 @@ kbd {
   display: none;
 }
 .studio.compact .spec {
-  height: 72vh;
+  height: 100%;
 }
+/* One thing scrolls, and the event in hand comes before the list of them. */
 .studio.compact .split {
-  grid-template-columns: 1fr;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio.compact .split > * {
+  overflow: visible;
+}
+.studio.compact .split > .event-list {
+  order: 1;
+  border-inline-end: 0;
+  border-top: 1px solid var(--line);
+}
+.studio.compact .split pre {
+  overflow-x: auto;
+}
+.studio.compact .events-panel {
+  height: auto;
 }
 .studio.compact .drawer {
   position: fixed;
@@ -2006,20 +2003,19 @@ kbd {
   padding: 0;
   list-style: none;
 }
-/* The answer the devtools are reading is framed by its own stream (ring.tsx). The others lie on the wall without one. */
-.ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
+/* A plain frame marks the answer the devtools are reading. The others lie on the wall without one. */
 .frame {
-  --band: 22px;
+  --band: 10px;
   position: relative;
   min-width: 0;
-  padding: calc(var(--band) + clamp(16px, 3.6cqi, 28px)) calc(var(--band) + clamp(14px, 4cqi, 32px)) calc(var(--band) + 8px);
+  padding: clamp(18px, 4cqi, 32px) clamp(18px, 5cqi, 40px) 14px;
+  border: var(--band) solid transparent;
   border-radius: 40px;
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.frame:has(.answer[data-active]) {
+  border-color: var(--frame);
+  background: var(--canvas);
 }
 .bubble {
   max-width: 34ch;
@@ -2146,7 +2142,9 @@ kbd {
   margin-bottom: 10px;
   overflow-x: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  --fade-s: 0px;
+  --fade-e: 0px;
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent 100%);
 }
 .studio .suggest {
   flex: none;
@@ -2232,6 +2230,7 @@ kbd {
 /* Empty conversation */
 .chat-empty {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 8vh 0 24px;
   animation: fade-in var(--slow) var(--ease) both;
@@ -2250,6 +2249,7 @@ kbd {
 }
 .suggest-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 28px -16px 0;
 }
@@ -2315,7 +2315,13 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Nothing to show yet, so no sheet either. */
+.devtools:has(> .devtools-empty) {
+  background: none;
+  box-shadow: none;
+}
 .devtools-empty {
+  grid-row: 1 / -1;
   align-self: center;
   padding: 32px;
   text-align: center;
@@ -2633,9 +2639,18 @@ kbd {
   color: var(--refused);
 }
 .catalog-stage {
-  position: relative;
-  padding: 48px;
+  padding: 32px;
+  border: 10px solid var(--frame);
   border-radius: 40px;
+  background: var(--canvas);
+  transition: border-color var(--fast) var(--ease);
+}
+/* Its colour says what the engine said. */
+.catalog-stage[data-state="waiting"] {
+  border-color: var(--line-2);
+}
+.catalog-stage[data-state="refused"] {
+  border-color: var(--refused);
 }
 .catalog-note {
   margin: 8px 2px 0;
@@ -2751,8 +2766,7 @@ kbd {
 }
 .studio.compact .studio .spaces button,
 .studio.compact .spaces button {
-  min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 @media (max-width: 420px) {
   .spaces {
@@ -2869,8 +2883,16 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.studio.compact .brand-picker select {
-  height: 44px;
+/* Pills stay pills: what is painted is 36px, what can be touched is 44px. */
+.studio.compact :is(.spaces button, .chat-head .seg button, .chat-head .toggle, .brand-picker select) {
+  position: relative;
+  height: 36px;
+  min-height: 36px;
+}
+.studio.compact :is(.spaces button, .chat-head .seg button, .chat-head .toggle)::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .studio.compact .brand-picker > span {
   position: absolute;
@@ -2896,22 +2918,21 @@ kbd {
 }
 
 /* A phone has one row for the header: the theme and the shortcuts are in Search. */
-@media (max-width: 560px) {
+@media (max-width: 660px) {
   .studio.compact .top .seg.icons,
   .studio.compact .top .help-btn {
     display: none;
   }
+}
+@media (max-width: 560px) {
   .frame {
-    --band: 16px;
-    border-radius: 30px;
+    --band: 8px;
+    border-radius: 32px;
   }
 }
 .studio.compact .cmdk {
   justify-content: center;
   padding: 0;
-}
-.studio.compact .chat-head .seg button {
-  min-height: 40px;
 }
 
 /* Off, but still holding the focus of whoever pressed it last. */
@@ -2981,7 +3002,7 @@ kbd {
   border-radius: 999px;
 }
 .studio.compact .chat-head .toggle {
-  height: 40px;
+  width: auto;
   padding: 0 14px;
 }
 .brand-picker select {
@@ -2997,12 +3018,6 @@ kbd {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-}
-
-@media (forced-colors: active) {
-  .ring {
-    display: none;
   }
 }
 
@@ -3037,6 +3052,70 @@ kbd {
 }
 @media (max-width: 560px) {
   .catalog-stage {
-    padding: 38px 34px;
+    padding: 18px 16px;
+    border-width: 8px;
+    border-radius: 32px;
+  }
+}
+
+.catalog-browse {
+  display: none;
+}
+.studio.compact .catalog-browse {
+  display: inline-flex;
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--press);
+  box-shadow: none;
+}
+.studio.compact .catalog-search input {
+  padding-right: 100px;
+}
+.studio.compact .catalog-nav:not([data-open]) .catalog-list {
+  display: none;
+}
+.studio.compact .catalog-list {
+  max-height: 56vh;
+}
+
+/* Side by side, a question and its kind need room. Without it, one goes under the other. */
+.studio.compact .suggest-grid {
+  margin-inline: -8px;
+}
+@media (max-width: 560px) {
+  .studio .leader {
+    display: grid;
+    gap: 0;
+    min-height: 56px;
+    padding: 6px 8px;
+    white-space: normal;
+  }
+  .leader > i {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .studio.compact .chat-head .toggle {
+    width: 36px;
+    padding: 0;
+  }
+  .studio.compact .chat-head .toggle .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.studio.compact .top > :is(.new-chat, .cmdk) {
+  flex: none;
+}
+@media (max-width: 360px) {
+  .studio.compact .spaces button {
+    padding: 0 8px;
   }
 }

@@ -1,3 +1,5 @@
+import { causes } from "./hints.js";
+import { useMore } from "./overlay.js";
 import type { BrandId } from "./brand.js";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { JsonEditor, type CursorInfo, type EditorHandle } from "./editor.js";
@@ -25,27 +27,14 @@ const TAB_LABEL: Record<DockTab, string> = { source: "Source", nodes: "Nodes", e
 
 export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed, brand }: { brand: BrandId; model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const counts: Partial<Record<DockTab, number>> = {
-    diagnostics: model.diagnostics.filter((d) => d.d.severity !== "info").length,
+    diagnostics: causes(model.diagnostics.map((e) => e.d).filter((d) => d.severity !== "info")).length,
     actions: model.actions.length,
     events: model.steps.length,
   };
   const worst = model.diagnostics.some((d) => d.d.severity === "error") ? "bad" : model.diagnostics.some((d) => d.d.severity === "warning") ? "warn" : undefined;
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const strip = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ start: false, end: false });
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    const check = () => setOverflow({ start: el.scrollLeft > 2, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    el.addEventListener("scroll", check, { passive: true });
-    return () => {
-      ro.disconnect();
-      el.removeEventListener("scroll", check);
-    };
-  }, []);
+  const overflow = useMore(strip);
   const [bar, setBar] = useState<{ x: number; w: number }>({ x: 0, w: 0 });
   useLayoutEffect(() => {
     const el = refs.current[tab];
@@ -353,14 +342,15 @@ function JsonNode({ name, value, pointer, written, picked, onPick, depth }: { na
 function DiagnosticsPanel({ model }: { model: Model }) {
   const [filter, setFilter] = useState<"all" | "error" | "warning" | "info">("all");
   const list = model.diagnostics.filter((e) => filter === "all" || e.d.severity === filter);
-  const count = (s: string) => model.diagnostics.filter((e) => e.d.severity === s).length;
+  const counted = causes(model.diagnostics.map((e) => e.d));
+  const count = (s: string) => counted.filter((d) => d.severity === s).length;
   return (
     <div className="diag-panel">
       <div className="toolbar">
         <div className="seg" role="group" aria-label="Severity">
           {(["all", "error", "warning", "info"] as const).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === "all" ? `All ${model.diagnostics.length}` : f === "error" ? `Refused ${count("error")}` : f === "warning" ? `Warnings ${count("warning")}` : `Notes ${count("info")}`}
+              {f === "all" ? `All ${counted.length}` : f === "error" ? `Refused ${count("error")}` : f === "warning" ? `Warnings ${count("warning")}` : `Notes ${count("info")}`}
             </button>
           ))}
         </div>
