@@ -29,13 +29,17 @@ test.describe("flagship experiences (PRD §4)", () => {
     await open(page, "analysis");
     await settled(page);
     const r = reply(page);
-    await expect(r.getByText("$1,482,000")).toBeVisible();
+    const total = r.locator(".prg-total .prg-figure");
+    const sentence = r.locator(".prg-statement");
+    await expect(total).toHaveText("$1,482,000");
+    await expect(sentence).toHaveText("The second quarter brought in $1,482,000, a change of 17.2% on the quarter before, from 10,990 orders. West sold the most.");
     await expect(r.locator(".prg-ranking-name").first()).toHaveText("West");
     const chart = r.getByRole("img", { name: /^Line chart/ });
     await expect(chart).toHaveAttribute("aria-label", /from Apr to Jun/);
     await r.getByRole("radio", { name: "Q1 2026" }).check();
     await expect(chart).toHaveAttribute("aria-label", /from Jan to Mar/);
-    await expect(r.getByText("$1,265,000")).toBeVisible();
+    await expect(total).toHaveText("$1,265,000");
+    await expect(sentence).toContainText("The first quarter brought in $1,265,000, a change of 3.3%");
     await expect(r.locator(".prg-source")).toHaveText("Source: Sample sales data, as of Jun 30, 2026");
     await expect(r.locator(".prg-ranking-name").first()).toHaveText("North");
   });
@@ -154,7 +158,7 @@ test("the wall label says what the answer is made of, from the message itself", 
   await open(page, "analysis");
   await settled(page);
   const label = page.locator(".label");
-  await expect(label).toContainText("Text with a switcher, 3 KPIs, a line chart, and a ranking");
+  await expect(label).toContainText("Text with a total to take apart, a switcher, 2 KPIs, a line chart, and a ranking");
   await expect(label).toContainText(/\d+ events, none refused/);
   await label.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(label).toContainText("Markdown, from the same message");

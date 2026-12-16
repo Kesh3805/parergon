@@ -2,17 +2,18 @@ import { flushSync } from "react-dom";
 import type { Policy } from "@parergon/core";
 import { Markdown } from "@parergon/react/markdown";
 import { brands, createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { CONVERSATIONS, OFFLINE, refusal, route, type Answer } from "./conversations";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { CONVERSATIONS, FORGED, OFFLINE, refusal, route, type Answer } from "./conversations";
 import { asMarkdown } from "./markdown";
 import { materials } from "./materials";
 import { docsUrl, studioUrl } from "./links";
+import { extraCatalog } from "@parergon/react/extras";
 import { quizEntry } from "./quiz";
 import { eventsOf, play, type Playback } from "./stream";
 
 /* The host: its catalog (the built-in one plus its own Quiz), its actions, and its brand: the Gallery preset. */
 
-const catalog: Catalog = { ...defaultCatalog, Quiz: quizEntry as never };
+const catalog: Catalog = { ...defaultCatalog, ...extraCatalog, Quiz: quizEntry as never };
 const registry = registryFromCatalog(catalog);
 const policy: Policy = { actions: ["choose_plan"] };
 
@@ -139,10 +140,16 @@ export function App() {
   };
   const latest = list[list.length - 1];
   const streaming = useMessage(latest)?.status === "streaming";
+  const [stopped, setStopped] = useState<string>();
   const narrow = useNarrow();
   const label = (
     <WallLabel title={conversation.flagship} blurb={conversation.blurb} turn={latest} renderer={prefs.renderer}>
       <Segmented label="Show as" value={prefs.renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />
+      {narrow ? null : (
+        <button type="button" className="dare" disabled={streaming} onClick={() => ask(FORGED.question)}>
+          See a made-up number refused
+        </button>
+      )}
     </WallLabel>
   );
   // On a phone the conversations are a strip: keep the open one in view.
@@ -169,6 +176,7 @@ export function App() {
       <div className="app">
         <aside className="rail">
           <div className="mark">
+            <Logo />
             <span className="mark-name">Parergon</span>
             <button type="button" className="display-toggle" aria-expanded={menu} aria-controls="settings" onClick={() => setMenu((m) => !m)}>
               Menu
@@ -193,7 +201,7 @@ export function App() {
               <a href={STUDIO}>Studio</a>
               <a href="https://github.com/Kesh3805/parergon">GitHub</a>
             </nav>
-            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme) => fade(() => setPrefs((p) => ({ ...p, theme })))} />
+            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => setPrefs((p) => ({ ...p, theme })))} />
           </div>
         </aside>
 
@@ -201,21 +209,47 @@ export function App() {
           <Log key={active} id={active} turns={list} renderer={prefs.renderer} onOpen={open}>
             {narrow ? label : null}
           </Log>
-          <Composer onAsk={ask} streaming={streaming} onStop={() => latest?.playback.stop()} />
+          <Composer onAsk={ask} streaming={streaming} onStop={() => {
+            latest?.playback.stop();
+            setStopped(latest?.id);
+          }} />
+          <p className="sr" role="status">
+            {latest ? (streaming ? `Answering: ${latest.question}` : stopped === latest.id ? "Stopped." : "Answer complete.") : ""}
+          </p>
         </main>
       </div>
     </ParergonProvider>
   );
 }
 
-let fading: ViewTransition | undefined;
-/** Light and dark cross-fade where the browser can take a picture of the page first. */
-function fade(change: () => void) {
-  if (typeof document.startViewTransition !== "function" || reducedMotion()) change();
-  else {
-    fading?.skipTransition();
-    fading = document.startViewTransition(() => flushSync(change));
-  }
+/** The frame, and the figures it holds. The same drawing as docs/assets/logo.svg. */
+function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="18" fill="#7c1023" />
+      <rect x="11" y="11" width="42" height="42" rx="9" fill="#fff" />
+      <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7" />
+      <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f" />
+      <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023" />
+      <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a" />
+    </svg>
+  );
+}
+
+let revealing: ViewTransition | undefined;
+/** The other theme spreads from the switch that asked for it, where the browser can take a picture of the page first. */
+function reveal(from: Element, change: () => void) {
+  if (typeof document.startViewTransition !== "function" || reducedMotion()) return change();
+  revealing?.skipTransition();
+  const box = from.getBoundingClientRect();
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const now = document.startViewTransition(() => flushSync(change));
+  revealing = now;
+  void now.ready.then(
+    () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
+    () => {}, // Skipped: the next one is on its way.
+  );
 }
 
 /** Below this width the rail becomes a header and the wall label joins the works. Matches showcase.css. */
@@ -249,7 +283,7 @@ function WallLabel({ title, blurb, turn, renderer, children }: { title: string; 
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T, from: Element) => void }) {
   return (
     <div className="seg-row">
       <span className="seg-label" id={`seg-${label}`}>
@@ -257,7 +291,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
       </span>
       <div className="seg" role="group" aria-labelledby={`seg-${label}`}>
         {options.map(([v, text]) => (
-          <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>
+          <button key={v} type="button" aria-pressed={v === value} onClick={(e) => onChange(v, e.currentTarget)}>
             {text}
           </button>
         ))}
@@ -305,13 +339,38 @@ function Log({ id, turns, renderer, onOpen, children }: { id: string; turns: rea
   );
 }
 
+/** The frame grows to its contents instead of jumping: the drawn frame trails the real one and catches up. */
+function useFollow(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver !== "function" || reducedMotion()) return undefined;
+    let height = el.offsetHeight;
+    let width = el.offsetWidth;
+    let running: Animation | undefined;
+    const observer = new ResizeObserver(() => {
+      const grew = el.offsetHeight - height;
+      const turned = el.offsetWidth !== width;
+      height = el.offsetHeight;
+      width = el.offsetWidth;
+      if (grew === 0 || turned) return;
+      const behind = running?.playState === "running" ? parseFloat(getComputedStyle(el, "::before").bottom) || 0 : 0;
+      running?.cancel();
+      running = el.animate({ bottom: [`${behind + grew}px`, "0px"] }, { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)", pseudoElement: "::before" });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
 function TurnView({ turn, renderer, onOpen }: { turn: Turn; renderer: Renderer; onOpen: (id: string) => void }) {
   const message = useMessage(turn);
   const status = message?.status ?? "streaming";
   const markdown = useMemo(() => (renderer === "markdown" && message ? asMarkdown(turn.store, message, turn.answer) : undefined), [renderer, message, turn]);
+  const frame = useRef<HTMLDivElement>(null);
+  useFollow(frame);
   return (
     <article className="turn" aria-label={turn.question}>
-      <div className="frame">
+      <div className="frame" ref={frame}>
       <h2 className="ask" data-long={turn.question.length > 90 || undefined}>{turn.question}</h2>
       <div className="reply" data-streaming={status === "streaming" || undefined}>
         {turn.closest ? <p className="closest">Closest recorded answer: {turn.closest}</p> : null}
@@ -347,6 +406,12 @@ function TurnView({ turn, renderer, onOpen }: { turn: Turn; renderer: Renderer; 
 function Composer({ onAsk, streaming, onStop }: { onAsk: (q: string) => void; streaming: boolean; onStop: () => void }) {
   const [value, setValue] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
+  const onStopButton = useRef(false);
+  // Stop goes when the answer ends. Whoever had it focused is put back where they type.
+  useEffect(() => {
+    if (!streaming && onStopButton.current) ref.current?.focus();
+    onStopButton.current = false;
+  }, [streaming]);
   const submit = useCallback(
     (e?: FormEvent) => {
       e?.preventDefault();
@@ -354,6 +419,7 @@ function Composer({ onAsk, streaming, onStop }: { onAsk: (q: string) => void; st
       if (!q || streaming) return;
       onAsk(q);
       setValue("");
+      ref.current?.focus();
     },
     [value, onAsk, streaming],
   );
@@ -376,7 +442,7 @@ function Composer({ onAsk, streaming, onStop }: { onAsk: (q: string) => void; st
         <textarea id="ask" ref={ref} rows={1} value={value} placeholder="Ask a question" onChange={(e) => setValue(e.target.value)} onKeyDown={onKey} />
         {/* Keys keep these two separate elements: one reused button would turn into a submit button mid-click. */}
         {streaming ? (
-          <button key="stop" type="button" className="send" aria-label="Stop" onClick={onStop}>
+          <button key="stop" type="button" className="send" aria-label="Stop" onFocus={(e) => (onStopButton.current = e.currentTarget.matches(":focus-visible"))} onBlur={() => streaming && (onStopButton.current = false)} onClick={onStop}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <rect x="6" y="6" width="8" height="8" rx="1" />
             </svg>

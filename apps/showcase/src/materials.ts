@@ -3,6 +3,7 @@ import type { Message } from "@parergon/core";
 import type { Answer } from "./conversations";
 
 const NAMES: Record<string, string> = {
+  Total: "total to take apart",
   Kpi: "KPI",
   LineChart: "line chart",
   BarChart: "bar chart",

@@ -260,13 +260,20 @@ const entry: CatalogEntry<never> = {
   component: Total as never,
 };
 
+/** What a filter and a select leave when they leave one thing: the region of the one row that matches. */
+function one(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const fields = value.length === 1 && typeof value[0] === "object" && value[0] !== null ? Object.values(value[0] as object) : [];
+  return fields.length === 1 ? fields[0] : undefined;
+}
+
 /** A sentence whose figures are the host's: "Revenue came to {revenue}." They change with the cards around it. */
 function Statement({ props, node }: ComponentRenderProps<{ text: string; values?: Record<string, unknown>; units?: Record<string, string> }>) {
   return (
     <p className="prg-text prg-statement">
       {props.text.split(/\{(\w+)\}/).map((part, i) => {
         if (i % 2 === 0) return part;
-        const value = props.values?.[part];
+        const value = one(props.values?.[part]);
         return <strong key={i}>{typeof value === "string" ? formatCell(value) : <ValueOrState value={value} state={value === undefined ? "missing" : stateOf(node, `/values/${part}`)} unit={props.units?.[part]} />}</strong>;
       })}
     </p>
