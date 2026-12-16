@@ -63,7 +63,8 @@
   font-size: var(--prg-size-title);
 }
 .prg-o-big {
-  font-size: clamp(1.75rem, 8cqi, 2.25rem);
+  /* A figure broken over two lines reads as another one, so a very long one is drawn smaller. */
+  font-size: clamp(1rem, (100cqi - 2 * var(--prg-pad)) / (0.68 * var(--prg-chars, 1)), clamp(1.75rem, 8cqi, 2.25rem));
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.03em;
@@ -498,11 +499,13 @@
 
 /* Ledger */
 .prg-ledger-sums {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 .prg-ledger-sums p:nth-child(2) {
+  margin-inline-start: auto;
   text-align: end;
 }
 .prg-ledger-sums small {
@@ -513,7 +516,7 @@
   letter-spacing: -0.02em;
 }
 .prg-ledger-split {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   height: 10px;
   border-radius: 5px;
   background: linear-gradient(to var(--prg-end), var(--prg-success) calc(100% * var(--prg-share) - 1px), var(--prg-surface) 0 calc(100% * var(--prg-share) + 1px), var(--prg-rule) 0);
@@ -529,8 +532,9 @@
 }
 .prg-ledger li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 2px 12px;
   padding: 7px 0;
 }
 .prg-ledger li > i {
@@ -545,9 +549,15 @@
   font-style: normal;
   font-weight: 600;
 }
+/* As wide as its longest word, at least: the amount goes under it before a word is broken. */
 .prg-ledger li > span {
-  flex: 1;
+  flex: 1 1 min-content;
   min-width: 0;
+  max-width: calc(100% - 46px);
+  overflow-wrap: break-word;
+}
+.prg-ledger li > span ~ * {
+  margin-inline-start: auto;
 }
 .prg-ledger li small {
   display: block;
@@ -1017,6 +1027,7 @@
 /* Quiz */
 .prg-quiz-item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .prg-quiz-at {
@@ -1045,6 +1056,7 @@
   line-height: 1.35;
   letter-spacing: -0.012em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .prg-quiz-item ul {
   display: grid;

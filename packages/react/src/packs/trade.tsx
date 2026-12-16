@@ -3,7 +3,7 @@
 import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
-import { any, Bar, coin, Curve, daysBetween, Dropped, Facts, figure, flag, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
+import { any, Bar, Big, coin, Curve, daysBetween, Dropped, Facts, figure, flag, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
 
 /** The stars a rating fills, of five. The figure is beside them for everyone. */
 const Stars = ({ rating, reviews }: { readonly rating: number | undefined; readonly reviews?: number | undefined }) =>
@@ -34,9 +34,7 @@ const Product = one(
             <Stars rating={r.rating} reviews={r.reviews} />
           </div>
         <p className="prg-o-price">
-          <strong className="prg-o-big">
-            <Money value={r.price!} unit={unit} />
-          </strong>
+          <Big>{price(r.price!, unit)}</Big>
           {saved > 0 ? (
             <>
               <s>
@@ -137,9 +135,7 @@ const Receipt = one(
                 </small>
               ) : null}
             </span>
-            <strong className="prg-o-big">
-              <bdi>{money(total)}</bdi>
-            </strong>
+            <Big>{money(total)}</Big>
           </p>
         )}
         {within ? <p className="prg-x-note">The total is the lines without the tax.</p> : null}
@@ -420,7 +416,7 @@ const Budget = many(
       <>
         <Head id={id} name={title ?? "Budget"} />
         {adds ? <><p className="prg-budget-left">
-          <strong className="prg-o-big">{says(left)}</strong>
+          <Big>{says(left)}</Big>
           <bdi className="prg-o-quiet">
             {price(spent, unit)} of {price(limit, unit)} spent
           </bdi>
@@ -457,9 +453,7 @@ const Quote = one(
       <>
         <Head id={id} name={r.name} over={r.symbol === r.name ? undefined : r.symbol} under={r.asOf ? `At ${moment(r.asOf).text}` : undefined} />
         <p className="prg-quote-now">
-          <strong className="prg-o-big">
-            <Money value={r.price!} unit={unit} />
-          </strong>
+          <Big>{price(r.price!, unit)}</Big>
           {change === undefined ? null : (
             <span data-way={way}>
               <Icon name={way} />

@@ -373,6 +373,12 @@
 .prg-x :is(bdi, strong .prg-figure, .prg-x-figure, .prg-fall-value, .prg-mix-share, .prg-funnel-steps strong, .prg-ranges-rows strong, .prg-mix-parts strong) {
   white-space: nowrap;
 }
+.prg-x .prg-field-head {
+  flex-wrap: wrap;
+}
+.prg-x .prg-field-head output {
+  margin-inline-start: auto;
+}
 .prg-x :is(td, [role="status"]) bdi {
   white-space: normal;
 }
@@ -1130,6 +1136,17 @@
   justify-content: space-between;
   gap: 12px;
 }
+/* In a wide font three dates are wider than a phone: the year goes to a second line. */
+.prg-x .prg-field-ends > bdi {
+  min-width: 0;
+  white-space: normal;
+}
+.prg-field-ends > :nth-child(2):not(:last-child) {
+  text-align: center;
+}
+.prg-field-ends > :last-child:not(:first-child) {
+  text-align: end;
+}
 .prg-field-middle {
   stroke: color-mix(in oklab, var(--prg-s1) 55%, transparent);
   stroke-dasharray: 1 5;
@@ -1299,6 +1316,8 @@
 }
 .prg-tor-ends {
   display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   justify-content: space-between;
   margin-top: 8px !important;
   margin-inline-start: calc(11em + 16px) !important;
@@ -1744,8 +1763,9 @@
 }
 .prg-mix-parts button {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
   width: calc(100% + 24px);
   min-height: 40px;
   margin-inline: -12px;
@@ -1764,9 +1784,14 @@
   border-radius: 50%;
   background: var(--prg-ink);
 }
+/* As wide as its longest word, at least: the figures go under it before a word is broken. */
 .prg-mix-parts button > span:first-of-type {
-  flex: 1;
+  flex: 1 1 min-content;
   min-width: 0;
+  max-width: calc(100% - 22px);
+}
+.prg-mix-parts button > strong {
+  margin-inline-start: auto;
 }
 .prg-mix-parts :is(strong, .prg-mix-share) {
   font-variant-numeric: lining-nums tabular-nums;
@@ -2094,6 +2119,11 @@
 .prg-schedule-block strong {
   unicode-bidi: normal;
   flex: 1 0 100%;
+}
+.prg-schedule-block > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .prg-schedule-block span {
   color: color-mix(in srgb, var(--prg-text) 78%, transparent);

@@ -120,7 +120,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
         return (
           <p key={key} className="prg-d-figure">
             {label ? <small>{label}</small> : null}
-            <strong className={none ? "prg-value-state" : "prg-o-big"}>{said}</strong>
+            <strong className={none ? "prg-value-state" : "prg-o-big"} style={vars({ "--prg-chars": String(shown).length })}>{said}</strong>
           </p>
         );
       case "pill":
