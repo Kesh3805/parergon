@@ -17,8 +17,12 @@ const GROUPS = ["column", "row", "split", "grid"] as const;
 const FIELDS = ["title", "figure", "text", "quiet", "pill", "fact", "bar", "curve", "picture"] as const;
 type Group = (typeof GROUPS)[number];
 type Field = (typeof FIELDS)[number];
-/** One part: a group of parts, a field in a role, a list drawn part by part, or a label. A bare string is a field as text. */
-export type Part = string | { readonly [K in Group]?: readonly Part[] } | ({ readonly [K in Field]?: string } & { readonly of?: string; readonly label?: string; readonly unit?: string }) | { readonly each: string; readonly show: Part } | { readonly label: string };
+/**
+ * One part: a group of parts, a field in a role, a list drawn part by part, or a label. A bare string is a
+ * field as text. A plain list is a column, and a list straight inside a column is a row, and so on by turns:
+ * short to write, and it nests deep without reaching the limit on how deep props may go.
+ */
+export type Part = string | readonly Part[] | { readonly [K in Group]?: readonly Part[] } | ({ readonly [K in Field]?: string } & { readonly of?: string; readonly label?: string; readonly unit?: string }) | { readonly each: string; readonly show: Part } | { readonly label: string };
 
 const MAX_DEPTH = 6;
 const MAX_PARTS = 60;
@@ -35,8 +39,13 @@ function check(part: unknown, path: (string | number)[], issues: StandardSchemaV
   if (++seen.parts > MAX_PARTS) return seen.parts === MAX_PARTS + 1 ? say(`a layout holds at most ${MAX_PARTS} parts`) : undefined;
   if (depth > MAX_DEPTH) return say(`parts go at most ${MAX_DEPTH} deep`);
   if (typeof part === "string") return part === "" ? say("a field needs a name") : undefined;
+  if (Array.isArray(part)) {
+    if (part.length === 0) say("a list of parts holds at least one");
+    part.forEach((p, i) => check(p, [...path, i], issues, seen, depth + 1));
+    return;
+  }
   const kind = isLoose(part) ? kindOf(part) : undefined;
-  if (!isLoose(part) || !kind) return say(`expected a field name, or an object with one of ${[...GROUPS, "each", ...FIELDS, "label"].join(", ")}`);
+  if (!isLoose(part) || !kind) return say(`expected a field name, a list of parts, or an object with one of ${[...GROUPS, "each", ...FIELDS, "label"].join(", ")}`);
   if (part["label"] !== undefined && (typeof part["label"] !== "string" || DIGIT.test(part["label"]))) say("a label is words; a figure comes from a field", "label");
   for (const extra of ["of", "unit"]) if (part[extra] !== undefined && typeof part[extra] !== "string") say(`${extra} is text`, extra);
   if (typeof part["unit"] === "string" && DIGIT.test(part["unit"])) say("a unit is words or a currency, not a figure", "unit");
@@ -82,12 +91,14 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
     );
   }
   let named = false;
-  const draw = (part: Part, record: unknown, key: number, deep: boolean): ReactNode => {
+  const draw = (part: Part, record: unknown, key: number, deep: boolean, turn: "column" | "row" = "column"): ReactNode => {
+    const group = (kind: Group, parts: readonly Part[]) => <div key={key} className={`prg-d-${kind}`}>{parts.map((x, i) => draw(x, record, i, deep, kind === "column" ? "row" : "column"))}</div>;
+    if (Array.isArray(part)) return group(turn, part as readonly Part[]);
     const p = (typeof part === "string" ? { text: part } : part) as Loose;
     const kind = kindOf(p)!;
     const label = p["label"] as string | undefined;
     if (kind === "label") return <p key={key} className="prg-o-quiet">{label}</p>;
-    if ((GROUPS as readonly string[]).includes(kind)) return <div key={key} className={`prg-d-${kind}`}>{(p[kind] as readonly Part[]).map((x, i) => draw(x, record, i, deep))}</div>;
+    if ((GROUPS as readonly string[]).includes(kind)) return group(kind as Group, p[kind] as readonly Part[]);
     const field = p[kind] as string;
     const v = at(record, field);
     if (kind === "each") return list(v, p["show"] as Part, key, false);
@@ -129,7 +140,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
               <span>{label ?? words(field.split("/").pop()!)}</span>
               <bdi>{`${formatNumber(v, unit)} of ${formatNumber(whole, unit)}`}</bdi>
             </p>
-            <Bar share={v / whole} tone={v > whole ? "bad" : undefined} />
+            <Bar share={v / whole} />
           </div>
         ) : null;
       }
@@ -137,6 +148,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
         const values = Array.isArray(v) ? v.filter(isNumber) : [];
         return values.length < 2 ? null : (
           <div key={key} role="img" aria-label={`${label ?? words(field)}: from ${formatNumber(values[0]!, unit)} to ${formatNumber(values[values.length - 1]!, unit)}, lowest ${formatNumber(Math.min(...values), unit)}, highest ${formatNumber(Math.max(...values), unit)}`}>
+            {label ? <p className="prg-o-quiet">{label}</p> : null}
             <Curve values={values} />
           </div>
         );
@@ -182,7 +194,7 @@ export const designCatalog: { readonly Design: CatalogEntry<never> } = Object.fr
       type: "Design",
       role: "data",
       description:
-        'A card you design, when no other fits. data: a record, or a list to repeat the layout over (across: true sets them side by side). layout is one part. Groups: {column:[parts]}, {row:[parts]}, {grid:[parts]}, {split:[left,right]}. A field in a role: {title:"name"}, {figure:"price"}, {text:"note"}, {quiet:"sku"}, {pill:"status"}, {fact:"beds"}, {bar:"spent", of:"limit"}, {curve:"history"}, {picture:"photo"}; each may have label and unit. {each:"items", show: part} repeats over a list in the record. {label:"words"} adds words, never figures. Give one figure the lead.',
+        'A card you design, when no other fits. data: a record, or a list to repeat the layout over (across: true sets them side by side). layout is a list of parts, top to bottom; a list inside it is a row, and a list inside that a column. Also {split:[left,right]} and {grid:[parts]}. A field in a role: {title:"name"}, {figure:"price"}, {text:"note"}, {quiet:"sku"}, {pill:"status"}, {fact:"beds"}, {bar:"spent", of:"limit"}, {curve:"history"}, {picture:"photo"}; each may have label and unit. {each:"items", show: part} repeats over a list in the record. {label:"words"} adds words, never figures. Give one figure the lead.',
       props: props as never,
       bindable: ["data"],
       requiresBinding: ["data"],
