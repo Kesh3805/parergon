@@ -311,6 +311,25 @@ it.each([
   await clean();
 });
 
+it("draws cents as money and ratios as percentages", () => {
+  const props = { label: "Change", how: "change", first: at("/a"), firstLabel: "May", second: at("/b"), secondLabel: "April" };
+  show("Derived", { ...props, unit: "USD/100" }, { a: 12550, b: 10000 });
+  expect(document.body.textContent).toContain("+$25.50");
+  expect(document.body.textContent).toContain("$100");
+  expect(document.body.textContent).toContain("+25.5%");
+  cleanup();
+  show("Derived", { ...props, unit: "ratio" }, { a: 0.93, b: 0.9 });
+  expect(document.body.textContent).toMatch(/\+3\s*points/);
+  expect(document.body.textContent).toContain("90%");
+  cleanup();
+  // Dollars and euros side by side: no total, and no bars to compare them by.
+  show("Groups", { title: "Owed", data: at("/rows"), by: "currency", how: "sum", value: "cents", unit: "/100" }, { rows: [{ currency: "CAD", cents: 612000 }, { currency: "USD", cents: 485050 }] });
+  expect(document.body.textContent).toContain("CA$6,120");
+  expect(document.body.textContent).toContain("$4,850.50");
+  expect(document.body.textContent).not.toContain("in all");
+  expect(document.querySelector(".prg-groups-track")).toBeNull();
+});
+
 it("Groups counts what it leaves out, and says how many groups are not shown", () => {
   const props = { title: "Hours", data: at("/rows"), by: "team", how: "sum", value: "hours" };
   show("Groups", props, { rows: [...work, { team: null, hours: 3 }, { team: "Access", hours: "7" }, 4] });

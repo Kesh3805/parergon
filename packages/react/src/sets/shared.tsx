@@ -12,6 +12,9 @@ export const vars = (v: Record<`--${string}`, string | number>) => v as CSSPrope
 /** Adding decimals leaves dust: 0.1 + 0.2 is 0.3 to the person reading it. */
 export const tidy = (n: number) => (Number.isSafeInteger(n) ? n : Number(n.toPrecision(12)));
 /** How many rows the host gave. One withheld whole is no longer a row, and still counts. */
+/** How far apart two figures are, and in what. Two percentages are points apart, not a percentage. */
+export const gapOf = (n: number, unit: string | undefined): readonly [number, string | undefined] => (unit === "ratio" ? [tidy(n * 100), "points"] : [tidy(n), unit === "%" ? "points" : unit]);
+
 export const sizeOf = (data: unknown) => (Array.isArray(data) ? data.length : 0);
 /** A share to one decimal. Rounding never makes some into none, nor nearly all into all. */
 export function percent(part: number, whole: number) {

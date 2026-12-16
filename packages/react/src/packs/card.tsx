@@ -328,7 +328,7 @@ const codes = typeof Intl.supportedValuesOf === "function" ? new Set(Intl.suppor
 export const isMoney = (unit: string | undefined) => isCurrency(unit) && (codes?.has(unit!) ?? true);
 
 const formats = new Map<string, Intl.NumberFormat>();
-function write(v: number, unit: string | undefined, least: number, most: number) {
+function write(v: number, unit: string | undefined, least: number, most: number): string {
   const currency = isMoney(unit) ? unit : undefined;
   const key = `${currency}${least}/${most}`;
   let f = formats.get(key);

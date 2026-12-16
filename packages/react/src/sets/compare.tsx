@@ -5,7 +5,7 @@ import { formatCell, formatNumber, formatPoint, rowsOf } from "../catalog/format
 import { s } from "../catalog/schema.js";
 import { Icon } from "../icons.js";
 import type { Catalog } from "../types.js";
-import { isNumber, LeftOut, None, Panel, plural, sizeOf, Tag, tidy, vars, type P } from "./shared.js";
+import { gapOf, isNumber, LeftOut, None, Panel, plural, sizeOf, Tag, vars, type P } from "./shared.js";
 
 interface Field {
   readonly key: string;
@@ -217,8 +217,7 @@ function Scorecard({ props, node, idPrefix }: P<{ title: string; data: unknown; 
   });
   const said = (m: (typeof marks)[number]) => {
     if (m.met) return down ? "Within the limit" : "Met";
-    // Two percentages are points apart, not a percentage.
-    return `${formatNumber(tidy(Math.abs(m.goal - m.value)), m.unit === "%" ? "points" : m.unit)} ${down ? "over" : "short"}`;
+    return `${formatNumber(...gapOf(Math.abs(m.goal - m.value), m.unit))} ${down ? "over" : "short"}`;
   };
   return (
     <Panel kind="score" title={props.title} idPrefix={idPrefix} aside={marks.length > 0 ? <Tag>{`${marks.filter((m) => m.met).length} of ${marks.length} met`}</Tag> : null}>
