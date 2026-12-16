@@ -824,6 +824,67 @@
   background: var(--prg-s1);
 }
 
+/* Derived */
+.prg-derived-said strong {
+  font-size: clamp(1.875rem, 8cqi, 2.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.prg-derived-from {
+  margin-top: 10px !important;
+  color: var(--prg-muted);
+}
+.prg-derived-from bdi {
+  color: var(--prg-text);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-derived-from i {
+  font-style: normal;
+}
+
+/* Groups */
+.prg-groups-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 7px 12px;
+  padding-bottom: 14px;
+}
+.prg-groups-rows > li:last-child {
+  padding-bottom: 2px;
+}
+.prg-groups-name {
+  font-weight: 500;
+}
+.prg-groups-of {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-groups-rows strong {
+  grid-column: 3;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.prg-groups-track {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--prg-track);
+  overflow: hidden;
+}
+.prg-groups-track i {
+  display: block;
+  width: calc(100% * var(--prg-share));
+  height: 100%;
+  border-radius: 4px;
+  background: var(--prg-s1);
+}
+.prg-groups-track i[data-negative] {
+  background: var(--prg-control-border);
+}
+
 /* Spread */
 .prg-spread-field {
   /* As wide as the space a column of them has, so columns stand apart on a phone too. */
@@ -1644,6 +1705,7 @@
   .prg-funnel-bar,
   .prg-shift-track :is(i, b),
   .prg-ranges-track i,
+  .prg-groups-track i,
   .prg-roadmap-track i,
   .prg-score-track :is(i, b),
   .prg-versus-bars i,
@@ -1671,7 +1733,7 @@
     scale: 0.985;
   }
   /* They grow from where they start, one after another, once. */
-  .prg-node[data-prg-arrive] :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-ranges-track i, .prg-roadmap-track i, .prg-score-track i, .prg-versus-bars i) {
+  .prg-node[data-prg-arrive] :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-ranges-track i, .prg-groups-track i, .prg-roadmap-track i, .prg-score-track i, .prg-versus-bars i) {
     animation: prg-grow 400ms var(--prg-ease) calc(120ms + 45ms * min(var(--prg-i, 0), 10)) backwards;
   }
   .prg-node[data-prg-arrive] :is(.prg-heat button, .prg-cal button, .prg-dots-field i[data-full]) {
@@ -1702,7 +1764,7 @@
   }
 }
 @media (forced-colors: active) {
-  .prg-x :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-shift-track b, .prg-ranges-track i, .prg-roadmap-track i, .prg-score-track i, .prg-score-track b, .prg-versus-bars i, .prg-dots-field i[data-full], .prg-spread-field button, .prg-mix-bar i, .prg-mix-parts i, .prg-flash-known i) {
+  .prg-x :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-shift-track b, .prg-ranges-track i, .prg-groups-track i, .prg-roadmap-track i, .prg-score-track i, .prg-score-track b, .prg-versus-bars i, .prg-dots-field i[data-full], .prg-spread-field button, .prg-mix-bar i, .prg-mix-parts i, .prg-flash-known i) {
     forced-color-adjust: none;
     background: CanvasText;
   }

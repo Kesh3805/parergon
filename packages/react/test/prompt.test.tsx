@@ -135,6 +135,11 @@ describe("shapeOf", () => {
 });
 
 describe("questionFor", () => {
+  it("says what day it is when told, and does not guess", () => {
+    expect(questionFor({ question: "How was last month?", data, today: "2026-06-03" })).toContain("\n\nToday is 2026-06-03.\n\nQuestion:");
+    expect(questionFor({ question: "How was last month?", data })).not.toContain("Today");
+  });
+
   it("puts the data's shape, notes and ready cards before the question", () => {
     const text = questionFor({ question: "What did they order?", data, notes: "status is open or paid", suggestions: suggest(data, packs.shop.catalog, 2) });
     expect(text).toMatch(/^Data:\n"\/currency": text[\s\S]+Notes:\nstatus is open or paid[\s\S]+already fit[\s\S]+Question: What did they order\?$/);
@@ -201,6 +206,23 @@ describe("checkPlan", () => {
     expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/orders", pipe: [{ sum: "amount" }] } } })[0]).toContain('pipe on "/orders": the data has no field "amount"');
     expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/currency", pipe: [{ count: true }] } } })).toEqual(['show (Kpi): value: "/currency" is not a list, so a pipe does not fit it']);
     expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/currency" } } })[0]).toContain("expected number");
+  });
+
+  it("finds a card the data does not suit, and one whose names were given wrongly", () => {
+    const bill = { bill: { seller: "Alder", rows: [{ name: "Fleece", unit_price: 8, quantity: 2 }], total: 16 } };
+    const check = (props: object) => checkPlan(surfaceOf({ show: { type: "Receipt", props: { data: { path: "/bill" }, ...props } } }), everything, { data: bill });
+    expect(check({})).toEqual(["show (Receipt): Receipt needs a record with items. If the data has it under another name, say so in fields"]);
+    expect(check({ fields: { items: "lines" } })).toHaveLength(1);
+    expect(check({ fields: { items: "rows" } })).toEqual([]);
+    expect(checkPlan(surfaceOf({ show: { type: "Budget", props: { data: { path: "/rows" } } } }), everything, { data: { rows: [] } })).toEqual([]);
+  });
+
+  it("finds series too far apart in size to be read together, without saying their sizes", () => {
+    const rows = [{ day: "2026-05-01", orders: 41, visits: 9310, revenue: 8207 }];
+    const check = (y: string[]) => checkPlan(surfaceOf({ show: { type: "LineChart", props: { title: "May", data: { path: "/rows" }, x: "day", y } } }), everything, { data: { rows } });
+    expect(check(["visits", "orders", "revenue"])).toEqual([`show (LineChart): y: "orders" is too small to see beside "visits". Give each a chart of its own`]);
+    expect(check(["visits", "revenue"])).toEqual([]);
+    expect(check(["orders"])).toEqual([]);
   });
 
   it("does not mistake a choice the reader has yet to make for something missing", () => {

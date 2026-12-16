@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, it, vi } from "vitest";
-import { chartSet, compareSet, extraCatalog, insightSet, planSet } from "../src/extras.js";
+import { chartSet, compareSet, extraCatalog, insightSet, planSet, workSet } from "../src/extras.js";
 import { defaultCatalog, ParergonMessage, ParergonProvider } from "../src/index.js";
 
 const registry = { ...defaultCatalog, ...extraCatalog };
@@ -29,6 +29,7 @@ const NEEDS: Record<string, object> = {
   Ranges: { name: "n", low: "v", high: "v" },
   Mix: { name: "n", value: "v" },
   Calendar: { date: "n", value: "v" },
+  Groups: { by: "n", how: "sum", value: "v" },
   Versus: { name: "n", left: "v", right: "v", leftLabel: "L", rightLabel: "R" },
   Matrix: { name: "n", features: [{ key: "v", label: "V" }] },
   Shelf: { name: "n", fields: [{ key: "v", label: "V" }] },
@@ -38,10 +39,10 @@ const NEEDS: Record<string, object> = {
   Roadmap: { name: "n", start: "v", end: "v" },
 };
 
-it("has four sets, with no name in two of them or in the default catalog", () => {
-  const names = [insightSet, chartSet, compareSet, planSet].flatMap((set) => Object.keys(set));
-  expect(names).toHaveLength(22);
-  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(60);
+it("has five sets, with no name in two of them or in the default catalog", () => {
+  const names = [insightSet, workSet, chartSet, compareSet, planSet].flatMap((set) => Object.keys(set));
+  expect(names).toHaveLength(24);
+  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(62);
   expect(Object.keys(extraCatalog).sort()).toEqual([...names].sort());
 });
 
@@ -250,4 +251,73 @@ it("never rounds some down to none, nor nearly all up to all", () => {
 it("Roadmap names both years when they differ, and one day once", () => {
   show("Roadmap", { data: at("/rows"), name: "n", start: "a", end: "b" }, { rows: [{ n: "x", a: "2022-01-01", b: "2029-12-31" }, { n: "y", a: "2026-01-01", b: "2026-01-01" }] });
   expect(all(".prg-roadmap-text > span")).toEqual(["Jan 1, 2022 to Dec 31, 2029", "Jan 1, 2026"]);
+});
+
+it.each([
+  ["less", 50, 38, undefined, "12", "Bought 50 less Used 38"],
+  ["less", 0.3, 0.1, "EUR", "€0.20", "Bought €0.30 less Used €0.10"],
+  ["less", 38, 50, undefined, "−12", "Bought 38 less Used 50"],
+  ["per", 100, 8, "EUR", "€12.50", "Bought €100 divided by Used 8"],
+  ["share", 60, 50, undefined, "120%", "Bought 60 out of Used 50"],
+  ["share", 1, 3, undefined, "33.33%", "Bought 1 out of Used 3"],
+  ["change", 120, 100, "orders", "+20 orders", "Bought 120 orders up from Used 100 orders"],
+  ["change", 80, 100, undefined, "−20", "Bought 80 down from Used 100"],
+  ["change", 100, 100, undefined, "0", "Bought 100 the same as Used 100"],
+  ["change", 12, 9, "%", "+3 points", "Bought 12% up from Used 9%"],
+])("Derived works out %s of %d and %d, and shows how", (how, a, b, unit, said, from) => {
+  show("Derived", { label: "Seats", how, first: at("/a"), firstLabel: "Bought", second: at("/b"), secondLabel: "Used", ...(unit ? { unit } : {}) }, { a, b });
+  expect(text(".prg-derived-said")).toBe(said);
+  expect(text(".prg-derived-from")!.replace(/\s+/g, " ").trim()).toBe(from);
+});
+
+it("Derived gives a change as a share too, only when there is something to be a share of", () => {
+  const props = { label: "Orders", how: "change", first: at("/a"), firstLabel: "May", second: at("/b"), secondLabel: "April" };
+  show("Derived", props, { a: 112, b: 100 });
+  expect(text(".prg-x-tag")).toBe("+12%");
+  for (const b of [0, -5]) {
+    cleanup();
+    show("Derived", props, { a: 112, b });
+    expect(text(".prg-x-tag")).toBeUndefined();
+  }
+});
+
+it("Derived says why when it has no figure, and works nothing out from one that was held back", async () => {
+  const props = (how: string) => ({ label: "Cost each", how, first: at("/a"), firstLabel: "Cost", second: at("/b"), secondLabel: "Orders" });
+  show("Derived", props("per"), { a: 5, b: 0 });
+  expect(text()).toContain("Orders is zero");
+  cleanup();
+  show("Derived", props("share"), { a: -5, b: 10 });
+  expect(text()).toContain("A share needs figures above zero");
+  cleanup();
+  show("Derived", props("less"), { a: 5 });
+  expect(text(".prg-value-state")).toBe("Orders: Not available");
+  cleanup();
+  show("Derived", props("less"), { a: 5, b: 4173 }, { annotations: { "/b": "suppressed" } });
+  expect(text(".prg-value-state")).toBe("Orders: Suppressed");
+  expect(document.body.textContent).not.toMatch(/4,?173|4,?168/);
+  await clean();
+});
+
+const work = [{ team: "Access", hours: 2, day: "2026-05-30" }, { team: "Billing", hours: 9, day: "2026-06-02" }, { team: "Access", hours: 5, day: "2025-12-01" }, { team: "Billing", hours: 4, day: "2026-05-02" }, { team: "Access", hours: -1, day: "soon" }];
+it.each([
+  [{ how: "sum", value: "hours" }, ["Billing13", "Access6"]],
+  [{ how: "avg", value: "hours", unit: "h" }, ["Billing of 2 6.5 h", "Access of 3 2 h"]],
+  [{ how: "count" }, ["Access3", "Billing2"]],
+  [{ how: "sum", value: "hours", by: "day", every: "month" }, ["Dec 20255", "May 20266", "Jun 20269"]],
+  [{ how: "count", by: "day", every: "year" }, ["20251", "20263"]],
+])("Groups adds up the host's rows: %o", async (props, said) => {
+  show("Groups", { title: "Hours", data: at("/rows"), by: "team", ...props }, { rows: work });
+  expect(all(".prg-groups-rows li")).toEqual(said);
+  await clean();
+});
+
+it("Groups counts what it leaves out, and says how many groups are not shown", () => {
+  const props = { title: "Hours", data: at("/rows"), by: "team", how: "sum", value: "hours" };
+  show("Groups", props, { rows: [...work, { team: null, hours: 3 }, { team: "Access", hours: "7" }, 4] });
+  expect(text()).toContain("3 rows have nothing to group or to add, so they are not drawn.");
+  expect(text(".prg-x-tag")).toBe("5 rows");
+  cleanup();
+  show("Groups", props, { rows: Array.from({ length: 15 }, (_, i) => ({ team: `Team ${i}`, hours: i })) });
+  expect(all(".prg-groups-rows li")).toHaveLength(12);
+  expect(text()).toContain("3 smaller ones are not shown.");
 });
