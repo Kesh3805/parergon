@@ -143,7 +143,7 @@ export function App() {
   const [stopped, setStopped] = useState<string>();
   const narrow = useNarrow();
   const label = (
-    <WallLabel title={conversation.flagship} blurb={conversation.blurb} turn={latest} renderer={prefs.renderer}>
+    <WallLabel title={latest?.answer === FORGED.answer ? "A made-up number" : conversation.flagship} blurb={latest?.answer === FORGED.answer ? "What happens when a model types a figure instead of pointing at your data." : conversation.blurb} turn={latest} renderer={prefs.renderer}>
       <Segmented label="Show as" value={prefs.renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />
       {narrow ? null : (
         <button type="button" className="dare" disabled={streaming} onClick={() => ask(FORGED.question)}>
@@ -192,6 +192,13 @@ export function App() {
                   </button>
                 </li>
               ))}
+              {narrow ? (
+                <li>
+                  <button type="button" className="convo" disabled={streaming} onClick={() => ask(FORGED.question)}>
+                    A made-up number
+                  </button>
+                </li>
+              ) : null}
             </ol>
           </nav>
           {narrow ? null : label}
@@ -355,6 +362,10 @@ function useFollow(ref: RefObject<HTMLElement | null>) {
       if (grew === 0 || turned) return;
       const behind = running?.playState === "running" ? parseFloat(getComputedStyle(el, "::before").bottom) || 0 : 0;
       running?.cancel();
+      // The answer shows only as far as the frame has come, as a blind shows a window.
+      const reply = el.querySelector<HTMLElement>(".reply");
+      const below = reply ? el.getBoundingClientRect().bottom - reply.getBoundingClientRect().bottom - el.clientTop : 0;
+      reply?.animate({ clipPath: [`inset(-99px -99px ${behind + grew - below}px)`, `inset(-99px -99px ${-below}px)`] }, { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
       running = el.animate({ bottom: [`${behind + grew}px`, "0px"] }, { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)", pseudoElement: "::before" });
     });
     observer.observe(el);
@@ -379,6 +390,16 @@ function TurnView({ turn, renderer, onOpen }: { turn: Turn; renderer: Renderer; 
         ) : (
           <ParergonMessage store={turn.store} messageId={turn.id} mode={turn.answer.mode} {...(turn.answer.descriptors ? { descriptors: turn.answer.descriptors } : {})} />
         )}
+        {turn.answer === FORGED.answer && status !== "streaming" ? (
+          <div className="told">
+            <h3>What your app was told</h3>
+            {turn.store.getDiagnostics(turn.id).map((d, i) => (
+              <p key={i}>
+                <code>{d.code}</code> {d.message}
+              </p>
+            ))}
+          </div>
+        ) : null}
         {turn.answer === OFFLINE && status !== "streaming" ? (
           <ul className="suggest">
             {CONVERSATIONS.map((c) => (

@@ -67,7 +67,7 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Extras
 
-`extraCatalog`, from `@parergon/react/extras`, adds [Total](/components/total), a sum your reader can take apart, and [Statement](/components/statement), a sentence whose figures are pointers. They are separate, so apps that do not use them do not load them:
+`extraCatalog`, from `@parergon/react/extras`, adds [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, and [Verdict](/components/verdict), a label the data has to earn. They are separate, so apps that do not use them do not load them:
 
 ```ts
 import { extraCatalog } from "@parergon/react/extras";

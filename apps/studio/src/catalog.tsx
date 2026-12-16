@@ -5,26 +5,20 @@
 import type { Diagnostic } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
 import { everything } from "./everything.js";
+import { extraCatalog } from "@parergon/react/extras";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
 import { JsonEditor } from "./editor.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
-
 const TYPES = Object.keys(everything);
 const definitionOf = (type: string): Definition => everything[type]!.definition;
 
-export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: Theme; initial: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
+export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: Theme; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(() => (initial && everything[initial] ? initial : "Kpi"));
-  const pick = useCallback(
-    (t: string) => {
-      setPicked(t);
-      onPick(t);
-    },
-    [onPick],
-  );
+  // The app holds the choice, because links and the search palette change it too.
+  const picked = component && Object.hasOwn(everything, component) ? component : "Kpi";
   const q = query.trim().toLowerCase();
   const groups = useMemo(
     () =>
@@ -46,7 +40,7 @@ export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: The
     const i = flat.indexOf(picked);
     const next = flat[Math.max(0, Math.min(flat.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
     if (!next) return;
-    pick(next);
+    onPick(next);
     listRef.current?.querySelector<HTMLButtonElement>(`[data-type="${next}"]`)?.focus();
   };
 
@@ -66,7 +60,7 @@ export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: The
               <ul>
                 {g.types.map((t) => (
                   <li key={t}>
-                    <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => pick(t)}>
+                    <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => onPick(t)}>
                       <b>{t}</b>
                     </button>
                   </li>
@@ -124,7 +118,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
   const contract: [string, string | undefined][] = [
     ["Children", childrenLabel(def)],
     ["May be bound", def.bindable === "*" ? "Any prop" : list(def.bindable)],
-    ["Must be bound", list(def.requiresBinding)],
+    ["Must be bound", list([...(def.requiresBinding ?? []), ...(def.requiresBindings ?? []).map((name) => `every value in ${name}`)])],
     ["URL props", list(def.urlProps)],
     ["Bound URLs", def.allowBoundUrl ? "Allowed with a host origin allowlist" : undefined],
     ["Action props", list(def.actionProps)],
@@ -159,6 +153,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
             <p className="quiet">No example is written for this component yet.</p>
           )}
         </div>
+        {Object.hasOwn(extraCatalog, type) ? <p className="catalog-note">An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.</p> : null}
         {fixture?.note ? <p className="catalog-note">{fixture.note}</p> : null}
         {called ? (
           <p className="catalog-note" role="status">

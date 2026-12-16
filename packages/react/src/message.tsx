@@ -96,7 +96,9 @@ function useAutoSurface(message: Message | undefined, mode: ParergonMode, descri
     const part: Part = { type: "surface", id: composed.surface.id, surface: composed.surface };
     // An answer made of figures opens with them: below the text, every new line would push them down.
     const leads = descriptors!.some((d) => d.role !== "evidence");
-    return { message: { ...message, parts: leads ? [part, ...message.parts] : [...message.parts, part] }, diagnostics: composed.diagnostics };
+    // What was refused stood between the parts, which have all moved down one.
+    const refused = (message.refused ?? []).map((r) => ({ ...r, at: r.at + +leads }));
+    return { message: { ...message, refused, parts: leads ? [part, ...message.parts] : [...message.parts, part] }, diagnostics: composed.diagnostics };
   }, [message, composed, descriptors]);
 }
 
@@ -239,7 +241,7 @@ function StoreMessage({ store, messageId: id, data, annotations, descriptors, mo
 function MessageShell({ className, streaming, fallback }: { readonly className: string | undefined; readonly streaming: boolean; readonly fallback: string }) {
   const { theme, brandStyle, brandName, motion } = useParergon();
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion === "none" ? motion : undefined} style={brandStyle} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} aria-busy={streaming || undefined}>
       {fallback ? <div className="prg-plain">{fallback}</div> : null}
     </div>
   );
@@ -268,7 +270,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
   const gaps = new Set(streaming || mode === "markdown" ? [] : message.refused?.map((r) => Math.min(r.at, message.parts.length)));
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion === "none" ? motion : undefined} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
       <StreamingContext.Provider value={streaming}>
       <ArrivalContext.Provider value={arrival}>
       <DescriptorsContext.Provider value={descriptors}>

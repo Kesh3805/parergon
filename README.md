@@ -49,7 +49,7 @@ export const Answer = () => (
 - **It all streams.** Text, components and data arrive as ordered events. A lost, repeated or out of order event does not break the page.
 - **No code from the model runs.** Answers are JSON, checked against a component list you control. Unknown components, unsafe links and unregistered actions are refused with a reason.
 - **You choose who plans.** Pass a string and it is a Markdown renderer. Describe your data and fixed rules pick the components. Or let a model send the plan.
-- **Readers can ask more of it.** Filters, sliders and tabs work in the page, and a [total comes apart](https://kesh3805.github.io/parergon/docs/components/total/) to show what it would be without a part.
+- **Readers can ask more of it.** Filters, sliders and tabs work in the page, and a [total comes apart](https://kesh3805.github.io/parergon/docs/components/total/) to show what it would be without a part. A figure in a sentence says [how it was made](https://kesh3805.github.io/parergon/docs/components/statement/) when pressed, and a label such as "Costs least" goes to [whoever the data says](https://kesh3805.github.io/parergon/docs/components/verdict/).
 - **It is accessible and branded.** Charts have tables, motion respects reduced motion, and four brands are checked for contrast in light and dark.
 
 The docs, the showcase and the Studio run in the browser with recorded answers. No model is called.
@@ -62,7 +62,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 
 | | |
 |---|---|
-| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines. Two more load on demand: a total to take apart, and sentences with figures from your data |
+| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines. Three more load on demand: a total to take apart, sentences whose figures say where they came from, and labels the data has to earn |
 | **Streaming engine** | Events put in order, pointers into your data with six states (present, missing, withheld and so on), filters and totals, changes to data or plan afterwards, and replay |
 | **Markdown and maths** | GitHub-style Markdown with raw HTML removed, loaded with the first text or passed in for server rendering. Maths appears once the page's script runs |
 | **Charts** | SVG charts of our own. Line, bar and donut charts each open as a table |
@@ -77,7 +77,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components and two extras, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components and three extras, lazy Markdown, SVG charts, host actions, brands and motion |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
 | `apps/showcase` | An assistant app with its own shell and brand: six recorded answers, with a total to take apart and a made-up number to see refused |
 | `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, inject faults, and export a scenario as React, JSONL or a Vitest test |

@@ -54,6 +54,7 @@
       "default": "./dist/extras.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./extras.css": "./dist/extras.css",
     "./package.json": "./package.json"
   },
   "scripts": {

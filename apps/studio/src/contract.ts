@@ -43,7 +43,7 @@ export function propRows(def: Definition): PropRow[] | undefined {
   const info = describeSchema(def.props);
   if (!info || info.kind !== "object") return undefined;
   const bindable = def.bindable === "*" ? undefined : new Set(def.bindable ?? []);
-  const must = new Set(def.requiresBinding ?? []);
+  const must = new Set([...(def.requiresBinding ?? []), ...(def.requiresBindings ?? [])]);
   return Object.entries(info.shape).map(([name, v]) => ({
     name,
     type: typeLabel(v, 1),

@@ -1,6 +1,6 @@
 "use client";
 /**
- * Two components outside the default catalogue: Total, and Statement (a sentence with bound figures).
+ * The components outside the default catalog, in four sets. Total is here; the rest are beside it.
  *
  * A total you can take apart. Press it and it opens into the rows it is made of; pull one away and
  * the figure is what the rest add up to. Every figure shown, at every moment, is a sum of the host's
@@ -8,11 +8,16 @@
  */
 import { useContext, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrivalContext, useBeforePaint } from "./arrival.js";
-import { Figure, ValueOrState } from "./catalog/figure.js";
-import { formatCell, formatNumber, formatPoint, noRows, rowsOf, stateOf } from "./catalog/format.js";
+import { Figure } from "./catalog/figure.js";
+import { formatNumber, formatPoint, noRows, rowsOf } from "./catalog/format.js";
 import { s } from "./catalog/schema.js";
 import { Icon } from "./icons.js";
+import { statement } from "./statement.js";
+import { chartSet } from "./sets/charts.js";
+import { compareSet } from "./sets/compare.js";
+import { planSet } from "./sets/plan.js";
 import type { Catalog, CatalogEntry, ComponentRenderProps } from "./types.js";
+import { verdict } from "./verdict.js";
 
 /** More bodies than this are too small to take hold of: the smallest are held together as one, and say so. */
 const MAX_PARTS = 12;
@@ -38,17 +43,26 @@ interface PartOf {
 const sum = (parts: readonly PartOf[]) => {
   const total = parts.reduce((n, p) => n + p.value, 0);
   // 0.1 + 0.2 is 0.3 to the person reading it.
-  return Number(total.toPrecision(15));
+  return Number.isSafeInteger(total) ? total : Number(total.toPrecision(15));
 };
 
 /** The rows as parts. What has no value has no part in the total; it is counted, not dropped in silence. */
 function partsOf(props: TotalProps): { readonly parts: readonly PartOf[]; readonly empty: number } {
   const rows = rowsOf(props.parts);
-  const all = rows.flatMap((row, i): PartOf[] => {
+  const seen = new Map<string, number>();
+  const shared = new Set(rows.map((row) => String(row[props.name])).filter((name, i, names) => names.indexOf(name) !== i));
+  const all = rows.flatMap((row): PartOf[] => {
     const value = row[props.value];
-    return typeof value === "number" && Number.isFinite(value) ? [{ key: `${i} ${String(row[props.name])}`, name: formatPoint(row[props.name]), value }] : [];
+    if (typeof value !== "number" || !Number.isFinite(value)) return [];
+    // A part is known by its name, so it stays taken away when rows arrive around it. Where two share a
+    // name the figure tells them apart.
+    const name = String(row[props.name]);
+    const known = shared.has(name) ? `${name} ${value}` : name;
+    seen.set(known, (seen.get(known) ?? 0) + 1);
+    return [{ key: `${known} ${seen.get(known)}`, name: formatPoint(row[props.name]), value }];
   });
-  const empty = rows.length - all.length;
+  // A row withheld whole is no longer a row, and still counts as one that is not in the sum.
+  const empty = (Array.isArray(props.parts) ? props.parts.length : 0) - all.length;
   if (all.length <= MAX_PARTS) return { parts: all, empty };
   const large = new Set([...all].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, MAX_PARTS - 1));
   const rest = all.filter((p) => !large.has(p));
@@ -61,6 +75,7 @@ const list = (names: readonly string[]) => (names.length < 2 ? names.join("") : 
 function settle(el: HTMLElement, from: readonly [number, number], speed: readonly [number, number]): () => void {
   let [x, y] = from;
   let [vx, vy] = speed;
+  el.dataset["settling"] = ""; // Solid and on top until it is home.
   let last = performance.now();
   let frame = 0;
   const tick = (now: number) => {
@@ -75,6 +90,7 @@ function settle(el: HTMLElement, from: readonly [number, number], speed: readonl
     last = now;
     if (Math.abs(x) + Math.abs(y) < 0.3 && Math.abs(vx) + Math.abs(vy) < 4) {
       el.style.translate = "";
+      delete el.dataset["settling"];
       return;
     }
     el.style.translate = `${x}px ${y}px`;
@@ -93,6 +109,8 @@ interface Grip {
   readonly wasOut: boolean;
   /** Where it has been lately, for its speed when let go. */
   trail: (readonly [x: number, y: number, at: number])[];
+  /** How far from its place it was when taken hold of: it may have been on its way back. */
+  readonly off: readonly [number, number];
   moved: boolean;
 }
 
@@ -116,22 +134,6 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
   const word = props.partWord ?? "part";
   const made = `${parts.length} ${word}${parts.length === 1 ? "" : "s"}`;
 
-  // The parts come out of the figure, each on its own way, and go back where the figure stands.
-  const was = useRef(open);
-  useBeforePaint(() => {
-    const opened = open && !was.current;
-    was.current = open;
-    const from = toggle.current?.getBoundingClientRect();
-    if (!opened || !from || !moves()) return;
-    [...(tray.current?.children ?? [])].forEach((li, i) => {
-      const el = li.firstElementChild as HTMLElement;
-      const to = el.getBoundingClientRect();
-      const dx = from.left + Math.min(from.width, 200) / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "none" }], { duration: 460, delay: i * 22, easing: "cubic-bezier(0.2, 1.1, 0.3, 1)", fill: "backwards" });
-    });
-  }, [open]);
-
   const put = (key: string, away: boolean) =>
     setOut((old) => {
       if (old.has(key) === away) return old;
@@ -140,18 +142,54 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
       else next.delete(key);
       return next;
     });
+  const root = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  /** What stands below follows the edge of the card instead of jumping with it. */
+  const ease = (from: number, duration: number) => root.current?.animate([{ marginBottom: `${from - root.current.offsetHeight}px` }, { marginBottom: "0px" }], { duration, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" });
+  /** The parts, each with the way from its place to the figure it came out of. */
+  const ways = () => {
+    const from = toggle.current!.getBoundingClientRect();
+    return [...(tray.current?.children ?? [])].map((li) => {
+      const el = li.firstElementChild as HTMLElement;
+      const to = el.getBoundingClientRect();
+      return [el, { transform: `translate(${from.left + Math.min(from.width, 200) / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(0.4)`, opacity: 0 }] as const;
+    });
+  };
+  const leaving = useRef(false);
   const close = () => {
-    setOpen(false);
+    if (leaving.current) return;
+    grip.current = undefined;
     setOut(new Set());
     toggle.current?.focus();
+    if (!moves()) return setOpen(false);
+    leaving.current = true;
+    const flights = ways().map(([el, home], i) => el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, home], { duration: 240, delay: i * 12, easing: "cubic-bezier(0.5, 0, 0.6, 1)", fill: "both" }).finished);
+    void Promise.allSettled(flights).then(() => {
+      leaving.current = false;
+      setOpen(false);
+    });
   };
 
+  // The parts come out of the figure, each on its own way, and go back where the figure stands.
+  const was = useRef(open);
+  useBeforePaint(() => {
+    const before = tall.current;
+    tall.current = root.current?.offsetHeight ?? 0;
+    if (was.current === open) return;
+    was.current = open;
+    if (!moves()) return;
+    ease(before, open ? 460 : 260);
+    if (open) ways().forEach(([el, out], i) => el.animate([out, { opacity: 1, offset: 0.35 }, { transform: "none" }], { duration: 460, delay: i * 22, easing: "cubic-bezier(0.2, 1.1, 0.3, 1)", fill: "backwards" }));
+  });
+
   const down = (e: PointerEvent<HTMLButtonElement>, part: PartOf) => {
-    if (e.button > 0 || grip.current) return;
+    // A part that left the page while it was held never said it was let go.
+    if (e.button > 0 || grip.current?.el.isConnected) return;
     stop.current.get(part.key)?.();
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
-    grip.current = { el, key: part.key, pointer: e.pointerId, x: e.clientX, y: e.clientY, wasOut: out.has(part.key), trail: [[e.clientX, e.clientY, e.timeStamp]], moved: false };
+    const [x = "", y = ""] = el.style.translate.split(" ");
+    grip.current = { el, key: part.key, pointer: e.pointerId, x: e.clientX, y: e.clientY, wasOut: out.has(part.key), trail: [[e.clientX, e.clientY, e.timeStamp]], off: [parseFloat(x) || 0, parseFloat(y) || 0], moved: false };
   };
   const move = (e: PointerEvent) => {
     const g = grip.current;
@@ -160,7 +198,7 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
     if (!g.moved && Math.hypot(x, y) < 5) return;
     g.moved = true;
     g.el.dataset["held"] = "";
-    g.el.style.translate = `${x}px ${y}px`;
+    g.el.style.translate = `${x + g.off[0]}px ${y + g.off[1]}px`;
     g.trail = [...g.trail.slice(-4), [e.clientX, e.clientY, e.timeStamp]];
     // The figure answers while the part is still in the hand.
     put(g.key, Math.hypot(x, y) > AWAY ? !g.wasOut : g.wasOut);
@@ -170,15 +208,22 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
     if (!g || e.pointerId !== g.pointer) return;
     grip.current = undefined;
     delete g.el.dataset["held"];
-    if (!g.moved) return;
+    const rest = (speed: readonly [number, number]) => {
+      const from = [e.clientX - g.x + g.off[0], e.clientY - g.y + g.off[1]] as const;
+      if (moves()) stop.current.set(g.key, settle(g.el, from, speed));
+      else g.el.style.translate = "";
+    };
+    if (!g.moved) {
+      if (g.el.style.translate) rest([0, 0]);
+      return;
+    }
     // The click that follows a drag is the end of the drag, not a press.
     dragged.current = true;
     setTimeout(() => (dragged.current = false), 0);
     const [x0, y0, t0] = g.trail[0]!;
     const dt = Math.max(8, e.timeStamp - t0) / 1000;
     if (e.type === "pointercancel") put(g.key, g.wasOut);
-    if (moves()) stop.current.set(g.key, settle(g.el, [e.clientX - g.x, e.clientY - g.y], [(e.clientX - x0) / dt, (e.clientY - y0) / dt]));
-    else g.el.style.translate = "";
+    rest([(e.clientX - x0) / dt, (e.clientY - y0) / dt]);
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -208,14 +253,14 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
     );
   }
   return (
-    <div className="prg-kpi prg-total" role="group" aria-labelledby={`${idPrefix}-l`} data-open={open || undefined}>
+    <div ref={root} className="prg-kpi prg-total" role="group" aria-labelledby={`${idPrefix}-l`} data-open={open || undefined}>
       <div className="prg-kpi-label" id={`${idPrefix}-l`}>
         {props.label}
         {without ? <span className="prg-total-without"> {without}</span> : null}
       </div>
-      <button ref={toggle} type="button" className="prg-total-figure" aria-expanded={open} aria-controls={id} disabled={parts.length < 2} onClick={() => (open ? close() : setOpen(true))}>
+      <button ref={toggle} type="button" className="prg-total-figure" aria-expanded={open} aria-controls={id} disabled={parts.length < 2 && !open} onClick={() => (open ? close() : setOpen(true))}>
         <span className="prg-kpi-value">{kept.length === 0 ? <span className="prg-value-state">Nothing left to add up</span> : <Figure value={total} unit={props.unit} />}</span>
-        {parts.length < 2 ? null : (
+        {parts.length < 2 && !open ? null : (
           <span className="prg-total-made">
             <Icon name={open ? "cross" : "plus"} />
             <span>{open ? "Put back" : made}</span>
@@ -234,10 +279,11 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
             ))
           : null}
       </ul>
-      {open ? (
+      {open || empty > 0 ? (
         <p className="prg-total-hint">
-          Pull a {word} away, or press it, to see the total without it.
-          {empty > 0 ? ` ${empty} without a value ${empty === 1 ? "is" : "are"} not counted.` : ""}
+          {open ? `Pull a ${word} away, or press it, to see the total without it. ` : ""}
+          {/* Said while it is closed too: the figure alone would pass for the whole. */}
+          {empty > 0 ? `${empty} ${word}${empty === 1 ? "" : "s"} without a value ${empty === 1 ? "is" : "are"} not counted.` : ""}
         </p>
       ) : null}
       <span className="prg-sr" role="status">
@@ -260,37 +306,8 @@ const entry: CatalogEntry<never> = {
   component: Total as never,
 };
 
-/** What a filter and a select leave when they leave one thing: the region of the one row that matches. */
-function one(value: unknown): unknown {
-  if (!Array.isArray(value)) return value;
-  const fields = value.length === 1 && typeof value[0] === "object" && value[0] !== null ? Object.values(value[0] as object) : [];
-  return fields.length === 1 ? fields[0] : undefined;
-}
-
-/** A sentence whose figures are the host's: "Revenue came to {revenue}." They change with the cards around it. */
-function Statement({ props, node }: ComponentRenderProps<{ text: string; values?: Record<string, unknown>; units?: Record<string, string> }>) {
-  return (
-    <p className="prg-text prg-statement">
-      {props.text.split(/\{(\w+)\}/).map((part, i) => {
-        if (i % 2 === 0) return part;
-        const value = one(props.values?.[part]);
-        return <strong key={i}>{typeof value === "string" ? formatCell(value) : <ValueOrState value={value} state={value === undefined ? "missing" : stateOf(node, `/values/${part}`)} unit={props.units?.[part]} />}</strong>;
-      })}
-    </p>
-  );
-}
-
-const statement: CatalogEntry<never> = {
-  definition: {
-    type: "Statement",
-    role: "text",
-    description: "A sentence with figures from the data. text holds {names}; values binds each name; units may give each a unit.",
-    props: s.object({ text: s.string(), values: s.any().optional(), units: s.any().optional() }),
-    bindable: ["values"],
-    requiresBindings: ["values"],
-  },
-  component: Statement as never,
-};
-
-/** Add to your catalog: `{ ...defaultCatalog, ...extraCatalog }`. */
-export const extraCatalog: Catalog = Object.freeze({ Total: entry, Statement: statement });
+/** Figures a reader can question. */
+export const insightSet: Catalog = Object.freeze({ Total: entry, Statement: statement, Verdict: verdict });
+export { chartSet, compareSet, planSet };
+/** All four sets. Add it to your catalog: `{ ...defaultCatalog, ...extraCatalog }`. */
+export const extraCatalog: Catalog = Object.freeze({ ...insightSet, ...chartSet, ...compareSet, ...planSet });

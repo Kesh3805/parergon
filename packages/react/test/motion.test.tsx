@@ -40,8 +40,8 @@ describe("Motion after arrival", () => {
     expect(columns(figure())).toEqual([]);
     set("/total", 1522);
     expect(figure().textContent).toBe("$1,522");
-    // Lined up from the right: "$480" under "$1,522".
-    expect(columns(figure())).toEqual([">$", ">1", "$>,", "4>5", "8>2", "0>2"]);
+    // One digit more than "$480": digit by digit it would pass through figures nobody has. It changes whole.
+    expect(columns(figure())).toEqual([">$1,522"]);
     expect(figure().querySelector(".prg-roll")!.getAttribute("aria-hidden")).toBe("true");
   });
 

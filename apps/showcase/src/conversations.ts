@@ -147,7 +147,7 @@ const business: Conversation = {
         text("intro", "Second-quarter sales grew, and West drove most of the gain. Switch the period and every figure below follows, the ones in the sentence included."),
         surface("q", "root", {
           root: { type: "Card", props: {}, children: ["period", "said", "total", "kpis", "trend", "regions"] },
-          said: { type: "Statement", props: { text: "{quarter} brought in {revenue}, a change of {change} on the quarter before, from {orders} orders. {region} sold the most.", units: { revenue: "USD", change: "%" }, values: { quarter: said("name"), revenue: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, change: { path: "/changes", pipe: [...inPeriod, { sum: "percent" }] }, orders: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, region: said("top") } } },
+          said: { type: "Statement", props: { text: "{quarter} brought in {revenue}, a change of {change} on the quarter before, from {orders} orders. {region} sold the most.", units: { revenue: "USD", change: "%" }, values: { quarter: said("name"), revenue: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, change: said("percent"), orders: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, region: said("top") } } },
           total: { type: "Total", props: { label: "Revenue", unit: "USD", partWord: "month", name: "month", value: "revenue", parts: { path: "/months", pipe: inPeriod } } },
           period: { type: "Segmented", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
           kpis: { type: "Grid", props: { columns: 2 }, children: ["orders", "best"] },
@@ -234,7 +234,7 @@ export function refusal(plan: string, seats: number): string | undefined {
 const cost = plans.flatMap((p) =>
   Array.from({ length: 100 }, (_, i) => i + 1)
     .filter((seats) => seats <= caps[p.plan]!)
-    .map((seats) => ({ plan: p.plan, seats, monthly: p.price * seats })),
+    .map((seats) => ({ plan: p.plan, seats, monthlyCost: p.price * seats })),
 );
 
 const decision: Conversation = {
@@ -256,7 +256,10 @@ const decision: Conversation = {
       parts: [
         text("lead", "For 40 people, **Team** is the smallest plan that fits, and it includes single sign-on. Choose **Business** only if you need audit logs: it costs $960 a month for 40 seats against $560 for Team."),
         surface("compare", "root", {
-          root: { type: "Stack", props: { gap: "lg" }, children: ["table", "form"] },
+          root: { type: "Stack", props: { gap: "lg" }, children: ["fit", "table", "form"] },
+          fit: { type: "Card", props: {}, children: ["cheapest", "seats"] },
+          // Who wins is worked out from the rows: past the seats Team allows, the label passes to Business by itself.
+          cheapest: { type: "Verdict", props: { label: "Costs least", name: "plan", by: "monthlyCost", pick: "min", unit: "USD", data: { path: "/cost", pipe: [{ filter: { field: "seats", eq: { state: "seats" } } }] } } },
           table: {
             type: "Table",
             props: {
@@ -273,11 +276,10 @@ const decision: Conversation = {
             },
           },
           form: { type: "Form", props: { submitLabel: "Switch plan", onSubmit: { action: "choose_plan", payload: { plan: { state: "plan" }, seats: { state: "seats" } } } }, children: ["body"] },
-          body: { type: "Stack", props: {}, children: ["plan", "size"] },
-          size: { type: "Grid", props: { columns: 2 }, children: ["seats", "cost"] },
+          body: { type: "Stack", props: {}, children: ["plan", "cost"] },
           plan: { type: "Choices", props: { label: "Change plan to", stateKey: "plan", options: { path: "/plans" }, valueKey: "plan", amountKey: "price", unit: "USD", amountLabel: "per seat", detailKey: "seats", defaultValue: "Team" } },
           seats: { type: "Slider", props: { label: "Seats", min: 1, max: 100, step: 1, stateKey: "seats", defaultValue: 40 } },
-          cost: { type: "Kpi", props: { label: "Monthly cost", unit: "USD", value: { path: "/cost", pipe: [{ filter: { field: "plan", eq: { state: "plan" } } }, { filter: { field: "seats", eq: { state: "seats" } } }, { sum: "monthly" }] } } },
+          cost: { type: "Kpi", props: { label: "Monthly cost", unit: "USD", value: { path: "/cost", pipe: [{ filter: { field: "plan", eq: { state: "plan" } } }, { filter: { field: "seats", eq: { state: "seats" } } }, { sum: "monthlyCost" }] } } },
         }),
       ],
     },

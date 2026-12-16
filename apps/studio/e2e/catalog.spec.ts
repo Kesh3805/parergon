@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { axe } from "./helpers";
 
 test.describe("catalog", () => {
-  // One test per theme: 38 accessibility scans each take minutes on a slow machine.
+  // One test per theme: 60 accessibility scans each take minutes on a slow machine.
   for (const theme of ["Light theme", "Dark theme"]) {
     test(`every component renders a valid example, with no axe violations, ${theme.toLowerCase()} (PRD §14)`, async ({ page }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(360_000);
       await page.goto("/#c=Kpi");
       const items = page.getByRole("navigation", { name: "Components" }).getByRole("listitem");
-      await expect(items).toHaveCount(40);
+      await expect(items).toHaveCount(60);
       const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
       for (const name of names) {
@@ -28,6 +28,9 @@ test.describe("catalog", () => {
     await expect(page.getByRole("navigation", { name: "Components" }).getByRole("listitem")).toHaveCount(3);
     await page.locator('[data-type="BarChart"]').click();
     await expect(page).toHaveURL(/#c=BarChart$/);
+    // A link followed in the same tab opens what it names.
+    await page.goto("/#c=Donut");
+    await expect(page.getByRole("heading", { level: 2, name: "Donut" })).toBeVisible();
   });
 
   test("lists props from the schema and the engine's contract", async ({ page }) => {

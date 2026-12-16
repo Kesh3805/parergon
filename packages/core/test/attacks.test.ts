@@ -20,6 +20,18 @@ describe("what a withheld value gives away", () => {
     return store.getMessage("m")!.annotations;
   };
 
+  it.each([
+    ["announced before it arrives", [{ n: "A" }], "/rows/1/pay", [{ op: "add", path: "/rows/1", value: { n: "B", pay: 91000 } }]],
+    ["the first of an empty list", [], "/rows/0/pay", [{ op: "add", path: "/rows/0", value: { n: "B", pay: 91000 } }]],
+    ["taken out and put back", [{ n: "B", pay: 1 }], "/rows/0/pay", [{ op: "remove", path: "/rows/0" }, { op: "add", path: "/rows/0", value: { n: "B", pay: 91000 } }]],
+  ])("stays withheld when %s", (_, rows, pointer, ops) => {
+    const store = createEngineStore();
+    const surface = { id: "s", revision: 0, rootId: "n", nodes: { n: { id: "n", type: "T", props: { value: { path: "/rows" } } } } };
+    store.dispatch([ev(0, "message.start", { data: { rows }, annotations: { [pointer]: "suppressed" } }), ev(1, "surface.snapshot", { surface }), ev(2, "data.patch", { ops })]);
+    expect(JSON.stringify(store.getFrame("m", "s")!.nodes["n"]!.props)).toMatch(/"B"/);
+    expect(JSON.stringify(store.getFrame("m", "s")!.nodes["n"]!.props)).not.toMatch(/91000/);
+  });
+
   it("stays withheld when its row moves", () => {
     expect(after([{ op: "add", path: "/rows/0", value: { n: "New", pay: 1 } }])).toEqual({ "/rows/1/pay": "suppressed" });
     expect(after([{ op: "add", path: "/rows/-", value: { n: "New", pay: 1 } }])).toEqual(hidden);

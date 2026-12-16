@@ -1702,7 +1702,7 @@ kbd {
   grid-template-rows: auto auto;
 }
 .studio.compact .top {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   padding: 8px 10px;
 }
@@ -2915,5 +2915,27 @@ kbd {
   .studio [role="tab"][aria-selected="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+}
+
+/* Everything in the bars is a pill, as the switches beside it are. */
+.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, .help-btn, select) {
+  border-radius: 999px;
+}
+.studio.compact .chat-head .toggle {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+@media (max-width: 420px) {
+  .studio.compact .spaces {
+    margin-inline-start: 0;
+  }
+  .studio.compact .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

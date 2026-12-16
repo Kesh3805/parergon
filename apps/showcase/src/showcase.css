@@ -905,6 +905,37 @@ textarea {
   .reply :is(.prg-text, .prg-heading, .prg-citation, .prg-markdown > :is(p, ul, ol, h2, h3)) {
     margin-inline: 4px;
   }
+
+  .reply :is(.prg-card, .prg-form, .prg-callout) .prg-text {
+    margin-inline: 0;
+  }
+}
+
+/* What the app was told about the refusal, in the engine's own words. */
+.told {
+  margin-top: 20px;
+  padding: 18px 22px 20px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--frame) 8%, var(--mat));
+  font-size: 15px;
+}
+
+.told h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.told p {
+  margin: 0;
+}
+
+.told code {
+  margin-inline-end: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--frame) 14%, transparent);
+  font-size: 0.88em;
 }
 
 /* Very short windows (a phone on its side, or a screen zoomed to 400%): the page scrolls, nothing is pinned --- */

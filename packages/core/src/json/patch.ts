@@ -114,7 +114,8 @@ export function applyDataPatch(doc: JsonValue | undefined, ops: readonly DataPat
             const next = at === undefined ? undefined : step(at, token);
             return next?.kind === "value" ? next.value : undefined;
           }, working);
-          if (Array.isArray(list)) moved.add(op);
+          // Adding at the end moves nothing: what was said of that place beforehand is about what arrives there.
+          if (Array.isArray(list) && (op.op === "remove" || Number(parsed.tokens[parsed.tokens.length - 1]) < list.length)) moved.add(op);
         }
         working = update(working, parsed.tokens, 0, op, limits);
       }

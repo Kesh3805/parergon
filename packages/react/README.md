@@ -14,7 +14,7 @@ import "@parergon/react/styles.css";
 | Import | What is in it |
 |---|---|
 | `@parergon/react` | The provider, the message, the default components |
-| `@parergon/react/extras` | `Total`, a sum readers can take apart, and `Statement`, a sentence with figures from your data |
+| `@parergon/react/extras` | `Total`, a sum readers can take apart, `Statement`, a sentence whose figures say where they came from, and `Verdict`, a label the data has to earn |
 | `@parergon/react/markdown` | The Markdown renderer, for drawing on a server |
 | `@parergon/react/brand` | `checkBrand` and `contrast` |
 | `@parergon/react/styles.css` | The styles. Import them once |
