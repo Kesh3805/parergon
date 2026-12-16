@@ -64,6 +64,7 @@ test("stability: input state, focus and DOM survive 100 appends, and the log rep
   await page.getByLabel("Region").selectOption({ label: "West" });
   await page.getByRole("checkbox", { name: "Notify me" }).check();
   await page.getByRole("tab", { name: "Second" }).click();
+  await expect(page.getByRole("tab", { name: "Second" }), "the click landed").toHaveAttribute("aria-selected", "true");
   await page.locator("summary").first().click();
   const slider = page.getByRole("slider", { name: "Target" });
   await slider.focus();
@@ -81,6 +82,25 @@ test("stability: input state, focus and DOM survive 100 appends, and the log rep
   await expect(page.getByRole("tab", { name: "Second" })).toHaveAttribute("aria-selected", "true");
   expect(await page.locator("details").first().evaluate((d) => (d as HTMLDetailsElement).open)).toBe(true);
   report(info, page, "stability", { appends: 100, keptState: await page.evaluate(() => window.metrics.localState()) });
+});
+
+// A click was lost in Firefox when the page moved between press and release as Markdown finished loading.
+test("stability: nothing moves when the Markdown module replaces the plain text", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/markdown[^/]*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  await page.waitForFunction(() => "metrics" in window);
+  await page.evaluate(() => window.metrics.openForAppends(100));
+  await expect(page.locator(".prg-plain").first()).toBeVisible();
+  const top = () => page.getByRole("tab", { name: "Second" }).evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+  const before = await top();
+  release();
+  await expect(page.locator(".prg-plain")).toHaveCount(0);
+  expect(await top()).toBe(before);
 });
 
 test("stability: a recorded stream replays to the same state and DOM", async ({ page }, info) => {
