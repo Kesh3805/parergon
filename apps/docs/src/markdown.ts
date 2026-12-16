@@ -78,7 +78,7 @@ export function markdown(source: string, directive: (name: string, argument: str
     } else if (line.startsWith("|")) {
       const [head = "", , ...rows] = take(/^\|/);
       out.push(
-        `<div class="scroll" tabindex="0" role="region" aria-label="${cells(head).filter(Boolean).join(", ").replace(/<[^>]+>/g, "")}"><table><thead><tr>${cells(head).map((c) => (c ? `<th scope="col">${c}</th>` : "<td></td>")).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r).map((c, n) => (n === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`,
+        `<div class="scroll" tabindex="0" role="region" aria-label="${headings.length ? `${headings[headings.length - 1]!.text}: ` : ""}${cells(head).filter(Boolean).join(", ").replace(/<[^>]+>/g, "")}"><table><thead><tr>${cells(head).map((c) => (c ? `<th scope="col">${c}</th>` : "<td></td>")).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r).map((c, n) => (n === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`,
       );
     } else if (line.startsWith("> ")) out.push(`<aside class="note"><p>${inline(take(/^> /).map((l) => l.slice(2)).join(" "))}</p></aside>`);
     else if (/^(- |\d+\. )/.test(line)) {
