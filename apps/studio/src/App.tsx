@@ -62,8 +62,8 @@ function loadSaved(): Saved {
 const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://kesh3805.github.io/parergon/docs/";
 
 /** #s=<scenario>&p=<event>&n=<surface>/<node> */
-function readHash(): { s?: string; p?: number; sel?: Selection; c?: string } {
-  const q = new URLSearchParams(location.hash.slice(1));
+function readHash(hash = location.hash): { s?: string; p?: number; sel?: Selection; c?: string } {
+  const q = new URLSearchParams(hash.slice(1));
   const c = q.get("c");
   if (c && everything[c]) return { c };
   const s = q.get("s") ?? undefined;
@@ -276,8 +276,9 @@ export function App() {
   }, [turn, live, position, selection, space, component]);
   // The Studio only replaces its own link, so a hash change is the person following one.
   useEffect(() => {
-    const onHash = () => {
-      const link = readHash();
+    const onHash = (e: HashChangeEvent) => {
+      // The address the person followed: by now a streaming answer may have written its own over it.
+      const link = readHash(new URL(e.newURL).hash);
       if (link.c) {
         setComponent(link.c);
         return setSpace("catalog");
