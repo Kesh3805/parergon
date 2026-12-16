@@ -43,7 +43,7 @@ export const SET_FIXTURES: { readonly [type: string]: Fixture } = {
   },
   Groups: {
     use: "Rows added up, averaged or counted by a field, or by month.",
-    data: { tickets: [["Billing", 3.5], ["Access", 1.2], ["Billing", 9], ["Delivery", 5.5], ["Access", 2], ["Delivery", 4]].map(([team, hours]) => ({ team, hours })) },
+    data: { tickets: [{ team: "Billing", hours: 3.5 }, { team: "Access", hours: 1.2 }, { team: "Billing", hours: 9 }, { team: "Delivery", hours: 5.5 }, { team: "Access", hours: 2 }, { team: "Delivery", hours: 4 }] },
     node: { type: "Groups", props: { title: "Hours to reply, by team", data: bind("/tickets"), by: "team", how: "avg", value: "hours", unit: "h" } },
   },
   Dots: {

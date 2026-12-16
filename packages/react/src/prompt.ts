@@ -84,6 +84,28 @@ const FIELDS: { readonly [type: string]: readonly string[] } = {
   Roadmap: ["name", "start", "end", "detail"],
   Groups: ["by", "value"],
 };
+/** Of those, the ones that must hold numbers: a ranking by a ticket's reference would be a list of blanks. */
+const NUMBERS: { readonly [type: string]: readonly string[] } = {
+  LineChart: ["y"],
+  BarChart: ["y"],
+  DonutChart: ["value"],
+  Sparkline: ["y"],
+  Choices: ["amountKey"],
+  Ranking: ["value", "change"],
+  Total: ["value"],
+  Verdict: ["by"],
+  Heatmap: ["value"],
+  Waterfall: ["value"],
+  Funnel: ["value"],
+  BeforeAfter: ["before", "after"],
+  Spread: ["value"],
+  Ranges: ["low", "high"],
+  Mix: ["value"],
+  Calendar: ["value"],
+  Versus: ["left", "right"],
+  Scorecard: ["value", "goal"],
+  Groups: ["value"],
+};
 const COLUMNS = ["columns", "fields", "features"];
 
 export interface PromptOptions {
@@ -213,17 +235,17 @@ export function promptFor(catalog: Catalog, options: PromptOptions = {}): string
     `Answer with one JSON object and nothing around it:
 { "text": "...", "show": { "type": "...", "props": { ... }, "children": [ ... ] } }
 
-"text" is one or two sentences in Markdown: the answer, or where below to find it. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough. The reader sees the result and not how it was made, so never name a component, a path or a field to them.`,
+"text" is one or two sentences in Markdown, as you would say them to a colleague: what the answer covers and what to look at in it, not that something "is shown below". "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough. The reader sees the result and not how it was made, so never name a component, a path or a field to them.`,
     `# Figures
 The app holds the data and fills in every figure. You are told what things are called, not what they say.
 - Never write a figure, or a claim that rests on one, in "text", a title or a label. Say what is shown: not "Revenue rose 4%" but "Revenue by month".
-- When a pipe or a component can work the answer out, let it, and say that the answer is below. Do not tell the reader it was not given, or to work it out or check it themselves.
+- When a pipe or a component can work the answer out, let it. Do not tell the reader it was not given, or to work it out or check it themselves.
 - DATA is never a value. It is a pointer: { "path": "/orders" }. Use the paths you are given, exactly.
 - To work something out from a list of rows, add a pipe. Its steps run in order:
   { "path": "/orders", "pipe": [{ "filter": { "field": "status", "eq": "open" } }, { "sum": "amount" }] }
   The steps: { "filter": { "field": F, "eq" | "ne" | "gte" | "lte": value } }, { "filter": { "field": F, "in": [values] } }, { "sort": { "field": F, "dir": "asc" | "desc" } }, { "limit": n }, { "select": [F] }, and to end with one figure { "sum": F }, { "avg": F }, { "min": F }, { "max": F } or { "count": true }.
 - Dates are text, such as "2026-05-31", and gte and lte compare them: { "filter": { "field": "day", "gte": "2026-05-01", "lte": "2026-05-31" } }.
-- A figure must cover what you say it covers. Asked about May, filter to May. If you cannot, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total or average each of several names or months, use Groups." : ""}
+- A figure must cover what you say it covers. Asked about May, filter to May. If you cannot, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
 - FIELD is the name of a field in those rows, such as "amount". It is not a path.
 - unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.`,
     `# What to show
@@ -443,6 +465,11 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
   return out;
 }
 
+/** A field that is there, with nothing in it that can be added up or drawn to scale. */
+const notNumber = (rows: readonly Record<string, unknown>[], f: string) => {
+  const there = rows.map((r) => r[f]).filter((v) => v !== null && v !== undefined);
+  return there.length > 0 && !there.some((v) => typeof v === "number") ? [`${JSON.stringify(f)} does not hold numbers`] : [];
+};
 const lacks = (rows: readonly Record<string, unknown>[], f: string) => (rows.some((r) => Object.hasOwn(r, f)) ? [] : [`the data has no field ${JSON.stringify(f)}. It has ${keysOf(rows.slice(0, SAMPLE)).shown.map(nameOf).join(", ")}`]);
 
 /** Field names in pipes that the rows do not have: a filter on one would leave nothing, and a sum would be empty. */
@@ -452,7 +479,8 @@ function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations
     const rows = found.state === "present" && Array.isArray(found.value) ? found.value.filter(isRecord) : [];
     if (rows.length === 0) return [];
     const fields = (props.pipe ?? []).flatMap((op): readonly string[] => ("filter" in op ? [op.filter.field] : "sort" in op ? [op.sort.field] : "select" in op ? op.select : "sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
-    return [...new Set(fields)].flatMap((f) => lacks(rows, f)).map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
+    const added = (props.pipe ?? []).flatMap((op) => ("sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
+    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f))].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
   }
   return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations)) : [];
 }
@@ -467,7 +495,7 @@ function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: 
     ...(own ?? []).flatMap((p): [string, unknown][] => (Array.isArray(node.props[p]) ? (node.props[p] as unknown[]).map((f) => [p, f]) : [[p, node.props[p]]])),
     ...COLUMNS.flatMap((p): [string, unknown][] => (Array.isArray(node.props[p]) ? (node.props[p] as unknown[]).map((c) => [p, isRecord(c) ? c["key"] : undefined]) : [])),
   ];
-  return named.flatMap(([prop, f]) => (typeof f === "string" ? lacks(rows, f).map((m) => `${prop}: ${m}`) : []));
+  return named.flatMap(([prop, f]) => (typeof f === "string" ? [...lacks(rows, f), ...(NUMBERS[node.type]?.includes(prop) ? notNumber(rows, f) : [])].map((m) => `${prop}: ${m}`) : []));
 }
 
 /** How many times larger one series may be than another before the smaller is a flat line along the bottom. */

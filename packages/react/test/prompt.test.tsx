@@ -217,6 +217,13 @@ describe("checkPlan", () => {
     expect(checkPlan(surfaceOf({ show: { type: "Budget", props: { data: { path: "/rows" } } } }), everything, { data: { rows: [] } })).toEqual([]);
   });
 
+  it("finds a field that cannot be added up or drawn to scale", () => {
+    const check = (show: object) => checkPlan(surfaceOf({ show }), everything, { data });
+    expect(check({ type: "Ranking", props: { title: "Orders", data: { path: "/orders" }, label: "status", value: "id" } })).toEqual([`show (Ranking): value: "id" does not hold numbers`]);
+    expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/orders", pipe: [{ max: "placed" }] } } })).toEqual([`show (Kpi): pipe on "/orders": "placed" does not hold numbers`]);
+    expect(check({ type: "Ranking", props: { title: "Orders", data: { path: "/orders" }, label: "id", value: "total" } })).toEqual([]);
+  });
+
   it("finds series too far apart in size to be read together, without saying their sizes", () => {
     const rows = [{ day: "2026-05-01", orders: 41, visits: 9310, revenue: 8207 }];
     const check = (y: string[]) => checkPlan(surfaceOf({ show: { type: "LineChart", props: { title: "May", data: { path: "/rows" }, x: "day", y } } }), everything, { data: { rows } });

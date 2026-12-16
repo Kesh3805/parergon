@@ -10,14 +10,16 @@ import { useMemo, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { CopyButton } from "./dock.js";
 import { JsonEditor } from "./editor.js";
+import { everything } from "./everything.js";
 
-type Source = PackName | "general";
+type Source = PackName | "general" | "everything";
 const PACKS = Object.entries(packs) as [PackName, (typeof packs)[PackName]][];
-const catalogOf = (source: Source): Catalog => (source === "general" ? defaultCatalog : packs[source].catalog);
+const catalogOf = (source: Source): Catalog => (source === "general" ? defaultCatalog : source === "everything" ? everything : packs[source].catalog);
 
 /** A question for each catalog's sample data, and the component that answers it. */
 const ASKS: Record<Source, readonly [question: string, type: string]> = {
   general: ["How is revenue moving?", "LineChart"],
+  everything: ["How is revenue moving?", "LineChart"],
   shop: ["Where is my parcel?", "Parcel"],
   travel: ["When do I fly?", "Flight"],
   money: ["Where did my money go?", "Budget"],
@@ -31,8 +33,10 @@ const ASKS: Record<Source, readonly [question: string, type: string]> = {
   team: ["Who works on Monday?", "Rota"],
 };
 const GENERAL = { sales: [["2026-01", 41200, 310], ["2026-02", 39800, 296], ["2026-03", 45500, 342], ["2026-04", 47100, 351]].map(([month, revenue, orders]) => ({ month, revenue, orders })), regions: [{ name: "North", revenue: 81200 }, { name: "South", revenue: 52900 }, { name: "West", revenue: 39500 }] };
+/** The reader's own date, as a model should be told it. */
+const TODAY = new Date().toLocaleDateString("en-CA");
 const key = (type: string) => type.charAt(0).toLowerCase() + type.slice(1);
-const sampleData = (source: Source): string => JSON.stringify(source === "general" ? GENERAL : Object.fromEntries(packs[source].own.map((type) => [key(type), packExamples[type]!.data["it"]])), null, 2);
+const sampleData = (source: Source): string => JSON.stringify(source === "general" || source === "everything" ? GENERAL : Object.fromEntries(packs[source].own.map((type) => [key(type), packExamples[type]!.data["it"]])), null, 2);
 
 function parse(text: string): { ok: true; data: unknown } | { ok: false } {
   try {
@@ -55,7 +59,7 @@ export function PromptPage({ theme, brand, onBrand }: { theme: Theme; brand: Bra
 
   const catalog = catalogOf(source);
   const system = useMemo(() => promptFor(catalog), [catalog]);
-  const asked = useMemo(() => questionFor({ question: question.trim() || "…", data }), [question, data]);
+  const asked = useMemo(() => questionFor({ question: question.trim() || "…", data, today: TODAY }), [question, data]);
   const text = part === "system" ? system : asked;
 
   const edit = (next: string) => {
@@ -113,6 +117,7 @@ export function PromptPage({ theme, brand, onBrand }: { theme: Theme; brand: Bra
                   {p.label}
                 </option>
               ))}
+              <option value="everything">Everything</option>
             </select>
           </label>
         </div>

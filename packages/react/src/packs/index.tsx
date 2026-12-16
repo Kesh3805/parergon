@@ -25,7 +25,7 @@ export interface Pack {
 }
 
 /** What any answer needs, whatever the business. */
-const BASE = ["Markdown", "Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Table", "Kpi"];
+const BASE = ["Markdown", "Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Table", "Kpi", "Derived", "Groups", "Statement"];
 const everything: Catalog = { ...defaultCatalog, ...extraCatalog, ...cards };
 
 function pack(label: string, about: string, own: readonly CardName[], general: readonly string[]): Pack {

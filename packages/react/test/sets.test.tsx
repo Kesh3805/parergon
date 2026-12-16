@@ -254,16 +254,16 @@ it("Roadmap names both years when they differ, and one day once", () => {
 });
 
 it.each([
-  ["less", 50, 38, undefined, "12", "Bought 50 less Used 38"],
-  ["less", 0.3, 0.1, "EUR", "€0.20", "Bought €0.30 less Used €0.10"],
-  ["less", 38, 50, undefined, "−12", "Bought 38 less Used 50"],
-  ["per", 100, 8, "EUR", "€12.50", "Bought €100 divided by Used 8"],
-  ["share", 60, 50, undefined, "120%", "Bought 60 out of Used 50"],
-  ["share", 1, 3, undefined, "33.33%", "Bought 1 out of Used 3"],
-  ["change", 120, 100, "orders", "+20 orders", "Bought 120 orders up from Used 100 orders"],
-  ["change", 80, 100, undefined, "−20", "Bought 80 down from Used 100"],
-  ["change", 100, 100, undefined, "0", "Bought 100 the same as Used 100"],
-  ["change", 12, 9, "%", "+3 points", "Bought 12% up from Used 9%"],
+  ["less", 50, 38, undefined, "12", "50 Bought− less 38 Used"],
+  ["less", 0.3, 0.1, "EUR", "€0.20", "€0.30 Bought− less €0.10 Used"],
+  ["less", 38, 50, undefined, "−12", "38 Bought− less 50 Used"],
+  ["per", 100, 8, "EUR", "€12.50", "€100 Bought÷ divided by 8 Used"],
+  ["share", 60, 50, undefined, "120%", "60 Boughtof of 50 Used"],
+  ["share", 1, 3, undefined, "33.33%", "1 Boughtof of 3 Used"],
+  ["change", 120, 100, "orders", "+20 orders", "100 orders Usedto to 120 orders Bought"],
+  ["change", 80, 100, undefined, "−20", "100 Usedto to 80 Bought"],
+  ["change", 100, 100, undefined, "0", "100 Usedto to 100 Bought"],
+  ["change", 12, 9, "%", "+3 points", "9% Usedto to 12% Bought"],
 ])("Derived works out %s of %d and %d, and shows how", (how, a, b, unit, said, from) => {
   show("Derived", { label: "Seats", how, first: at("/a"), firstLabel: "Bought", second: at("/b"), secondLabel: "Used", ...(unit ? { unit } : {}) }, { a, b });
   expect(text(".prg-derived-said")).toBe(said);
@@ -315,7 +315,7 @@ it("Groups counts what it leaves out, and says how many groups are not shown", (
   const props = { title: "Hours", data: at("/rows"), by: "team", how: "sum", value: "hours" };
   show("Groups", props, { rows: [...work, { team: null, hours: 3 }, { team: "Access", hours: "7" }, 4] });
   expect(text()).toContain("3 rows have nothing to group or to add, so they are not drawn.");
-  expect(text(".prg-x-tag")).toBe("5 rows");
+  expect(text(".prg-x-tag")).toBe("19 in all");
   cleanup();
   show("Groups", props, { rows: Array.from({ length: 15 }, (_, i) => ({ team: `Team ${i}`, hours: i })) });
   expect(all(".prg-groups-rows li")).toHaveLength(12);

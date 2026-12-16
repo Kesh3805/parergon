@@ -3,17 +3,18 @@
  * Figures worked out from the host's. A pipe can total a list and cannot take one figure from another, nor total
  * each team by itself; a model asked for either could only write a number of its own. These do the sum and show it.
  */
+import { Fragment } from "react";
 import { Figure } from "../catalog/figure.js";
 import { formatDate, formatNumber, formatPoint, rowsOf, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { s } from "../catalog/schema.js";
 import type { Catalog } from "../types.js";
-import { isNumber, LeftOut, None, Panel, percent, plural, sizeOf, Tag, tidy, vars, type P } from "./shared.js";
+import { isNumber, LeftOut, None, Panel, percent, sizeOf, Tag, tidy, vars, type P } from "./shared.js";
 
 /* Derived -------------------------------------------------------------------------------------- */
 
 type How = "less" | "per" | "share" | "change";
-/** What stands between the two figures. In words, so that it is read out as well. */
-const BETWEEN: Record<How, string> = { less: "less", per: "divided by", share: "out of", change: "up from" };
+/** What stands between the two figures: a sign to see, and the word to hear. A change goes from the second to the first. */
+const BETWEEN: Record<How, readonly [sign: string, word: string]> = { less: ["\u2212", "less"], per: ["\u00f7", "divided by"], share: ["of", "of"], change: ["to", "to"] };
 
 interface DerivedProps {
   readonly label: string;
@@ -43,9 +44,10 @@ function Derived({ props, node, idPrefix }: P<DerivedProps>) {
   const gone = sides.find((x) => x.state !== "present" || !isNumber(x.value));
   const found = gone || !isNumber(first) || !isNumber(second) ? undefined : work(how, first, second, unit, props.secondLabel);
   const done = typeof found === "object" ? found : undefined;
-  const between = how === "change" && done ? (done.value > 0 ? "up from" : done.value < 0 ? "down from" : "the same as") : BETWEEN[how];
+  const [sign, word] = BETWEEN[how];
   // For one thing in each of another the second is counted in things, not in the unit of the first.
-  const unitOf = (i: number) => (how === "per" && i === 1 ? undefined : unit);
+  const parts = sides.map((x, i) => ({ name: x.name, said: x.state === "present" && isNumber(x.value) ? formatNumber(x.value, how === "per" && i === 1 ? undefined : unit) : "\u2014" }));
+  if (how === "change") parts.reverse();
   return (
     <Panel kind="derived" title={props.label} idPrefix={idPrefix} aside={how === "change" && done && isNumber(second) && second > 0 && unit !== "%" ? <Tag>{`${done.value > 0 ? "+" : done.value < 0 ? "−" : ""}${percent(Math.abs(done.value), second)}`}</Tag> : null}>
       {done ? (
@@ -60,10 +62,21 @@ function Derived({ props, node, idPrefix }: P<DerivedProps>) {
       )}
       {/* The working is always in view: a figure no one gave has to say where it came from. */}
       <p className="prg-derived-from">
-        {sides.map((x, i) => (
-          <span key={i}>
-            {i === 1 ? <i>{between}</i> : null} {x.name} <bdi>{x.state === "present" && isNumber(x.value) ? formatNumber(x.value, unitOf(i)) : "—"}</bdi>{" "}
-          </span>
+        {parts.map((x, i) => (
+          <Fragment key={i}>
+            {i === 1 ? (
+              <i>
+                <span aria-hidden="true">{sign}</span>
+                <span className="prg-sr">{` ${word} `}</span>
+              </i>
+            ) : null}
+            <span>
+              <b>
+                <bdi>{x.said}</bdi>
+              </b>{" "}
+              {x.name}
+            </span>
+          </Fragment>
         ))}
       </p>
     </Panel>
@@ -104,7 +117,7 @@ function Groups({ props, node, idPrefix }: P<GroupsProps>) {
   const used = all.reduce((n, g) => n + g.count, 0);
   const rest = all.length - shown.length;
   return (
-    <Panel kind="groups" title={props.title} idPrefix={idPrefix} aside={all.length > 0 ? <Tag>{how === "avg" ? "Average" : plural(used, "row")}</Tag> : null}>
+    <Panel kind="groups" title={props.title} idPrefix={idPrefix} aside={all.length > 0 ? <Tag>{how === "avg" ? "Average" : `${formatNumber(tidy(all.reduce((n, g) => n + g.value, 0)), unit)} in all`}</Tag> : null}>
       {all.length === 0 ? <None node={node} /> : null}
       <ol className="prg-groups-rows">
         {shown.map((g, i) => (
