@@ -321,6 +321,7 @@ textarea {
 .main {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -823,10 +824,11 @@ textarea {
 
   /* The answer is why people came: only the switch stays. */
   .made {
-    visibility: hidden;
+    display: none;
   }
 
   .bar {
+    justify-content: flex-end;
     width: calc(100% - 24px);
     padding-top: 6px;
   }
