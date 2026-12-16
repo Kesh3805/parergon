@@ -4,11 +4,12 @@
  */
 import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Theme } from "@parergon/react";
-import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
 import type { DockTab, Selection } from "./model.js";
-import { boxOf, nodeElement, Outline, selectionFrom, type Box } from "./overlay.js";
-import { makeStore, refusedSurfaces, type Scenario, type Step } from "./trace.js";
+import { boxOf, nodeElement, Outline, selectionFrom, useMedia, type Box } from "./overlay.js";
+import { Ring, sharesOf } from "./ring.js";
+import { makeStore, payloadOf, refusedSurfaces, type Scenario, type Step } from "./trace.js";
 
 export interface Turn {
   readonly id: string;
@@ -134,6 +135,12 @@ export const ChatTurn = memo(function ChatTurn({
   const shown = message?.parts.some((p) => (p.type === "text" ? p.text.length > 0 : true)) ?? false;
   const changed = streaming && position > 0 ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
   const done = position >= steps.length;
+  // The frame is the stream itself: each event takes its share of the way round, and sets once it is applied.
+  const parts = useMemo(() => steps.map((s) => payloadOf(s.event)), [steps]);
+  const ends = useMemo(() => sharesOf(parts), [parts]);
+  const torn = useMemo(() => steps.flatMap((s, i) => (s.refused ? [[ends[i - 1] ?? 0, ends[i]!] as const] : [])), [steps, ends]);
+  const reached = position > 0 ? (ends[position - 1] ?? 1) : 0;
+  const narrow = useMedia("(max-width: 560px)");
 
   const onMove = (e: ReactPointerEvent) => {
     if (!inspect || !sheet.current) return;
@@ -146,6 +153,7 @@ export const ChatTurn = memo(function ChatTurn({
   return (
     <li className="turn">
       <div className="frame">
+      {active && steps.length > 0 ? <Ring text={parts} wrote={reached} set={reached} refused={torn} band={narrow ? 16 : 22} size={narrow ? 9 : 11} radius={narrow ? 30 : 40} duration={1000} look={resolved} /> : null}
       <p className="bubble">{turn.prompt}</p>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
         <div className="answer-main">
@@ -353,9 +361,10 @@ export function ChatEmpty({ onAsk }: { onAsk: (prompt: string) => void }) {
       <p className="quiet">Answers stream through the Parergon engine. Charts, tables and controls appear only when the host's data and catalog allow them.</p>
       <div className="suggest-grid">
         {EXAMPLES.map((e) => (
-          <button key={e.id} type="button" className="suggest card" onClick={() => onAsk(e.prompt)}>
+          <button key={e.id} type="button" className="leader" onClick={() => onAsk(e.prompt)}>
             <span>{e.prompt}</span>
-            <span className="quiet small">{e.title}</span>
+            <i aria-hidden="true" />
+            <small>{e.title}</small>
           </button>
         ))}
       </div>

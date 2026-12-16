@@ -5,8 +5,8 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 export interface RingProps {
-  /** What runs around the frame. It is repeated or cut to fill it exactly. */
-  readonly text: string;
+  /** What runs around the frame, repeated or cut to fill it. Given as parts, each gets the share `sharesOf` says. */
+  readonly text: string | readonly string[];
   /** How much has arrived, and how much of that is set, from 0 to 1. */
   readonly wrote: number;
   readonly set: number;
@@ -33,6 +33,22 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (t: number) => 1 - (1 - t) ** 3;
 /** Characters from the first that tightens to the last that has set. */
 const SOFT = 16;
+
+/** Where each part ends on the way round, from 0 to 1, by its length: a long one counts for less than it has, a short one for more. */
+export function sharesOf(parts: readonly string[]): number[] {
+  const sizes = parts.map((p) => Math.max(12, Math.min(900, p.length)));
+  const all = sizes.reduce((n, s) => n + s, 0);
+  let sum = 0;
+  return sizes.map((s) => (sum += s) / all);
+}
+
+/** Exactly `n` characters: cut, or repeated with a gap. */
+const fill = (text: string, n: number) => (text.length >= n ? text.slice(0, n) : `${text}   `.repeat(Math.ceil(n / (text.length + 3))).slice(0, n));
+const around = (text: string | readonly string[], n: number) => {
+  if (typeof text === "string") return fill(text, n);
+  const ends = sharesOf(text).map((s) => Math.round(s * n));
+  return text.map((part, i) => fill(part, ends[i]! - (ends[i - 1] ?? 0))).join("");
+};
 
 /** Where a distance along a rounded rectangle falls, starting after the top left corner and going clockwise. */
 export function along(w: number, h: number, r: number, inset: number) {
@@ -103,13 +119,13 @@ export function Ring({ text, wrote, set, refused, lit, band = 22, size = 11, rad
       const { wrote, set, lit, litWord } = now.current;
       const path = along(w, h, radius, band / 2);
       g.clearRect(0, 0, w, h);
-      if (!text || path.total <= 0) return;
+      if (text.length === 0 || path.total <= 0) return;
       g.font = `500 ${size}px ${FONT}`;
       g.textAlign = "center";
       g.textBaseline = "middle";
       const n = Math.max(1, Math.round(path.total / (size * 0.64)));
       const cell = path.total / n;
-      const source = text.length >= n ? text.slice(0, n) : `${text}   `.repeat(Math.ceil(n / (text.length + 3))).slice(0, n);
+      const source = around(text, n);
       const front = set * (n + SOFT);
 
       const strip = (from: number, to: number, color: string, width: number) => {
