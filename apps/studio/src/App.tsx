@@ -159,7 +159,7 @@ export function App() {
   const cycleSpeed = useCallback(() => setSpeed((s) => SPEEDS[(SPEEDS.indexOf(s) + 1) % SPEEDS.length]!), []);
   const [actions, setActions] = useState<ActionEntry[]>([]);
   const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
-  const compact = useMedia("(max-width: 900px)");
+  const compact = useMedia("(max-width: 980px)");
   const resolved = useResolvedTheme(theme);
   const editor = useRef<EditorHandle>(null);
   const log = useQuestionAtTop(turns.length);
@@ -596,7 +596,7 @@ export function App() {
 
       {space === "catalog" ? (
         <div className="work catalog-work">
-          <Catalog theme={theme} look={resolved} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
+          <Catalog theme={theme} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
         </div>
       ) : null}
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>

@@ -21,6 +21,9 @@ const HINTS: Record<string, string> = {
   "host.invalid": "Check the host configuration passed to the provider.",
 };
 
+/** What is wrong, without the summary that a surface was refused for it. Counted everywhere the same way. */
+export const causes = <D extends { readonly code: string; readonly surfaceId?: string | undefined }>(list: readonly D[]): D[] => list.filter((d) => d.code !== "surface.invalid" || !list.some((o) => o !== d && o.code !== d.code && o.surfaceId === d.surfaceId));
+
 export function hintFor(code: string): string | undefined {
   return HINTS[code];
 }

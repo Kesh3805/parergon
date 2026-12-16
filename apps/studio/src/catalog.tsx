@@ -8,10 +8,10 @@ import { everything, GROUPS } from "./everything.js";
 import { extraCatalog } from "@parergon/react/extras";
 import { businessCatalog, packs } from "@parergon/react/packs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Ring } from "./ring.js";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
 import { JsonEditor } from "./editor.js";
+import { causes } from "./hints.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 const definitionOf = (type: string): Definition => everything[type]!.definition;
@@ -19,10 +19,10 @@ const PACKS = Object.entries(packs);
 /** What a component will take only from your data. */
 const needs = (type: string) => [...(definitionOf(type).requiresBinding ?? []), ...(definitionOf(type).requiresBindings ?? [])].join(", ");
 
-const ALL = [[0, 1]] as const;
-
-export function Catalog({ theme, look, component, onPick, brand, onBrand }: { theme: Theme; look: string; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
+export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: Theme; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
+  // On a small screen the list is put away, so the component comes first.
+  const [browsing, setBrowsing] = useState(false);
   // The app holds the choice, because links and the search palette change it too.
   const picked = component && Object.hasOwn(everything, component) ? component : "Kpi";
   const q = query.trim().toLowerCase();
@@ -39,7 +39,7 @@ export function Catalog({ theme, look, component, onPick, brand, onBrand }: { th
   // A component opened by link or from Search may be far down the list.
   useEffect(() => {
     listRef.current?.querySelector(`[data-type="${picked}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [picked]);
+  }, [picked, browsing]);
   const onListKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
@@ -52,10 +52,13 @@ export function Catalog({ theme, look, component, onPick, brand, onBrand }: { th
 
   return (
     <div className="catalog">
-      <nav className="catalog-nav" aria-label="Components">
+      <nav className="catalog-nav" aria-label="Components" data-open={browsing || q !== "" || undefined}>
         <div className="catalog-search">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5" /></svg>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${Object.keys(everything).length} components`} aria-label="Filter components" />
+          <button type="button" className="catalog-browse" aria-expanded={browsing || q !== ""} onClick={() => (setQuery(""), setBrowsing(!(browsing || q !== "")))}>
+            {browsing || q !== "" ? "Close" : "Browse"}
+          </button>
         </div>
         <div className="catalog-list" ref={listRef} onKeyDown={onListKey}>
           {groups.map((g) => (
@@ -66,7 +69,7 @@ export function Catalog({ theme, look, component, onPick, brand, onBrand }: { th
               <ul>
                 {g.types.map((t) => (
                   <li key={t}>
-                    <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => onPick(t)}>
+                    <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => (onPick(t), setBrowsing(false))}>
                       <b>{t}</b>
                       {needs(t) ? (
                         <>
@@ -83,12 +86,12 @@ export function Catalog({ theme, look, component, onPick, brand, onBrand }: { th
           {groups.length === 0 ? <p className="catalog-none">No component matches “{query}”.</p> : null}
         </div>
       </nav>
-      <ComponentPage key={picked} type={picked} theme={theme} look={look} brand={brand} onBrand={onBrand} />
+      <ComponentPage key={picked} type={picked} theme={theme} brand={brand} onBrand={onBrand} />
     </div>
   );
 }
 
-function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; theme: Theme; look: string; brand: BrandId; onBrand: (b: BrandId) => void }) {
+function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: Theme; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const branded = brandOf(brand);
   const def = definitionOf(type);
   const fixture = FIXTURES[type];
@@ -105,16 +108,19 @@ function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; th
   // An edit is judged by the engine like anything a model sends; broken JSON keeps the last render.
   const edit = (text: string) => {
     setDraft(text);
+    let parsed: { data?: never; surface?: { id?: unknown } } | null;
     try {
-      const { data, surface } = JSON.parse(text) as { data?: never; surface?: { id?: unknown } };
-      setInvalid(undefined);
-      setDiags([]);
-      setCalled(undefined);
-      setBuilt({ data: data ?? {}, message: { id: `catalog-${type.toLowerCase()}`, status: "complete", parts: [{ type: "surface", id: String(surface?.id), surface: surface as never }] } });
-      setNonce((n) => n + 1);
+      parsed = JSON.parse(text) as typeof parsed;
     } catch (error) {
       setInvalid(error instanceof Error ? error.message : "Invalid JSON");
+      return;
     }
+    const surface = parsed?.surface;
+    setInvalid(undefined);
+    setDiags([]);
+    setCalled(undefined);
+    setBuilt({ data: parsed?.data ?? {}, message: { id: `catalog-${type.toLowerCase()}`, status: "complete", parts: [{ type: "surface", id: String(surface?.id ?? "example"), surface: surface as never }] } });
+    setNonce((n) => n + 1);
   };
   const reset = () => {
     edit(spec);
@@ -125,9 +131,7 @@ function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; th
     const t = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(t);
   }, [copied]);
-  const errors = diags.filter((d) => d.severity === "error");
-  // The example's frame is its own spec: loose while the JSON is broken, orange while the engine refuses it.
-  const line = useMemo(() => draft.replace(/\s*\n\s*/g, " "), [draft]);
+  const errors = causes(diags.filter((d) => d.severity === "error"));
 
   const contract: [string, string | undefined][] = [
     ["Children", childrenLabel(def)],
@@ -151,15 +155,14 @@ function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; th
       <section className="catalog-block" aria-labelledby="cat-example">
         <div className="block-head">
           <h3 id="cat-example">Example</h3>
-          <span className={invalid ? "validity" : errors.length ? "validity bad" : "validity ok"}>{invalid ? "Last version" : errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
+          <span className={invalid ? "validity" : errors.length ? "validity bad" : "validity ok"}>{invalid ? (errors.length ? "Last version, refused" : "Last version") : errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
           <span className="spacer" />
           <BrandPicker id="catalog-brand" value={brand} onChange={onBrand} />
           <button type="button" className="meta-btn" onClick={reset} title="Render the example again from its spec">
             Reset
           </button>
         </div>
-        <div className="catalog-stage">
-          {spec ? <Ring text={line} wrote={1} set={invalid || errors.length ? 0 : 1} refused={!invalid && errors.length ? ALL : undefined} radius={40} duration={900} look={look} /> : null}
+        <div className="catalog-stage" data-state={invalid ? "waiting" : errors.length ? "refused" : undefined}>
           {built ? (
             <ParergonProvider registry={everything} key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
               <ParergonMessage message={built.message as never} data={built.data} mode="planned" onDiagnostic={onDiagnostic} />

@@ -4,12 +4,11 @@
  */
 import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Theme } from "@parergon/react";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
 import type { DockTab, Selection } from "./model.js";
-import { boxOf, nodeElement, Outline, selectionFrom, useMedia, type Box } from "./overlay.js";
-import { Ring, sharesOf } from "./ring.js";
-import { makeStore, payloadOf, refusedSurfaces, type Scenario, type Step } from "./trace.js";
+import { boxOf, nodeElement, Outline, selectionFrom, useMore, type Box } from "./overlay.js";
+import { makeStore, refusedSurfaces, type Scenario, type Step } from "./trace.js";
 
 export interface Turn {
   readonly id: string;
@@ -133,15 +132,9 @@ export const ChatTurn = memo(function ChatTurn({
   const [hover, setHover] = useState<(Selection & { type: string; box: Box }) | undefined>();
   const refused = refusedSurfaces(steps, position, message);
   const shown = message?.parts.some((p) => (p.type === "text" ? p.text.length > 0 : true)) ?? false;
-  const changed = streaming && position > 0 ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
+  // A surface arriving is plain to see. What changes inside one is not.
+  const changed = streaming && position > 0 && steps[position - 1]?.event.type !== "surface.snapshot" ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
   const done = position >= steps.length;
-  // The frame is the stream itself: each event takes its share of the way round, and sets once it is applied.
-  // Looking back, what came later is still there, as characters.
-  const parts = useMemo(() => steps.map((s) => payloadOf(s.event)), [steps]);
-  const ends = useMemo(() => sharesOf(parts), [parts]);
-  const torn = useMemo(() => steps.flatMap((s, i) => (s.refused ? [[ends[i - 1] ?? 0, ends[i]!] as const] : [])), [steps, ends]);
-  const reached = position > 0 ? (ends[position - 1] ?? 1) : 0;
-  const narrow = useMedia("(max-width: 560px)");
 
   const onMove = (e: ReactPointerEvent) => {
     if (!inspect || !sheet.current) return;
@@ -154,7 +147,6 @@ export const ChatTurn = memo(function ChatTurn({
   return (
     <li className="turn">
       <div className="frame">
-      {active && steps.length > 0 ? <Ring text={parts} wrote={streaming ? reached : 1} set={reached} refused={torn} band={narrow ? 16 : 22} size={narrow ? 9 : 11} radius={narrow ? 30 : 40} duration={1000} look={resolved} /> : null}
       <p className="bubble">{turn.prompt}</p>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
         <div className="answer-main">
@@ -306,6 +298,8 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
     el.style.height = "auto";
     el.style.height = `${Math.min(160, el.scrollHeight)}px`;
   }, [text]);
+  const chips = useRef<HTMLDivElement>(null);
+  const more = useMore(chips);
   const send = (value: string) => {
     const v = value.trim();
     if (!v) return;
@@ -321,7 +315,7 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
   return (
     <div className="composer-wrap">
       {suggestions.length > 0 ? (
-        <div className="chips-row" role="group" aria-label="Suggested questions">
+        <div className="chips-row" ref={chips} data-more-start={more.start || undefined} data-more-end={more.end || undefined} role="group" aria-label="Suggested questions">
           {suggestions.map((e) => (
             <button key={e.id} type="button" className="suggest" onClick={() => send(e.prompt)}>
               {e.prompt}

@@ -102,3 +102,26 @@ export function useMedia(query: string): boolean {
   }, [query]);
   return matches;
 }
+
+/** Whether a strip that scrolls sideways has more before and after what it shows. */
+export function useMore(strip: RefObject<HTMLElement | null>): { start: boolean; end: boolean } {
+  const [more, setMore] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const check = () => {
+      const start = el.scrollLeft > 2;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      setMore((was) => (was.start === start && was.end === end ? was : { start, end }));
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, [strip]);
+  return more;
+}
