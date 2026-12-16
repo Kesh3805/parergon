@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useWidth } from "./overlay.js";
 import type { Model } from "./model.js";
-import { eventLabel, trackOf, type Track } from "./trace.js";
+import { eventLabel, payloadOf, trackOf, type Track } from "./trace.js";
 
 const TRACKS: readonly { id: Track; label: string; hint: string }[] = [
   { id: "text", label: "Text", hint: "text.delta: streamed prose" },
@@ -148,6 +148,11 @@ export function Timeline({ model, live, speed, onSpeed }: { model: Model; live: 
             return (
               <span key={s.index} className={`mark${s.index >= position ? " future" : ""}${s.refused ? " refused" : ""}`} data-track={track} style={{ left: s.index * slot + 1, width: w, top: `calc(${row} * var(--track-h) + 6px)` }}>
                 {w >= 52 ? <span className="mark-text">{s.refused ? "refused" : SHORT[s.event.type]}</span> : null}
+                {w >= 8 ? (
+                  <span className="mark-chars" aria-hidden="true">
+                    {payloadOf(s.event).slice(0, Math.ceil(w / 5.5))}
+                  </span>
+                ) : null}
               </span>
             );
           })}

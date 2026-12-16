@@ -260,6 +260,13 @@ export function compositionAt(scenario: Scenario, message: Message | undefined):
   return compose({ messageId: message.id, data: message.data, descriptors: scenario.descriptors, text, surfaceId: COMPOSED_SURFACE_ID });
 }
 
+/** What an event carries, without its envelope: the words themselves, or the JSON. */
+export function payloadOf(event: StreamEvent): string {
+  if (event.type === "text.delta") return event.delta.replace(/\s+/g, " ");
+  const { v: _v, messageId: _m, streamId: _s, seq: _q, type, ...rest } = event;
+  return Object.keys(rest).length ? JSON.stringify(rest) : type;
+}
+
 export function eventLabel(event: StreamEvent): string {
   switch (event.type) {
     case "text.delta":

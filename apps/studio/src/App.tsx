@@ -596,7 +596,7 @@ export function App() {
 
       {space === "catalog" ? (
         <div className="work catalog-work">
-          <Catalog theme={theme} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
+          <Catalog theme={theme} look={resolved} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
         </div>
       ) : null}
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>

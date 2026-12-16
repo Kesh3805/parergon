@@ -8,6 +8,7 @@ import { everything, GROUPS } from "./everything.js";
 import { extraCatalog } from "@parergon/react/extras";
 import { businessCatalog, packs } from "@parergon/react/packs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Ring } from "./ring.js";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
 import { JsonEditor } from "./editor.js";
@@ -15,8 +16,12 @@ import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 const definitionOf = (type: string): Definition => everything[type]!.definition;
 const PACKS = Object.entries(packs);
+/** What a component will take only from your data. */
+const needs = (type: string) => [...(definitionOf(type).requiresBinding ?? []), ...(definitionOf(type).requiresBindings ?? [])].join(", ");
 
-export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: Theme; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
+const ALL = [[0, 1]] as const;
+
+export function Catalog({ theme, look, component, onPick, brand, onBrand }: { theme: Theme; look: string; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
   // The app holds the choice, because links and the search palette change it too.
   const picked = component && Object.hasOwn(everything, component) ? component : "Kpi";
@@ -63,6 +68,12 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
                   <li key={t}>
                     <button type="button" data-type={t} aria-current={t === picked ? "true" : undefined} tabIndex={t === picked || (!flat.includes(picked) && t === flat[0]) ? 0 : -1} onClick={() => onPick(t)}>
                       <b>{t}</b>
+                      {needs(t) ? (
+                        <>
+                          <i aria-hidden="true" />
+                          <small aria-hidden="true">{needs(t)}</small>
+                        </>
+                      ) : null}
                     </button>
                   </li>
                 ))}
@@ -72,12 +83,12 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
           {groups.length === 0 ? <p className="catalog-none">No component matches “{query}”.</p> : null}
         </div>
       </nav>
-      <ComponentPage key={picked} type={picked} theme={theme} brand={brand} onBrand={onBrand} />
+      <ComponentPage key={picked} type={picked} theme={theme} look={look} brand={brand} onBrand={onBrand} />
     </div>
   );
 }
 
-function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: Theme; brand: BrandId; onBrand: (b: BrandId) => void }) {
+function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; theme: Theme; look: string; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const branded = brandOf(brand);
   const def = definitionOf(type);
   const fixture = FIXTURES[type];
@@ -115,6 +126,8 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
     return () => clearTimeout(t);
   }, [copied]);
   const errors = diags.filter((d) => d.severity === "error");
+  // The example's frame is its own spec: loose while the JSON is broken, orange while the engine refuses it.
+  const line = useMemo(() => draft.replace(/\s*\n\s*/g, " "), [draft]);
 
   const contract: [string, string | undefined][] = [
     ["Children", childrenLabel(def)],
@@ -145,7 +158,8 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
             Reset
           </button>
         </div>
-        <div className="catalog-stage" data-plain={brand !== "gallery" || undefined}>
+        <div className="catalog-stage">
+          {spec ? <Ring text={line} wrote={1} set={invalid || errors.length ? 0 : 1} refused={!invalid && errors.length ? ALL : undefined} radius={40} duration={900} look={look} /> : null}
           {built ? (
             <ParergonProvider registry={everything} key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
               <ParergonMessage message={built.message as never} data={built.data} mode="planned" onDiagnostic={onDiagnostic} />
@@ -228,7 +242,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
       </section>
 
       {spec ? (
-        <section className="catalog-block" aria-labelledby="cat-spec">
+        <section className="catalog-block catalog-source" aria-labelledby="cat-spec">
           <div className="block-head">
             <h3 id="cat-spec">Spec</h3>
             <span className={invalid ? "bad" : "quiet"} role="status">
