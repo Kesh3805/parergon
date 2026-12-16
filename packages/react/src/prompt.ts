@@ -1,0 +1,462 @@
+/**
+ * What to tell a model, and how to read what it says. `promptFor` writes the rules from a catalog, so they
+ * cannot drift from what the engine accepts. `questionFor` describes the data without a value in it.
+ * `readPlan` turns the reply into a surface, and `checkPlan` says what is wrong in words a model can act on.
+ *
+ * Nothing here draws or calls anything, and no model's reply is trusted: the engine still decides.
+ */
+import { checkSchema, containsBinding, createRegistry, DEFAULT_LIMITS, isBinding, resolvePointer, resolveProps, validateSurface, type ComponentDefinition, type ComponentNode, type DataAnnotations, type Policy, type Surface } from "@parergon/core";
+import { formatDate } from "./catalog/format.js";
+import { describeSchema, type SchemaInfo } from "./catalog/schema.js";
+import type { Catalog } from "./types.js";
+
+/** What each built-in component is for. Kept here and not in the catalog, so a page that only draws does not load it. */
+const USES: { readonly [type: string]: string } = {
+  Markdown: "A paragraph or list in Markdown.",
+  Heading: "A heading over a group of parts.",
+  Text: "One plain line.",
+  Callout: "One thing the reader must not miss. At most one in an answer.",
+  Citation: "Where a claim comes from.",
+  CodeBlock: "Code to read or copy.",
+  Stack: "Children one under the other.",
+  Row: "Small children side by side, such as buttons.",
+  Grid: "Children in equal columns. For two to four Kpis.",
+  Card: "One story on one card: a figure, its chart and its control together.",
+  Section: "A titled group without a border.",
+  Tabs: "One child shown at a time. labels: one for each child, in order.",
+  Accordion: "Detail that stays closed until asked for.",
+  Divider: "A line between groups.",
+  Kpi: "One figure. delta: how much it changed. goodWhen down: less is better.",
+  Table: "Rows to look things up in. align end for numbers.",
+  KeyValue: "The fields of one record, as a list.",
+  Progress: "How far along something is. Leave max out when value is a percentage.",
+  LineChart: "Change over time. x: the field with the date. y: the fields to draw.",
+  BarChart: "A few named things compared. x: the field with the name. y: the fields to draw.",
+  DonutChart: "Shares of a whole, for two to six parts. label: the field with the name. value: the field with the figure.",
+  Sparkline: "A small line without axes. y: the field to draw.",
+  Select: "A choice from a list. options: texts, or {value, label}.",
+  Slider: "A number the reader picks.",
+  TextField: "Something the reader types.",
+  Checkbox: "A yes or no inside a form.",
+  Button: "Does one thing when pressed.",
+  Form: "Inputs sent together.",
+  Segmented: "A choice of two to four, all in view. options: texts, or {value, label}.",
+  Switch: "Something on or off.",
+  Stepper: "A small whole number, up or down by one.",
+  Choices: "One row of the data chosen from a few. valueKey: the field that identifies it. amountKey: the field with its price.",
+  Ranking: "Named things in order, largest first. label: the field with the name. value: the field with the figure. change: the field with the change.",
+  Gauge: "One figure against its maximum, as an arc. Leave max out when value is a percentage.",
+  Steps: "Where a process stands. statusKey: a field that holds done, active, failed or todo.",
+  Image: "A picture, with alt text.",
+  Checklist: "Things done and to do. doneKey: a field that is true or false.",
+  Timeline: "What happened when. dateKey: the field with the date.",
+};
+
+/** Props that hold the name of a field in the rows, not a value. Every `key` in a list of columns is one too. */
+const FIELDS: { readonly [type: string]: readonly string[] } = {
+  Table: ["rowKey"],
+  LineChart: ["x", "y"],
+  BarChart: ["x", "y"],
+  DonutChart: ["label", "value"],
+  Sparkline: ["y"],
+  Choices: ["valueKey", "labelKey", "detailKey", "amountKey"],
+  Ranking: ["label", "value", "change"],
+  Steps: ["labelKey", "statusKey", "detailKey"],
+  Checklist: ["labelKey", "doneKey"],
+  Timeline: ["labelKey", "dateKey"],
+  Total: ["name", "value"],
+  Verdict: ["name", "by"],
+  Heatmap: ["x", "y", "value"],
+  Waterfall: ["name", "value"],
+  Funnel: ["name", "value"],
+  BeforeAfter: ["name", "before", "after"],
+  Spread: ["name", "value"],
+  Ranges: ["name", "low", "high"],
+  Mix: ["name", "value"],
+  Calendar: ["date", "value"],
+  Versus: ["name", "left", "right", "unitKey"],
+  Matrix: ["name"],
+  Shelf: ["name", "note"],
+  Scorecard: ["name", "value", "goal", "unitKey"],
+  Board: ["name", "lane", "detail"],
+  Schedule: ["name", "start", "end", "detail"],
+  Roadmap: ["name", "start", "end", "detail"],
+};
+const COLUMNS = ["columns", "fields", "features"];
+
+export interface PromptOptions {
+  /** The actions an answer may call, each with what it does. Components that need one are left out when there are none. */
+  readonly actions?: { readonly [name: string]: string };
+  /** The same policy the engine gets. Only its `url` is used here. */
+  readonly policy?: Policy;
+  /** Who is answering and for whom, in your own words. It comes first. */
+  readonly about?: string;
+}
+
+function typeOf(info: SchemaInfo): string {
+  switch (info.kind) {
+    case "nullable-number":
+      return "number";
+    case "literal":
+      return info.values.map((v) => JSON.stringify(v)).join(" | ");
+    case "array": {
+      const item = typeOf(info.item);
+      return item.includes(" | ") ? `(${item})[]` : `${item}[]`;
+    }
+    case "object":
+      return `{ ${Object.entries(info.shape).map(([k, v]) => `${k}${v.optional ? "?" : ""}: ${k === "key" ? "FIELD" : typeOf(v)}`).join(", ")} }`;
+    default:
+      return info.kind;
+  }
+}
+
+/** A component's props as a model should read them, or undefined when the component cannot be used at all. */
+function propsOf(d: ComponentDefinition, options: PromptOptions): string | undefined {
+  const info = describeSchema(d.props);
+  if (info?.kind !== "object") return "";
+  const canAct = Object.keys(options.actions ?? {}).length > 0;
+  const boundUrls = d.allowBoundUrl === true && (options.policy?.url?.origins?.length ?? 0) > 0;
+  const out: string[] = [];
+  for (const [name, v] of Object.entries(info.shape)) {
+    const acts = d.actionProps?.includes(name) ?? false;
+    if (acts && !canAct) {
+      if (!v.optional) return undefined;
+      continue;
+    }
+    if (name === "pressLabel" && !canAct) continue;
+    const bindable = d.bindable === "*" || (d.bindable?.includes(name) ?? false);
+    const list = v.kind === "array";
+    const type = acts
+      ? "ACTION"
+      : d.requiresBinding?.includes(name)
+        ? "DATA"
+        : d.requiresBindings?.includes(name)
+          ? "{ name: DATA }"
+          : d.urlProps?.includes(name)
+            ? boundUrls ? "URL | DATA" : "URL"
+            : FIELDS[d.type]?.includes(name)
+              ? list ? "FIELD[]" : "FIELD"
+              : `${typeOf(v)}${bindable ? " | DATA" : ""}`;
+    // Without its first figure a component has nothing to show, though the schema lets it say so.
+    out.push(`${name}${v.optional && d.requiresBinding?.[0] !== name ? "?" : ""}: ${type}`);
+  }
+  return `{ ${out.join(", ")} }`.replace("{  }", "{}");
+}
+
+function line(d: ComponentDefinition, options: PromptOptions): string | undefined {
+  const props = propsOf(d, options);
+  if (props === undefined) return undefined;
+  const use = d.description ?? USES[d.type];
+  const inside = d.children === "any" ? " Takes children." : Array.isArray(d.children) ? ` Takes children: ${d.children.join(", ")}.` : "";
+  return `- ${d.type} ${props}${use || inside ? `\n  ${`${use ?? ""}${inside}`.trim()}` : ""}`;
+}
+
+interface Tree {
+  readonly type: string;
+  readonly props?: { readonly [key: string]: unknown };
+  readonly children?: readonly Tree[];
+}
+/** Worked examples, over data no one has. One is used only when the catalog holds everything in it. */
+const EXAMPLES: readonly { readonly asks: string; readonly data: string; readonly reply: { readonly text: string; readonly show?: Tree } }[] = [
+  {
+    asks: "How are sign-ups going?",
+    data: `"/signups": 2 to 12 rows of { week: date, count: number, plan: text }`,
+    reply: {
+      text: "Sign-ups by week, with the total above.",
+      show: {
+        type: "Stack",
+        children: [
+          { type: "Kpi", props: { label: "Sign-ups", value: { path: "/signups", pipe: [{ sum: "count" }] } } },
+          { type: "LineChart", props: { title: "Sign-ups by week", data: { path: "/signups" }, x: "week", y: ["count"] } },
+        ],
+      },
+    },
+  },
+  {
+    asks: "Let me look at one plan at a time.",
+    data: `"/signups": 2 to 12 rows of { week: date, count: number, plan: text }\n"/plans": a list of text`,
+    reply: {
+      text: "Pick a plan and the table follows.",
+      show: {
+        type: "Card",
+        props: { title: "Sign-ups by plan" },
+        children: [
+          { type: "Select", props: { label: "Plan", stateKey: "plan", options: { path: "/plans" } } },
+          { type: "Table", props: { caption: "Sign-ups", rows: { path: "/signups", pipe: [{ filter: { field: "plan", eq: { state: "plan" } } }] }, columns: [{ key: "week", label: "Week" }, { key: "count", label: "Sign-ups", align: "end" }] } },
+        ],
+      },
+    },
+  },
+];
+const typesIn = (tree: Tree | undefined): string[] => (tree ? [tree.type, ...(tree.children ?? []).flatMap(typesIn)] : []);
+
+/**
+ * The part of a prompt that stays the same from one question to the next: how to answer, and with what. Send it
+ * as the system prompt. The same catalog always gives the same text, so a provider can cache it.
+ */
+export function promptFor(catalog: Catalog, options: PromptOptions = {}): string {
+  const usable = Object.values(catalog).flatMap(({ definition }) => {
+    const text = line(definition, options);
+    return text === undefined ? [] : [{ definition, text }];
+  });
+  const has = (type: string) => usable.some((u) => u.definition.type === type);
+  const holds = (name: string) => usable.some(({ text }) => text.includes(name));
+  const actions = Object.entries(options.actions ?? {});
+  const control = ["Select", "Segmented", "Slider", "Stepper", "Switch"].find(has);
+  const examples = EXAMPLES.filter((e) => typesIn(e.reply.show).every(has));
+  const origins = options.policy?.url?.origins ?? [];
+
+  const parts = [
+    options.about?.trim(),
+    `Answer with one JSON object and nothing around it:
+{ "text": "...", "show": { "type": "...", "props": { ... }, "children": [ ... ] } }
+
+"text" is one or two sentences in Markdown. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough.`,
+    `# Figures
+The app holds the data. You are told what it is called and never what it says, so you cannot know a figure.
+- Never write a figure, or a claim that rests on one, in "text", a title or a label. Say what is shown: not "Revenue rose 4%" but "Revenue by month".${has("Statement") ? " For a sentence with figures in it, use Statement." : ""}
+- DATA is never a value. It is a pointer: { "path": "/orders" }. Use the paths you are given, exactly.
+- To work something out from a list of rows, add a pipe. Its steps run in order:
+  { "path": "/orders", "pipe": [{ "filter": { "field": "status", "eq": "open" } }, { "sum": "amount" }] }
+  The steps: { "filter": { "field": F, "eq" | "ne" | "gte" | "lte": value } }, { "filter": { "field": F, "in": [values] } }, { "sort": { "field": F, "dir": "asc" | "desc" } }, { "limit": n }, { "select": [F] }, and to end with one figure { "sum": F }, { "avg": F }, { "min": F }, { "max": F } or { "count": true }.
+- FIELD is the name of a field in those rows, such as "amount". It is not a path.
+- unit is a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.`,
+    `# What to show
+- Answer the question first, with the one component that fits it best. Most answers need one to three.
+- Choose a card made for the thing asked about before a general one, and a chart before a table.
+- Do not show the same data twice.
+- If the data cannot answer the question, say so in "text" and leave "show" out.`,
+    control && holds("stateKey")
+      ? `# Controls
+A control keeps what the reader picks under its stateKey, a name you choose. Use it in a filter as { "state": "name" }: { "filter": { "field": "region", "eq": { "state": "region" } } }. Until something is picked, the filter lets every row through.`
+      : undefined,
+    actions.length > 0
+      ? `# Actions
+ACTION is { "action": "name", "payload": { ... } }. Only these exist:
+${actions.map(([name, does]) => `- ${name}: ${does}`).join("\n")}`
+      : undefined,
+    holds(": URL") ? `# Links\nURL is an address you were given. Never make one up.${origins.length > 0 ? ` It must begin with ${origins.join(" or ")}.` : ""}` : undefined,
+    `# Components
+A name with ? may be left out. Nothing else exists: no other types, no other props.
+${usable.map((u) => u.text).join("\n")}`,
+    examples.length > 0
+      ? `# Examples
+${examples.map((e) => `Question: ${e.asks}\nData:\n${e.data}\nAnswer: ${JSON.stringify(e.reply)}`).join("\n\n")}`
+      : undefined,
+  ];
+  return `${parts.filter(Boolean).join("\n\n")}\n`;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const SAMPLE = 50;
+const MAX_FIELDS = 40;
+const MAX_LINES = 120;
+const MAX_DEPTH = 6;
+/** A name as it can stand in a line of its own: quoted if it has anything but word characters in it. */
+const nameOf = (key: string) => (/^[\w-]+$/.test(key) ? key : JSON.stringify(key));
+/** `1`, then words: an exact count is a figure, and the model would repeat it. */
+const many = (n: number) => (n === 0 ? "no rows yet" : n === 1 ? "1 row" : n <= 12 ? "2 to 12 rows" : n <= 100 ? "13 to 100 rows" : "more than 100 rows");
+
+function keysOf(records: readonly Record<string, unknown>[]): { shown: string[]; more: string } {
+  const keys = [...new Set(records.flatMap((r) => Object.keys(r)))];
+  const shown = keys.filter((k) => k !== "" && k.length <= 64).slice(0, MAX_FIELDS);
+  return { shown, more: keys.length > shown.length ? ", and others" : "" };
+}
+
+/** The kind of thing a set of values is. The values are looked at and never repeated. */
+function kindOf(values: readonly unknown[], depth: number): string {
+  const there = values.filter((v) => v !== null && v !== undefined);
+  if (there.length === 0) return "empty";
+  const all = (test: (v: unknown) => boolean) => there.every(test);
+  if (all((v) => typeof v === "number")) return "number";
+  if (all((v) => typeof v === "boolean")) return "true or false";
+  if (all((v) => typeof v === "string")) return all((v) => formatDate(v) !== undefined) ? "date" : all((v) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v as string)) ? "date and time" : all((v) => /^\d\d:\d\d(:\d\d)?$/.test(v as string)) ? "time" : "text";
+  if (depth >= MAX_DEPTH) return "more inside";
+  if (all(Array.isArray)) {
+    const items = (there as unknown[][]).flatMap((v) => v.slice(0, SAMPLE)).slice(0, SAMPLE);
+    if (items.length === 0) return "an empty list";
+    return `a list of ${items.every(isRecord) ? fieldsOf(items, depth + 1) : kindOf(items, depth + 1)}`;
+  }
+  return all(isRecord) ? fieldsOf(there as Record<string, unknown>[], depth + 1) : "mixed";
+}
+function fieldsOf(records: readonly Record<string, unknown>[], depth: number): string {
+  const { shown, more } = keysOf(records);
+  return `{ ${shown.map((k) => `${nameOf(k)}${records.some((r) => r[k] === undefined || r[k] === null) ? "?" : ""}: ${kindOf(records.map((r) => r[k]), depth)}`).join(", ")}${more} }`;
+}
+
+/**
+ * The data as paths and kinds, one to a line, with no value from it: a model that never sees a figure cannot
+ * misquote it. The names of fields are shown, so data kept under people's names or addresses should be a list.
+ */
+export function shapeOf(data: unknown): string {
+  const lines: string[] = [];
+  const walk = (v: unknown, path: string, depth: number) => {
+    if (lines.length >= MAX_LINES) return;
+    const at = JSON.stringify(path);
+    if (Array.isArray(v)) {
+      const rows = v.slice(0, SAMPLE);
+      lines.push(`${at}: ${rows.length === 0 ? "a list, empty for now" : rows.every(isRecord) ? `${many(v.length)} of ${fieldsOf(rows, 1)}` : `a list of ${kindOf(rows, 1)}`}`);
+      return;
+    }
+    if (!isRecord(v) || depth >= MAX_DEPTH) {
+      lines.push(`${at}: ${kindOf([v], 0)}`);
+      return;
+    }
+    // A record gets a line of its own, since a card takes the whole of it, and then one for each thing inside.
+    if (path !== "") lines.push(`${at}: a record`);
+    const { shown, more } = keysOf([v]);
+    for (const k of shown) walk(v[k], `${path}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`, depth + 1);
+    if (more) lines.push(`${at}: has others too`);
+  };
+  walk(data, "", 0);
+  return lines.length > 0 ? lines.join("\n") : "There is no data.";
+}
+
+export interface QuestionOptions {
+  readonly question: string;
+  /** What the answer may draw on: the same data the message starts with. Only its shape is sent. */
+  readonly data?: unknown;
+  /** From `suggest`. Cards known to fit this data, for the model to copy. */
+  readonly suggestions?: readonly { readonly shows: string; readonly node: { readonly type: string; readonly props: { readonly [key: string]: unknown } } }[];
+  /** Anything else it should know, such as what a field means or which values a status can have. */
+  readonly notes?: string;
+}
+
+/** The part of a prompt that changes: the question, and what there is to answer it with. */
+export function questionFor({ question, data, suggestions = [], notes }: QuestionOptions): string {
+  return [
+    `Data:\n${data === undefined ? "There is no data." : shapeOf(data)}`,
+    notes?.trim() ? `Notes:\n${notes.trim()}` : undefined,
+    suggestions.length > 0 ? `These already fit this data. Copy one, or several, if they answer the question:\n${suggestions.map((s) => `- ${s.shows}: ${JSON.stringify(s.node)}`).join("\n")}` : undefined,
+    `Question: ${question}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+export type Plan = { readonly ok: true; readonly text: string | undefined; readonly surface: Surface | undefined } | { readonly ok: false; readonly problem: string };
+
+/** The first whole JSON object in a reply. Models put fences and a sentence around it, whatever they are told. */
+function firstObject(reply: string): unknown {
+  for (let start = reply.indexOf("{"), tries = 0; start >= 0 && tries < 20; start = reply.indexOf("{", start + 1), tries++) {
+    let depth = 0;
+    let quoted = false;
+    for (let i = start; i < reply.length; i++) {
+      const c = reply[i];
+      if (quoted) {
+        if (c === "\\") i++;
+        else if (c === '"') quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) {
+        try {
+          return JSON.parse(reply.slice(start, i + 1));
+        } catch {
+          break;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A reply as text and a surface. The surface is only put in the engine's form, never mended: nothing is guessed,
+ * left out or filled in. Each part is named by its place, "show.0.1" for the second child of the first.
+ */
+export function readPlan(reply: string, surfaceId = "main"): Plan {
+  const plan = firstObject(reply);
+  if (!isRecord(plan)) return { ok: false, problem: "The reply is not one JSON object." };
+  const { text, show } = plan;
+  if (text !== undefined && typeof text !== "string") return { ok: false, problem: `"text" is not a string.` };
+  if (show === undefined || show === null) return text ? { ok: true, text, surface: undefined } : { ok: false, problem: `The reply has neither "text" nor "show".` };
+  const nodes: Record<string, ComponentNode> = {};
+  const open: [string, unknown][] = [["show", show]];
+  let count = 0;
+  while (open.length > 0) {
+    const [id, part] = open.pop()!;
+    if (!isRecord(part) || typeof part["type"] !== "string") return { ok: false, problem: `${id} is not a component: it needs a "type".` };
+    if (++count > DEFAULT_LIMITS.maxNodes || id.length > DEFAULT_LIMITS.maxIdLength) return { ok: false, problem: "The answer has too many parts, or they go too deep." };
+    const { type, props = {}, children } = part;
+    if (!isRecord(props)) return { ok: false, problem: `"props" of ${id} is not an object.` };
+    if (children !== undefined && !Array.isArray(children)) return { ok: false, problem: `"children" of ${id} is not a list.` };
+    const ids = (children ?? []).map((_, i) => `${id}.${i}`);
+    nodes[id] = { id, type, props, ...(ids.length > 0 ? { children: ids } : {}) };
+    ids.forEach((child, i) => open.push([child, (children as unknown[])[i]]));
+  }
+  return { ok: true, text, surface: { id: surfaceId, revision: 0, rootId: "show", nodes } };
+}
+
+export interface CheckOptions {
+  readonly data?: unknown;
+  readonly annotations?: DataAnnotations;
+  readonly policy?: Policy;
+}
+
+/**
+ * What is wrong with a surface, one line for each thing, to send back to the model for another try. An empty list
+ * is a surface the engine will draw. It also finds what the engine shows as empty and does not refuse: a path
+ * that leads nowhere, and a field the rows do not have. No line holds a value from the data.
+ */
+export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy }: CheckOptions = {}): string[] {
+  const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
+  const at = (id: string | undefined) => (id === undefined ? "" : `${id}${surface.nodes[id] ? ` (${surface.nodes[id].type})` : ""}: `);
+  const { diagnostics } = validateSurface(surface, { limits: DEFAULT_LIMITS, registry, policy, allowStaged: false });
+  const refused = diagnostics.filter((d) => d.severity === "error").map((d) => `${at(d.nodeId)}${d.message}`);
+  if (refused.length > 0) return refused;
+
+  const out: string[] = [];
+  for (const [id, node] of Object.entries(surface.nodes)) {
+    const { props, bindings } = resolveProps(node.props, data, annotations);
+    const wrong = bindings.flatMap((b) => {
+      const [prop, path] = [`${at(id)}${b.propPointer.slice(1)}: `, JSON.stringify(b.dataPointer)];
+      // What the reader has yet to pick is not missing.
+      if (b.dataPointer.startsWith("state:")) return [];
+      return b.state === "missing" ? [`${prop}there is no ${path} in the data`] : b.state === "invalid" ? [`${prop}${path} is not a list, so a pipe does not fit it`] : [];
+    });
+    wrong.push(...pipedFields(node.props, data, annotations).map((p) => `${at(id)}${p}`));
+    out.push(...wrong);
+    if (wrong.length > 0 || bindings.some((b) => b.state !== "present")) continue;
+    const { props: schema } = registry.get(node.type)!;
+    if (schema && Object.values(node.props).some(containsBinding)) {
+      const result = checkSchema(schema, props);
+      if (!result.ok) {
+        out.push(`${at(id)}${result.issues.join("; ")}`);
+        continue;
+      }
+    }
+    out.push(...unknownFields(node, props).map((f) => `${at(id)}${f}`));
+  }
+  return out;
+}
+
+const lacks = (rows: readonly Record<string, unknown>[], f: string) => (rows.some((r) => Object.hasOwn(r, f)) ? [] : [`the data has no field ${JSON.stringify(f)}. It has ${keysOf(rows.slice(0, SAMPLE)).shown.map(nameOf).join(", ")}`]);
+
+/** Field names in pipes that the rows do not have: a filter on one would leave nothing, and a sum would be empty. */
+function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations | undefined): string[] {
+  if (isBinding(props)) {
+    const found = resolvePointer(data, props.path, annotations);
+    const rows = found.state === "present" && Array.isArray(found.value) ? found.value.filter(isRecord) : [];
+    if (rows.length === 0) return [];
+    const fields = (props.pipe ?? []).flatMap((op): readonly string[] => ("filter" in op ? [op.filter.field] : "sort" in op ? [op.sort.field] : "select" in op ? op.select : "sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
+    return [...new Set(fields)].flatMap((f) => lacks(rows, f)).map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
+  }
+  return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations)) : [];
+}
+
+/** Field names that none of a component's rows have. */
+function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: unknown }): string[] {
+  const source = ["data", "rows", "items", "parts", "options"].map((k) => resolved[k]).find((v) => typeof v === "object" && v !== null);
+  const rows = (Array.isArray(source) ? source : [source]).filter(isRecord);
+  const own = FIELDS[node.type];
+  if (rows.length === 0 || (!own && !Object.hasOwn(USES, node.type))) return [];
+  const named: [string, unknown][] = [
+    ...(own ?? []).flatMap((p): [string, unknown][] => (Array.isArray(node.props[p]) ? (node.props[p] as unknown[]).map((f) => [p, f]) : [[p, node.props[p]]])),
+    ...COLUMNS.flatMap((p): [string, unknown][] => (Array.isArray(node.props[p]) ? (node.props[p] as unknown[]).map((c) => [p, isRecord(c) ? c["key"] : undefined]) : [])),
+  ];
+  return named.flatMap(([prop, f]) => (typeof f === "string" ? lacks(rows, f).map((m) => `${prop}: ${m}`) : []));
+}
+
+/** Asks for the answer again, with what was wrong. Send it after the reply it is about. */
+export const retryFor = (problems: readonly string[]): string => `That answer cannot be shown:\n${problems.slice(0, 20).map((p) => `- ${p}`).join("\n")}\n\nSend the whole JSON object again with this put right.`;
+

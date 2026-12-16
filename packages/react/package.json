@@ -61,6 +61,10 @@
       "types": "./dist/packs/examples.d.ts",
       "default": "./dist/packs/examples.js"
     },
+    "./prompt": {
+      "types": "./dist/prompt.d.ts",
+      "default": "./dist/prompt.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./extras.css": "./dist/extras.css",
     "./packs.css": "./dist/packs.css",
