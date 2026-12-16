@@ -155,10 +155,10 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Layouts are plain lists.** The limit on how deep props may go is a safety limit, so it was not raised. A list is a column, and a list inside it is a row.
 **Limit.** `title` and `label` are still the model's words, as in every component. "Best price" above a figure is possible, and so is a number spelt out.
 
-## ADR-030 — A landing page at the root, framed by a plan · Accepted (17 Dec 2026)
+## ADR-030 — A landing page at the root · Accepted (17 Dec 2026)
 **Context.** The root of the site was the showcase, which shows what an assistant feels like but never says what the project is.
-**Decision.** A prerendered page takes the root, and the showcase moves to `showcase/` with old links sent on. Its frame, and the Studio's, is drawn from the characters of the real plan: loose until the engine accepts it, solid after.
-**Cost.** One canvas and no library. It stops drawing when nothing moves. A reader who cannot see it loses nothing that is not also said in words.
+**Decision.** A prerendered page takes the root, and the showcase moves to `showcase/` with old links sent on. Its frame was first drawn from the characters of the real plan; the product owner rejected that the same day, and a plain frame replaced it here and in the Studio.
+**Cost.** One more app to build and test. It uses the packages as they are and adds no library.
 
 ## Technology decision matrix
 
