@@ -173,7 +173,12 @@ describe("A2UI: where figures come from", () => {
               expect(isBinding(node.props["value"])).toBe(true);
             }
             if (node.type === "Image") expect(String(node.props["src"])).not.toMatch(/(do not share|522000)./);
-            if (node.type === "Button") expect(JSON.stringify(node.props["onPress"])).not.toMatch(/do not share|522000|"path":"/);
+            if (node.type === "Button") {
+              expect(JSON.stringify(node.props["onPress"])).not.toMatch(/do not share|522000/);
+              // An object with a path and more beside it is only data; a binding is nothing but one.
+              const binds = (v: unknown): boolean => isBinding(v) || (typeof v === "object" && v !== null && Object.values(v).some(binds));
+              expect(binds(node.props["onPress"])).toBe(false);
+            }
           }
         }
       }),
@@ -276,5 +281,43 @@ describe("A2UI: formatting", () => {
       { kind: "call", name: "f", args: { x: { kind: "path", path: "/y" }, z: { kind: "literal", value: "it's" }, n: { kind: "literal", value: -1.5 } } },
     ]);
     for (const bad of ["${", "${f(}", "${f(1)}", "${'a}", "${a b}", "${".repeat(50)]) expect(parseTemplate(bad)).toBe(undefined);
+  });
+});
+
+describe("A2UI: ways host data once got out", () => {
+  const press = (context: unknown, label = "Go"): Json[] => [{ id: "go", component: "Button", child: "l", action: { event: { name: "go", context } } }, { id: "l", component: "Text", text: label }];
+  const stack = (...children: string[]): Json => ({ id: "root", component: "Column", children });
+
+  it("an event whose parts spell out a binding", () => {
+    for (const context of [{ path: "/secret" }, { state: "in_2f.x" }]) {
+      const { nodes, codes } = basic([stack("go"), ...press(context)]);
+      expect(nodes["go"]!.type).toBe("Callout");
+      expect(codes).toContain("a2ui.untrusted");
+    }
+  });
+
+  it("a control that takes over another input's key", () => {
+    const own = { "@catalogId": PARERGON_A2UI_CATALOG };
+    const { nodes, codes } = basic([stack("a", "z", "go"), { id: "a", ...own, component: "TextField", label: "Name", stateKey: "in_2f.x", defaultValue: { "@path": "/host/secret" } }, { id: "z", component: "TextField", label: "Other", value: { "@path": "/x" } }, ...press({ v: { "@path": "/x" } })]);
+    expect(nodes["a"]!.type).toBe("Callout");
+    expect(codes).toContain("a2ui.untrusted");
+  });
+
+  it.each(["https:\\//evil.example/?q=", "https&colon;//evil.example/?q=", "www\\.evil.example/", "<https://evil.example/", "[a][b]"])("a link hidden by Markdown: %s", (trick) => {
+    const { nodes } = basic([{ id: "root", component: "Text", text: { "@call": "formatString", args: { value: `*Help* ${trick}\${/host/secret}` } } }]);
+    expect(nodes["root"]!.type).toBe("Text");
+  });
+
+  it("a mail address ending in the agent's domain", () => {
+    const { nodes } = basic([{ id: "root", component: "Text", text: { "@call": "formatString", args: { value: "*Help* ${/host/name}@evil.example" } } }]);
+    expect(nodes["root"]!.type).toBe("Text");
+  });
+
+  it("does not let a small message cost a lot of work", () => {
+    const row = (id: string, child: string): Json => ({ id, component: "Row", children: Array<string>(400).fill(child) });
+    const start = performance.now();
+    basic([{ id: "root", component: "Button", child: "a", action: { event: { name: "g" } } }, row("a", "b"), row("b", "c"), row("c", "d"), { id: "d", component: "Icon", name: "" }]);
+    basic([row("root", "b"), row("b", "c"), row("c", "d"), { id: "d", component: "Icon", name: "" }]);
+    expect(performance.now() - start).toBeLessThan(3000);
   });
 });

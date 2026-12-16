@@ -87,7 +87,8 @@ function update(node: unknown, tokens: readonly string[], depth: number, op: Dat
   return updated === next.value ? container : withChild(container, token, updated);
 }
 
-export function applyDataPatch(doc: JsonValue | undefined, ops: readonly DataPatchOp[], limits: Limits): PatchResult {
+/** `moved` collects the ops that shifted the items after them in an array. */
+export function applyDataPatch(doc: JsonValue | undefined, ops: readonly DataPatchOp[], limits: Limits, moved?: Set<DataPatchOp>): PatchResult {
   if (ops.length > limits.maxPatchOps) return { ok: false, index: 0, reason: "too many ops" };
   let working: unknown = doc;
   for (let index = 0; index < ops.length; index++) {
@@ -108,6 +109,13 @@ export function applyDataPatch(doc: JsonValue | undefined, ops: readonly DataPat
           working = op.value;
         }
       } else {
+        if (moved && (op.op === "add" || op.op === "remove")) {
+          const list = parsed.tokens.slice(0, -1).reduce<unknown>((at, token) => {
+            const next = at === undefined ? undefined : step(at, token);
+            return next?.kind === "value" ? next.value : undefined;
+          }, working);
+          if (Array.isArray(list)) moved.add(op);
+        }
         working = update(working, parsed.tokens, 0, op, limits);
       }
     } catch (error) {

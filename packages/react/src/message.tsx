@@ -212,7 +212,7 @@ function StoreMessage({ store, messageId, data, annotations, descriptors, mode =
   // Host data is laid over the message, not written into the store: whatever the stream sends later,
   // or a resync replaces, the host's values are what is shown.
   const overridden = data !== undefined || annotations !== undefined;
-  const message = useMemo(() => (stored && overridden ? { ...stored, data: data ?? stored.data, annotations: annotations ?? stored.annotations } : stored), [stored, overridden, data, annotations]);
+  const message = useMemo(() => (stored && overridden ? { ...stored, data: data === undefined ? stored.data : data, annotations: annotations ?? stored.annotations } : stored), [stored, overridden, data, annotations]);
   const checked = useCheckedSurfaces(message, store);
   const auto = useAutoSurface(checked.message, mode, descriptors);
   const resolve = useFrames(auto.message, { registry, policy, limits: store.config.limits }, (surfaceId) => ({ state: store.getLocalState(id, surfaceId) }));

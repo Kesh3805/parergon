@@ -25,12 +25,11 @@ describe("a frame computed from the one before equals one computed from nothing"
     expect(Object.keys(next.nodes).filter((id) => next.nodes[id] !== first.nodes[id])).toEqual(changed);
   });
 
-  it("withholds a total once a withheld value starts to change it", () => {
+  it("withholds a total that rests on a withheld value, before and after that value changes", () => {
     const only = surface(kpi("max", { path: "/rows", pipe: [{ max: "n" }] }));
     const annotations = { "/rows/0/n": "suppressed" };
     const first = computeFrame(message(only, { rows: [{ n: 1 }, { n: 5 }] }, annotations), only, context);
-    expect(first.nodes["max"]!.props["value"]).toBe(5);
     const next = computeFrame(message(only, { rows: [{ n: 9 }, { n: 5 }] }, annotations), only, context, first);
-    expect(next.nodes["max"]!.bindings[0]!.state).toBe("suppressed");
+    for (const frame of [first, next]) expect(frame.nodes["max"]!.bindings[0]!.state).toBe("suppressed");
   });
 });

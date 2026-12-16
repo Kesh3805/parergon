@@ -5,7 +5,7 @@
 import { containsBinding, resolvePointer } from "../bindings/resolve.js";
 import { formatPointer, isArrayIndex, parsePointer, step } from "../bindings/pointer.js";
 import { diag, type Diagnostic, type DiagnosticCode, type DiagnosticSeverity } from "../protocol/diagnostics.js";
-import { BLOCKED_KEYS, hasOwn, isPlainObject } from "../protocol/guards.js";
+import { BLOCKED_KEYS, hasOwn, isBinding, isPlainObject, isStateRef } from "../protocol/guards.js";
 import type { Limits, Policy } from "../protocol/limits.js";
 import type { ComponentNode, DataAnnotations, JsonValue, Surface } from "../protocol/types.js";
 import { isBindableProp, type Registry } from "../registry/registry.js";
@@ -50,8 +50,9 @@ const ENVELOPE = new Set(["id", "component", "@catalogId", "@accessibility"]);
 const MARKDOWN = /^\s*#{1,6}\s|[*`]|\b_|\]\(|\n/;
 const JUSTIFY: { readonly [a2ui: string]: string } = { start: "start", center: "center", end: "end", spaceBetween: "between" };
 
-/** Anything Markdown could turn into a link. */
-const LINK = /\]\s*[([:]|:\/\/|www\.|mailto:/i;
+/** Anything Markdown could turn into a link, escapes and entities included: they are undone before links are looked for. */
+const LINK = /[\][<\\]|&#?\w+;|:\/\/|www\.|mailto:/i;
+const mayLink = (value: unknown): boolean => (typeof value === "string" ? LINK.test(value) : typeof value === "object" && value !== null && Object.values(value).some(mayLink));
 
 /** Why a component is left out: thrown while converting it, caught at its place in the tree. */
 export class Refusal extends Error {
@@ -127,13 +128,16 @@ export function convertSurface(from: ConvertInput): Converted {
 function convert(from: ConvertInput, known: Inputs): Converted {
   const { components, limits, format, registry, ended } = from;
   const nodes: Record<string, ComponentNode> = {};
+  const added: string[] = [];
   const diagnostics = new Map<string, Diagnostic>();
   const inputs = new Map<string, { readonly list: boolean }>();
   let count = 0;
   // Every ancestor of the last component is added after it, perhaps with a notice of its own.
   const room = limits.maxNodes - 2 * limits.maxDepth;
+  const maxVisits = limits.maxNodes * 20;
   let full = false;
   let hostReads = 0;
+  let visits = 0; // what is looked at costs time even when it adds no node
 
   const report = (code: DiagnosticCode, severity: DiagnosticSeverity, message: string, nodeId?: string, prop?: string) => {
     const d = diag(code, severity, message, { surfaceId: from.surfaceId, ...(nodeId ? { nodeId: sanitizeId(nodeId) } : {}), ...(prop ? { prop: prop.slice(0, 64) } : {}) });
@@ -148,6 +152,7 @@ function convert(from: ConvertInput, known: Inputs): Converted {
     for (let n = 2; hasOwn(nodes, id); n++) id = `${base.slice(0, limits.maxIdLength - 6)}.${n}`;
     setOwn(nodes, id, { id, type, props, ...(children ? { children } : {}) });
     count++;
+    added.push(id);
     return id;
   };
   const notice = (key: string, text: string) => add(key, registry.has("Callout") ? "Callout" : "Text", { text });
@@ -263,7 +268,7 @@ function convert(from: ConvertInput, known: Inputs): Converted {
 
   /** What a child says in words, for a control that needs a name: a button's text, for instance. */
   const said = (id: unknown, at: Instance, depth = 0): string => {
-    const child = typeof id === "string" && depth < 4 ? components.get(id) : undefined;
+    const child = typeof id === "string" && depth < 4 && ++visits < maxVisits ? components.get(id) : undefined;
     if (!child) return "";
     const inside: Instance = { ...at, component: child };
     if (child.component === "Text") return text(child["text"], inside).replace(/^\s*#{1,6}\s+/, "").replace(/[*`]/g, "").trim();
@@ -293,6 +298,8 @@ function convert(from: ConvertInput, known: Inputs): Converted {
     const context: Props = {};
     const given = isPlainObject(e["context"]) ? e["context"] : {};
     for (const key of Object.keys(given)) setOwn(context, key, outbound(given[key], at));
+    // The pieces are checked one by one, but together they could spell a binding, and bring back what it reads.
+    if (isBinding(context) || isStateRef(context)) throw new Refusal("a2ui.untrusted", "A value from the agent may not be a Parergon binding");
     const userMessage = e["userMessage"] === undefined ? {} : { userMessage: toText(evaluate(e["userMessage"], at, true)) };
     return { action: from.eventAction, payload: { name: e["name"], surfaceId: from.surfaceId, sourceComponentId: at.component.id, context, ...userMessage } };
   };
@@ -354,7 +361,7 @@ function convert(from: ConvertInput, known: Inputs): Converted {
         const reads = hostReads;
         const value = text(c["text"], at);
         if (value.trim() === "") return undefined;
-        const mixed = hostReads > reads && LINK.test(value); // a link could carry the host data away
+        const mixed = hostReads > reads && (LINK.test(value) || value.includes("@")); // a link could carry the host data away
         return MARKDOWN.test(value) && !mixed ? emit(at, "Markdown", { text: value }) : emit(at, "Text", { text: value, ...tone });
       }
       case "Image": {
@@ -480,7 +487,9 @@ function convert(from: ConvertInput, known: Inputs): Converted {
       } else {
         const reads = hostReads;
         const value = literal(definition.urlProps?.includes(key) ? address(c[key], at) : evaluate(c[key], at));
-        if (path === undefined && hostReads > reads && LINK.test(JSON.stringify(value))) throw new Refusal("a2ui.untrusted", "Host data may not be mixed into text that holds a link");
+        if (path === undefined && hostReads > reads && (mayLink(value) || (c.component === "Markdown" && String(value).includes("@")))) throw new Refusal("a2ui.untrusted", "Host data may not be mixed into text that holds a link");
+        // Inputs bound to the data model keep their keys to themselves: an event may send those back.
+        if (key === "stateKey" && /^in(_|$)/.test(String(value))) throw new Refusal("a2ui.untrusted", "That state key is reserved");
         setOwn(props, key, value);
       }
     }
@@ -500,12 +509,12 @@ function convert(from: ConvertInput, known: Inputs): Converted {
       report("a2ui.invalid", "error", "A component was named but never sent", name || parent?.component.id);
       return notice(key, OMITTED);
     }
-    if (count >= room) {
+    if (count >= room || ++visits > maxVisits) {
       full = true;
       report("a2ui.invalid", "error", `The surface is limited to ${limits.maxNodes} components; the rest are left out`);
       return notice("truncated", OMITTED);
     }
-    const before = new Set(Object.keys(nodes));
+    const before = added.length;
     try {
       if (path.includes(name)) throw new Refusal("a2ui.invalid", "A component contains itself");
       if (path.length + 1 >= limits.maxDepth) throw new Refusal("a2ui.invalid", `Components are nested deeper than ${limits.maxDepth}`);
@@ -517,7 +526,7 @@ function convert(from: ConvertInput, known: Inputs): Converted {
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       // What it already added would be left without a parent: the component goes as a whole.
-      for (const added of Object.keys(nodes)) if (!before.has(added)) delete nodes[added];
+      for (const gone of added.splice(before)) delete nodes[gone];
       report(error.code, "error", error.message, name);
       return notice(key, error.notice);
     }

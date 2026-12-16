@@ -3,6 +3,7 @@
  * No clocks, randomness or I/O. Implements invariants S1–S13 (see the genesis report).
  */
 import { canonicalEqual } from "../json/canonical.js";
+import { structuralEqual } from "../json/equal.js";
 import { applyDataPatch } from "../json/patch.js";
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { hasOwn, isValidId, parseEvent } from "../protocol/guards.js";
@@ -141,8 +142,9 @@ export function applySurfaceRevision(message: Message, patch: SurfaceRevision, c
 
   let data = message.data;
   let dataRevision = message.dataRevision;
+  const moved = new Set<DataPatchOp>();
   if (patch.dataOps && patch.dataOps.length > 0) {
-    const result = applyDataPatch(data, patch.dataOps, config.limits);
+    const result = applyDataPatch(data, patch.dataOps, config.limits, moved);
     if (!result.ok) return reject(diag("data.patch-failed", "error", `dataOps[${result.index}] failed: ${result.reason}`, ctx));
     data = result.value;
     dataRevision += 1;
@@ -166,7 +168,7 @@ export function applySurfaceRevision(message: Message, patch: SurfaceRevision, c
     data,
     dataRevision,
   };
-  return { message: settleLoading(updated, patch.dataOps), diagnostics, removed: removedIds.length > 0 ? [{ messageId: message.id, surfaceId: current.id, nodeIds: removedIds }] : [] };
+  return { message: settleLoading(updated, patch.dataOps, moved), diagnostics, removed: removedIds.length > 0 ? [{ messageId: message.id, surfaceId: current.id, nodeIds: removedIds }] : [] };
 }
 
 function withRefused(message: Message, id: string): Message {
@@ -244,9 +246,10 @@ function applyOrdered(message: Message, event: StreamEvent, config: EngineConfig
       if (event.baseDataRevision !== undefined && event.baseDataRevision !== message.dataRevision) {
         return reject(diag("data.stale-revision", "error", `baseDataRevision ${event.baseDataRevision} does not match ${message.dataRevision}`, at));
       }
-      const result = applyDataPatch(message.data, event.ops, config.limits);
+      const moved = new Set<DataPatchOp>();
+      const result = applyDataPatch(message.data, event.ops, config.limits, moved);
       if (!result.ok) return reject(diag("data.patch-failed", "error", `ops[${result.index}] failed: ${result.reason}`, at));
-      return { message: settleLoading({ ...message, data: result.value, dataRevision: message.dataRevision + 1 }, event.ops), diagnostics: [], removed: [] };
+      return { message: settleLoading({ ...message, data: result.value, dataRevision: message.dataRevision + 1 }, event.ops, moved), diagnostics: [], removed: [] };
     }
 
     case "message.end":
@@ -257,21 +260,31 @@ function applyOrdered(message: Message, event: StreamEvent, config: EngineConfig
 const related = (a: string, b: string): boolean => a === b || a === "" || b === "" || b.startsWith(a + "/") || a.startsWith(b + "/");
 
 /**
- * "loading" describes a value that has not arrived yet. Once a data op writes at, above or below an
- * annotated pointer, that value has arrived (or changed), so its "loading" annotation is cleared.
- * "suppressed" is a policy decision and is never cleared by data.
+ * Keeps annotations true to data that changed. Both kinds move with their item when items before it
+ * are added to or removed from its array, and go when the item goes. "loading" describes a value that
+ * has not arrived: an op at, above or below its pointer clears it. "suppressed" is a policy decision,
+ * so nothing written to its place clears it.
  */
-export function settleLoading(message: Message, ops: readonly DataPatchOp[] | undefined): Message {
+export function settleLoading(message: Message, ops: readonly DataPatchOp[] | undefined, moved?: ReadonlySet<DataPatchOp>): Message {
   const annotations = message.annotations;
-  if (!annotations || !ops || ops.length === 0) return message;
-  const written = ops.filter((op) => op.op !== "test").map((op) => op.path);
-  let changed = false;
-  const next: Record<string, "loading" | "suppressed"> = {};
-  for (const [pointer, state] of Object.entries(annotations)) {
-    if (state === "loading" && written.some((p) => related(pointer, p))) changed = true;
-    else next[pointer] = state;
+  if (!annotations || !ops) return message;
+  let next = Object.entries(annotations);
+  for (const op of ops) {
+    if (op.op === "test") continue;
+    const list = op.path.slice(0, op.path.lastIndexOf("/") + 1);
+    const index = Number(op.path.slice(list.length));
+    next = next.flatMap(([pointer, state]): typeof next => {
+      if (moved?.has(op) && pointer.startsWith(list)) {
+        const [item, ...below] = pointer.slice(list.length).split("/");
+        const at = Number(item);
+        if (op.op === "remove" && at === index) return [];
+        if (op.op === "remove" ? at > index : at >= index) return [[[list + (at + (op.op === "remove" ? -1 : 1)), ...below].join("/"), state]];
+      }
+      return state === "loading" && related(pointer, op.path) ? [] : [[pointer, state]];
+    });
   }
-  return changed ? { ...message, annotations: next } : message;
+  const settled = Object.fromEntries(next);
+  return structuralEqual(settled, annotations) ? message : { ...message, annotations: settled };
 }
 
 /** Ends a message: status set, stream closed, staged orphans garbage-collected (ADR-005). */
@@ -311,6 +324,15 @@ function withEntry(state: EngineState, id: string, entry: MessageEntry): EngineS
   return { messages: setOwn(state.messages, id, entry), order: isNew ? [...state.order, id] : state.order };
 }
 
+/** False for one nested too deeply to compare: it was not checked beyond the fields we know. */
+function sameEvent(a: StreamEvent, b: StreamEvent): boolean {
+  try {
+    return canonicalEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Applies one untrusted event. Returns the same `state` reference when nothing changed (S2).
  */
@@ -320,16 +342,16 @@ export function reduce(state: EngineState, input: unknown, config: EngineConfig)
   const event = parsed.value;
   const at = { messageId: event.messageId, streamId: event.streamId, seq: event.seq };
 
-  const existing = state.messages[event.messageId];
+  const existing = hasOwn(state.messages, event.messageId) ? state.messages[event.messageId] : undefined;
   let entry: MessageEntry = existing ?? { message: emptyMessage(event.messageId), cursors: {} };
-  const cursor = entry.cursors[event.streamId] ?? EMPTY_CURSOR;
+  const cursor = (hasOwn(entry.cursors, event.streamId) ? entry.cursors[event.streamId] : undefined) ?? EMPTY_CURSOR;
 
   // Already applied: duplicate or conflict (S2, S3).
   if (event.seq < cursor.next) {
     const first = cursor.window[0];
     const applied = first ? cursor.window[event.seq - first.seq] : undefined;
     if (applied && applied.seq === event.seq) {
-      return canonicalEqual(applied, event)
+      return sameEvent(applied, event)
         ? { state, diagnostics: [diag("stream.duplicate", "info", "Duplicate event ignored", at)], removed: [] }
         : { state, diagnostics: [diag("stream.duplicate-conflict", "error", "Event re-delivered with a different payload", at)], removed: [] };
     }
@@ -339,7 +361,7 @@ export function reduce(state: EngineState, input: unknown, config: EngineConfig)
   // Already buffered.
   const buffered = cursor.buffer[String(event.seq)];
   if (buffered) {
-    return canonicalEqual(buffered, event)
+    return sameEvent(buffered, event)
       ? { state, diagnostics: [diag("stream.duplicate", "info", "Duplicate buffered event ignored", at)], removed: [] }
       : { state, diagnostics: [diag("stream.duplicate-conflict", "error", "Buffered event re-delivered with a different payload", at)], removed: [] };
   }
