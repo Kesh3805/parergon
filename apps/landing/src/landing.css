@@ -1,0 +1,596 @@
+/*
+ * The landing page: one answer inside its own plan. The same wall, paper and oxblood as the other
+ * sites. What is still characters has not been accepted yet; what is solid has.
+ */
+:root {
+  --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --wall: #dfe3e4;
+  --paper: #ffffff;
+  --ink: #15181a;
+  --ink-2: #454d51;
+  --groove: rgb(21 24 26 / 12%);
+  --picked: #ffffff;
+  --frame: #7c1023;
+  --fill: #7c1023;
+  --on-fill: #ffffff;
+  --link: #7c1023;
+  --lifted: 0 1px 2px rgb(21 24 26 / 14%), 0 10px 22px -12px rgb(21 24 26 / 35%);
+  --ring-band: #7c1023;
+  --ring-loose: #7c1023;
+  --ring-etched: #f3ccd3;
+  --ring-refused: #a03f00;
+  --ring-lit: #ffffff;
+  --ring-lit-ink: #15181a;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wall: #0c0f10;
+    --paper: #1b2022;
+    --ink: #edf0f1;
+    --ink-2: #aab4b8;
+    --groove: rgb(255 255 255 / 11%);
+  --picked: #454e52;
+    --frame: #b8324c;
+    --fill: #edf0f1;
+    --on-fill: #15181a;
+    --link: #f09aa8;
+    --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 24px -12px rgb(0 0 0 / 80%);
+    --ring-band: #7c1226;
+    --ring-loose: #f09aa8;
+    --ring-etched: #f6c3cc;
+    --ring-refused: #ff9057;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(h1, h2, p) {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 5.6vw, 5.6rem);
+}
+
+h2 {
+  font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+}
+
+:where(a) {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+
+:where(a, button, input):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.button,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 1rem/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms var(--ease);
+}
+
+.button {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+.quiet {
+  padding: 0 8px;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-2);
+}
+
+:is(.button, .quiet, .trades button, .switch button):active {
+  transform: scale(0.97);
+}
+
+/* First screen ------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 11fr) minmax(0, 10fr);
+  gap: 24px clamp(32px, 5vw, 88px);
+  min-height: calc(100svh - 28px);
+  margin: 14px;
+  padding: 50px clamp(52px, 6vw, 104px) 60px;
+}
+
+.hero nav {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-weight: 500;
+}
+
+.hero nav a {
+  padding: 10px 0;
+  text-decoration: none;
+}
+
+.hero nav a:hover {
+  text-decoration: underline;
+}
+
+.hero .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.name svg {
+  width: 24px;
+  fill: var(--frame);
+}
+
+.pitch,
+.work {
+  align-self: center;
+  display: grid;
+  gap: 28px;
+}
+
+:is(.pitch, .words) > p:not(.go) {
+  max-width: 34em;
+  color: var(--ink-2);
+  font-size: 1.1875rem;
+  text-wrap: pretty;
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.hand {
+  display: grid;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.hand > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 600;
+}
+
+.hand output {
+  font-variant-numeric: tabular-nums;
+}
+
+.hand small {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.hand input {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.hand input:active {
+  cursor: grabbing;
+}
+
+.hand input::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--frame) var(--at), var(--groove) var(--at));
+}
+
+.hand input::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--frame) var(--at), var(--groove) var(--at));
+}
+
+.hand input::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -11px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 6px 14px -4px rgb(0 0 0 / 40%);
+  transition: transform 120ms var(--ease);
+}
+
+.hand input::-moz-range-thumb {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 6px 14px -4px rgb(0 0 0 / 40%);
+}
+
+.hand input:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+main {
+  overflow-x: clip; /* The glass may hang over the edge of a small screen. */
+}
+
+/* Below it ------------------------------------------------------------------------- */
+
+main > section {
+  width: min(1200px, 100% - 2 * clamp(22px, 6vw, 80px));
+  margin: clamp(110px, 15vw, 210px) auto 0;
+}
+
+.words {
+  display: grid;
+  gap: 22px;
+}
+
+/* A glass over the text */
+@property --r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.stage {
+  --r: clamp(120px, 14vw, 195px);
+  position: relative;
+  display: grid;
+  align-items: center;
+  overflow: clip;
+  overflow-clip-margin: 60px;
+  touch-action: pan-y;
+  transition: --r 650ms var(--ease);
+}
+
+.stage[data-open] {
+  --r: 1600px;
+}
+
+.stage > div {
+  grid-area: 1 / 1;
+  padding: 12px 4px;
+}
+
+.as-text {
+  font-size: 1.3125rem;
+}
+
+.as-text .prg-message {
+  max-width: 44em;
+  font-size: inherit;
+  line-height: 1.6;
+}
+
+.as-interface {
+  background: var(--wall);
+  clip-path: circle(var(--r) at var(--x, 62%) var(--y, 50%));
+}
+
+.rim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(2 * var(--r) + 16px);
+  aspect-ratio: 1;
+  border: 10px solid var(--ring-band);
+  border-radius: 50%;
+  box-shadow: 0 26px 44px -22px rgb(0 0 0 / 45%);
+  transform: translate(calc(var(--x, 600px) - 50%), calc(var(--y, 260px) - 50%));
+  transition: opacity 200ms;
+  pointer-events: none;
+}
+
+.stage[data-open] .rim {
+  opacity: 0;
+}
+
+.lens,
+.refusal,
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 48px clamp(40px, 7vw, 110px);
+  align-items: center;
+}
+
+.lens {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+
+/* A plan that is refused */
+.try {
+  display: grid;
+  gap: 24px;
+  justify-items: center;
+}
+
+.switch {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--groove);
+}
+
+:is(.switch, .trades) button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: 500 1rem/1.1 var(--sans);
+  cursor: pointer;
+  transition: transform 120ms var(--ease), background-color 180ms, box-shadow 180ms;
+}
+
+:is(.switch, .trades) button[aria-pressed="true"] {
+  background: var(--picked);
+  box-shadow: var(--lifted);
+}
+
+.framed {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 300px;
+  padding: 52px;
+}
+
+.verdict {
+  min-height: 5.5em;
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.verdict code {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--groove);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: var(--ink);
+  font: 500 0.875em/1.8 var(--mono);
+}
+
+/* Cards for a trade */
+.trades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 36px 0 34px -20px;
+}
+
+.trades button:hover:not([aria-pressed="true"]) {
+  background: var(--groove);
+}
+
+.wall {
+  columns: 3;
+  column-gap: 22px;
+  min-height: 420px;
+}
+
+.wall[data-count="2"] {
+  columns: 2;
+}
+
+.wall > div {
+  break-inside: avoid;
+  padding-bottom: 22px;
+  animation: hang 420ms var(--ease) calc(var(--i) * 55ms) backwards;
+}
+
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* The way in */
+pre {
+  margin: 0;
+  padding: 34px 36px;
+  overflow-x: auto;
+  border-radius: 32px;
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  font: 400 0.8125rem/1.85 var(--mono);
+}
+
+pre code {
+  font: inherit;
+}
+
+pre:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 28px;
+  padding: 90px 0 48px;
+  font-weight: 500;
+}
+
+footer span {
+  flex: 1 1 26em;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+@media (max-width: 1020px) {
+  .hero,
+  .lens,
+  .refusal,
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    grid-template-rows: auto;
+    gap: 44px;
+    align-content: start;
+  }
+
+  .wall,
+  .wall[data-count="2"] {
+    columns: 2;
+  }
+
+  footer span {
+    text-align: left;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    margin: 8px;
+    padding: 36px 34px 48px;
+    gap: 34px;
+  }
+
+  .hero nav {
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+
+  .hero .name {
+    flex-basis: 100%;
+  }
+
+  .hand,
+  .quiet {
+    padding: 0 4px;
+  }
+
+  .wall,
+  .wall[data-count="2"] {
+    columns: 1;
+  }
+
+  .framed {
+    padding: 44px 38px;
+  }
+
+  .as-text {
+    font-size: 1.125rem;
+  }
+
+  .switch {
+    border-radius: 26px;
+  }
+
+  .switch button {
+    padding: 6px 14px;
+  }
+
+  .trades {
+    margin-left: -12px;
+  }
+
+  pre {
+    padding: 26px 24px;
+    border-radius: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .hero,
+  .framed {
+    border: 2px solid CanvasText;
+    border-radius: 40px;
+  }
+
+  .ring {
+    display: none;
+  }
+
+  :is(.switch, .trades) button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
