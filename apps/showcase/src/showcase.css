@@ -15,7 +15,7 @@
   --frame: #7c1023;
   --accent: #7c1023;
   --fill: #7c1023;
-  --hung: 0 2px 3px rgb(21 24 26 / 20%), 0 26px 40px -18px rgb(21 24 26 / 45%);
+  --hung: 0 2px 3px rgb(21 24 26 / 20%), 0 26px 30px -20px rgb(21 24 26 / 45%);
   --lifted: 0 1px 2px rgb(21 24 26 / 14%), 0 6px 14px -8px rgb(21 24 26 / 30%);
   --round: 22px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -33,7 +33,7 @@
   --frame: #7c1226;
   --accent: #f09aa8;
   --fill: #cc415c;
-  --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 40px -18px rgb(0 0 0 / 90%);
+  --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
   --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
   color-scheme: dark;
 }
@@ -50,7 +50,7 @@
     --frame: #7c1226;
     --accent: #f09aa8;
     --fill: #cc415c;
-    --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 40px -18px rgb(0 0 0 / 90%);
+    --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
     --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
     color-scheme: dark;
   }
@@ -348,6 +348,7 @@ textarea {
 .log {
   min-height: 0;
   margin-bottom: -28px; /* The work slides behind the round of the question box, not into a straight cut. */
+  mask-image: linear-gradient(#000 calc(100% - 30px), transparent); /* The shadow beside the box fades out with it. */
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 16px 44px;

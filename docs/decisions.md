@@ -111,6 +111,13 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Limits.** The ends of a `Slider` or `Stepper`, and every label, unit and option, are words and numbers the plan's author wrote; nothing ties them to host data. The prompt helper in the docs is not measured with any model.
 **Cost.** The initial bundle is 44.99 KB gzip of 45. The next component has to make room first or load on demand.
 
+## ADR-024 — Less work per update, and shadows Safari can draw · Accepted (16 Dec 2026)
+**Context.** With the CPU slowed 4x, updates missed the 50 ms limit. In CI, WebKit could not keep up with ten updates a second and sometimes failed the run.
+**Shadows.** Streams that switched off one group of styles at a time found the cause in WebKit: a 2 px blur beside the hairline ring, redrawn for every card below text that grows. It is now a crisp 1 px edge. The wide soft shadow stays, because on its own it cost nothing to speak of.
+**Engine.** A component is resolved again only if what its pointers read has changed. The comparison uses data before redaction, because a withheld value that changes can decide whether a total may be shown; a test fails if it does not. Defaults are collected from controls only, and what changed below a component is worked out once per update.
+**Measured honestly.** Those engine changes did not move the p95 beyond noise. Most of the fall in that number came from the benchmark: it gave the store and the page two catalogs, so each surface was checked and resolved twice. It now shares one, as the docs tell people to.
+**Tried and dropped.** A layer for each card (`will-change`), and smaller blurs: no faster in WebKit.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.

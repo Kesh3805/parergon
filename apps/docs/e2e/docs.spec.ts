@@ -5,7 +5,9 @@ const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "auto
 
 /** Page errors and console errors are failures, whatever the test is about. */
 test.beforeEach(({ page }) => {
-  page.on("pageerror", (e) => expect(e.message, "page error").toBe(""));
+  // Recording a trace can interrupt a page turn, and the browser reports that as an error. With the trace off it never happens.
+  const recorder = "Transition was aborted because of invalid state. ViewTransition opt-in disabled";
+  page.on("pageerror", (e) => e.message !== recorder && expect(e.message, "page error").toBe(""));
   page.on("console", (m) => m.type() === "error" && expect(m.text(), "console error").toBe(""));
 });
 

@@ -4,6 +4,7 @@
  * Values produced are derived from host data only; operands select, they never author values.
  */
 import { BLOCKED_KEYS, hasOwn, isPlainObject, isStateRef } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import type { JsonPrimitive, Operand, PipeOp } from "../protocol/types.js";
 
 export const MAX_PIPE_OPS = 8;
@@ -126,7 +127,7 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
         const out: Record<string, unknown> = {};
         for (const name of op.select) {
           const v = field(row, name);
-          if (v !== undefined) Object.defineProperty(out, name, { value: v, enumerable: true, writable: true, configurable: true });
+          if (v !== undefined) put(out, name, v);
         }
         return out;
       });

@@ -2,11 +2,12 @@
  * Resolved frames (ADR-008, invariant S13): bindings resolved and resolved props checked,
  * deterministically and outside any renderer. Renderers only read frames.
  */
-import { containsBinding, resolveProps, type BoundValue } from "../bindings/resolve.js";
+import { lookUp, resolveProps, type BoundValue } from "../bindings/resolve.js";
 import type { Diagnostic } from "../protocol/diagnostics.js";
 import { diag } from "../protocol/diagnostics.js";
 import { structuralEqual } from "../json/equal.js";
-import { isBinding } from "../protocol/guards.js";
+import { hasOwn, isBinding } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import { DEFAULT_LIMITS, type Limits, type Policy } from "../protocol/limits.js";
 import type { ComponentNode, Message, Surface } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
@@ -83,10 +84,6 @@ export function isFrameCurrent(frame: Frame, message: Message, surface: Surface,
   );
 }
 
-function hasBindings(node: ComponentNode): boolean {
-  return containsBinding(node.props);
-}
-
 function resolveNode(node: ComponentNode, message: Message, surfaceId: string, { registry, policy, limits = DEFAULT_LIMITS }: FrameContext, reachableChildren: readonly string[], state: { readonly [key: string]: unknown }): FrameNode {
   const context = { messageId: message.id, surfaceId, nodeId: node.id };
   const resolved = resolveProps(node.props, message.data, message.annotations, { surfaceId, nodeId: node.id }, state);
@@ -134,12 +131,13 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, {
  */
 export function stateDefaults(message: Message, surface: Surface): { [key: string]: unknown } {
   const defaults: { [key: string]: unknown } = {};
-  for (const id of Object.keys(surface.nodes).sort()) {
+  const controls = Object.keys(surface.nodes).filter((id) => typeof surface.nodes[id]!.props["stateKey"] === "string");
+  for (const id of controls.sort()) {
     const props = surface.nodes[id]!.props;
-    const key = props["stateKey"];
-    if (typeof key !== "string" || Object.prototype.hasOwnProperty.call(defaults, key)) continue;
+    const key = props["stateKey"] as string;
+    if (hasOwn(defaults, key)) continue;
     const resolved = resolveProps({ d: props["defaultValue"] }, message.data, message.annotations).props["d"];
-    Object.defineProperty(defaults, key, { value: resolved, enumerable: true, writable: true, configurable: true });
+    put(defaults, key, resolved);
   }
   return defaults;
 }
@@ -158,7 +156,7 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
   const nextState = { ...stateDefaults(message, surface), ...context.state };
   const state = prior && structuralEqual(prior.state, nextState) ? prior.state : nextState;
   const sameRules = !!from && from.context.registry === context.registry && from.context.policy === context.policy;
-  const sameValues = !!from && from.data === message.data && from.annotations === message.annotations && prior!.state === state;
+  const sameRest = !!from && from.annotations === message.annotations && prior!.state === state;
   const stack = [surface.rootId];
   while (stack.length > 0) {
     const id = stack.pop()!;
@@ -168,12 +166,13 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
     const before = prior?.nodes[id];
     const unchanged = before && structuralEqual(before.source, node) ? before : undefined;
     let frameNode = unchanged;
-    if (!unchanged || !sameRules || (!sameValues && hasBindings(node))) {
+    // Compared before redaction: a withheld value that changes can decide whether a total may be shown.
+    if (!unchanged || !sameRules || (sameRest ? unchanged.bindings.some((b) => !b.dataPointer.startsWith("state:") && !structuralEqual(lookUp(from!.data, b.dataPointer), lookUp(message.data, b.dataPointer))) : unchanged.bindings.length > 0)) {
       const next = resolveNode(node, message, surface.id, context, children, state);
       const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics];
       if (!unchanged || !structuralEqual(shows(unchanged), shows(next))) frameNode = next;
     }
-    Object.defineProperty(nodes, id, { value: frameNode, enumerable: true, writable: true, configurable: true });
+    put(nodes, id, frameNode);
     diagnostics.push(...frameNode!.diagnostics);
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!);
   }

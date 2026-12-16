@@ -6,6 +6,7 @@ import { canonicalEqual } from "../json/canonical.js";
 import { applyDataPatch } from "../json/patch.js";
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { hasOwn, isValidId, parseEvent } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import type { Limits, Policy } from "../protocol/limits.js";
 import type {
   ComponentNode,
@@ -75,7 +76,7 @@ interface Applied {
 
 function setOwn<T>(record: { readonly [key: string]: T }, key: string, value: T): { [key: string]: T } {
   const copy: { [key: string]: T } = { ...record };
-  Object.defineProperty(copy, key, { value, enumerable: true, writable: true, configurable: true });
+  put(copy, key, value);
   return copy;
 }
 
@@ -126,7 +127,7 @@ export function applySurfaceRevision(message: Message, patch: SurfaceRevision, c
   for (const op of patch.ops) {
     if (op.op === "upsert") {
       if (!isValidId(op.node.id, config.limits)) return reject(diag("node.invalid", "error", "Invalid node id in upsert", ctx));
-      Object.defineProperty(nodes, op.node.id, { value: op.node, enumerable: true, writable: true, configurable: true });
+      put(nodes, op.node.id, op.node);
       changed.add(op.node.id);
     } else if (op.op === "remove") {
       if (!hasOwn(nodes, op.id)) return reject(diag("node.invalid", "error", `Cannot remove unknown node "${op.id}"`, ctx));
@@ -352,7 +353,7 @@ export function reduce(state: EngineState, input: unknown, config: EngineConfig)
   if (event.seq > cursor.next) {
     if (bufferedCount(entry) >= config.limits.maxBufferedEvents) {
       const cleared: Record<string, StreamCursor> = {};
-      for (const id of Object.keys(entry.cursors)) Object.defineProperty(cleared, id, { value: { ...entry.cursors[id]!, buffer: {} }, enumerable: true, writable: true, configurable: true });
+      for (const id of Object.keys(entry.cursors)) put(cleared, id, { ...entry.cursors[id]!, buffer: {} });
       entry = { message: { ...entry.message, stream: "resync-required" }, cursors: cleared };
       return { state: withEntry(state, event.messageId, entry), diagnostics: [diag("stream.buffer-overflow", "error", "Gap buffer overflow; resync required", at)], removed: [] };
     }
@@ -428,7 +429,7 @@ export function reduceHost(state: EngineState, host: HostOp, config: EngineConfi
           if (!isValidId(streamId, config.limits) || !Number.isSafeInteger(next) || next < 0) {
             return { state, diagnostics: [diag("host.invalid", "error", "Invalid resync cursor", { messageId: result.message.id })], removed: [] };
           }
-          Object.defineProperty(cursors, streamId, { value: { next, buffer: {}, window: [] }, enumerable: true, writable: true, configurable: true });
+          put(cursors, streamId, { next, buffer: {}, window: [] });
         }
       }
       return { state: withEntry(state, result.message.id, { message: result.message, cursors }), diagnostics: result.diagnostics, removed };

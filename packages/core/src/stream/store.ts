@@ -4,6 +4,7 @@
  */
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { checkJsonValue, isValidId } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import { resolveLimits, type Limits, type Policy } from "../protocol/limits.js";
 import type { DataAnnotations, JsonValue, Message } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
@@ -149,7 +150,7 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       const prev = local.get(k);
       const values = { ...(prev?.values ?? {}) };
       if (value === undefined) delete values[key];
-      else Object.defineProperty(values, key, { value, enumerable: true, writable: true, configurable: true });
+      else put(values, key, value);
       local.set(k, { values, version: (prev?.version ?? 0) + 1 });
       notify();
       return { diagnostics: [], removed: [] };

@@ -3,7 +3,18 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 16 Dec 2026, Node 24.19.0, on the docs site, seven new components and smoother controls (ADR-023), commit db99cb2.
+**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on faster updates and cheaper card shadows (ADR-024).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 200 tests, React 163, React 18 smoke 6 |
+| Size, minified + gzip | core + react initial **44.98 KB** (PRD ≤ 45 KB) |
+| Playwright, production build, Microsoft Edge | Studio 32 of 32, showcase 15 of 15, docs 10 of 10 |
+| Commit p95 in Edge, full speed | 4.4 ms (limit 50 ms) |
+| Commit p95 in Edge, CPU 4x slower | **not met: 64.5 ms**, median 11.1 ms. A fixed piece of arithmetic timed under the same slowdown had a median of 23.6 ms and a p95 of 94.2 ms, so the slowdown itself spreads this far on this laptop and the p95 says little about Parergon. The limit stays, and the control is now reported beside it |
+| WebKit in CI, text update to paint, median | 42 to 45 ms before the shadow change, 6 to 8 ms after, same runner |
+
+**Run before it:** 16 Dec 2026, Node 24.19.0, on the docs site, seven new components and smoother controls (ADR-023), commit db99cb2.
 
 | Check | Result |
 |---|---|

@@ -1,3 +1,3 @@
 export * from "./pointer.js";
-export * from "./resolve.js";
+export { annotationFor, containsBinding, resolvePointer, resolveProps, type BoundValue, type Resolution, type ResolvedProps, type ValueState } from "./resolve.js";
 export * from "./pipe.js";

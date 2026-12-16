@@ -9,34 +9,23 @@ export const isCurrency = (unit: string | undefined): boolean => unit !== undefi
 /** Building an Intl formatter costs far more than using one, and units repeat across a surface. */
 const formatters = new Map<string, Intl.NumberFormat>();
 const MAX_FORMATTERS = 200;
-function formatter(opts: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const key = JSON.stringify(opts);
-  let f = formatters.get(key);
-  if (!f) {
-    f = new Intl.NumberFormat(LOCALE, opts);
-    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
-    formatters.set(key, f);
-  }
-  return f;
-}
 
 const minus = (s: string) => s.replace("-", "\u2212"); // a real minus sign: as wide as a digit, and read as "minus"
 
 /** Deterministic number formatting (fixed locale for hydration safety). */
 export function formatNumber(value: number, unit?: string, compact = false): string {
-  const opts: Intl.NumberFormatOptions = compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 2 };
-  if (unit && isCurrency(unit)) {
-    try {
-      // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
-      const cents = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-      return minus(formatter({ ...opts, style: "currency", currency: unit, ...(compact ? {} : cents) }).format(value));
-    } catch {
-      /* fall through to suffix */
-    }
+  const currency = isCurrency(unit) ? unit : undefined;
+  // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
+  const cents = currency && !compact ? (Number.isInteger(value) ? 0 : 2) : undefined;
+  const key = `${currency}${cents}${compact}`;
+  let f = formatters.get(key);
+  if (!f) {
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
+    f = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: cents ?? (compact ? 1 : 2), minimumFractionDigits: cents, ...(compact ? { notation: "compact" } : {}), ...(currency ? { style: "currency", currency } : {}) } as Intl.NumberFormatOptions);
+    formatters.set(key, f);
   }
-  const n = minus(formatter(opts).format(value));
-  if (!unit) return n;
-  return unit === "%" ? `${n}%` : `${n} ${unit}`;
+  const n = minus(f.format(value));
+  return !unit || currency ? n : unit === "%" ? `${n}%` : `${n} ${unit}`;
 }
 
 export function formatCell(value: unknown, unit?: string): string {
