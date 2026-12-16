@@ -151,7 +151,7 @@ function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; th
       <section className="catalog-block" aria-labelledby="cat-example">
         <div className="block-head">
           <h3 id="cat-example">Example</h3>
-          <span className={errors.length ? "validity bad" : "validity ok"}>{errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
+          <span className={invalid ? "validity" : errors.length ? "validity bad" : "validity ok"}>{invalid ? "Last version" : errors.length ? `${errors.length} error${errors.length === 1 ? "" : "s"}` : diags.length ? `Valid · ${diags.length} note${diags.length === 1 ? "" : "s"}` : "Valid"}</span>
           <span className="spacer" />
           <BrandPicker id="catalog-brand" value={brand} onChange={onBrand} />
           <button type="button" className="meta-btn" onClick={reset} title="Render the example again from its spec">
@@ -246,7 +246,7 @@ function ComponentPage({ type, theme, look, brand, onBrand }: { type: string; th
           <div className="block-head">
             <h3 id="cat-spec">Spec</h3>
             <span className={invalid ? "bad" : "quiet"} role="status">
-              {invalid ? "Not valid JSON yet. The example keeps its last version." : "What a model sends. Edit it and the example follows."}
+              {invalid ? "Not valid JSON, so the example waits." : "What a model sends. Edit it."}
             </span>
             <span className="spacer" />
             <button type="button" className="meta-btn" onClick={() => navigator.clipboard.writeText(draft).then(() => setCopied(true), () => undefined)}>

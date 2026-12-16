@@ -2510,6 +2510,7 @@ kbd {
 }
 .catalog-list h2 {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   margin: 26px 14px 6px;
   color: var(--ink);
@@ -2532,6 +2533,7 @@ kbd {
   list-style: none;
 }
 .studio .catalog-list button {
+  scroll-margin: 32px;
   width: 100%;
   justify-content: flex-start;
   min-height: 32px;
@@ -2725,6 +2727,14 @@ kbd {
 }
 .catalog-spec > * {
   height: 100%;
+}
+/* The ring goes round the sheet: drawn inside, the line numbers cover it. */
+.studio .catalog-spec .cm-editor.cm-focused {
+  outline: none;
+}
+.catalog-spec:has(.cm-focused) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .studio.compact .catalog {
   height: auto;
@@ -2973,9 +2983,11 @@ kbd {
   border-radius: 999px;
 }
 .studio.compact .chat-head .toggle {
-  width: 40px;
   height: 40px;
-  padding: 0;
+  padding: 0 14px;
+}
+.brand-picker select {
+  border-radius: 999px;
 }
 @media (max-width: 420px) {
   .studio.compact .spaces {

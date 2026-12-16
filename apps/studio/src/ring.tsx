@@ -42,12 +42,20 @@ export function sharesOf(parts: readonly string[]): number[] {
   return sizes.map((s) => (sum += s) / all);
 }
 
-/** Exactly `n` characters: cut, or repeated with a gap. */
-const fill = (text: string, n: number) => (text.length >= n ? text.slice(0, n) : `${text}   `.repeat(Math.ceil(n / (text.length + 3))).slice(0, n));
+/** Exactly `n` characters: cut, with a gap where it was, or repeated. */
+const fill = (text: string, n: number) => (text.length > n ? text.slice(0, Math.max(0, n - 1)).padEnd(n) : `${text}   `.repeat(Math.ceil(n / (text.length + 3))).slice(0, n));
 const around = (text: string | readonly string[], n: number) => {
   if (typeof text === "string") return fill(text, n);
   const ends = sharesOf(text).map((s) => Math.round(s * n));
-  return text.map((part, i) => fill(part, ends[i]! - (ends[i - 1] ?? 0))).join("");
+  // Neighbouring words are cut as one sentence. Cut one by one, they would run together.
+  let out = "";
+  for (let i = 0; i < text.length; ) {
+    let j = i + 1;
+    if (!/^[{[]/.test(text[i]!)) while (j < text.length && !/^[{[]/.test(text[j]!)) j++;
+    out += fill(text.slice(i, j).join(""), ends[j - 1]! - (ends[i - 1] ?? 0));
+    i = j;
+  }
+  return out;
 };
 
 /** Where a distance along a rounded rectangle falls, starting after the top left corner and going clockwise. */
