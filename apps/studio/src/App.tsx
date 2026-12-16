@@ -12,7 +12,7 @@ import { useMedia } from "./overlay.js";
 import { Palette, type Command } from "./palette.js";
 import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts, singleKeys } from "./shortcuts.js";
-import { Catalog } from "./catalog.js";
+import { Catalog, PROMPT } from "./catalog.js";
 import { BRAND_IDS, BrandPicker, brandLabel, brandOf, type BrandId } from "./brand.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
@@ -65,7 +65,7 @@ const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.
 function readHash(hash = location.hash): { s?: string; p?: number; sel?: Selection; c?: string } {
   const q = new URLSearchParams(hash.slice(1));
   const c = q.get("c");
-  if (c && everything[c]) return { c };
+  if (c && (c === PROMPT || Object.hasOwn(everything, c))) return { c };
   const s = q.get("s") ?? undefined;
   const p = q.get("p");
   const n = q.get("n");
@@ -448,6 +448,7 @@ export function App() {
       ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => { setSpace("chat"); ask(e.prompt); } })),
       { id: "new", label: "New chat", group: "Command", run: () => { setSpace("chat"); newChat(); } },
       space === "chat" ? { id: "space-catalog", label: "Open the component catalog", group: "Command", run: () => setSpace("catalog") } : { id: "space-chat", label: "Back to the chat", group: "Command", run: () => setSpace("chat") },
+      { id: "prompt", label: "Write a prompt for a model", group: "Command", run: () => { setComponent(PROMPT); setSpace("catalog"); } },
       ...Object.keys(everything).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
       ...(turn ? [{ id: "replay", label: "Stream the answer in the devtools again", group: "Command", run: () => replay(turn.id) }] : []),
       { id: "speed", label: "Change answer streaming speed", group: "Command", hint: "S", run: cycleSpeed },

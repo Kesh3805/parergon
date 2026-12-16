@@ -12,8 +12,11 @@ import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
 import { JsonEditor } from "./editor.js";
 import { causes } from "./hints.js";
+import { PromptPage } from "./prompt.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
+/** The page that writes a prompt. It is in the list and the links like a component, and has no definition. */
+export const PROMPT = "Prompt";
 const definitionOf = (type: string): Definition => everything[type]!.definition;
 const PACKS = Object.entries(packs);
 /** What a component will take only from your data. */
@@ -24,7 +27,7 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
   // On a small screen the list is put away, so the component comes first.
   const [browsing, setBrowsing] = useState(false);
   // The app holds the choice, because links and the search palette change it too.
-  const picked = component && Object.hasOwn(everything, component) ? component : "Kpi";
+  const picked = component === PROMPT || (component && Object.hasOwn(everything, component)) ? component : "Kpi";
   const q = query.trim().toLowerCase();
   const groups = useMemo(
     () =>
@@ -34,7 +37,8 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
       })).filter((g) => g.types.length > 0),
     [q],
   );
-  const flat = groups.flatMap((g) => g.types);
+  const prompt = !q || "prompt model".includes(q);
+  const flat = [...(prompt ? [PROMPT] : []), ...groups.flatMap((g) => g.types)];
   const listRef = useRef<HTMLDivElement>(null);
   // A component opened by link or from Search may be far down the list.
   useEffect(() => {
@@ -61,6 +65,15 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
           </button>
         </div>
         <div className="catalog-list" ref={listRef} onKeyDown={onListKey}>
+          {prompt ? (
+            <ul className="catalog-top">
+              <li>
+                <button type="button" data-type={PROMPT} aria-current={picked === PROMPT ? "true" : undefined} tabIndex={picked === PROMPT || !flat.includes(picked) ? 0 : -1} onClick={() => (onPick(PROMPT), setBrowsing(false))}>
+                  <b>Prompt for a model</b>
+                </button>
+              </li>
+            </ul>
+          ) : null}
           {groups.map((g) => (
             <section key={g.id} aria-labelledby={`cat-g-${g.id}`}>
               <h2 id={`cat-g-${g.id}`}>
@@ -83,10 +96,10 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
               </ul>
             </section>
           ))}
-          {groups.length === 0 ? <p className="catalog-none">No component matches “{query}”.</p> : null}
+          {flat.length === 0 ? <p className="catalog-none">No component matches “{query}”.</p> : null}
         </div>
       </nav>
-      <ComponentPage key={picked} type={picked} theme={theme} brand={brand} onBrand={onBrand} />
+      {picked === PROMPT ? <PromptPage theme={theme} brand={brand} onBrand={onBrand} /> : <ComponentPage key={picked} type={picked} theme={theme} brand={brand} onBrand={onBrand} />}
     </div>
   );
 }
