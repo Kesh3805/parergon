@@ -2449,8 +2449,9 @@ svg:has(.prg-bar) .prg-cursor {
   svg[data-steady] .prg-line .prg-dot {
     transition: cx 280ms var(--prg-ease), cy 280ms var(--prg-ease);
   }
-  /* Under a held slider marks are where their values are: a glide restarted at every step never gets there. */
-  .prg-message:has(input[type="range"]:active) svg[data-steady] :is(.prg-line path, .prg-slice, .prg-bar, .prg-dot, .prg-tick, .prg-bar-label) {
+  /* Under a held slider marks are where their values are: a glide restarted at every step never gets there.
+     A pressed slider makes its message :active too. Asking with :has() restyled the whole answer whenever a part arrived. */
+  .prg-message:active svg[data-steady] :is(.prg-line path, .prg-slice, .prg-bar, .prg-dot, .prg-tick, .prg-bar-label) {
     transition: none;
   }
   .prg-roll i[data-was]::before {
