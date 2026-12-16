@@ -2678,3 +2678,16 @@ svg:has(.prg-bar) .prg-cursor {
     transform: translateY(calc(var(--prg-from) * -70%));
   }
 }
+
+/* <ParergonProvider motion="none">: nothing moves, whatever the reader's own setting. */
+.prg-message[data-prg-motion] *,
+.prg-message[data-prg-motion] *::before,
+.prg-message[data-prg-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (pointer: coarse) {
+  .prg-code-copy {
+    min-height: 44px;
+  }
+}

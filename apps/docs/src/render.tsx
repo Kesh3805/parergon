@@ -81,7 +81,7 @@ function componentBody(type: string): Rendered {
     ["Children", childrenLabel(definition)],
     ["Links checked in", list(definition.urlProps)],
     ["Calls your actions from", list(definition.actionProps)],
-    ["Name for screen readers", definition.a11y?.nameProp ? `From ${definition.a11y.nameProp}` : undefined],
+    ["Name for screen readers (not checked)", definition.a11y?.nameProp ? `From ${definition.a11y.nameProp}` : undefined],
     ["Text alternative", definition.a11y?.requiresTextAlternative ? "Required" : undefined],
   ];
   const [a, b, c] = ["Props", "Rules", "Spec and data"].map((text): Heading => ({ level: 2, id: text.toLowerCase().replace(/ /g, "-"), text })) as [Heading, Heading, Heading];
@@ -89,8 +89,8 @@ function componentBody(type: string): Rendered {
     headings: [a, b, c],
     html: `${live(`c:${type}`, <ComponentDemo type={type} />)}${fixture.note ? `<p>${inline(fixture.note)}</p>` : ""}
 ${h2(a)}${props}
-${h2(b)}<p>The engine checks these before anything is drawn.</p><dl class="rules">${rules.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v!)}</dd></div>`).join("")}</dl>
-${h2(c)}<p>The model sends <code>nodes</code>. Your app supplies <code>data</code>. This is the example above: <a href="${SITE}studio/#c=${type}">edit it in the Studio</a> and the example follows.</p>${codeBlock(fixtureSpec(type, fixture), "json", `${type}.json`)}`,
+${h2(b)}<p>The engine checks these before anything is drawn, unless it says otherwise.</p><dl class="rules">${rules.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v!)}</dd></div>`).join("")}</dl>
+${h2(c)}<p>The model sends <code>nodes</code>. Your app supplies <code>data</code>. This is the example above: <a href="${SITE}studio/#c=${type}">edit it in the Studio</a> and watch it change there.</p>${codeBlock(fixtureSpec(type, fixture), "json", `${type}.json`)}`,
   };
 }
 
@@ -137,7 +137,7 @@ function shell(page: Page, body: Rendered): string {
   const turn = (p: Page | undefined, label: string, rel: string) => (p ? `<a href="/${p.path}" rel="${rel}"><span>${label}</span><b>${p.title}</b></a>` : "<span></span>");
   return `<a class="skip" href="#text">Skip to the text</a>
 <div class="site">${rail(page.path)}
-<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "AI answers as real interface" : page.title}</h1><p>${inline(page.description)}</p></header>
+<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Show AI answers as charts, tables and forms" : page.title}</h1><p>${inline(page.description)}</p></header>
 ${body.html}
 <nav class="turns" aria-label="Next and previous page">${turn(before, "Back", "prev")}${turn(after, "Next", "next")}</nav></article>${toc}</main></div>
 <dialog class="search" aria-label="Search the docs"><form method="dialog">${icon(GLASS)}<input type="search" placeholder="Search the docs" aria-label="Search the docs" role="combobox" aria-expanded="true" aria-controls="hits" aria-autocomplete="list" autocomplete="off" spellcheck="false" /><button>Close</button></form><div id="hits" role="listbox" aria-label="Results"></div><p class="none" role="status"></p></dialog>`;

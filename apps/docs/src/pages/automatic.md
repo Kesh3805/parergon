@@ -27,9 +27,11 @@ A descriptor says what one part of your data is. From a list of them, fixed rule
 | One thing with several fields | A list of labels and values |
 | Items that can be done | A checklist or a timeline |
 
-It is careful by design. If dates are out of order or units are mixed, it shows a table rather than a chart that could mislead. If nothing fits, you get the text alone.
+A chart needs a `unit`, and a line also needs `time`. Two to six names with one figure that is never negative become a donut, even when the figures do not add up to anything: for prices or averages, send a plan of your own. KPIs come first, and anything marked `evidence` comes after.
 
-The rules see field names and types, never the values. The same data gives the same answer every time.
+If dates are out of order or units are mixed, it shows a table rather than a chart that could mislead. If nothing fits, you get the text alone.
+
+The rules look at the shape of your data: types, order, signs and repeats. They do not judge whether a figure is good or bad. The same data gives the same answer every time.
 
 ## Use it with or without a model
 

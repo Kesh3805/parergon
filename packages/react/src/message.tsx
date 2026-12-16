@@ -237,9 +237,9 @@ function StoreMessage({ store, messageId: id, data, annotations, descriptors, mo
 }
 
 function MessageShell({ className, streaming, fallback }: { readonly className: string | undefined; readonly streaming: boolean; readonly fallback: string }) {
-  const { theme, brandStyle, brandName } = useParergon();
+  const { theme, brandStyle, brandName, motion } = useParergon();
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} style={brandStyle} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion === "none" ? motion : undefined} style={brandStyle} aria-busy={streaming || undefined}>
       {fallback ? <div className="prg-plain">{fallback}</div> : null}
     </div>
   );
@@ -257,7 +257,7 @@ interface BodyProps {
 }
 
 function MessageBody({ message, mode, getFrame, setState, onDiagnostic, className, descriptors, arrival }: BodyProps) {
-  const { theme, brandStyle, brandName } = useParergon();
+  const { theme, brandStyle, brandName, motion } = useParergon();
   const streaming = message.status === "streaming";
   useArrivalPass(arrival, streaming);
   const frames = new Map<string, Frame>();
@@ -268,7 +268,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
   const gaps = new Set(streaming || mode === "markdown" ? [] : message.refused?.map((r) => Math.min(r.at, message.parts.length)));
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
+    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion === "none" ? motion : undefined} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
       <StreamingContext.Provider value={streaming}>
       <ArrivalContext.Provider value={arrival}>
       <DescriptorsContext.Provider value={descriptors}>

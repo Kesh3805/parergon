@@ -1,0 +1,25 @@
+name: Something is wrong
+description: An answer is drawn wrongly, refused without reason, or not refused when it should be.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: answer
+    attributes:
+      label: The smallest answer that shows it
+      description: The message or events as JSON, with made-up data. The Studio's Export tab can write it for you.
+      render: json
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: What onDiagnostic reported
+      render: text
+  - type: input
+    id: where
+    attributes:
+      label: Commit, React version and browser

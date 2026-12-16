@@ -1,0 +1,11 @@
+name: An idea
+description: Something Parergon should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to show or do?
+      description: The answer you want a reader to see is more useful than the API you have in mind.
+    validations:
+      required: true

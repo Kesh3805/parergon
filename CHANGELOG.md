@@ -1,0 +1,27 @@
+# Changelog
+
+Nothing has been published to npm yet. Until it is, this lists what changed on `main`.
+
+## Unreleased
+
+### Added
+
+- `@parergon/react/extras`: `Total`, a sum a reader can take apart, and `Statement`, a sentence whose figures are bound to data.
+- `requiresBindings` in a component definition, for a prop that is an object of pointers.
+- `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
+
+### Changed
+
+- `checkBrand` and `contrast` moved to `@parergon/react/brand`.
+- `createEngineStore` keeps no log unless you pass `record: true`.
+- `ParergonMessage` with `store` needs `messageId`, and the types say so.
+- In automatic mode the figures come first, and anything marked `evidence` comes after the text.
+- Dates such as `2026-03-05` are written out in tables and on axes.
+
+### Fixed
+
+- A withheld value could be worked out by sorting, filtering or limiting on it, or appear when rows were added before it.
+- An A2UI agent could read host data back through an event, or a link it built.
+- Right to left was broken in production builds.
+- A large figure could break over two lines and read as another number.
+- `motion="none"` left charts and small transitions moving.
