@@ -3,7 +3,17 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on faster updates and cheaper card shadows (ADR-024).
+**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the business cards and took the card out of the showcase's left column.
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 226 tests, React 401, React 18 smoke 6, size within 45 KB |
+| Playwright in Edge | docs 10 of 10, showcase 18 of 18, Studio 31 of 32. The one failure was the test itself, which followed a link to a component that does not exist. Corrected, it passed three times alone; the whole Studio suite was not run again |
+| Firefox and WebKit | not run here, only in CI |
+
+Two hostile reviews by agents found the faults the cards were corrected for. No person outside the project has reviewed them, and no real model has been measured choosing them.
+
+**Run before it:** 16 Dec 2026, Node 24.19.0, Windows 11, on faster updates and cheaper card shadows (ADR-024).
 
 | Check | Result |
 |---|---|
