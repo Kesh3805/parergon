@@ -18,7 +18,7 @@ import {
   type Part,
   type Surface,
 } from "@parergon/core";
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrivalContext, useArrivalPass, useArrivals } from "./arrival.js";
 import { useParergon } from "./provider.js";
 import { DescriptorsContext } from "./sources.js";
@@ -73,7 +73,7 @@ function textOf(input: unknown): string {
   const parts = (input as { parts?: unknown } | null)?.parts;
   if (!Array.isArray(parts)) return "";
   return parts
-    .map((p) => (p && typeof p === "object" && (p as { type?: unknown }).type === "text" && typeof (p as { text?: unknown }).text === "string" ? (p as { text: string }).text : ""))
+    .map((p: { type?: unknown; text?: unknown } | null | undefined) => (p?.type === "text" && typeof p.text === "string" ? p.text : ""))
     .filter(Boolean)
     .join("\n\n");
 }
@@ -180,7 +180,7 @@ function SnapshotMessage({ message: input, id = "message", streaming = false, da
   );
 
   useDiagnostics([...resolved.diagnostics, ...auto.diagnostics], onDiagnostic);
-  if (!auto.message) return <MessageShell className={className} streaming={false} fallback={resolved.fallbackText} />;
+  if (!auto.message) return <MessageShell className={className} streaming={false}>{resolved.fallbackText ? <div className="prg-plain">{resolved.fallbackText}</div> : null}</MessageShell>;
   return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;
 }
 
@@ -233,16 +233,17 @@ function StoreMessage({ store, messageId: id, data, annotations, descriptors, mo
   const resolve = useFrames(auto.message, { registry, policy, limits: store.config.limits }, (surfaceId) => ({ state: store.getLocalState(id, surfaceId) }));
   const setState = useCallback((surfaceId: string, key: string, value: unknown) => void store.setLocalState(id, surfaceId, key, value as JsonValue), [store, id]);
   useDiagnostics([...store.getDiagnostics(id), ...checked.diagnostics, ...auto.diagnostics], onDiagnostic);
-  if (!auto.message) return <MessageShell className={className} streaming={true} fallback="" />;
+  if (!auto.message) return <MessageShell className={className} streaming />;
   const getFrame = (surface: Surface): Frame => (!overridden && store.config.registry === registry && store.getFrame(id, surface.id)) || resolve(surface);
   return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;
 }
 
-function MessageShell({ className, streaming, fallback }: { readonly className: string | undefined; readonly streaming: boolean; readonly fallback: string }) {
+/** What every answer stands in, with or without anything to show yet. */
+function MessageShell({ className, status, streaming, children }: { readonly className: string | undefined; readonly status?: Message["status"]; readonly streaming: boolean; readonly children?: ReactNode }) {
   const { theme, brandStyle, brandName, motion } = useParergon();
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} aria-busy={streaming || undefined}>
-      {fallback ? <div className="prg-plain">{fallback}</div> : null}
+    <div className={className ? `prg-message ${className}` : "prg-message"} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} data-status={status} aria-busy={streaming || undefined}>
+      {children}
     </div>
   );
 }
@@ -259,7 +260,6 @@ interface BodyProps {
 }
 
 function MessageBody({ message, mode, getFrame, setState, onDiagnostic, className, descriptors, arrival }: BodyProps) {
-  const { theme, brandStyle, brandName, motion } = useParergon();
   const streaming = message.status === "streaming";
   useArrivalPass(arrival, streaming);
   const frames = new Map<string, Frame>();
@@ -270,7 +270,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
   const gaps = new Set(streaming || mode === "markdown" ? [] : message.refused?.map((r) => Math.min(r.at, message.parts.length)));
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (
-    <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
+    <MessageShell className={className} status={message.status} streaming={streaming}>
       <StreamingContext.Provider value={streaming}>
       <ArrivalContext.Provider value={arrival}>
       <DescriptorsContext.Provider value={descriptors}>
@@ -299,7 +299,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
           Reconnecting…
         </div>
       ) : null}
-    </div>
+    </MessageShell>
   );
 }
 
