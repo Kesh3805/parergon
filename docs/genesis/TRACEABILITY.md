@@ -3,7 +3,18 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to one-story cards and host-declared sources (ADR-022).
+**Last run:** 16 Dec 2026, Node 24.19.0, on the docs site, seven new components and smoother controls (ADR-023), commit db99cb2.
+
+| Check | Result |
+|---|---|
+| `pnpm verify` (Windows 11) | passed: core 193 tests, React 163, React 18 smoke 6 |
+| Size, minified + gzip | core + react initial **44.99 KB** (PRD ≤ 45 KB) |
+| CI: verify, Playwright for Studio, showcase and docs, PRD metrics in Chromium, Firefox and WebKit | passed. CI skips the slow-CPU measurement |
+| Commit p95 in Edge, full speed | 5.6 and 5.8 ms (limit 50 ms) |
+| Commit p95 in Edge, CPU 4x slower | **not met: 78.9 and 70.8 ms.** The commit before this one (9432c87), run in turn on the same laptop, gave 84.8 and 60.9 ms with the same medians, so this change did not cause it. The 33.2 ms recorded below was not reproduced, and why is not known |
+| By eye, Chrome | nine docs pages, light or dark, wide or phone |
+
+**Run before it:** 16 Dec 2026, Node 24.19.0, Windows 11, on the change to one-story cards and host-declared sources (ADR-022).
 
 | Check | Result |
 |---|---|
