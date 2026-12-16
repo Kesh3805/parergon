@@ -36,6 +36,16 @@ export const SET_FIXTURES: { readonly [type: string]: Fixture } = {
     data: { pages: [{ page: "Home", was: 4.2, now: 1.6 }, { page: "Search", was: 3.1, now: 1.9 }, { page: "Product", was: 2.4, now: 1.2 }, { page: "Checkout", was: 1.8, now: 2.3 }] },
     node: { type: "BeforeAfter", props: { title: "Load time", data: bind("/pages"), name: "page", before: "was", after: "now", beforeLabel: "March", afterLabel: "June", unit: "s" } },
   },
+  Derived: {
+    use: "One figure worked out from two, with the working in view.",
+    data: { seats: { bought: 50, used: 38 } },
+    node: { type: "Derived", props: { label: "Seats left", how: "less", first: bind("/seats/bought"), firstLabel: "Bought", second: bind("/seats/used"), secondLabel: "Used" } },
+  },
+  Groups: {
+    use: "Rows added up, averaged or counted by a field, or by month.",
+    data: { tickets: [["Billing", 3.5], ["Access", 1.2], ["Billing", 9], ["Delivery", 5.5], ["Access", 2], ["Delivery", 4]].map(([team, hours]) => ({ team, hours })) },
+    node: { type: "Groups", props: { title: "Hours to reply, by team", data: bind("/tickets"), by: "team", how: "avg", value: "hours", unit: "h" } },
+  },
   Dots: {
     use: "A part of a whole, as dots people can count.",
     data: { seats: { used: 37, all: 60 } },

@@ -6,6 +6,7 @@
  * Nothing here draws or calls anything, and no model's reply is trusted: the engine still decides.
  */
 import { checkSchema, containsBinding, createRegistry, DEFAULT_LIMITS, isBinding, resolvePointer, resolveProps, validateSurface, type ComponentDefinition, type ComponentNode, type DataAnnotations, type Policy, type Surface } from "@parergon/core";
+import { fits } from "./catalog/fits.js";
 import { formatDate } from "./catalog/format.js";
 import { describeSchema, type SchemaInfo } from "./catalog/schema.js";
 import type { Catalog } from "./types.js";
@@ -30,8 +31,8 @@ const USES: { readonly [type: string]: string } = {
   Table: "Rows to look things up in. align end for numbers.",
   KeyValue: "The fields of one record, as a list.",
   Progress: "How far along something is. Leave max out when value is a percentage.",
-  LineChart: "Change over time. x: the field with the date. y: the fields to draw.",
-  BarChart: "A few named things compared. x: the field with the name. y: the fields to draw.",
+  LineChart: "Change over time. x: the field with the date. y: the fields to draw, all in one unit.",
+  BarChart: "A few named things compared. x: the field with the name. y: the fields to draw, all in one unit.",
   DonutChart: "Shares of a whole, for two to six parts. label: the field with the name. value: the field with the figure.",
   Sparkline: "A small line without axes. y: the field to draw.",
   Select: "A choice from a list. options: texts, or {value, label}.",
@@ -81,6 +82,7 @@ const FIELDS: { readonly [type: string]: readonly string[] } = {
   Board: ["name", "lane", "detail"],
   Schedule: ["name", "start", "end", "detail"],
   Roadmap: ["name", "start", "end", "detail"],
+  Groups: ["by", "value"],
 };
 const COLUMNS = ["columns", "fields", "features"];
 
@@ -211,20 +213,24 @@ export function promptFor(catalog: Catalog, options: PromptOptions = {}): string
     `Answer with one JSON object and nothing around it:
 { "text": "...", "show": { "type": "...", "props": { ... }, "children": [ ... ] } }
 
-"text" is one or two sentences in Markdown. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough. The reader sees the result and not how it was made, so never name a component, a path or a field to them.`,
+"text" is one or two sentences in Markdown: the answer, or where below to find it. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough. The reader sees the result and not how it was made, so never name a component, a path or a field to them.`,
     `# Figures
-The app holds the data. You are told what it is called and never what it says, so you cannot know a figure.
-- Never write a figure, or a claim that rests on one, in "text", a title or a label. Say what is shown: not "Revenue rose 4%" but "Revenue by month".${has("Statement") ? " For a sentence with figures in it, use Statement." : ""}
+The app holds the data and fills in every figure. You are told what things are called, not what they say.
+- Never write a figure, or a claim that rests on one, in "text", a title or a label. Say what is shown: not "Revenue rose 4%" but "Revenue by month".
+- When a pipe or a component can work the answer out, let it, and say that the answer is below. Do not tell the reader it was not given, or to work it out or check it themselves.
 - DATA is never a value. It is a pointer: { "path": "/orders" }. Use the paths you are given, exactly.
 - To work something out from a list of rows, add a pipe. Its steps run in order:
   { "path": "/orders", "pipe": [{ "filter": { "field": "status", "eq": "open" } }, { "sum": "amount" }] }
   The steps: { "filter": { "field": F, "eq" | "ne" | "gte" | "lte": value } }, { "filter": { "field": F, "in": [values] } }, { "sort": { "field": F, "dir": "asc" | "desc" } }, { "limit": n }, { "select": [F] }, and to end with one figure { "sum": F }, { "avg": F }, { "min": F }, { "max": F } or { "count": true }.
+- Dates are text, such as "2026-05-31", and gte and lte compare them: { "filter": { "field": "day", "gte": "2026-05-01", "lte": "2026-05-31" } }.
+- A figure must cover what you say it covers. Asked about May, filter to May. If you cannot, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total or average each of several names or months, use Groups." : ""}
 - FIELD is the name of a field in those rows, such as "amount". It is not a path.
-- unit is a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.`,
+- unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.`,
     `# What to show
 - Answer the question first, with the one component that fits it best. Most answers need one to three.
 - Choose a card made for the thing asked about before a general one, and a chart before a table.
-- Do not show the same data twice.
+${has("Statement") ? "- Asked for a sentence or a summary with numbers in it, use Statement.\n" : ""}- Do not show the same data twice, nor two units in one chart: visits and revenue are two charts.
+- When the question needs a judgement, such as best or on track, say what you went by. Name a thing by what was measured: "Lowest cost", not "Best".
 - If the data holds only part of the answer, or the rows behind it, show those and say what is missing. Only when nothing in it helps, say so and leave "show" out.`,
     control && holds("stateKey")
       ? `# Controls
@@ -237,7 +243,8 @@ ${actions.map(([name, does]) => `- ${name}: ${does}`).join("\n")}`
       : undefined,
     holds(": URL") ? `# Links\nURL is an address you were given. Never make one up.${origins.length > 0 ? ` It must begin with ${origins.join(" or ")}.` : ""}` : undefined,
     `# Components
-A name with ? may be left out. Nothing else exists: no other types, no other props.
+A name with ? may be left out. Nothing else exists: no other types, no other props.${usable.some((u) => fits.has(u.definition)) ? `
+Where a card lists what its data holds, it finds those by name: give it data alone. Only for one your record calls something else, add fields: { "the card's name": "your name" }. They are names in the record itself, not in a list inside it. A currency in the record is found too.` : ""}
 ${usable.map((u) => u.text).join("\n")}`,
     examples.length > 0
       ? `# Examples
@@ -318,14 +325,17 @@ export interface QuestionOptions {
   readonly data?: unknown;
   /** From `suggest`. Cards known to fit this data, for the model to copy. */
   readonly suggestions?: readonly { readonly shows: string; readonly node: { readonly type: string; readonly props: { readonly [key: string]: unknown } } }[];
+  /** The reader's date, "2026-06-03". Without it "last month" means nothing to a model. */
+  readonly today?: string;
   /** Anything else it should know, such as what a field means or which values a status can have. */
   readonly notes?: string;
 }
 
 /** The part of a prompt that changes: the question, and what there is to answer it with. */
-export function questionFor({ question, data, suggestions = [], notes }: QuestionOptions): string {
+export function questionFor({ question, data, suggestions = [], today, notes }: QuestionOptions): string {
   return [
     `Data:\n${data === undefined ? "There is no data." : shapeOf(data)}`,
+    today ? `Today is ${today}.` : undefined,
     notes?.trim() ? `Notes:\n${notes.trim()}` : undefined,
     suggestions.length > 0 ? `These already fit this data. Copy one, or several, if they answer the question:\n${suggestions.map((s) => `- ${s.shows}: ${JSON.stringify(s.node)}`).join("\n")}` : undefined,
     `Question: ${question}`,
@@ -400,6 +410,8 @@ export interface CheckOptions {
  */
 export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy }: CheckOptions = {}): string[] {
   const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
+  // The registry holds copies, and what a card needs is kept by the definition itself.
+  const own = new Map(Object.values(catalog).map((e) => [e.definition.type, e.definition]));
   const at = (id: string | undefined) => (id === undefined ? "" : `${id}${surface.nodes[id] ? ` (${surface.nodes[id].type})` : ""}: `);
   const { diagnostics } = validateSurface(surface, { limits: DEFAULT_LIMITS, registry, policy, allowStaged: false });
   const refused = diagnostics.filter((d) => d.severity === "error").map((d) => `${at(d.nodeId)}${d.message}`);
@@ -425,7 +437,8 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
         continue;
       }
     }
-    out.push(...unknownFields(node, props).map((f) => `${at(id)}${f}`));
+    const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
+    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -455,6 +468,17 @@ function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: 
     ...COLUMNS.flatMap((p): [string, unknown][] => (Array.isArray(node.props[p]) ? (node.props[p] as unknown[]).map((c) => [p, isRecord(c) ? c["key"] : undefined]) : [])),
   ];
   return named.flatMap(([prop, f]) => (typeof f === "string" ? lacks(rows, f).map((m) => `${prop}: ${m}`) : []));
+}
+
+/** How many times larger one series may be than another before the smaller is a flat line along the bottom. */
+const APART = 50;
+/** Series drawn together that cannot be read together. Their sizes are compared, and not told. */
+function apart(node: ComponentNode, resolved: { readonly [key: string]: unknown }): string[] {
+  const [y, rows] = [node.props["y"], resolved["data"]];
+  if (!Array.isArray(y) || !Array.isArray(rows)) return [];
+  const tops = y.map((f) => ({ f, top: rows.reduce((n: number, r) => (isRecord(r) && typeof r[String(f)] === "number" ? Math.max(n, Math.abs(r[String(f)] as number)) : n), 0) })).filter((t) => t.top > 0);
+  const [least, most] = [tops.reduce((a, b) => (b.top < a.top ? b : a), tops[0]!), tops.reduce((a, b) => (b.top > a.top ? b : a), tops[0]!)];
+  return tops.length > 1 && most.top > APART * least.top ? [`y: ${JSON.stringify(least.f)} is too small to see beside ${JSON.stringify(most.f)}. Give each a chart of its own`] : [];
 }
 
 /** Asks for the answer again, with what was wrong. Send it after the reply it is about. */

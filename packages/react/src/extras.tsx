@@ -1,6 +1,6 @@
 "use client";
 /**
- * The components outside the default catalog, in four sets. Total is here; the rest are beside it.
+ * The components outside the default catalog, in five sets. Total is here; the rest are beside it.
  *
  * A total you can take apart. Press it and it opens into the rows it is made of; pull one away and
  * the figure is what the rest add up to. Every figure shown, at every moment, is a sum of the host's
@@ -16,6 +16,7 @@ import { statement } from "./statement.js";
 import { chartSet } from "./sets/charts.js";
 import { compareSet } from "./sets/compare.js";
 import { planSet } from "./sets/plan.js";
+import { workSet } from "./sets/work.js";
 import type { Catalog, CatalogEntry, ComponentRenderProps } from "./types.js";
 import { verdict } from "./verdict.js";
 
@@ -308,6 +309,6 @@ const entry: CatalogEntry<never> = {
 
 /** Figures a reader can question. */
 export const insightSet: Catalog = Object.freeze({ Total: entry, Statement: statement, Verdict: verdict });
-export { chartSet, compareSet, planSet };
+export { chartSet, compareSet, planSet, workSet };
 /** All four sets. Add it to your catalog: `{ ...defaultCatalog, ...extraCatalog }`. */
-export const extraCatalog: Catalog = Object.freeze({ ...insightSet, ...chartSet, ...compareSet, ...planSet });
+export const extraCatalog: Catalog = Object.freeze({ ...insightSet, ...workSet, ...chartSet, ...compareSet, ...planSet });

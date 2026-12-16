@@ -10,6 +10,7 @@ import { checkUrl, DEFAULT_LIMITS, type StandardSchemaV1 } from "@parergon/core"
 import { useRef, type ReactNode } from "react";
 import { UNAVAILABLE } from "../actions.js";
 import { formatDate, isCurrency, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { fits } from "../catalog/fits.js";
 import { ActionFeedback, busy } from "../catalog/interactive.js";
 import { actionRef, s } from "../catalog/schema.js";
 import { useParergon } from "../provider.js";
@@ -234,7 +235,7 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
     definition: {
       type,
       role,
-      description: `${about} data: ${many ? "a list of records" : "a record"} with ${needed.join(", ")}${rest.length ? `, and if known ${rest.join(", ")}` : ""}. Give only data unless a field has another name: then fields: { ${needed[0]}: "its name" }.`,
+      description: `${about} data: ${many ? "a list of records" : "a record"} with ${needed.join(", ")}${rest.length ? `, and if known ${rest.join(", ")}` : ""}.`,
       props: checked(s.object({ data: s.any().optional(), title: s.string().optional(), unit: s.string().optional(), fields: s.any().optional(), onPress: actionRef().optional(), pressLabel: s.string().optional() }), ({ fields }, say) => {
         if (fields === undefined || fields === null) return;
         if (!isRecord(fields)) return say("expected { the card's name for a field: your name for it }", "fields");
@@ -250,6 +251,13 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
     component: Card as never,
   };
   known.set(entry.definition, { spec, many });
+  fits.set(entry.definition, (data, named) => {
+    const records = (many ? (Array.isArray(data) ? data : []) : [data]).map((r) => read(r, spec, isRecord(named) ? named : {}));
+    if (many && Array.isArray(data) && data.length === 0) return undefined;
+    if (records.some((r) => needed.every((k) => r[k] !== undefined))) return undefined;
+    const lacks = needed.filter((k) => !records.some((r) => r[k] !== undefined));
+    return `${type} needs ${many ? "a list of records" : "a record"} with ${(lacks.length > 0 ? lacks : needed).join(", ")}. If the data has it under another name, say so in fields`;
+  });
   return entry;
 }
 /** A component of its own, so that a card's hooks run only when there is something to draw. */
