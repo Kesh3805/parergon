@@ -6,10 +6,10 @@
  * Fields are found by name only: `price`, or one of the few other names a card lists for it, whatever the
  * case or punctuation. A value is never guessed from what it looks like. `fields` settles any other name.
  */
-import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
+import { checkUrl, DEFAULT_LIMITS, type StandardSchemaV1 } from "@parergon/core";
 import { useRef, type ReactNode } from "react";
 import { UNAVAILABLE } from "../actions.js";
-import { formatDate, formatNumber, isCurrency, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { formatDate, isCurrency, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { ActionFeedback, busy } from "../catalog/interactive.js";
 import { actionRef, s } from "../catalog/schema.js";
 import { useParergon } from "../provider.js";
@@ -34,22 +34,48 @@ export const list = (or: readonly string[] = [], needed = false) => ({ is: "list
 export const any = (or: readonly string[] = [], needed = false) => ({ is: "any", or, needed }) as const;
 
 const plain = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const fits = (kind: Kind, v: unknown) => (kind === "number" ? isNumber(v) : kind === "list" ? Array.isArray(v) : kind === "text" ? (typeof v === "string" && v !== "") || isNumber(v) : v !== undefined && v !== null);
-
-/** The record in the card's own names. A field that is absent, or of another kind, is undefined. */
-export function read<S extends Spec>(record: unknown, spec: S, fields: Record<string, unknown> = {}): Read<S> {
-  const source = isRecord(record) ? record : {};
-  const keys = new Map(Object.keys(source).map((k) => [plain(k), k]));
-  const out: Record<string, unknown> = {};
-  for (const [name, field] of Object.entries(spec)) {
-    const own = fields[name];
-    const key = typeof own === "string" ? own : [name, ...(field.or ?? [])].map((n) => keys.get(plain(n))).find((k) => k !== undefined && fits(field.is, source[k]));
-    const v = key !== undefined && Object.hasOwn(source, key) ? source[key] : undefined;
-    if (fits(field.is, v)) out[name] = field.is === "text" ? String(v) : v;
-  }
-  return out as Read<S>;
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Many services send decimals as text, "108.50", so that none is lost. One with a sign or word in it is not a number. */
+const DECIMAL = /^-?(0|[1-9]\d{0,14})(\.\d{1,12})?$/;
+/** A value as the kind a field is, or undefined when it is not one. */
+function as(kind: Kind, v: unknown): unknown {
+  if (kind === "number") return isNumber(v) ? v : typeof v === "string" && DECIMAL.test(v) ? Number(v) : undefined;
+  if (kind === "list") return Array.isArray(v) ? v : undefined;
+  if (kind === "text") return (typeof v === "string" && v !== "") || isNumber(v) ? String(v) : undefined;
+  return v ?? undefined;
 }
+/** Where a record keeps each of a card's fields. The name as written comes before one that only looks like it. */
+function locate(source: Record<string, unknown>, spec: Spec, fields: Record<string, unknown> = {}): [name: string, key: string][] {
+  const keys = new Map(Object.keys(source).map((k) => [plain(k), k]));
+  return Object.entries(spec).flatMap(([name, field]) => {
+    const own = fields[name];
+    const all = typeof own === "string" ? [own] : [name, ...(field.or ?? [])].flatMap((n) => (Object.hasOwn(source, n) ? n : (keys.get(plain(n)) ?? [])));
+    const there = all.filter((k) => Object.hasOwn(source, k) && source[k] !== null && source[k] !== undefined && source[k] !== "");
+    const key = there.find((k) => as(field.is, source[k]) !== undefined) ?? there[0];
+    return key === undefined ? [] : [[name, key] as [string, string]];
+  });
+}
+
+const UNREAD = Symbol("unread");
+/** The record in the card's own names. A field that is absent, or of another kind, is undefined. */
+export function read<S extends Spec>(record: unknown, spec: S, fields?: Record<string, unknown>): Read<S> {
+  const source = isRecord(record) ? record : {};
+  const out: Record<string, unknown> = {};
+  const not: string[] = [];
+  for (const [name, key] of locate(source, spec, fields)) {
+    const v = as(spec[name]!.is, source[key]);
+    if (v === undefined) not.push(name);
+    else out[name] = v;
+  }
+  return Object.defineProperty(out, UNREAD, { value: not }) as Read<S>;
+}
+/** Whether a field is there but could not be read: a sum without it would be wrong. */
+export const unread = (r: object, ...names: string[]) => names.some((n) => ((r as { [UNREAD]?: string[] })[UNREAD] ?? []).includes(n));
+
+/** Names that say nothing about what kind of thing a record is. */
+const COMMON = new Set(["name", "title", "label", "value", "amount", "total", "count", "date", "time", "at", "id", "type", "status", "state", "description", "category", "code", "items", "unit", "last", "min", "max", "low", "high", "from", "to"]);
+/** Whether any field found is one that tells this kind of record from others. */
+export const tells = (record: unknown, spec: Spec) => isRecord(record) && locate(record, spec).some(([, key]) => !COMMON.has(plain(key)));
 
 /** Whether a record holds everything a card needs: how many of its fields, or 0 when it will not do. */
 export function score(record: unknown, spec: Spec): number {
@@ -62,8 +88,13 @@ export interface Meta {
   readonly title: string | undefined;
   /** A currency or unit: the record's own, or the one the model named. */
   readonly unit: string | undefined;
+  /** The unit of one row, when rows may each have their own. */
+  readonly unitOf: (row: object) => string | undefined;
+  /** Rows are in different currencies, so nothing may be added across them. */
+  readonly mixed: boolean;
+  /** Whether the host withheld any of these, here or in a list inside. A figure worked out without it would be wrong. */
+  readonly hides: (names: readonly string[], of?: Spec) => boolean;
   readonly id: string;
-  readonly foot: ReactNode;
 }
 interface CardProps {
   readonly data: unknown;
@@ -79,7 +110,33 @@ export interface Blueprint {
   readonly spec: Spec;
   readonly many: boolean;
 }
-export const blueprints = new WeakMap<object, Blueprint>();
+const known = new WeakMap<object, Blueprint>();
+/** A card wrapped or restyled by an app keeps its definition, and is still the same card. */
+export const blueprintOf = (entry: CatalogEntry<never>) => known.get(entry.definition);
+
+const DIGIT = /\p{N}/u;
+type Loose = Readonly<Record<string, unknown>>;
+/** A schema with one more look at the whole. */
+export const checked = (base: StandardSchemaV1, look: (value: Loose, say: (message: string, ...path: (string | number)[]) => void, issues: StandardSchemaV1.Issue[]) => void) => ({
+  ...base,
+  "~standard": {
+    ...base["~standard"],
+    validate(value: unknown) {
+      const first = base["~standard"].validate(value) as StandardSchemaV1.Result<unknown>;
+      if (first.issues) return first;
+      const issues: StandardSchemaV1.Issue[] = [];
+      if (DIGIT.test(String((value as Loose)["unit"] ?? ""))) issues.push({ message: "a unit is words or a currency, not a figure", path: ["unit"] });
+      look(value as Loose, (message, ...path) => void issues.push({ message, path }), issues);
+      return issues.length > 0 ? { issues } : { value };
+    },
+  },
+});
+const currencyOf = (record: unknown) => {
+  const c = read(record, { currency: text(["ccy", "currencyCode"]) }).currency;
+  return c && /^[a-z]{3}$/i.test(c) ? c.toUpperCase() : c;
+};
+/** "price", "price or name". */
+const named = (names: readonly string[]) => names.map((k) => words(k).toLowerCase()).join(" or ");
 
 function Foot({ action, label }: { readonly action: ReturnType<P<CardProps>["action"]>; readonly label: string }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -103,23 +160,32 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
     const press = action("onPress");
     const foot = props.onPress ? <Foot action={press} label={props.pressLabel ?? "Continue"} /> : null;
     const records = many ? (Array.isArray(props.data) ? props.data : []) : [props.data];
-    const found = records.map((r) => read(r, spec, props.fields)).filter((r) => needed.every((k) => r[k] !== undefined));
-    const first = records.find(isRecord);
-    const currency = first && read(first, { currency: text(["unit", "ccy"]) }).currency;
+    const fields = isRecord(props.fields) ? props.fields : {};
+    const units = new Map<object, string | undefined>();
+    const found = records.flatMap((r) => {
+      const own = read(r, spec, fields);
+      if (!needed.every((k) => own[k] !== undefined)) return [];
+      units.set(own, currencyOf(r) ?? props.unit);
+      return [own];
+    });
+    const all = [...new Set(units.values())];
+    // The last name on the way to what was withheld; a row withheld whole counts for any.
+    const gone = node.bindings.flatMap((b) => (b.propPointer === "/data" ? (b.withheld ?? []) : [])).map((p) => plain(p.split("/").filter((t) => !/^\d*$/.test(t)).pop() ?? ""));
+    const hides = (names: readonly string[], of: Spec = spec) => gone.some((g) => g === "" || names.some((n) => [n, ...(of[n]?.or ?? []), ...(of === spec && typeof fields[n] === "string" ? [fields[n]] : [])].some((x) => plain(x) === g)));
     const state = stateOf(node, "/data");
     if (found.length === 0) {
-      const lacks = needed.filter((k) => !records.some((r) => read(r, spec, props.fields)[k] !== undefined)).map((k) => words(k).toLowerCase());
+      const lacks = needed.filter((k) => !records.some((r) => read(r, spec, fields)[k] !== undefined));
       return (
         <section className="prg-x prg-o" aria-label={props.title ?? words(type)}>
-          {state !== "present" || records.length === 0 || lacks.length === 0 ? many ? <None node={node} /> : <p className="prg-value-state">{state === "present" ? "Nothing to show" : STATE_LABEL[state]}</p> : <p className="prg-value-state">{`Not shown: there is no ${lacks.join(" or ")}.`}</p>}
+          {state !== "present" || records.length === 0 || lacks.length === 0 ? many ? <None node={node} /> : <p className="prg-value-state">{state === "present" ? "Nothing to show" : STATE_LABEL[state]}</p> : <p className="prg-value-state">{`Not shown: ${hides(lacks) ? `${named(lacks)} is withheld` : `there is no ${named(lacks)} that can be read`}.`}</p>}
         </section>
       );
     }
     const left = many ? records.length - found.length : 0;
     return (
       <section className={`prg-x prg-o prg-${type.toLowerCase()}`} aria-labelledby={`${idPrefix}-h`}>
-        <Draw body={Body} found={many ? found : found[0]} meta={{ title: props.title, unit: currency ?? props.unit, id: idPrefix, foot }} />
-        {left > 0 ? <p className="prg-x-note">{left === 1 ? "1 row is left out: it lacks" : `${left} rows are left out: they lack`} a {needed.map((k) => words(k).toLowerCase()).join(" or ")}.</p> : null}
+        <Draw body={Body} found={many ? found : found[0]} meta={{ title: props.title, unit: all[0], unitOf: (r) => units.get(r), mixed: all.length > 1, hides, id: idPrefix }} />
+        {left > 0 ? <p className="prg-x-note">{left === 1 ? "1 row is left out: it has" : `${left} rows are left out: they have`} no {named(needed)} that can be read.</p> : null}
         {foot}
       </section>
     );
@@ -129,14 +195,21 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
       type,
       role,
       description: `${about} data: ${many ? "a list of records" : "a record"} with ${needed.join(", ")}${rest.length ? `, and if known ${rest.join(", ")}` : ""}. Give only data unless a field has another name: then fields: { ${needed[0]}: "its name" }.`,
-      props: s.object({ data: s.any().optional(), title: s.string().optional(), unit: s.string().optional(), fields: s.any().optional(), onPress: actionRef().optional(), pressLabel: s.string().optional() }),
+      props: checked(s.object({ data: s.any().optional(), title: s.string().optional(), unit: s.string().optional(), fields: s.any().optional(), onPress: actionRef().optional(), pressLabel: s.string().optional() }), ({ fields }, say) => {
+        if (fields === undefined || fields === null) return;
+        if (!isRecord(fields)) return say("expected { the card's name for a field: your name for it }", "fields");
+        for (const [k, v] of Object.entries(fields)) {
+          if (!Object.hasOwn(spec, k)) say(`this card has no ${k}; it knows ${Object.keys(spec).join(", ")}`, "fields", k);
+          else if (typeof v !== "string") say("expected the name of a field", "fields", k);
+        }
+      }) as never,
       bindable: ["data"],
       requiresBinding: ["data"],
       actionProps: ["onPress"],
     },
     component: Card as never,
   };
-  blueprints.set(entry, { spec, many });
+  known.set(entry.definition, { spec, many });
   return entry;
 }
 /** A component of its own, so that a card's hooks run only when there is something to draw. */
@@ -202,17 +275,45 @@ export const Pill = ({ tone, children }: { readonly tone?: "good" | "bad" | "war
   </span>
 );
 
-/** Money to its smallest coin, whole amounts too. A unit that is not a currency keeps its own way. */
-const exact = (v: number, unit: string | undefined) => (isCurrency(unit) ? new Intl.NumberFormat("en-US", { style: "currency", currency: unit! }).format(v).replace("-", "\u2212") : formatNumber(v, unit));
-/** How to write the amounts of one column: all with cents when any has them, so that they line up. */
-export const inColumn = (amounts: readonly number[], unit: string | undefined) => (amounts.every(Number.isInteger) ? (v: number) => formatNumber(v, unit) : (v: number) => exact(v, unit));
-
-/** A price that may be a small part of a coin: rounding one to nothing would be a false figure. */
-export const price = (v: number, unit: string | undefined) => {
-  if (v === 0 || Math.abs(v) >= 0.01) return formatNumber(v, unit);
-  const small = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4, ...(isCurrency(unit) ? { style: "currency" as const, currency: unit! } : {}) }).format(v).replace("-", "\u2212");
-  return !unit || isCurrency(unit) ? small : `${small} ${unit}`;
+const formats = new Map<string, Intl.NumberFormat>();
+function write(v: number, unit: string | undefined, least: number, most: number) {
+  const currency = isCurrency(unit) ? unit : undefined;
+  const key = `${currency}${least}/${most}`;
+  let f = formats.get(key);
+  if (!f) {
+    if (formats.size >= 200) formats.clear();
+    f = new Intl.NumberFormat("en-US", { minimumFractionDigits: least, maximumFractionDigits: most, ...(currency ? { style: "currency", currency } : {}) });
+    formats.set(key, f);
+  }
+  const n = f.format(v).replace("-", "\u2212");
+  return !unit || currency ? n : unit === "%" ? `${n}%` : `${n} ${unit}`;
+}
+/** How many decimals a number was given with. */
+const decimals = (v: number) => {
+  for (let n = 0; n < 12; n++) if (Number(v.toFixed(n)) === v) return n;
+  return 12;
 };
+const coins = new Map<string, number>();
+/** The decimals of a currency: two for most, none for yen, three for dinars. */
+export function coin(unit: string | undefined) {
+  if (!isCurrency(unit)) return 2;
+  if (!coins.has(unit!)) coins.set(unit!, new Intl.NumberFormat("en-US", { style: "currency", currency: unit! }).resolvedOptions().maximumFractionDigits ?? 2);
+  return coins.get(unit!)!;
+}
+/** Amounts of one column, to the same decimals, so that they line up. */
+export const inColumn = (amounts: readonly number[], unit: string | undefined) => {
+  const most = Math.max(0, ...amounts.map(decimals));
+  const least = most === 0 ? 0 : Math.max(most, isCurrency(unit) ? coin(unit) : 0);
+  return (v: number) => write(v, unit, least, least);
+};
+/** A figure as it was given. Rounding a rate, a reading or a small price would make another figure of it. */
+export const price = (v: number, unit?: string) => {
+  const most = decimals(v);
+  const least = most > 0 && isCurrency(unit) ? coin(unit) : 0;
+  return write(v, unit, least, Math.max(most, least));
+};
+/** A figure worked out by dividing: whole when it is large, and never rounded to nothing. */
+export const near = (v: number) => (Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 1 ? Math.round(v * 100) / 100 : Number(v.toPrecision(2)));
 
 export const Money = ({ value, unit }: { readonly value: number; readonly unit: string | undefined }) => <bdi>{price(value, unit)}</bdi>;
 
@@ -239,12 +340,33 @@ export const Bar = ({ share, i = 0 }: { readonly share: number; readonly i?: num
   </span>
 );
 
-/** "2026-06-03T09:30+02:00", "2026-06-03", or "09:30": what was written, with no time zone guessed. */
-export function moment(value: string | undefined) {
-  const [, day, clock, zone] = /^(\d{4}-\d\d-\d\d)?(?:T?(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?)?(Z|[+-]\d\d:?\d\d)?$/.exec(value ?? "") ?? [];
-  const date = day && formatDate(day) ? day : undefined;
-  return { day: date, date: formatDate(date), short: formatDate(date, false), clock, at: date && clock && zone ? Date.parse(value!) : undefined, text: [formatDate(date, false), clock].filter(Boolean).join(", ") || value };
+const WHEN = /^(\d{4}-\d\d-\d\d)?(?:[T ]?(\d{1,2}):(\d\d)(?::\d\d(?:\.\d+)?)?(?: ?([ap])\.?m\.?)?)?(Z|[+-]\d\d:?\d\d)?$/i;
+/**
+ * "2026-06-03T09:30+02:00", "2026-06-03", "09:30" or "9:30 am": what was written, with no time zone guessed.
+ * A time in UTC says so. The year is always written, unless it is `year`, which is already in view.
+ */
+export function moment(value: string | undefined, year?: string) {
+  const [, on, hour, minute, half, zone] = WHEN.exec(value?.trim() ?? "") ?? [];
+  const day = on && formatDate(on) ? on : undefined;
+  const h = hour === undefined ? NaN : half ? (Number(hour) % 12) + (half.toLowerCase() === "p" ? 12 : 0) : Number(hour);
+  const clock = h < 24 && Number(minute) < 60 && !(half && Number(hour) > 12) ? `${String(h).padStart(2, "0")}:${minute}` : undefined;
+  const utc = clock && zone?.toUpperCase() === "Z" ? "UTC" : undefined;
+  return {
+    day,
+    date: formatDate(day),
+    year: day?.slice(0, 4),
+    clock,
+    utc,
+    at: day && clock && zone ? Date.parse(`${day}T${clock}${zone.toUpperCase()}`) : undefined,
+    text: [formatDate(day, day?.slice(0, 4) !== year), [clock, utc].filter(Boolean).join(" ")].filter(Boolean).join(", ") || value,
+  };
 }
 /** Whole days from one date to another. */
 export const daysBetween = (from: string | undefined, to: string | undefined) => (from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) : undefined);
-export const lasting = (minutes: number) => [minutes >= 1440 ? `${Math.floor(minutes / 1440)} d` : "", minutes % 1440 >= 60 ? `${Math.floor((minutes % 1440) / 60)} h` : "", minutes % 60 || minutes === 0 ? `${Math.round(minutes % 60)} min` : ""].filter(Boolean).join(" ");
+export const lasting = (given: number) => {
+  const minutes = Math.round(given);
+  const [d, h, m] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60), minutes % 60];
+  return [d ? `${d} d` : "", h ? `${h} h` : "", m || minutes === 0 ? `${m} min` : ""].filter(Boolean).join(" ");
+};
+/** Rows of a list inside a record that could not be read: counted, never dropped in silence. */
+export const Dropped = ({ count, what }: { readonly count: number; readonly what: string }) => (count > 0 ? <p className="prg-x-note">{count === 1 ? `1 ${what} could not be read, so it is left out.` : `${count} ${what}s could not be read, so they are left out.`}</p> : null);
