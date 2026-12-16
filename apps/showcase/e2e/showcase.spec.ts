@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const PREFS = "parergon.showcase.v1";
-const IDS = ["about", "analysis", "learning", "decision", "technical", "compatibility"] as const;
+const IDS = ["about", "analysis", "trip", "learning", "decision", "technical", "compatibility"] as const;
 
 async function open(page: Page, id: string, opts: { theme?: string; instant?: boolean } = {}) {
   await page.addInitScript(([key, theme]) => {
@@ -89,6 +89,18 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(won).toContainText("Starter");
     await reply(page).getByRole("button", { name: "2 others" }).click();
     await expect(reply(page).locator(".prg-verdict li")).toHaveCount(2);
+  });
+
+  test("trip: a card needs only its name and where its record is", async ({ page }) => {
+    await open(page, "trip");
+    await settled(page);
+    const r = reply(page);
+    await expect(r.locator(".prg-flight")).toContainText("2 h 45 min");
+    await expect(r.locator(".prg-stay")).toContainText("€736");
+    await expect(r.locator(".prg-design")).toContainText("€310 of €450");
+    await expect(r.locator("pre").first()).toContainText('{"type":"Flight","props":{"data":{"path":"/flight"}}}');
+    await page.getByRole("radio", { name: "Markdown" }).or(page.getByRole("button", { name: "Markdown" })).first().click();
+    await expect(r).toContainText("Origin city: London");
   });
 
   test("analysis: a figure in the sentence says how it was made", async ({ page }) => {

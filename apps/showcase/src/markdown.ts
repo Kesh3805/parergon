@@ -25,6 +25,13 @@ function value(v: unknown, unit?: string): string {
 const table = (caption: string, columns: readonly Column[], data: readonly Row[]) =>
   [`**${caption}**`, "", `| ${columns.map((c) => c.label).join(" | ")} |`, `| ${columns.map(() => "---").join(" | ")} |`, ...data.map((r) => `| ${columns.map((c) => (c.key === "year" ? String(r[c.key]) : value(r[c.key], c.unit))).join(" | ")} |`)].join("\n");
 
+const label = (key: string) => key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+/** A whole record: its single values as a list, and each list in it as a table. */
+const record = (r: Row): string[] => [
+  Object.entries(r).filter(([, v]) => typeof v !== "object").map(([k, v]) => `- **${label(k)}:** ${value(v)}`).join("\n"),
+  ...Object.entries(r).filter(([, v]) => rows(v).length > 0).map(([k, v]) => table(label(k), Object.keys(rows(v)[0]!).map((key) => ({ key, label: label(key) })), rows(v))),
+];
+
 function node(frame: Frame, id: string): string[] {
   const n = frame.nodes[id];
   if (!n) return [];
@@ -71,6 +78,11 @@ function node(frame: Frame, id: string): string[] {
       return [`- ${str("label")}, \`${str("source")}\``];
     case "Quiz":
       return [`**${str("question")}**`, list("options").map((o) => `- ${o}`).join("\n"), str("explanation")];
+    case "Flight":
+    case "Stay":
+    case "Forecast":
+    case "Design":
+      return record(p["data"] as Row);
     case "Select":
     case "Slider":
       return []; // Markdown has no controls: the values below are those of the default setting.
