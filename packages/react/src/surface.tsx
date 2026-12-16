@@ -67,6 +67,9 @@ export function SurfaceView({ frame, setState }: SurfaceViewProps) {
 
 type NodeProps = { readonly id: string; readonly frame: Frame; readonly setState: (key: string, value: unknown) => void };
 
+/** What is already known about the two frames last compared: each level asks about everything below it. */
+let compared: { a: Frame; b: Frame; same: Map<string, boolean> } | undefined;
+
 /**
  * True when nothing under a node changed. The engine keeps a node's reference while what it shows
  * is unchanged, so one streamed update re-renders only the changed node and its ancestors.
@@ -77,7 +80,13 @@ function sameSubtree(prev: NodeProps, next: NodeProps): boolean {
   const b = next.frame;
   if (a === b) return true;
   if (a.messageId !== b.messageId || a.surfaceId !== b.surfaceId || a.state !== b.state) return false;
-  const visit = (id: string): boolean => a.nodes[id] === b.nodes[id] && (a.nodes[id]?.children ?? []).every(visit);
+  if (compared?.a !== a || compared.b !== b) compared = { a, b, same: new Map() };
+  const { same } = compared;
+  const visit = (id: string): boolean => {
+    const known = same.get(id) ?? (a.nodes[id] === b.nodes[id] && (a.nodes[id]?.children ?? []).every(visit));
+    same.set(id, known);
+    return known;
+  };
   return visit(next.id);
 }
 

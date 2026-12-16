@@ -5,8 +5,9 @@
 import { checkPipe } from "../bindings/pipe.js";
 import { parsePointer } from "../bindings/pointer.js";
 import { containsBinding } from "../bindings/resolve.js";
-import { diag, type Diagnostic } from "../protocol/diagnostics.js";
+import { diag, type Diagnostic, type DiagnosticCode } from "../protocol/diagnostics.js";
 import { checkJsonValue, hasOwn, isActionRef, isBinding, isPlainObject, isStateRef, isValidId } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import type { Limits, Policy } from "../protocol/limits.js";
 import type { ComponentNode, Surface } from "../protocol/types.js";
 import { isBindableProp, type Registry } from "../registry/registry.js";
@@ -57,30 +58,31 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
   const out: Diagnostic[] = [];
   const at = { messageId: ctx.messageId, surfaceId, nodeId: key };
   const where = Object.fromEntries(Object.entries(at).filter(([, v]) => v !== undefined)) as { surfaceId: string; nodeId: string; messageId?: string };
+  const bad = (code: DiagnosticCode, message: string, prop?: string) => void out.push(diag(code, "error", message, prop === undefined ? where : { ...where, prop }));
 
   if (!isValidId(node.id, ctx.limits)) {
-    out.push(diag("node.invalid", "error", "Invalid node id", where));
+    bad("node.invalid", "Invalid node id");
     return out;
   }
-  if (node.id !== key) out.push(diag("node.id-mismatch", "error", "Node id does not match its key", where));
+  if (node.id !== key) bad("node.id-mismatch", "Node id does not match its key");
   if (typeof node.type !== "string" || !TYPE_PATTERN.test(node.type)) {
-    out.push(diag("node.invalid", "error", "Invalid component type name", where));
+    bad("node.invalid", "Invalid component type name");
     return out;
   }
   if (!isPlainObject(node.props)) {
-    out.push(diag("node.invalid", "error", "props must be a plain object", where));
+    bad("node.invalid", "props must be a plain object");
     return out;
   }
   const propProblem = checkJsonValue(node.props, ctx.limits, ctx.limits.maxPropDepth);
   if (propProblem) {
     const code = propProblem === "too deep" ? "props.too-deep" : propProblem === "string too long" ? "props.string-too-long" : "props.invalid";
-    out.push(diag(code, "error", `Invalid props: ${propProblem}`, where));
+    bad(code, `Invalid props: ${propProblem}`);
     return out;
   }
 
   const definition = ctx.registry?.get(node.type);
   if (ctx.registry && !definition) {
-    out.push(diag("component.unknown", "error", `Unknown component type "${node.type}"`, where));
+    bad("component.unknown", `Unknown component type "${node.type}"`);
     return out;
   }
 
@@ -91,21 +93,21 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     collectBindings(value, pointers);
     for (const found of pointers) {
       if (found.kind === "state") {
-        if (!isValidId(found.ref, ctx.limits)) out.push(diag("binding.invalid-pointer", "error", "Invalid state key", { ...where, prop }));
+        if (!isValidId(found.ref, ctx.limits)) bad("binding.invalid-pointer", "Invalid state key", prop);
         continue;
       }
       const parsed = parsePointer(found.ref);
-      if (!parsed.ok) out.push(diag("binding.invalid-pointer", "error", `Invalid JSON Pointer: ${parsed.reason}`, { ...where, prop }));
+      if (!parsed.ok) bad("binding.invalid-pointer", `Invalid JSON Pointer: ${parsed.reason}`, prop);
       if (found.pipe !== undefined) {
         const problem = checkPipe(found.pipe);
-        if (problem) out.push(diag("binding.invalid-pointer", "error", `Invalid pipe: ${problem}`, { ...where, prop }));
+        if (problem) bad("binding.invalid-pointer", `Invalid pipe: ${problem}`, prop);
       }
     }
     if (prop === "stateKey" && !isValidId(value, ctx.limits)) {
-      out.push(diag("props.invalid", "error", "stateKey must be a valid id", { ...where, prop }));
+      bad("props.invalid", "stateKey must be a valid id", prop);
     }
     if (definition && pointers.length > 0 && !isBindableProp(definition, prop) && !(definition.actionProps ?? []).includes(prop)) {
-      out.push(diag("binding.not-permitted", "error", `Prop "${prop}" may not be bound`, { ...where, prop }));
+      bad("binding.not-permitted", `Prop "${prop}" may not be bound`, prop);
     }
   }
 
@@ -113,7 +115,7 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
 
   for (const prop of definition.requiresBinding ?? []) {
     if (hasOwn(node.props, prop) && !isBinding(node.props[prop])) {
-      out.push(diag("binding.required", "error", `Prop "${prop}" must be bound to host data`, { ...where, prop }));
+      bad("binding.required", `Prop "${prop}" must be bound to host data`, prop);
     }
   }
 
@@ -124,16 +126,16 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     if (isBinding(value)) {
       const originsConfigured = (ctx.policy?.url?.origins?.length ?? 0) > 0;
       if (!definition.allowBoundUrl || !originsConfigured) {
-        out.push(diag("url.bound-not-permitted", "error", `URL prop "${prop}" may not be bound to data`, { ...where, prop }));
+        bad("url.bound-not-permitted", `URL prop "${prop}" may not be bound to data`, prop);
       }
       continue;
     }
     if (typeof value !== "string") {
-      out.push(diag("url.unsafe", "error", `URL prop "${prop}" must be a string`, { ...where, prop }));
+      bad("url.unsafe", `URL prop "${prop}" must be a string`, prop);
       continue;
     }
     const check = checkUrl(value, ctx.policy?.url, ctx.limits);
-    if (!check.ok) out.push(diag("url.unsafe", "error", `Unsafe URL in "${prop}": ${check.reason}`, { ...where, prop }));
+    if (!check.ok) bad("url.unsafe", `Unsafe URL in "${prop}": ${check.reason}`, prop);
   }
 
   const registeredActions = ctx.policy?.actions ?? [];
@@ -141,11 +143,11 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     if (!hasOwn(node.props, prop) || node.props[prop] === undefined) continue;
     const value = node.props[prop];
     if (!isActionRef(value)) {
-      out.push(diag("action.invalid", "error", `Prop "${prop}" must be an action reference`, { ...where, prop }));
+      bad("action.invalid", `Prop "${prop}" must be an action reference`, prop);
       continue;
     }
     if (!registeredActions.includes(value.action)) {
-      out.push(diag("action.unknown", "error", `Action "${value.action}" is not in policy.actions`, { ...where, prop }));
+      bad("action.unknown", `Action "${value.action}" is not in policy.actions`, prop);
     }
   }
 
@@ -169,23 +171,24 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
 export function validateSurface(surface: Surface, ctx: ValidationContext, changed?: ReadonlySet<string>): SurfaceValidation {
   const diagnostics: Diagnostic[] = [];
   const base = ctx.messageId ? { messageId: ctx.messageId, surfaceId: surface.id } : { surfaceId: surface.id };
+  const bad = (code: DiagnosticCode, message: string, nodeId?: string) => void diagnostics.push(diag(code, "error", message, nodeId === undefined ? base : { ...base, nodeId }));
   const fail = (): SurfaceValidation => ({ ok: false, diagnostics, reachable: new Set(), orphans: [] });
 
   if (!isValidId(surface.id, ctx.limits)) {
-    diagnostics.push(diag("surface.invalid", "error", "Invalid surface id", base));
+    bad("surface.invalid", "Invalid surface id");
     return fail();
   }
   if (!Number.isSafeInteger(surface.revision) || surface.revision < 0) {
-    diagnostics.push(diag("surface.invalid", "error", "Invalid surface revision", base));
+    bad("surface.invalid", "Invalid surface revision");
     return fail();
   }
   if (!isPlainObject(surface.nodes)) {
-    diagnostics.push(diag("surface.invalid", "error", "nodes must be a plain object", base));
+    bad("surface.invalid", "nodes must be a plain object");
     return fail();
   }
   const ids = Object.keys(surface.nodes).sort();
   if (ids.length > ctx.limits.maxNodes) {
-    diagnostics.push(diag("surface.too-many-nodes", "error", `Surface has ${ids.length} nodes (limit ${ctx.limits.maxNodes})`, base));
+    bad("surface.too-many-nodes", `Surface has ${ids.length} nodes (limit ${ctx.limits.maxNodes})`);
     return fail();
   }
 
@@ -194,11 +197,11 @@ export function validateSurface(surface: Surface, ctx: ValidationContext, change
   for (const id of ids) {
     const node = nodes[id];
     if (!isPlainObject(node)) {
-      diagnostics.push(diag("node.invalid", "error", "Node must be an object", { ...base, nodeId: id }));
+      bad("node.invalid", "Node must be an object", id);
       continue;
     }
     if (node.children !== undefined && (!Array.isArray(node.children) || !node.children.every((c) => typeof c === "string"))) {
-      diagnostics.push(diag("node.invalid", "error", "children must be an array of ids", { ...base, nodeId: id }));
+      bad("node.invalid", "children must be an array of ids", id);
       continue;
     }
     if (!changed || changed.has(id)) diagnostics.push(...validateNode(node, id, surface.id, ctx));
@@ -211,41 +214,41 @@ export function validateSurface(surface: Surface, ctx: ValidationContext, change
     const node = nodes[id]!;
     const children = node.children ?? [];
     if (children.length > ctx.limits.maxChildren) {
-      diagnostics.push(diag("surface.too-many-children", "error", `Node has ${children.length} children (limit ${ctx.limits.maxChildren})`, { ...base, nodeId: id }));
+      bad("surface.too-many-children", `Node has ${children.length} children (limit ${ctx.limits.maxChildren})`, id);
       continue;
     }
     const definition = ctx.registry?.get(node.type);
     const permitted = definition?.children ?? (ctx.registry ? "none" : "any");
     if (permitted === "none" && children.length > 0) {
-      diagnostics.push(diag("component.child-not-permitted", "error", `"${node.type}" does not accept children`, { ...base, nodeId: id }));
+      bad("component.child-not-permitted", `"${node.type}" does not accept children`, id);
     }
     for (const child of children) {
       if (!hasOwn(nodes, child)) {
-        diagnostics.push(diag("surface.dangling-child", "error", `Child "${child}" does not exist`, { ...base, nodeId: id }));
+        bad("surface.dangling-child", `Child "${child}" does not exist`, id);
         continue;
       }
       if (child === id) {
-        diagnostics.push(diag("surface.cycle", "error", "Node lists itself as a child", { ...base, nodeId: id }));
+        bad("surface.cycle", "Node lists itself as a child", id);
         continue;
       }
       const existing = parent.get(child);
       if (existing !== undefined) {
-        diagnostics.push(diag("surface.multiple-parents", "error", `Node "${child}" has more than one parent`, { ...base, nodeId: child }));
+        bad("surface.multiple-parents", `Node "${child}" has more than one parent`, child);
         continue;
       }
       parent.set(child, id);
       if (Array.isArray(permitted)) {
         const childType = nodes[child]!.type;
         if (!permitted.includes(childType)) {
-          diagnostics.push(diag("component.child-not-permitted", "error", `"${node.type}" does not accept "${childType}" children`, { ...base, nodeId: child }));
+          bad("component.child-not-permitted", `"${node.type}" does not accept "${childType}" children`, child);
         }
       }
     }
   }
   if (!hasOwn(nodes, surface.rootId)) {
-    diagnostics.push(diag("surface.root-missing", "error", "Root node does not exist", { ...base, nodeId: surface.rootId }));
+    bad("surface.root-missing", "Root node does not exist", surface.rootId);
   } else if (parent.has(surface.rootId)) {
-    diagnostics.push(diag("surface.cycle", "error", "Root node has a parent", { ...base, nodeId: surface.rootId }));
+    bad("surface.cycle", "Root node has a parent", surface.rootId);
   }
   if (diagnostics.some((d) => d.severity === "error")) return fail();
 
@@ -255,12 +258,12 @@ export function validateSurface(surface: Surface, ctx: ValidationContext, change
     while (stack.length > 0) {
       const [id, depth] = stack.pop()!;
       if (seen.has(id)) {
-        diagnostics.push(diag("surface.cycle", "error", "Cycle detected", { ...base, nodeId: id }));
+        bad("surface.cycle", "Cycle detected", id);
         return false;
       }
       seen.add(id);
       if (depth > ctx.limits.maxDepth) {
-        diagnostics.push(diag("surface.too-deep", "error", `Surface deeper than ${ctx.limits.maxDepth}`, { ...base, nodeId: id }));
+        bad("surface.too-deep", `Surface deeper than ${ctx.limits.maxDepth}`, id);
         return false;
       }
       const children = nodes[id]!.children ?? [];
@@ -280,7 +283,7 @@ export function validateSurface(surface: Surface, ctx: ValidationContext, change
   const orphans = ids.filter((id) => !reachable.has(id));
   for (const id of orphans) {
     if (!detached.has(id)) {
-      diagnostics.push(diag("surface.cycle", "error", "Cycle among detached nodes", { ...base, nodeId: id }));
+      bad("surface.cycle", "Cycle among detached nodes", id);
       return fail();
     }
   }
@@ -296,7 +299,7 @@ export function withoutNodes(surface: Surface, remove: readonly string[]): Surfa
   const drop = new Set(remove);
   const nodes: Record<string, ComponentNode> = {};
   for (const id of Object.keys(surface.nodes)) {
-    if (!drop.has(id)) Object.defineProperty(nodes, id, { value: surface.nodes[id], enumerable: true, writable: true, configurable: true });
+    if (!drop.has(id)) put(nodes, id, surface.nodes[id]);
   }
   return { ...surface, nodes };
 }

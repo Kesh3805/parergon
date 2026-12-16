@@ -30,12 +30,13 @@ const counted = (entry: CatalogEntry<never>): CatalogEntry<never> => {
 };
 const base: Catalog = { ...defaultCatalog, Quiz: quizEntry as never };
 const countedCatalog: Catalog = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, counted(v)]));
-const registry = registryFromCatalog(base);
+// One catalog for the store and the page, as the docs say. With two, each surface is checked and resolved twice.
+const registry = registryFromCatalog(countedCatalog);
 const actions: Record<string, HostAction> = Object.fromEntries(["choose_plan", "catalog.demo"].map((a) => [a, { handler: () => undefined }]));
 const policy = { actions: Object.keys(actions) };
 
 let root: Root | undefined;
-function show(node: ReactNode, catalog: Catalog = base) {
+function show(node: ReactNode, catalog: Catalog = countedCatalog) {
   root?.unmount();
   root = createRoot(document.getElementById("root")!);
   flushSync(() => root!.render(<ParergonProvider theme="light" registry={catalog} actions={actions}>{node}</ParergonProvider>));
@@ -97,6 +98,20 @@ const metrics = {
     show(<ParergonMessage store={store} messageId={MESSAGE} mode="planned" />, countedCatalog);
     await sleep(800);
     return { samples, eventsPerSecond: (count * 1000) / elapsed, equalsFreshMount: patched === html(), lastValueShown: document.getElementById("root")!.textContent!.includes((1000 + lastValueIndex(count)).toLocaleString("en-US")) };
+  },
+
+  /** Times the same arithmetic again and again, with none of our code in it: how much this machine alone varies. */
+  async control(count: number): Promise<number[]> {
+    const times: number[] = [];
+    for (let i = 0; i < count; i++) {
+      await sleep(50);
+      const t0 = performance.now();
+      let sum = 0;
+      for (let k = 0; k < 900_000; k++) sum += Math.sqrt(k);
+      times.push(performance.now() - t0);
+      if (sum < 0) throw new Error("never: keeps the loop from being removed");
+    }
+    return times;
   },
 
   /** Opens the dashboard and queues appends; `append` applies the next ones. */

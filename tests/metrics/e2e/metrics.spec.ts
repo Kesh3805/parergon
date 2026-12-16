@@ -35,7 +35,10 @@ for (const throttle of [1, 4]) {
       const xs = samples.filter((s) => s.kind === kind);
       return [kind, { reactCommitP95Ms: round(quantile(xs.map((s) => s.commit), 0.95)), componentRenders: round(xs.reduce((a, b) => a + b.renders, 0) / xs.length) }];
     }));
+    // Beside the slowed figures, not instead of them: if this spreads as far, the spread is the machine's.
+    const control = throttle > 1 ? { controlMs: spread(await page.evaluate(() => window.metrics.control(150))) } : {};
     const result = {
+      ...control,
       events: samples.length,
       eventsPerSecond: round(eventsPerSecond),
       startedOver20msLate: samples.filter((s) => s.late > 20).length,

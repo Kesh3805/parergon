@@ -4,6 +4,7 @@
  */
 import { diag, type Diagnostic } from "../protocol/diagnostics.js";
 import { hasOwn, isBinding, isPlainObject, isStateRef } from "../protocol/guards.js";
+import { put } from "../json/put.js";
 import { structuralEqual } from "../json/equal.js";
 import { applyPipe } from "./pipe.js";
 import type { DataAnnotations } from "../protocol/types.js";
@@ -46,7 +47,7 @@ function without(value: unknown, tokens: readonly string[]): unknown {
   }
   const copy: Record<string, unknown> = { ...(value as Record<string, unknown>) };
   if (rest.length === 0) delete copy[token];
-  else Object.defineProperty(copy, token, { value: replace(copy[token]), enumerable: true, writable: true, configurable: true });
+  else put(copy, token, replace(copy[token]));
   return copy;
 }
 
@@ -70,7 +71,8 @@ export function resolvePointer(root: unknown, pointer: string, annotations?: Dat
   return resolution.state === "present" ? { state: "present", value: redact(resolution.value, pointer, annotations) } : resolution;
 }
 
-function lookUp(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
+/** What is at a pointer, with nothing taken out of it. For the engine: what is shown goes through `resolvePointer`. @internal */
+export function lookUp(root: unknown, pointer: string, annotations?: DataAnnotations): Resolution {
   const parsed = parsePointer(pointer);
   if (!parsed.ok) return { state: "invalid", reason: parsed.reason };
   const annotated = annotationFor(pointer, annotations);
@@ -167,7 +169,7 @@ export function resolveProps(
     if (isPlainObject(value)) {
       const out: Record<string, unknown> = {};
       for (const key of Object.keys(value)) {
-        Object.defineProperty(out, key, { value: visit(value[key], `${pointer}/${escapeToken(key)}`), enumerable: true, writable: true, configurable: true });
+        put(out, key, visit(value[key], `${pointer}/${escapeToken(key)}`));
       }
       return out;
     }

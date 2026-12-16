@@ -4,6 +4,7 @@
  */
 import { isArrayIndex, parsePointer, step } from "../bindings/pointer.js";
 import { BLOCKED_KEYS, checkJsonValue, hasOwn, isPlainObject } from "../protocol/guards.js";
+import { put } from "./put.js";
 import type { Limits } from "../protocol/limits.js";
 import type { DataPatchOp, JsonValue } from "../protocol/types.js";
 import { canonicalEqual } from "./canonical.js";
@@ -52,7 +53,7 @@ function leafOp(container: Container, token: string, op: DataPatchOp, limits: Li
   if (op.op === "add" || op.op === "replace") {
     if (op.op === "replace" && !exists) throw new PatchError("path does not exist");
     const copy: Record<string, unknown> = { ...container };
-    Object.defineProperty(copy, token, { value: op.value, enumerable: true, writable: true, configurable: true });
+    put(copy, token, op.value);
     return copy;
   }
   if (!exists) throw new PatchError("path does not exist");
@@ -72,7 +73,7 @@ function withChild(container: Container, token: string, child: unknown): Contain
     return copy;
   }
   const copy: Record<string, unknown> = { ...container };
-  Object.defineProperty(copy, token, { value: child, enumerable: true, writable: true, configurable: true });
+  put(copy, token, child);
   return copy;
 }
 
