@@ -30,7 +30,7 @@ export interface ComponentRenderProps<P = Record<string, unknown>> {
 export interface CatalogEntry<P = Record<string, unknown>> {
   readonly definition: ComponentDefinition;
   readonly component: ComponentType<ComponentRenderProps<P>>;
-  /** Plain-text alternative used when the component degrades or throws (P10). */
+  /** Plain-text alternative used when the component degrades or throws (P10). Left out, its title, label, caption or text stands in. */
   readonly fallbackText?: (props: P) => string;
 }
 

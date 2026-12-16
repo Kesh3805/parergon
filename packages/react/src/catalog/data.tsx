@@ -1,43 +1,13 @@
 import { useRef } from "react";
 import { BarChart, DataTable, DonutChart, LineChart, Sparkline } from "../charts/index.js";
 import { Icon } from "../icons.js";
-import { useNewRows, useRoll } from "../motion.js";
-import { useStreaming } from "../streaming.js";
+import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { formatCell, formatLabel, formatNumber, isYearField, rowsOf, STATE_LABEL, stateOf } from "./format.js";
+import { ValueOrState } from "./figure.js";
+import { formatCell, formatLabel, formatNumber, isYearField, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
-
-/** A figure that rolls to its next value. A unit written after the number is set smaller than it. */
-function Figure({ value, unit }: { readonly value: number; readonly unit?: string | undefined }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [number = "", ...rest] = formatNumber(value, unit).split(" ");
-  useRoll(ref, number, value);
-  return (
-    <>
-      <span ref={ref} className="prg-figure">
-        {number}
-      </span>
-      {rest.length ? <span className="prg-figure-unit"> {rest.join(" ")}</span> : null}
-    </>
-  );
-}
-
-function ValueOrState({ value, state, unit }: { readonly value: unknown; readonly state: ReturnType<typeof stateOf>; readonly unit?: string | undefined }) {
-  const streaming = useStreaming();
-  if (state !== "present" || typeof value !== "number") {
-    // Each value state is visibly distinct (PRD §8), not only announced: "No value" ≠ "Not available".
-    // Until the message ends, a value that is not there yet may still be on its way.
-    const label = state === "present" ? STATE_LABEL.null : STATE_LABEL[state === "missing" && streaming ? "loading" : state];
-    return (
-      <span className="prg-value-state" data-state={state}>
-        {label}
-      </span>
-    );
-  }
-  return <Figure value={value} unit={unit} />;
-}
 
 function Kpi({ props, node, idPrefix }: P<{ label: string; value?: number | null; unit?: string; delta?: number | null; deltaLabel?: string; goodWhen?: "up" | "down" }>) {
   const deltaState = stateOf(node, "/delta");
@@ -140,8 +110,8 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
 }
 
 function Progress({ props, node }: P<{ label: string; value?: number | null; max?: number; unit?: string }>) {
-  const max = props.max && props.max > 0 ? props.max : 100;
-  const value = typeof props.value === "number" ? Math.min(Math.max(props.value, 0), max) : undefined;
+  const max = maxOf(props.max, node);
+  const value = max && typeof props.value === "number" ? Math.min(Math.max(props.value, 0), max) : undefined;
   return (
     <div className="prg-progress">
       <div className="prg-progress-head">
@@ -151,13 +121,12 @@ function Progress({ props, node }: P<{ label: string; value?: number | null; max
           {props.max && value !== undefined ? ` of ${formatNumber(props.max, props.unit)}` : ""}
         </span>
       </div>
-      <progress max={max} value={value} aria-label={props.label} />
+      {max ? <progress max={max} value={value} aria-label={props.label} /> : null}
     </div>
   );
 }
 
 const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional() });
-const chartFallback = ((p: { title: string }) => p.title) as never;
 
 export const dataEntries: Record<string, CatalogEntry<never>> = {
   Kpi: {
@@ -182,37 +151,30 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
       a11y: { nameProp: "caption" },
     },
     component: Table as never,
-    fallbackText: ((p: { caption: string }) => p.caption) as never,
   },
   KeyValue: {
     definition: { type: "KeyValue", role: "data", props: s.object({ title: s.string().optional(), data: s.any(), fields: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional() })).optional() }), bindable: ["data"], requiresBinding: ["data"] },
     component: KeyValue as never,
-    fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },
   Progress: {
     definition: { type: "Progress", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"] },
     component: Progress as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   LineChart: {
     definition: { type: "LineChart", role: "data", props: xy, bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
     component: LineChart as never,
-    fallbackText: chartFallback,
   },
   BarChart: {
     definition: { type: "BarChart", role: "data", props: xy, bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
     component: BarChart as never,
-    fallbackText: chartFallback,
   },
   DonutChart: {
     definition: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
     component: DonutChart as never,
-    fallbackText: chartFallback,
   },
   Sparkline: {
     definition: { type: "Sparkline", role: "data", props: s.object({ label: s.string(), data: s.array(s.any()), y: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"] },
     component: Sparkline as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
 };
 

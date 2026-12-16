@@ -6,7 +6,7 @@
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Icon } from "../icons.js";
-import { useBeforePaint } from "../motion.js";
+import { useBeforePaint } from "../arrival.js";
 import { formatCell, formatLabel, formatNumber, rowsOf } from "../catalog/format.js";
 import type { ComponentRenderProps } from "../types.js";
 
@@ -19,6 +19,10 @@ const TICKS = 3;
 const MAX_LABELLED = 8;
 /** Rough width of one 12px character, used to keep labels from colliding. */
 const CHAR = 6.6;
+/** More numbered positions than this and only round ones are named. */
+const MAX_COUNTED = 7;
+/** Lines are drawn with a whole multiple of this many points, so one shape can glide into the next. */
+const POINTS = 64;
 
 /** Round tick values whose range always contains min and max. */
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -39,7 +43,8 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 const isValue = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): number[] => rows.flatMap((r) => keys.map((k) => r[k]).filter(isValue));
 
-export function DataTable({ rows, columns, caption, unit, headers }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | undefined; readonly headers?: readonly string[] | undefined }) {
+/** `unit` is one for every figure, or one for each column. */
+export function DataTable({ rows, columns, caption, unit, headers }: { readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | { readonly [column: string]: string | undefined } | undefined; readonly headers?: readonly string[] | undefined }) {
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="prg-table">
@@ -58,7 +63,7 @@ export function DataTable({ rows, columns, caption, unit, headers }: { readonly 
             <tr key={i}>
               {columns.map((c, j) => (
                 <td key={c} data-numeric={(j > 0 && typeof r[c] === "number") || undefined}>
-                  {j === 0 ? formatLabel(r[c]) : formatCell(r[c], unit)}
+                  {j === 0 ? formatLabel(r[c]) : formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
                 </td>
               ))}
             </tr>
@@ -76,13 +81,14 @@ interface Reading {
 
 /**
  * The chart's reading: the values at the pointer, or the latest ones. It stands where a legend would,
- * so no tooltip covers the plot, and series identity is never color alone (PRD §14). With `quiet`,
- * the values keep their room but show only while someone points at the chart.
+ * so no tooltip covers the plot, and series identity is never color alone (PRD §14). With `headline`
+ * the latest reading of a single series is set large, as the chart's own figure. With `quiet`, the values keep their
+ * room but show only while someone points at the chart.
  */
-function Read({ at, items, quiet }: { readonly at: string; readonly items: readonly Reading[]; readonly quiet: boolean }) {
+function Read({ at, items, headline, quiet }: { readonly at: string; readonly items: readonly Reading[]; readonly headline: boolean; readonly quiet: boolean }) {
   const many = items.length > 1;
   return (
-    <div className="prg-read" data-quiet={quiet || undefined}>
+    <div className="prg-read" data-headline={(headline && !many) || undefined} data-many={many || undefined} data-quiet={quiet || undefined}>
       <ul className="prg-legend" aria-label={many ? "Legend" : "Value"}>
         {items.map((item, i) => (
           <li key={i}>
@@ -177,11 +183,11 @@ function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: Char
       <figcaption id={`${id}-t`} className="prg-chart-title">
         {title}
       </figcaption>
-      {readout && !readout.labelled ? <Read at={readout.title(active ?? last)} items={readout.items(active ?? last)} quiet={rest === "hover" && active === undefined} /> : null}
+      {readout && !readout.labelled ? <Read at={readout.title(active ?? last)} items={readout.items(active ?? last)} headline={rest === "latest"} quiet={rest === "hover" && active === undefined} /> : null}
       <div className="prg-chart-main">
         <div ref={plot} className="prg-plot">
           <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} data-pointed={active === undefined ? undefined : ""} onPointerMove={point} onPointerDown={point} onPointerLeave={() => setActive(undefined)}>
-            {at === undefined ? null : <line className="prg-cursor" x1={at} x2={at} y1={4} y2={readout!.bottom} />}
+            {at === undefined ? null : <line className="prg-cursor" x1={0} x2={0} style={{ transform: `translateX(${at}px)` }} y1={4} y2={readout!.bottom} />}
             {body}
             {items.map((item) => (item.y === undefined ? null : <circle key={item.series} className="prg-dot" data-series={item.series} cx={at} cy={item.y} r={4} />))}
           </svg>
@@ -203,7 +209,9 @@ function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: Char
 
 /** Plot area and scales shared by line and bar charts. */
 function scales(width: number, height: number, ticks: readonly number[], unit: string | undefined, bare = false) {
-  const text = ticks.map((t) => formatNumber(t, unit, true));
+  let text = ticks.map((t) => formatNumber(t, unit, true));
+  // Short forms that come out the same ("$1.1K" twice) are written in full.
+  if (new Set(text).size < text.length) text = ticks.map((t) => formatNumber(t, unit));
   const left = bare ? 0 : Math.ceil(Math.max(...text.map((t) => t.length)) * CHAR) + 8;
   const right = width - (bare ? 0 : 4);
   const top = bare ? 24 : 8;
@@ -214,20 +222,27 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
 }
 type Scales = ReturnType<typeof scales>;
 
-/** As many x labels as fit without touching, always including the last. One too long for the plot is cut. */
-function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonly s: Scales; readonly labels: readonly { readonly x: number; readonly text: string }[] }) {
+/** As many x labels as fit without touching: round numbers where positions are counted, otherwise every nth up to the last. One too long for the plot is cut. */
+function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonly s: Scales; readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[] }) {
   const fits = Math.max(4, Math.floor((s.right - s.left) / CHAR));
   labels = labels.map((l) => (l.text.length > fits ? { ...l, text: `${l.text.slice(0, fits - 1)}…` } : l));
   const widest = Math.max(1, ...labels.map((l) => l.text.length)) * CHAR + 14;
-  const step = Math.max(1, Math.ceil((labels.length * widest) / Math.max(1, s.right - s.left)));
-  const shown = labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
+  const room = Math.max(1, Math.floor((s.right - s.left) / widest));
+  const step = Math.ceil(labels.length / room);
+  const counts = new Set(labels.map((l) => l.count));
+  // Round numbers stay put as the range grows. Where hardly any position is round, this says nothing.
+  const every = labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger) ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((n) => {
+    const hits = [...counts].filter((c) => c! % n === 0).length;
+    return hits > 2 && hits <= Math.min(room, MAX_COUNTED);
+  }) : undefined;
+  const shown = every ? labels.filter((l) => l.count! % every === 0) : labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
   return (
     <g className="prg-axes" aria-hidden="true">
       {ticks.map((t, i) => s.bare && t !== 0 ? null : (
-        <g key={t}>
-          <line x1={s.left} x2={s.right} y1={s.y(t)} y2={s.y(t)} className="prg-gridline" data-base={t === 0 || undefined} />
+        <g key={t} className="prg-tick" style={{ transform: `translateY(${s.y(t)}px)` }}>
+          <line x1={s.left} x2={s.right} y1={0} y2={0} className="prg-gridline" data-base={t === 0 || undefined} />
           {s.bare ? null : (
-            <text x={s.left - 8} y={s.y(t)} textAnchor="end" dominantBaseline="middle">
+            <text x={s.left - 8} y={0} textAnchor="end" dominantBaseline="middle">
               {s.text[i]}
             </text>
           )}
@@ -238,7 +253,7 @@ function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonl
         // Edge labels anchor inward so they are never clipped by the chart's edge.
         const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 4 ? "end" : "middle";
         return (
-          <text key={l.x} x={anchor === "end" ? s.right + 4 : l.x} y={s.bottom + 19} textAnchor={anchor}>
+          <text key={every ? l.text : l.x} className="prg-tick" style={{ transform: `translateX(${anchor === "end" ? s.right + 4 : l.x}px)` }} x={0} y={s.bottom + 19} textAnchor={anchor}>
             {l.text}
           </text>
         );
@@ -308,10 +323,11 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
         const xs = rows.map((_, i) => s.left + inset + (i / (rows.length - 1)) * (s.right - s.left - inset * 2));
         const body = (
           <>
-            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]) }))} />
+            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: formatLabel(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
             {props.y.map((key, si) => {
               let d = "";
               let pen = false;
+              let drawn = 0;
               const end = rows.reduce((last, r, i) => (isValue(r[key]) ? i : last), -1);
               const dots: ReactNode[] = [];
               rows.forEach((r, i) => {
@@ -323,8 +339,12 @@ export function LineChart({ props }: ComponentRenderProps<XYProps & { xKind?: "t
                 const alone = !pen && !isValue(rows[i + 1]?.[key]);
                 d += `${pen ? "L" : "M"}${xs[i]!.toFixed(1)},${s.y(v).toFixed(1)}`;
                 pen = true;
-                if (alone || i === end) dots.push(<circle key={i} className="prg-dot" data-series={si} cx={xs[i]} cy={s.y(v)} r={3.5} />);
+                drawn++;
+                if (alone || i === end) dots.push(<circle key={i === end ? "end" : i} className="prg-dot" data-series={si} cx={xs[i]} cy={s.y(v)} />);
               });
+              // The spare points lie on the last one: a longer line grows out of it.
+              const tail = d.slice(Math.max(d.lastIndexOf("L"), d.lastIndexOf("M")) + 1);
+              if (tail) d += `L${tail}`.repeat(POINTS - (drawn % POINTS));
               return (
                 <g key={key} className="prg-line">
                   <path d={d} className="prg-series" data-series={si} fill="none" />
@@ -377,7 +397,7 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
               ? texts.map((t, i) => {
                   const v = only[i];
                   return (
-                    <text key={i} className="prg-bar-label" data-none={!isValue(v) || undefined} x={xs[i]} y={isValue(v) && v < 0 ? s.y(v) + 16 : s.y(isValue(v) ? v : 0) - 7} textAnchor="middle" aria-hidden="true">
+                    <text key={i} className="prg-bar-label" data-none={!isValue(v) || undefined} style={{ transform: `translate(${xs[i]}px, ${isValue(v) && v < 0 ? s.y(v) + 16 : s.y(isValue(v) ? v : 0) - 7}px)` }} textAnchor="middle" aria-hidden="true">
                       {t}
                     </text>
                   );

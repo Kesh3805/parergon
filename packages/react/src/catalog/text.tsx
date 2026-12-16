@@ -69,17 +69,14 @@ export const textEntries: Record<string, CatalogEntry<never>> = {
   Markdown: {
     definition: { type: "Markdown", role: "text", props: s.object({ text: s.string() }), bindable: ["text"] },
     component: MarkdownBlock as never,
-    fallbackText: ((p: { text: string }) => p.text) as never,
   },
   Heading: {
     definition: { type: "Heading", role: "text", props: s.object({ text: s.string(), level: s.literal(2, 3, 4).optional() }), bindable: ["text"] },
     component: Heading as never,
-    fallbackText: ((p: { text: string }) => p.text) as never,
   },
   Text: {
     definition: { type: "Text", role: "text", props: s.object({ text: s.string(), tone: tone("default", "muted", "strong") }), bindable: ["text"] },
     component: Text as never,
-    fallbackText: ((p: { text: string }) => p.text) as never,
   },
   Callout: {
     definition: { type: "Callout", role: "text", props: s.object({ title: s.string().optional(), text: s.string(), tone: tone("info", "success", "warning", "danger") }) },
@@ -89,7 +86,6 @@ export const textEntries: Record<string, CatalogEntry<never>> = {
   Citation: {
     definition: { type: "Citation", role: "text", props: s.object({ label: s.string(), href: s.string().optional(), source: s.string().optional() }), urlProps: ["href"] },
     component: Citation as never,
-    fallbackText: ((p: { label: string }) => p.label) as never,
   },
   CodeBlock: {
     definition: { type: "CodeBlock", role: "text", props: s.object({ code: s.string(), language: s.string().optional(), title: s.string().optional() }), bindable: ["code"] },

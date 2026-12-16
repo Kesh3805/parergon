@@ -21,6 +21,7 @@ import {
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrivalContext, useArrivalPass, useArrivals } from "./arrival.js";
 import { useParergon } from "./provider.js";
+import { DescriptorsContext } from "./sources.js";
 import { StreamingContext } from "./streaming.js";
 import { SurfaceView } from "./surface.js";
 
@@ -39,7 +40,7 @@ export interface ParergonMessageProps {
   /** Trusted host data (tool results). Always wins over data in the message or stream. */
   readonly data?: JsonValue;
   readonly annotations?: DataAnnotations;
-  /** Automatic mode: descriptors of the host data to present (PRD §8). */
+  /** What the host data is: automatic mode presents it (PRD §8), and every mode shows the `provenance` it names. */
   readonly descriptors?: readonly DataDescriptor[];
   /** markdown: text only · auto (default): planned surfaces, else composed from descriptors · planned: given surfaces only. */
   readonly mode?: ParergonMode;
@@ -164,7 +165,7 @@ function SnapshotMessage({ message: input, id = "message", streaming = false, da
 
   useDiagnostics([...resolved.diagnostics, ...auto.diagnostics], onDiagnostic);
   if (!auto.message) return <MessageShell className={className} streaming={false} fallback={resolved.fallbackText} />;
-  return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} arrival={arrival} />;
+  return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;
 }
 
 /**
@@ -219,7 +220,7 @@ function StoreMessage({ store, messageId, data, annotations, descriptors, mode =
   useDiagnostics([...checked.diagnostics, ...auto.diagnostics], onDiagnostic);
   if (!auto.message) return <MessageShell className={className} streaming={true} fallback="" />;
   const getFrame = (surface: Surface): Frame => (!overridden && store.config.registry === registry && store.getFrame(id, surface.id)) || resolve(surface);
-  return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} arrival={arrival} />;
+  return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;
 }
 
 function MessageShell({ className, streaming, fallback }: { readonly className: string | undefined; readonly streaming: boolean; readonly fallback: string }) {
@@ -238,10 +239,11 @@ interface BodyProps {
   readonly setState: (surfaceId: string, key: string, value: unknown) => void;
   readonly onDiagnostic: ((d: Diagnostic) => void) | undefined;
   readonly className: string | undefined;
+  readonly descriptors: readonly DataDescriptor[] | undefined;
   readonly arrival: ReturnType<typeof useArrivals>;
 }
 
-function MessageBody({ message, mode, getFrame, setState, onDiagnostic, className, arrival }: BodyProps) {
+function MessageBody({ message, mode, getFrame, setState, onDiagnostic, className, descriptors, arrival }: BodyProps) {
   const { theme, brandStyle, brandName } = useParergon();
   const streaming = message.status === "streaming";
   useArrivalPass(arrival, streaming);
@@ -256,6 +258,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
     <div className={["prg-message", className].filter(Boolean).join(" ")} data-parergon-theme={theme} data-parergon-brand={brandName} style={brandStyle} data-status={message.status} aria-busy={streaming || undefined}>
       <StreamingContext.Provider value={streaming}>
       <ArrivalContext.Provider value={arrival}>
+      <DescriptorsContext.Provider value={descriptors}>
         {message.parts.map((part, index) => {
           const frame = frames.get(part.id);
           return (
@@ -268,6 +271,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
           );
         })}
         {gaps.has(message.parts.length) ? <Omitted /> : null}
+      </DescriptorsContext.Provider>
       </ArrivalContext.Provider>
       </StreamingContext.Provider>
       {message.status === "error" ? (

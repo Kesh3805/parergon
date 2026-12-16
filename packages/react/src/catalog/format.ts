@@ -70,3 +70,15 @@ export const STATE_LABEL: Record<Exclude<ValueState, "present">, string> = {
 export function rowsOf(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null && !Array.isArray(r)) : [];
 }
+
+/** What a share is measured against: the host's figure, 100 when none is named, nothing when the named one cannot be used. */
+export function maxOf(max: unknown, node: FrameNode): number | undefined {
+  if (max === undefined && stateOf(node, "/max") === "present") return 100;
+  return typeof max === "number" && max > 0 ? max : undefined;
+}
+
+/** What stands in place of rows: nothing to show, or the reason there is none. */
+export function noRows(node: FrameNode, pointer: string, none: string): string {
+  const state = stateOf(node, pointer);
+  return state === "present" ? none : STATE_LABEL[state];
+}

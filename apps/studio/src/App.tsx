@@ -57,6 +57,9 @@ function loadSaved(): Saved {
   }
 }
 
+/** The docs are published beside the Studio; a local server has only the Studio. */
+const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://kesh3805.github.io/parergon/docs/";
+
 /** #s=<scenario>&p=<event>&n=<surface>/<node> */
 function readHash(): { s?: string; p?: number; sel?: Selection; c?: string } {
   const q = new URLSearchParams(location.hash.slice(1));
@@ -138,7 +141,7 @@ export function App() {
     }
   }, [turns]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [theme, setTheme] = useState<Theme>(boot.saved.theme ?? "light");
+  const [theme, setTheme] = useState<Theme>(boot.saved.theme ?? "system");
   const [inspect, setInspect] = useState(false);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
@@ -554,6 +557,7 @@ export function App() {
           <button type="button" aria-current={space === "catalog" ? "page" : undefined} onClick={() => setSpace("catalog")}>
             Catalog
           </button>
+          {compact ? null : <a href={DOCS}>Docs</a>}
         </nav>
         <span className="spacer" />
         {space === "chat" ? (

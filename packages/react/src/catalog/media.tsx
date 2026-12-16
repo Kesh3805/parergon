@@ -80,11 +80,9 @@ export const mediaEntries: Record<string, CatalogEntry<never>> = {
   Checklist: {
     definition: { type: "Checklist", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()), labelKey: s.string(), doneKey: s.string() }), bindable: ["items"], requiresBinding: ["items"] },
     component: Checklist as never,
-    fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },
   Timeline: {
     definition: { type: "Timeline", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()), labelKey: s.string(), dateKey: s.string() }), bindable: ["items"], requiresBinding: ["items"] },
     component: Timeline as never,
-    fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },
 };

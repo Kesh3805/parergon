@@ -83,12 +83,12 @@ Parergon's own layout, tokens and components were written for this project.
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| wall / paper / inset | #dfe3e4 / #fff / #f1f3f3 | #101314 / #1c2022 / #15191a |
+| wall / paper / inset and frame mat | #dfe3e4 / #fff / #f1f3f3 | #101314 / #1c2022 / #15191a |
 | ink / muted | #15181a / #4f585c | #edf0f1 / #a6b0b4 |
 | hairline / strong hairline | ink 11 % / 18 % | white 10 % / 16 % |
 | frame, active / other | #7c1023 / #8d979b | #7c1226 / #424b4f |
 | accent (selection, focus, send) | #7c1023 | #b8324c, text #f09aa8 |
-| refused / warning / ok | #bd3a00 / #8f5b00 / #11692f | #ff9057 / #f0b955 / #5fd38d |
+| refused / warning / ok | #a03f00 / #8f5b00 / #11692f | #ff9057 / #f0b955 / #5fd38d |
 | tracks text / surface / data | #2f66a8 / #8f6400 / #7a52a0 | #5f95d6 / #b8892e / #9a78c8 |
 
 - Refusals are orange, not red: next to an oxblood frame a red would read as decoration.

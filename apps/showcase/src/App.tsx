@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import type { Policy } from "@parergon/core";
 import { Markdown } from "@parergon/react/markdown";
 import { brands, createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
@@ -5,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { CONVERSATIONS, OFFLINE, refusal, route, type Answer } from "./conversations";
 import { asMarkdown } from "./markdown";
 import { materials } from "./materials";
-import { studioUrl } from "./links";
+import { docsUrl, studioUrl } from "./links";
 import { quizEntry } from "./quiz";
 import { eventsOf, play, type Playback } from "./stream";
 
@@ -47,6 +48,7 @@ interface Turn {
 }
 
 const STUDIO = studioUrl();
+const DOCS = docsUrl();
 
 let counter = 0;
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -187,10 +189,11 @@ export function App() {
           {narrow ? null : label}
           <div className="settings" id="settings" data-open={menu}>
             <nav className="links" aria-label="Project">
-              <a href="https://github.com/Kesh3805/parergon">GitHub</a>
+              <a href={DOCS}>Docs</a>
               <a href={STUDIO}>Studio</a>
+              <a href="https://github.com/Kesh3805/parergon">GitHub</a>
             </nav>
-            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme) => setPrefs((p) => ({ ...p, theme }))} />
+            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme) => fade(() => setPrefs((p) => ({ ...p, theme })))} />
           </div>
         </aside>
 
@@ -203,6 +206,16 @@ export function App() {
       </div>
     </ParergonProvider>
   );
+}
+
+let fading: ViewTransition | undefined;
+/** Light and dark cross-fade where the browser can take a picture of the page first. */
+function fade(change: () => void) {
+  if (typeof document.startViewTransition !== "function" || reducedMotion()) change();
+  else {
+    fading?.skipTransition();
+    fading = document.startViewTransition(() => flushSync(change));
+  }
 }
 
 /** Below this width the rail becomes a header and the wall label joins the works. Matches showcase.css. */
@@ -268,9 +281,9 @@ function Log({ id, turns, renderer, onOpen, children }: { id: string; turns: rea
   useLayoutEffect(() => {
     const el = scroller.current;
     const latest = el?.querySelector<HTMLElement>(".turn:last-child");
-    if (!el || !latest || count < 2) return;
     const asked = count > seen.current && seen.current > 0;
     seen.current = count;
+    if (!el || !latest || count < 2) return;
     el.style.setProperty("--tail", `${Math.max(0, el.clientHeight - 120)}px`);
     const top = latest.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 20;
     if (asked) el.scrollTo({ top, behavior: reducedMotion() ? "instant" : "smooth" });

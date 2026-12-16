@@ -45,6 +45,9 @@ const monthly = [
 
 const env = (messageId: string) => ({ v: 1 as const, messageId, streamId: "studio" });
 
+const releaseSteps = (at: number) => ["Build", "Canary", "Roll out", "Verify"].map((name, i) => ({ name, status: i < at ? "done" : i === at ? "active" : "todo" }));
+const releaseRegions = (requests: readonly number[]) => ["Frankfurt", "Virginia", "Singapore"].map((region, i) => ({ region, requests: requests[i]! * 1000 }));
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: "markdown",
@@ -72,10 +75,10 @@ export const EXAMPLES: readonly Example[] = [
       message: "Here is the quarter so far (sample data).",
       data: { total: 774050, orders: 3184, refunds: 0, monthly: [{ month: "2026-01", revenue: 278400 }, { month: "2026-02", revenue: 175500 }, { month: "2026-03", revenue: 320150 }] },
       descriptors: [
-        { path: "/total", kind: "metric", label: "Revenue", unit: "USD" },
-        { path: "/orders", kind: "metric", label: "Orders" },
-        { path: "/refunds", kind: "metric", label: "Refunds", unit: "USD" },
-        { path: "/monthly", kind: "series", label: "Monthly revenue", unit: "USD", time: { field: "month", grain: "month" }, measures: ["revenue"] },
+        { path: "/total", kind: "metric", label: "Revenue", unit: "USD", provenance: { source: "Sample finance data", asOf: "2026-03-31" } },
+        { path: "/orders", kind: "metric", label: "Orders", provenance: { source: "Sample finance data", asOf: "2026-03-31" } },
+        { path: "/refunds", kind: "metric", label: "Refunds", unit: "USD", provenance: { source: "Sample finance data", asOf: "2026-03-31" } },
+        { path: "/monthly", kind: "series", label: "Monthly revenue", unit: "USD", time: { field: "month", grain: "month" }, measures: ["revenue"], provenance: { source: "Sample finance data", asOf: "2026-03-31" } },
       ],
     },
   },
@@ -90,6 +93,7 @@ export const EXAMPLES: readonly Example[] = [
     payload: {
       mode: "planned",
       data: { monthly },
+      descriptors: [{ path: "/monthly", kind: "table", provenance: { source: "Sample finance data", asOf: "2026-03-31" } }],
       message: {
         id: "planned",
         status: "complete",
@@ -103,7 +107,8 @@ export const EXAMPLES: readonly Example[] = [
               revision: 0,
               rootId: "root",
               nodes: {
-                root: { id: "root", type: "Stack", props: { gap: "md" }, children: ["region", "kpis", "trend", "table"] },
+                root: { id: "root", type: "Stack", props: { gap: "md" }, children: ["card", "table"] },
+                card: { id: "card", type: "Card", props: {}, children: ["region", "kpis", "trend"] },
                 region: { id: "region", type: "Select", props: { label: "Region", stateKey: "region", options: ["North", "South"], defaultValue: "North" } },
                 kpis: { id: "kpis", type: "Grid", props: { columns: 2 }, children: ["sum", "best"] },
                 sum: { id: "sum", type: "Kpi", props: { label: "Quarter revenue", unit: "USD", value: { path: "/monthly", pipe: [{ filter: { field: "region", eq: { state: "region" } } }, { sum: "revenue" }] } } },
@@ -159,6 +164,44 @@ export const EXAMPLES: readonly Example[] = [
         { ...env("stream"), seq: 4, type: "data.patch", ops: [{ op: "replace", path: "/latency", value: 212 }, { op: "add", path: "/errors", value: 0.4 }] },
         { ...env("stream"), seq: 5, type: "text.delta", partId: "t", delta: "Latency is within the usual range; errors are slightly up." },
         { ...env("stream"), seq: 6, type: "message.end" },
+      ],
+    },
+  },
+  {
+    id: "release",
+    group: "Streaming",
+    kind: "stream",
+    title: "A release, live",
+    summary: "One surface, then only data patches: the steps fill, the gauge sweeps and the ranking reorders. The model writes none of the figures.",
+    prompt: "How is the release going?",
+    keywords: ["release", "rollout", "progress", "live", "launch", "steps", "gauge", "ranking"],
+    payload: {
+      events: [
+        { ...env("release"), seq: 0, type: "message.start", data: { traffic: 5, steps: releaseSteps(1), regions: releaseRegions([120, 80, 40]) } },
+        { ...env("release"), seq: 1, type: "text.delta", partId: "t", delta: "The release is rolling out now (sample data)." },
+        {
+          ...env("release"),
+          seq: 2,
+          type: "surface.snapshot",
+          surface: {
+            id: "release",
+            revision: 0,
+            rootId: "root",
+            nodes: {
+              root: { id: "root", type: "Card", props: { title: "Release 412" }, children: ["steps", "gauge", "regions"] },
+              steps: { id: "steps", type: "Steps", props: { items: { path: "/steps" }, labelKey: "name", statusKey: "status" } },
+              gauge: { id: "gauge", type: "Gauge", props: { label: "Traffic on the new version", unit: "%", value: { path: "/traffic" } } },
+              regions: { id: "regions", type: "Ranking", props: { title: "Requests served", label: "region", value: "requests", data: { path: "/regions" } } },
+            },
+          },
+        },
+        ...([[25, 1, [310, 420, 160]], [50, 2, [640, 590, 780]], [80, 2, [910, 1180, 1240]], [100, 4, [1320, 1490, 1860]]] as const).map(([traffic, step, requests], i) => ({
+          ...env("release"),
+          seq: 3 + i,
+          type: "data.patch" as const,
+          ops: [{ op: "replace" as const, path: "/traffic", value: traffic }, { op: "replace" as const, path: "/steps", value: releaseSteps(step) }, { op: "replace" as const, path: "/regions", value: releaseRegions(requests) }],
+        })),
+        { ...env("release"), seq: 7, type: "message.end" },
       ],
     },
   },
@@ -251,7 +294,7 @@ export const EXAMPLES: readonly Example[] = [
     keywords: ["ticket","tickets","support","open","issue","priority","ai sdk","sdk"],
     payload: {
       trustedTools: ["searchTickets"],
-      descriptors: [{ path: "/tools/call_1/tickets", kind: "table", label: "Open tickets", key: "id" }],
+      descriptors: [{ path: "/tools/call_1/tickets", kind: "table", label: "Open tickets", key: "id", provenance: { source: "Sample help desk" } }],
       uiMessage: {
         id: "ai-sdk",
         role: "assistant",

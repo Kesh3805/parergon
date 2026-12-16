@@ -7,15 +7,16 @@ An intelligent presentation SDK for streaming AI responses: agent output becomes
 - Decisions: [docs/decisions.md](docs/decisions.md) · Traceability: [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md) · Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
 - Studio design: [docs/studio/DESIGN.md](docs/studio/DESIGN.md)
 
-**Try it:** [showcase](https://kesh3805.github.io/parergon/) (an assistant built on Parergon) · [Studio](https://kesh3805.github.io/parergon/studio/) (devtools and the component catalog). Both replay recorded answers; no model is called.
+**Try it:** [docs](https://kesh3805.github.io/parergon/docs/) (every example runs in the page) · [showcase](https://kesh3805.github.io/parergon/) (an assistant built on Parergon) · [Studio](https://kesh3805.github.io/parergon/studio/) (devtools and the component catalog). All three run offline; no model is called.
 
 ## Workspace
 
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, RFC 6901 bindings with value states, operator pipes and local state, RFC 6902 subset, Standard Schema registry, surface validator, streaming reducer and store, resolved frames, replay, Automatic-mode composition, AI SDK `UIMessage` adapter, A2UI 1.0 adapter (a subset) |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 31 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, 38 built-in components, sanitized lazy Markdown (GFM, and maths as MathML), first-party SVG charts with table fallbacks, host actions, themes |
 | `apps/showcase` | Showcase: an assistant app with its own shell and brand: an introduction, then five conversations, one per PRD flagship experience, rendered through Parergon (offline, no model) |
+| `apps/docs` | Docs: guides, reference and a page for every component, with examples that run (offline, no model) |
 | `apps/studio` | Studio: a chat whose recorded answers stream through the engine with their UI inline (offline, no model), plus devtools to travel through each answer's events, a catalog of every component with a live example, its props and its contract, see where every bound value came from, inject faults to see refusals, and export the scenario as React, JSONL or a Vitest test |
 
 ## Smooth by default
@@ -32,7 +33,7 @@ A Markdown answer needs nothing else. With trusted data and descriptors, the sam
 import { ParergonMessage, ParergonProvider, type DataDescriptor } from "@parergon/react";
 import "@parergon/react/styles.css";
 
-const descriptors: DataDescriptor[] = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }];
+const descriptors: DataDescriptor[] = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD", provenance: { source: "Finance export", asOf: "2026-06-30" } }];
 
 export const Answer = ({ text, result }: { text: string; result: { total: number } }) => (
   <ParergonProvider onDiagnostic={(d) => console.warn(d.code, d.message)}>
@@ -120,12 +121,12 @@ All 43 of A2UI's official basic-catalog examples render, and none is refused as 
 ```tsx
 import { defaultCatalog, defineComponent, ParergonProvider, s } from "@parergon/react";
 
-const Gauge = defineComponent<{ label: string; value: number }>({
-  definition: { type: "Gauge", role: "data", props: s.object({ label: s.string(), value: s.number() }), bindable: ["value"], requiresBinding: ["value"] },
+const Meter = defineComponent<{ label: string; value: number }>({
+  definition: { type: "Meter", role: "data", props: s.object({ label: s.string(), value: s.number() }), bindable: ["value"], requiresBinding: ["value"] },
   component: ({ props }) => <meter aria-label={props.label} min={0} max={1} value={props.value} />,
   fallbackText: (props) => props.label,
 });
-const catalog = { ...defaultCatalog, Gauge };
+const catalog = { ...defaultCatalog, Meter };
 
 export const App = () => <ParergonProvider registry={catalog}>{/* … */}</ParergonProvider>;
 ```
@@ -152,8 +153,9 @@ Any `--prg-*` token can still be overridden on `.prg-message` directly.
 ```
 pnpm install
 pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
-pnpm e2e                    # Playwright against production builds of the Studio and the showcase (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
+pnpm e2e                    # Playwright against production builds of the Studio, the showcase and the docs (PW_CHANNEL=msedge or chrome uses an installed browser; otherwise run `pnpm --filter @parergon/studio exec playwright install chromium` first)
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
+pnpm -C apps/docs dev       # the docs at http://localhost:5182
 pnpm -C apps/showcase dev     # the showcase at http://localhost:5180
 pnpm site                   # the GitHub Pages site, built into _site
 ```

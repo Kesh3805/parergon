@@ -137,31 +137,21 @@ const business: Conversation = {
     id: "analysis",
     mode: "planned",
     data: { months, regions, changes },
+    descriptors: ["months", "regions", "changes"].map((name) => ({ path: `/${name}`, kind: "table", provenance: { source: "Sample sales data", asOf: "2026-06-30" } })),
     message: {
       id: "analysis",
       status: "complete",
       parts: [
         text("intro", "Second-quarter revenue was **$1.48M**, up 17% on the first quarter. West drove most of the gain, up 38%, while South was nearly flat. Switch the period to compare the two quarters; every figure below follows it."),
         surface("q", "root", {
-          root: { type: "Stack", props: { gap: "lg" }, children: ["period", "kpis", "trend", "table"] },
-          period: { type: "Select", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
+          root: { type: "Card", props: {}, children: ["period", "kpis", "trend", "regions"] },
+          period: { type: "Segmented", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
           kpis: { type: "Grid", props: { columns: 3 }, children: ["rev", "orders", "best"] },
           rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "revenue" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "orders" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "best" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           trend: { type: "LineChart", props: { title: "Revenue by month", unit: "USD", x: "month", xLabel: "Month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months", pipe: inPeriod } } },
-          table: {
-            type: "Table",
-            props: {
-              caption: "Revenue by region",
-              columns: [
-                { key: "region", label: "Region" },
-                { key: "revenue", label: "Revenue", unit: "USD", align: "end" },
-                { key: "change", label: "vs. previous quarter", unit: "%", align: "end" },
-              ],
-              rows: { path: "/regions", pipe: [...inPeriod, { sort: { field: "revenue", dir: "desc" } }] },
-            },
-          },
+          regions: { type: "Ranking", props: { title: "Revenue by region, against the quarter before", label: "region", value: "revenue", unit: "USD", change: "change", changeUnit: "%", data: { path: "/regions", pipe: inPeriod } } },
         }),
       ],
     },
@@ -193,20 +183,18 @@ const learning: Conversation = {
     id: "learning",
     mode: "planned",
     data: { growth },
+    descriptors: [{ path: "/growth", kind: "table", provenance: { source: "Calculated by this page from the rate and the years" } }],
     message: {
       id: "learning",
       status: "complete",
       parts: [
         text("concept", "With **simple interest** you earn the same amount every year, because interest is paid only on what you put in. With **compound interest**, each year's interest is added to the balance, so next year you earn interest on the interest too.\n\nThe gap is small at first and then widens quickly. Move the sliders to see it."),
         surface("calc", "root", {
-          root: { type: "Stack", props: { gap: "lg" }, children: ["controls", "kpis", "chart"] },
+          root: { type: "Card", props: {}, children: ["worth", "chart", "controls"] },
           controls: { type: "Grid", props: { columns: 2 }, children: ["rate", "years"] },
           rate: { type: "Slider", props: { label: "Annual rate", min: 1, max: 10, step: 1, stateKey: "rate", defaultValue: 5, unit: "%" } },
           years: { type: "Slider", props: { label: "Years", min: 1, max: 30, step: 1, stateKey: "years", defaultValue: 20 } },
-          kpis: { type: "Grid", props: { columns: 3 }, children: ["c", "s", "x"] },
-          c: { type: "Kpi", props: { label: "$1,000 with compounding", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "compound" }] } } },
-          s: { type: "Kpi", props: { label: "With simple interest", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "simple" }] } } },
-          x: { type: "Kpi", props: { label: "Interest on interest", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "extra" }] } } },
+          worth: { type: "Kpi", props: { label: "What $1,000 grows to", unit: "USD", value: { path: "/growth", pipe: [atRate, atYear, { sum: "compound" }] }, delta: { path: "/growth", pipe: [atRate, atYear, { sum: "extra" }] }, deltaLabel: "from interest on interest", goodWhen: "up" } },
           chart: { type: "LineChart", props: { title: "Balance over time", unit: "USD", x: "year", xLabel: "Year", y: ["compound", "simple"], labels: ["With compounding", "Simple interest"], data: { path: "/growth", pipe: [atRate, { filter: { field: "year", lte: { state: "years" } } }, { select: ["year", "compound", "simple"] }] } } },
         }),
         text("check", "A quick check before you go:"),
@@ -241,7 +229,7 @@ export function refusal(plan: string, seats: number): string | undefined {
   return seats > cap ? `${plan} allows up to ${cap} seats. Choose a larger plan, or fewer seats.` : undefined;
 }
 const cost = plans.flatMap((p) =>
-  Array.from({ length: 20 }, (_, i) => (i + 1) * 5)
+  Array.from({ length: 100 }, (_, i) => i + 1)
     .filter((seats) => seats <= caps[p.plan]!)
     .map((seats) => ({ plan: p.plan, seats, monthly: p.price * seats })),
 );
@@ -258,6 +246,7 @@ const decision: Conversation = {
     id: "decision",
     mode: "planned",
     data: { plans, cost },
+    descriptors: ["plans", "cost"].map((name) => ({ path: `/${name}`, kind: "table", provenance: { source: "Sample price list" } })),
     message: {
       id: "decision",
       status: "complete",
@@ -280,11 +269,11 @@ const decision: Conversation = {
               rows: { path: "/plans" },
             },
           },
-          form: { type: "Form", props: { title: "Change plan", submitLabel: "Switch plan", onSubmit: { action: "choose_plan", payload: { plan: { state: "plan" }, seats: { state: "seats" } } } }, children: ["body"] },
-          body: { type: "Stack", props: {}, children: ["fields", "cost"] },
-          fields: { type: "Grid", props: { columns: 2 }, children: ["plan", "seats"] },
-          plan: { type: "Select", props: { label: "Plan", stateKey: "plan", options: ["Starter", "Team", "Business"], defaultValue: "Team" } },
-          seats: { type: "Slider", props: { label: "Seats", min: 5, max: 100, step: 5, stateKey: "seats", defaultValue: 40 } },
+          form: { type: "Form", props: { submitLabel: "Switch plan", onSubmit: { action: "choose_plan", payload: { plan: { state: "plan" }, seats: { state: "seats" } } } }, children: ["body"] },
+          body: { type: "Stack", props: {}, children: ["plan", "size"] },
+          size: { type: "Grid", props: { columns: 2 }, children: ["seats", "cost"] },
+          plan: { type: "Choices", props: { label: "Change plan to", stateKey: "plan", options: { path: "/plans" }, valueKey: "plan", amountKey: "price", unit: "USD", amountLabel: "per seat", detailKey: "seats", defaultValue: "Team" } },
+          seats: { type: "Slider", props: { label: "Seats", min: 1, max: 100, step: 1, stateKey: "seats", defaultValue: 40 } },
           cost: { type: "Kpi", props: { label: "Monthly cost", unit: "USD", value: { path: "/cost", pipe: [{ filter: { field: "plan", eq: { state: "plan" } } }, { filter: { field: "seats", eq: { state: "seats" } } }, { sum: "monthly" }] } } },
         }),
       ],
@@ -390,8 +379,8 @@ const compatibility: Conversation = {
     mode: "auto",
     message: fromUIMessage(uiMessage, { trustedTools: ["findLateOrders"] }),
     descriptors: [
-      { path: "/tools/call_1/late", kind: "metric", label: "Late orders" },
-      { path: "/tools/call_1/orders", kind: "table", label: "Late orders", key: "id" },
+      { path: "/tools/call_1/late", kind: "metric", label: "Late orders", provenance: { source: "Sample order data" } },
+      { path: "/tools/call_1/orders", kind: "table", label: "Late orders", key: "id", provenance: { source: "Sample order data" } },
     ],
   },
 };

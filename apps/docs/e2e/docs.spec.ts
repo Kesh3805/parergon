@@ -1,0 +1,129 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "automatic/", "actions/", "custom-components/", "theming/", "models-and-agents/", "components/", "components/choices/", "api/", "protocol/", "security/", "accessibility/", "status/"];
+
+/** Page errors and console errors are failures, whatever the test is about. */
+test.beforeEach(({ page }) => {
+  page.on("pageerror", (e) => expect(e.message, "page error").toBe(""));
+  page.on("console", (m) => m.type() === "error" && expect(m.text(), "console error").toBe(""));
+});
+
+const ready = async (page: Page) => {
+  const live = page.locator("[data-live]").first();
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  return live;
+};
+async function axe(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`no page has an accessibility violation, in ${scheme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    for (const path of PAGES) {
+      await page.goto(path);
+      if (await page.locator("[data-live]").count()) await ready(page);
+      expect(await axe(page), `/${path}`).toEqual([]);
+    }
+  });
+
+test("every page is whole before any script runs, and links only to pages that exist", async ({ browser, request, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL: baseURL! });
+  await page.goto("");
+  await expect(page.locator(".prg-kpi-value")).toHaveText("$2,747,000");
+  await expect(page.getByRole("img", { name: /^Line chart/ })).toBeVisible();
+  const links = await page.locator('a[href]:not([href^="http"]):not([href^="#"])').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+  for (const url of new Set(links)) expect((await (await request.get(url)).text()).includes("<h1>"), url).toBe(true);
+  await page.goto("components/ranking/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ranking");
+  await page.getByRole("link", { name: "All docs" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI answers as real interface");
+  await page.close();
+});
+
+test("an example works: the streamed answer plays again and ends the same", async ({ page }) => {
+  await page.goto("");
+  const live = await ready(page);
+  await live.getByRole("button", { name: "Stream it again" }).click();
+  await expect(live.locator(".prg-kpi-value")).toHaveCount(0);
+  await expect(live.locator(".prg-kpi-value")).toHaveText("$2,747,000");
+});
+
+test("one control moves every figure that reads it", async ({ page }) => {
+  await page.goto("data/");
+  const live = page.locator('[data-live="planned"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  await expect(live.locator(".prg-kpi-value")).toHaveText("$1,482,000");
+  await live.getByRole("radio", { name: "Q1" }).check();
+  await expect(live.locator(".prg-kpi-value")).toHaveText("$1,265,000");
+  await expect(live.locator(".prg-ranking-name").first()).toHaveText("North");
+});
+
+test("the refused figure is nowhere on the page, and the reason is", async ({ page }) => {
+  await page.goto("how-it-works/");
+  const live = await ready(page);
+  await expect(live.getByText("$1,482,000")).toBeVisible();
+  await expect(live.getByText("9,999,999")).toHaveCount(0);
+  await expect(live.getByText("binding.required")).toBeVisible();
+});
+
+test("an action asks first, then reports what the app said", async ({ page }) => {
+  await page.goto("actions/");
+  const live = await ready(page);
+  await live.getByRole("button", { name: /increase|more/i }).click();
+  await live.getByRole("button", { name: "Change seats" }).click();
+  await expect(live.getByText("Change to 13 seats?")).toBeVisible();
+  await live.getByRole("button", { name: /confirm|yes|continue/i }).click();
+  await expect(live.getByText("Changed to 13 seats.")).toBeVisible();
+});
+
+test("search opens from the keyboard, finds a component and goes there", async ({ page }) => {
+  await page.goto("data/");
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("combobox", { name: "Search the docs" });
+  await expect(box).toBeFocused();
+  await box.fill("rank");
+  await expect(page.getByRole("option").first()).toContainText("Ranking");
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/components\/ranking\/$/);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox").fill("zzz");
+  await expect(page.getByText("Nothing found for “zzz”.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a theme is kept from page to page, and examples wear it", async ({ page }) => {
+  await page.goto("");
+  await ready(page);
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator(".prg-message").first()).toHaveAttribute("data-parergon-theme", "dark");
+  await page.goto("data/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+  const live = await ready(page);
+  await expect(live.locator(".prg-message")).toHaveAttribute("data-parergon-theme", "dark");
+});
+
+test("a phone: the menu opens, and no page scrolls sideways @responsive", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const width of [320, 412])
+    for (const path of PAGES) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `/${path} at ${width}`).toBeLessThanOrEqual(0);
+    }
+  await page.goto("");
+  const menu = page.getByRole("button", { name: "Menu" });
+  await expect(page.getByRole("link", { name: "Theming" })).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("link", { name: "Theming" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Theming");
+});

@@ -321,7 +321,7 @@ describe("Accessibility (PRD §14)", () => {
       rev: 42,
     };
     const nodes: Record<string, unknown> = {
-      root: { id: "root", type: "Stack", props: {}, children: ["h", "t", "md", "call", "cite", "code", "row", "card", "sec", "tabs", "acc", "div", "kv", "prog", "line", "bar", "donut", "spark", "form", "img", "check", "time", "btn"] },
+      root: { id: "root", type: "Stack", props: {}, children: ["h", "t", "md", "call", "cite", "code", "row", "card", "sec", "tabs", "acc", "div", "kv", "prog", "line", "bar", "donut", "spark", "form", "img", "check", "time", "btn", "rank", "gauge", "steps"] },
       h: { id: "h", type: "Heading", props: { text: "Report", level: 2 } },
       t: { id: "t", type: "Text", props: { text: "Body" } },
       md: { id: "md", type: "Markdown", props: { text: "Some *markdown*" } },
@@ -346,7 +346,14 @@ describe("Accessibility (PRD §14)", () => {
       bar: { id: "bar", type: "BarChart", props: { title: "Bars", data: { path: "/sales" }, x: "month", y: ["revenue"] } },
       donut: { id: "donut", type: "DonutChart", props: { title: "Share", data: { path: "/parts" }, label: "label", value: "value" } },
       spark: { id: "spark", type: "Sparkline", props: { label: "Spark", data: { path: "/sales" }, y: "revenue" } },
-      form: { id: "form", type: "Form", props: { title: "Prefs", onSubmit: { action: "save" } }, children: ["sel", "sl", "cb", "tf"] },
+      form: { id: "form", type: "Form", props: { title: "Prefs", onSubmit: { action: "save" } }, children: ["sel", "sl", "cb", "tf", "seg", "sw", "stp", "cho"] },
+      seg: { id: "seg", type: "Segmented", props: { label: "View", stateKey: "view", options: ["Day", "Week"], defaultValue: "Week" } },
+      sw: { id: "sw", type: "Switch", props: { label: "Compare", stateKey: "compare" } },
+      stp: { id: "stp", type: "Stepper", props: { label: "Guests", stateKey: "guests", min: 1, max: 3 } },
+      cho: { id: "cho", type: "Choices", props: { label: "Pick", stateKey: "pick", options: { path: "/parts" }, valueKey: "label", amountKey: "value" } },
+      rank: { id: "rank", type: "Ranking", props: { title: "Ranked", data: { path: "/parts" }, label: "label", value: "value" } },
+      gauge: { id: "gauge", type: "Gauge", props: { label: "Done", value: { path: "/rev" } } },
+      steps: { id: "steps", type: "Steps", props: { title: "Process", items: { path: "/tasks" }, labelKey: "title", statusKey: "status" } },
       sel: { id: "sel", type: "Select", props: { label: "Plan", stateKey: "plan", options: ["Free", "Pro"] } },
       sl: { id: "sl", type: "Slider", props: { label: "Seats", min: 1, max: 50, stateKey: "seats" } },
       cb: { id: "cb", type: "Checkbox", props: { label: "Annual", stateKey: "annual" } },
@@ -360,11 +367,11 @@ describe("Accessibility (PRD §14)", () => {
     const { container } = wrap(<ParergonMessage message={plannedMessage(nodes, "root", data)} onDiagnostic={(d) => diagnostics.push(d as never)} />, { actions: { save: { handler: () => "ok" } } });
     expect(diagnostics.filter((d) => (d as unknown as { severity: string }).severity === "error")).toEqual([]);
     expect(container.querySelectorAll(".prg-fallback")).toHaveLength(0);
-    expect(Object.keys(defaultCatalog)).toHaveLength(31);
+    expect(Object.keys(defaultCatalog)).toHaveLength(38);
     await expectNoSeriousA11yViolations(container);
   });
 
-  it("Slider and Checkbox write state; Select labels are associated", () => {
+  it("Slider and Checkbox write state; Select labels are associated", async () => {
     const msg = plannedMessage({
       root: { id: "root", type: "Stack", props: {}, children: ["sl", "cb", "out"] },
       sl: { id: "sl", type: "Slider", props: { label: "Seats", min: 1, max: 10, stateKey: "seats", defaultValue: 2 } },
@@ -375,7 +382,7 @@ describe("Accessibility (PRD §14)", () => {
     const slider = screen.getByLabelText("Seats") as HTMLInputElement;
     expect(slider.value).toBe("2");
     fireEvent.change(slider, { target: { value: "7" } });
-    expect((screen.getByLabelText("Seats") as HTMLInputElement).value).toBe("7");
+    await waitFor(() => expect((screen.getByLabelText("Seats") as HTMLInputElement).value).toBe("7"));
     const checkbox = screen.getByLabelText("Annual") as HTMLInputElement;
     fireEvent.click(checkbox);
     expect((screen.getByLabelText("Annual") as HTMLInputElement).checked).toBe(true);

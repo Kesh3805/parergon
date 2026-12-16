@@ -9,8 +9,8 @@
 
   --bg: #dfe3e4;
   --panel: #ffffff;
-  --canvas: #ffffff;
-  --stage: #f1f3f3;
+  --canvas: #f1f3f3;
+  --stage: #e9ecec;
   --ink: #15181a;
   --ink-2: #394044;
   --muted: #4f585c;
@@ -27,8 +27,8 @@
   --accent: #7c1023;
   --accent-text: #7c1023;
   --accent-wash: rgb(124 16 35 / 0.08);
-  --refused: #bd3a00;
-  --refused-wash: rgb(189 58 0 / 0.09);
+  --refused: #a03f00;
+  --refused-wash: rgb(160 63 0 / 0.09);
   --warning: #8f5b00;
   --warning-wash: rgb(196 132 0 / 0.12);
   --ok: #11692f;
@@ -122,6 +122,37 @@ html.resizing * {
   overflow: hidden;
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
+/* One quiet scrollbar everywhere: a round thumb, no arrows, no track. Windows draws its own otherwise. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: none;
+}
+::-webkit-scrollbar-track {
+  margin: 8px 14px;
+  background: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+  }
+}
+
 :where(.studio button:not(.sheet *, .catalog-stage *)),
 :where(.studio input:not(.sheet *, .catalog-stage *)),
 :where(.studio select:not(.sheet *, .catalog-stage *)) {
@@ -1996,7 +2027,7 @@ kbd {
   padding: 6px 0;
 }
 .pulse,
-.answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+.answer-body[data-streaming] .prg-message > :last-child:not(.prg-surface, :has(.prg-surface)) :is(p, li, h2, h3, h4):last-child::after {
   display: inline-block;
   width: 0.62em;
   height: 0.62em;
@@ -2004,7 +2035,7 @@ kbd {
   background: var(--ink);
   animation: breathe 1.4s ease-in-out infinite;
 }
-.answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+.answer-body[data-streaming] .prg-message > :last-child:not(.prg-surface, :has(.prg-surface)) :is(p, li, h2, h3, h4):last-child::after {
   content: "";
   margin-inline-start: 0.3em;
   vertical-align: 0.02em;
@@ -2015,7 +2046,7 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   .pulse,
-  .answer-body[data-streaming] .prg-message > :last-child :is(p, li, h2, h3, h4):last-child::after {
+  .answer-body[data-streaming] .prg-message > :last-child:not(.prg-surface, :has(.prg-surface)) :is(p, li, h2, h3, h4):last-child::after {
     animation: none;
   }
 }
@@ -2112,7 +2143,7 @@ kbd {
   gap: 8px;
   padding: 7px 7px 7px 20px;
   border-radius: 26px;
-  background: var(--canvas);
+  background: var(--panel);
   box-shadow: var(--shadow-card);
 }
 .composer:focus-within {
@@ -2345,7 +2376,10 @@ kbd {
   gap: 2px;
   margin-inline-start: 14px;
 }
-.studio .spaces button {
+.studio .spaces :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   border: 0;
   background: none;
   box-shadow: none;
@@ -2357,7 +2391,7 @@ kbd {
   font-weight: 500;
   transition: color var(--quick) var(--ease), background-color var(--quick) var(--ease);
 }
-.studio .spaces button:hover {
+.studio .spaces :is(button, a):hover {
   color: var(--ink);
   background: var(--hover);
 }
@@ -2394,7 +2428,7 @@ kbd {
 .catalog-search svg {
   position: absolute;
   top: 50%;
-  left: 23px;
+  left: 26px;
   width: 14px;
   height: 14px;
   margin-top: -7px;
@@ -2405,10 +2439,10 @@ kbd {
 }
 .catalog-search input {
   width: 100%;
-  height: 34px;
-  padding: 0 10px 0 32px;
+  height: 38px;
+  padding: 0 14px 0 36px;
   border: 0;
-  border-radius: var(--r);
+  border-radius: 999px;
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
@@ -2427,9 +2461,9 @@ kbd {
 .catalog-list h2 {
   display: flex;
   justify-content: space-between;
-  margin: 14px 8px 4px;
+  margin: 18px 14px 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -2456,8 +2490,8 @@ kbd {
   box-shadow: none;
   cursor: pointer;
   gap: 1px;
-  padding: 7px 10px;
-  border-radius: var(--r-sm);
+  padding: 8px 14px;
+  border-radius: 999px;
   text-align: start;
   transition: background-color var(--quick) var(--ease);
 }
@@ -2465,7 +2499,12 @@ kbd {
   background: var(--hover);
 }
 .studio .catalog-list button[aria-current="true"] {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+/* The frame is ours. Another brand hangs on a plain wall. */
+.catalog-stage[data-plain] {
+  border-color: transparent;
+  box-shadow: none;
 }
 .catalog-list b {
   color: var(--ink);
@@ -2723,9 +2762,9 @@ kbd {
 .studio .to-bottom {
   grid-area: 2 / 1;
   align-self: end;
-  justify-self: center;
+  justify-self: end;
   z-index: 3;
-  margin: 0 0 12px;
+  margin: 0 14px 12px;
   display: grid;
   place-items: center;
   width: 34px;

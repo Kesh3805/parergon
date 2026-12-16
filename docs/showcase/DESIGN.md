@@ -8,8 +8,8 @@ A *parergon* is the frame around a work. So the showcase is a gallery wall: ever
 
 - **The frame is the only ornament.** One flat band of oxblood with round corners that follow the panels inside it. A square, thicker frame with an inner shadow was used until 16 Dec 2026 and rejected in review as dated. Mitred, shaded sides were tried and dropped: they read as a bevelled CSS border. Nothing else on the page has a shadow deeper than a card's.
 - **One typeface.** Familjen Grotesk (OFL, bundled through Fontsource), from 14 px labels to 40 px questions. Weight and size carry the hierarchy.
-- **Colours.** Wall #dfe3e4, paper #ffffff, ink #15181a, oxblood #7c1023. At night: wall #101314, paper #1c2022, and the accent becomes #f09aa8 where it carries text and #c43d57 where it fills a button or slider (a pink button outshone the frame).
-- **Answers wear the host's brand.** Messages render in the SDK's `Gallery` preset, so controls and charts match the wall. KPIs, forms and the quiz have no boxes of their own: inside a frame they do not need one.
+- **Colours.** Wall #dfe3e4, the mat inside the frame #f1f3f3, cards and labels #ffffff, ink #15181a, oxblood #7c1023. At night: wall #101314, paper #1c2022, and the accent becomes #f09aa8 where it carries text and #cc415c where it fills a button or slider (a pink button outshone the frame).
+- **Answers wear the host's brand.** Messages render in the SDK's `Gallery` preset, so controls and charts match the wall. An answer's figures, chart and controls share one white card on the mat (ADR-022), and the line under them names the sample data they come from.
 
 ### History
 

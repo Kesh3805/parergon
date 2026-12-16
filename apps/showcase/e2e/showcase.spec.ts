@@ -36,6 +36,7 @@ test.describe("flagship experiences (PRD §4)", () => {
     await r.getByLabel("Period").selectOption({ label: "Q1 2026" });
     await expect(chart).toHaveAttribute("aria-label", /from Jan to Mar/);
     await expect(r.getByText("$1,265,000")).toBeVisible();
+    await expect(r.locator(".prg-source")).toHaveText("Source: Sample sales data, as of Jun 30, 2026");
     await expect(r.getByRole("table", { name: "Revenue by region" }).locator("tbody tr").first()).toContainText("North");
   });
 
@@ -44,14 +45,26 @@ test.describe("flagship experiences (PRD §4)", () => {
     await settled(page);
     const r = reply(page);
     await expect(r.locator(".prg-kpi-value").first()).toHaveText("$2,653");
-    await r.getByRole("slider", { name: "Years" }).focus();
+    const years = r.getByRole("slider", { name: "Years" });
+    await years.scrollIntoViewIfNeeded();
+    const box = (await years.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(30);
+    await page.mouse.up();
+    await expect(years).toHaveValue((await years.getAttribute("max"))!); // a quick click lands where it was made
+    await years.focus();
     await page.keyboard.press("Home");
-    await expect(r.locator(".prg-kpi-value")).toHaveText(["$1,050", "$1,050", "$0"]);
+    await expect(r.locator(".prg-kpi-value")).toHaveText("$1,050");
     await page.keyboard.press("End");
-    await expect(r.locator(".prg-kpi-value")).toHaveText(["$4,322", "$2,500", "$1,822"]);
+    await expect(r.locator(".prg-kpi-value")).toHaveText("$4,322");
+    await expect(r.locator(".prg-kpi-change")).toContainText("$1,822");
+    await expect(r.locator(".prg-legend-value")).toHaveText(["$4,322", "$2,500"]);
     await r.getByRole("slider", { name: "Annual rate" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(r.locator(".prg-kpi-value")).toHaveText(["$5,743", "$2,800", "$2,943"]);
+    await expect(r.locator(".prg-kpi-value")).toHaveText("$5,743");
+    await expect(r.locator(".prg-kpi-change")).toContainText("$2,943");
+    await expect(r.locator(".prg-source")).toHaveText("Source: Calculated by this page from the rate and the years");
     await expect(r.getByRole("img", { name: /^Line chart/ })).toHaveAttribute("aria-label", /to \$5,743/);
     await r.getByLabel("About 7 years").check();
     await expect(r.getByRole("status").filter({ hasText: "Not quite." })).toBeVisible();

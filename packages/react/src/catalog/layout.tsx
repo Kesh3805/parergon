@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from "react";
-import { useTabSlide } from "../motion.js";
+import { usePillSlide } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { s } from "./schema.js";
 
@@ -65,7 +65,7 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
   const selected = Math.trunc(typeof raw === "number" && raw >= 0 && raw < count ? raw : Math.min(Math.max(props.defaultValue ?? 0, 0), Math.max(count - 1, 0)));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement>(null);
-  useTabSlide(list, selected);
+  usePillSlide(list, selected);
   const select = (i: number) => {
     state.set(key, i);
     refs.current[i]?.focus();
@@ -121,23 +121,22 @@ function Divider() {
   return <hr className="prg-divider" />;
 }
 
-const container = (type: string, schema: ReturnType<typeof s.object>, component: unknown, fallback?: (p: never) => string): CatalogEntry<never> => ({
+const container = (type: string, schema: ReturnType<typeof s.object>, component: unknown): CatalogEntry<never> => ({
   definition: { type, role: "layout", props: schema, children: "any", bindable: [] },
   component: component as never,
-  ...(fallback ? { fallbackText: fallback } : {}),
 });
 
 export const layoutEntries: Record<string, CatalogEntry<never>> = {
   Stack: container("Stack", s.object({ gap: gap() }), Stack),
   Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional(), justify: s.literal("start", "center", "end", "between").optional() }), Row),
   Grid: container("Grid", s.object({ columns: s.number().optional() }), Grid),
-  Card: container("Card", s.object({ title: s.string().optional() }), Card, ((p: { title?: string }) => p.title ?? "") as never),
-  Section: container("Section", s.object({ title: s.string().optional() }), Section, ((p: { title?: string }) => p.title ?? "") as never),
+  Card: container("Card", s.object({ title: s.string().optional() }), Card),
+  Section: container("Section", s.object({ title: s.string().optional() }), Section),
   Tabs: {
     definition: { type: "Tabs", role: "layout", props: s.object({ labels: s.array(s.string()), stateKey: s.string().optional(), defaultValue: s.number().optional() }), children: "any" },
     component: Tabs as never,
     fallbackText: ((p: { labels: string[] }) => p.labels.join(", ")) as never,
   },
-  Accordion: container("Accordion", s.object({ title: s.string(), open: s.boolean().optional() }), Accordion, ((p: { title: string }) => p.title) as never),
+  Accordion: container("Accordion", s.object({ title: s.string(), open: s.boolean().optional() }), Accordion),
   Divider: { definition: { type: "Divider", role: "layout", props: s.object({}) }, component: Divider as never },
 };
