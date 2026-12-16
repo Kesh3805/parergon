@@ -3,7 +3,7 @@
 import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, plural, tidy, vars } from "../sets/shared.js";
-import { any, Bar, Curve, daysBetween, Facts, Head, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
+import { any, Bar, Curve, daysBetween, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
 
 /** The stars a rating fills, of five. The figure is beside them for everyone. */
 const Stars = ({ rating, reviews }: { readonly rating: number | undefined; readonly reviews?: number | undefined }) =>
@@ -28,8 +28,11 @@ const Product = one(
     return (
       <>
         <Picture src={r.image} alt={r.name!} />
-        <Head id={id} over={r.brand} name={r.name} under={r.note} />
-        <Stars rating={r.rating} reviews={r.reviews} />
+        <div className="prg-o-lead">
+          <div>
+            <Head id={id} over={r.brand} name={r.name} under={r.note} />
+            <Stars rating={r.rating} reviews={r.reviews} />
+          </div>
         <p className="prg-o-price">
           <strong className="prg-o-big">
             <Money value={r.price!} unit={unit} />
@@ -44,6 +47,7 @@ const Product = one(
             </>
           ) : null}
         </p>
+        </div>
         {stock ? (
           <p className="prg-o-stock" data-out={stock === "Out of stock" || undefined}>
             <i aria-hidden="true" />
@@ -70,6 +74,7 @@ const Receipt = one(
     const more = extra.flatMap(([name, v]) => (v === undefined ? [] : [[name, v] as const]));
     const sum = Math.round(100 * more.reduce((n, [, v]) => n + v, goods)) / 100;
     const date = moment(r.date);
+    const money = inColumn([goods, sum, ...good.map((x) => x.price!), ...more.map(([, v]) => v), r.total ?? 0], unit);
     return (
       <>
         <Head id={id} name={title ?? r.store ?? "Receipt"} under={[r.number, date.date ?? date.text].filter(Boolean).join(", ")} aside={r.status ? <Pill>{r.status}</Pill> : null} />
@@ -81,12 +86,12 @@ const Receipt = one(
                 {(x.quantity ?? 1) !== 1 ? (
                   <small>
                     <bdi>
-                      {formatNumber(x.quantity!)} × {formatNumber(x.price!, unit)}
+                      {formatNumber(x.quantity!)} × {money(x.price!)}
                     </bdi>
                   </small>
                 ) : null}
               </span>
-              <Money value={tidy(x.price! * (x.quantity ?? 1))} unit={unit} />
+              <bdi>{money(tidy(x.price! * (x.quantity ?? 1)))}</bdi>
             </li>
           ))}
         </ul>
@@ -96,7 +101,7 @@ const Receipt = one(
               <div key={name}>
                 <dt>{name}</dt>
                 <dd>
-                  <Money value={v} unit={unit} />
+                  <bdi>{money(v)}</bdi>
                 </dd>
               </div>
             ))}
@@ -108,14 +113,14 @@ const Receipt = one(
           <p className="prg-receipt-total">
             <span>Total</span>
             <strong className="prg-o-big">
-              <Money value={sum} unit={unit} />
+              <bdi>{money(sum)}</bdi>
             </strong>
           </p>
         )}
         {bad === 0 && r.total !== undefined && Math.abs(r.total - sum) > 0.005 ? (
           <p className="prg-o-alert">
             <Icon name="warning" />
-            The total given was {formatNumber(r.total, unit)}. The lines add up to {formatNumber(sum, unit)}.
+            The total given was {money(r.total)}. The lines add up to {money(sum)}.
           </p>
         ) : null}
         {r.due ? <p className="prg-o-quiet">Due {moment(r.due).date ?? r.due}</p> : null}
@@ -230,7 +235,7 @@ const Stay = one(
             </p>
           </div>
         ) : null}
-        <Facts of={[["Room", r.room], ["Guests", r.guests === undefined ? undefined : formatNumber(r.guests)], ["A night", r.night === undefined ? undefined : formatNumber(r.night, unit)], ["Nights in total", r.night !== undefined && nights ? <b key="t">{formatNumber(tidy(r.night * nights), unit)}</b> : undefined]]} />
+        <Facts of={[["Room", r.room], ["Guests", r.guests === undefined ? undefined : formatNumber(r.guests)], ["A night", r.night === undefined ? undefined : formatNumber(r.night, unit)], [nights ? plural(nights, "night") : "In all", r.night !== undefined && nights ? <b key="t">{formatNumber(tidy(r.night * nights), unit)}</b> : undefined]]} />
       </>
     );
   },
@@ -266,7 +271,7 @@ const Forecast = one(
                     <strong>{t(h.temperature!)}</strong>
                     <small>{moment(h.time).clock ?? h.time}</small>
                     {h.rain !== undefined ? (
-                      <small data-wet={h.rain >= 50 || undefined}>
+                      <small>
                         <span className="prg-sr">rain </span>
                         {formatNumber(h.rain, "%")}
                       </small>
@@ -289,7 +294,8 @@ const Ledger = many(
   { name: text(["merchant", "description", "payee", "title"], true), amount: num(["value"], true), date: text(["day", "postedAt", "when"]), category: text(["type"]) },
   (rows, { title, unit, id }) => {
     const sum = (of: typeof rows) => tidy(of.reduce((n, r) => n + r.amount!, 0));
-    const signed = (v: number) => `${v > 0 ? "+" : ""}${formatNumber(v, unit)}`;
+    const money = inColumn(rows.map((r) => r.amount!), unit);
+    const signed = (v: number) => `${v > 0 ? "+" : ""}${money(v)}`;
     const dayOf = (r: (typeof rows)[number]) => moment(r.date).day ?? r.date ?? "";
     const days = [...new Set(rows.map(dayOf))].sort((a, b) => b.localeCompare(a));
     const [into, out] = [sum(rows.filter((r) => r.amount! > 0)), sum(rows.filter((r) => r.amount! < 0))];
@@ -299,11 +305,11 @@ const Ledger = many(
         <div className="prg-ledger-sums">
           <p>
             <small>In</small>
-            <strong>{formatNumber(into, unit)}</strong>
+            <strong>{money(into)}</strong>
           </p>
           <p>
             <small>Out</small>
-            <strong>{formatNumber(Math.abs(out), unit)}</strong>
+            <strong>{money(Math.abs(out))}</strong>
           </p>
           <span className="prg-ledger-split" aria-hidden="true" style={vars({ "--prg-share": into - out > 0 ? into / (into - out) : 0 })} />
         </div>
@@ -354,7 +360,7 @@ const Budget = many(
             {formatNumber(spent, unit)} of {formatNumber(limit, unit)} spent
           </span>
         </p>
-        <Bar share={limit > 0 ? spent / limit : spent > 0 ? 1 : 0} tone={left < 0 ? "bad" : undefined} />
+        <Bar share={limit > 0 ? spent / limit : spent > 0 ? 1 : 0} />
         <ul className="prg-budget-rows">
           {rows.map((r, i) => {
             const over = r.spent! > r.limit!;
@@ -364,7 +370,7 @@ const Budget = many(
                 <span className="prg-budget-says" data-over={over || undefined}>
                   <bdi>{says(tidy(r.limit! - r.spent!))}</bdi>
                 </span>
-                <Bar share={r.limit! > 0 ? r.spent! / r.limit! : r.spent! > 0 ? 1 : 0} tone={over ? "bad" : undefined} i={i + 1} />
+                <Bar share={r.limit! > 0 ? r.spent! / r.limit! : r.spent! > 0 ? 1 : 0} i={i + 1} />
               </li>
             );
           })}
@@ -406,15 +412,13 @@ const Quote = one(
         {r.low !== undefined && r.high !== undefined && r.high > r.low ? (
           <div className="prg-quote-day">
             <bdi>
-              <span className="prg-sr">Low </span>
-              {formatNumber(r.low, unit)}
+              <small>Low</small> {formatNumber(r.low, unit)}
             </bdi>
             <span aria-hidden="true" style={vars({ "--prg-share": Math.min(1, Math.max(0, (r.price! - r.low) / (r.high - r.low))) })}>
               <i />
             </span>
             <bdi>
-              <span className="prg-sr">High </span>
-              {formatNumber(r.high, unit)}
+              <small>High</small> {formatNumber(r.high, unit)}
             </bdi>
           </div>
         ) : null}

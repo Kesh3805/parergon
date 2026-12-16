@@ -5,7 +5,7 @@ import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
 import { words } from "../statement.js";
-import { any, Bar, Facts, Head, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
+import { any, Bar, Facts, Head, inColumn, lasting, list, many, moment, Money, num, one, Picture, Pill, read, text } from "./card.js";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The first letters of the first and last name. */
@@ -215,7 +215,9 @@ const Menu = many(
   "Menu",
   "Dishes, services or anything with a price list, by section.",
   { name: text(["dish", "item", "title", "service"], true), price: num(["amount"], true), section: text(["category", "course", "group"]), note: text(["description"]), tags: list(["labels", "diet"]) },
-  (rows, { title, unit, id }) => (
+  (rows, { title, unit, id }) => {
+    const money = inColumn(rows.map((r) => r.price!), unit);
+    return (
     <>
       <Head id={id} name={title ?? "Menu"} />
       {[...new Set(rows.map((r) => r.section ?? ""))].map((section) => (
@@ -228,9 +230,7 @@ const Menu = many(
                 <li key={i}>
                   <span>{r.name}</span>
                   <i aria-hidden="true" />
-                  <strong>
-                    <Money value={r.price!} unit={unit} />
-                  </strong>
+                  <strong>{money(r.price!)}</strong>
                   {r.note || r.tags?.length ? (
                     <p>
                       {r.note}
@@ -243,7 +243,8 @@ const Menu = many(
         </section>
       ))}
     </>
-  ),
+    );
+  },
 );
 
 /* Health ---------------------------------------------------------------------------------------- */
@@ -338,6 +339,7 @@ const Listing = one(
     return (
       <>
         <Picture src={r.image} alt={r.address!} />
+        <div className="prg-o-lead">
         <Head id={id} over={[r.kind, r.city].filter(Boolean).join(", ")} name={r.address} under={r.note} />
         <p className="prg-o-price">
           <strong className="prg-o-big">
@@ -345,6 +347,7 @@ const Listing = one(
           </strong>
           {r.period ? <span className="prg-o-quiet">a {r.period}</span> : null}
         </p>
+        </div>
         <Facts of={[["Beds", r.beds === undefined ? undefined : formatNumber(r.beds)], ["Baths", r.baths === undefined ? undefined : formatNumber(r.baths)], ["Area", r.area === undefined ? undefined : formatNumber(r.area, square)], [`Per ${square || "unit of area"}`, r.area ? formatNumber(Math.round(r.price! / r.area), unit) : undefined]]} />
       </>
     );
@@ -446,7 +449,7 @@ function Round({ items }: { readonly items: readonly Item[] }) {
   }
   return (
     <div key={at} className="prg-quiz-item">
-      <div className="prg-quiz-at" role="img" aria-label={`Question ${at + 1} of ${items.length}`}>
+      <div className="prg-quiz-at" aria-hidden="true">
         {items.map((q, i) => (
           <i key={i} data-now={i === at || undefined} data-right={given[i] === undefined ? undefined : given[i] === q.right} />
         ))}
@@ -467,6 +470,7 @@ function Round({ items }: { readonly items: readonly Item[] }) {
         })}
       </ul>
       <div className="prg-quiz-foot">
+        {mine === undefined ? <p className="prg-o-quiet">{`Question ${at + 1} of ${items.length}`}</p> : null}
         <p role="status">{mine === undefined ? "" : `${mine === now.right ? "Right." : "Not quite."}${now.why ? ` ${now.why}` : ""}`}</p>
         {mine === undefined ? null : (
           <button type="button" className="prg-button" data-variant="primary" onClick={() => setAt(at + 1)}>
@@ -631,7 +635,12 @@ const Match = one(
     const sums = periods.length > 0 && played && (tidy(periods.reduce((n, p) => n + p.home!, 0)) !== r.homeScore || tidy(periods.reduce((n, p) => n + p.away!, 0)) !== r.awayScore);
     return (
       <>
-        <Head id={id} over={[r.league, r.venue].filter(Boolean).join(", ")} name={`${r.home} and ${r.away}`} aside={r.status || r.starts ? <Pill>{r.status ?? moment(r.starts).text}</Pill> : null} />
+        {/* The sides are named just below, large: the heading is for those who move by headings. */}
+        <h3 id={`${id}-h`} className="prg-sr">{`${r.home} and ${r.away}`}</h3>
+        <div className="prg-match-top">
+          <p className="prg-o-quiet">{[r.league, r.venue].filter(Boolean).join(", ")}</p>
+          {r.status || r.starts ? <Pill>{r.status ?? moment(r.starts).text}</Pill> : null}
+        </div>
         {side("home")}
         {side("away")}
         {periods.length > 0 ? (
@@ -668,6 +677,7 @@ const Match = one(
 
 /* Teams ----------------------------------------------------------------------------------------- */
 
+const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const SHIFT = { day: text(["date"], true), start: text(["from"], true), end: text(["to"], true) };
 
 const Rota = many(
@@ -687,7 +697,10 @@ const Rota = many(
       }),
     }));
     const days = [...new Set(people.flatMap((p) => p.shifts.map((x) => x.day)))];
+    const weekday = (d: string) => WEEK.indexOf(d.slice(0, 3).toLowerCase());
     if (days.every((d) => formatDate(d))) days.sort();
+    else if (days.every((d) => weekday(d) >= 0)) days.sort((a, b) => weekday(a) - weekday(b));
+    const hours = (minutes: number) => [minutes >= 60 || minutes === 0 ? `${Math.floor(minutes / 60)} h` : "", minutes % 60 ? `${minutes % 60} min` : ""].filter(Boolean).join(" ");
     return (
       <>
         <Head id={id} name={title ?? "Rota"} />
@@ -725,7 +738,7 @@ const Rota = many(
                     </td>
                   ))}
                   <td>
-                    <strong>{lasting(p.shifts.reduce((n, x) => n + x.long, 0))}</strong>
+                    <strong>{hours(p.shifts.reduce((n, x) => n + x.long, 0))}</strong>
                   </td>
                 </tr>
               ))}
