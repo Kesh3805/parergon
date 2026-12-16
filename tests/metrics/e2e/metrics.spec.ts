@@ -239,6 +239,8 @@ test("data grounding: every value in the golden fixtures is the one its host dat
 test("layout: no horizontal overflow at 320, 480, 768 and 1200 px", async ({ page }, info) => {
   const { catalog, compose, showcase } = await page.evaluate(() => window.metrics.cases());
   const all = [...catalog.map((n) => ["catalog", n] as const), ...compose.map((n) => ["compose", n] as const), ...showcase.map((n) => ["showcase", n] as const)];
+  // Wider than most systems' own font, so that what fits here fits there.
+  await page.addStyleTag({ content: ".prg-message { --prg-font: Verdana, 'DejaVu Sans', sans-serif !important; --prg-font-display: Verdana, 'DejaVu Sans', sans-serif !important }" });
   const failures: string[] = [];
   for (const width of [320, 480, 768, 1200]) {
     await page.setViewportSize({ width, height: 900 });
