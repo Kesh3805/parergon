@@ -88,6 +88,12 @@ it("works out a flight only from times that say where they are", () => {
 const hide = (...paths: string[]) => Object.fromEntries(paths.map((p) => [`/it${p}`, "suppressed"]));
 
 it("trusts the total it was given, whatever the lines are made of", () => {
+  show("Receipt", { items: [{ name: "A", price: 5 }, { name: "B", price: 6 }], tax: 1, total: 12 });
+  expect(document.querySelector(".prg-receipt-total")!.textContent).toBe("Total Adds up12");
+  cleanup();
+  show("Receipt", { items: [{ name: "A", price: 5 }, { name: "B", price: 6 }] });
+  expect(text()).not.toContain("Adds up");
+  cleanup();
   show("Receipt", { items: [{ description: "Seats", quantity: 3, amount: 30 }], total: 30, currency: "usd" });
   expect(text()).toBe("ReceiptSeatsQuantity 3$30Total$30");
   cleanup();
@@ -96,7 +102,7 @@ it("trusts the total it was given, whatever the lines are made of", () => {
   expect(text()).not.toContain("add up");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: "100.00" }], tax: "8.50", total: "108.50", currency: "USD" });
-  expect(text()).toContain("Total$108.50");
+  expect(text()).toContain("Total Adds up$108.50");
   expect(text()).not.toContain("add up");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: 100 }], tax: "about 8" });

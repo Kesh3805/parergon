@@ -65,7 +65,7 @@ const PRICED = { name: LINE.name, price: num(["unitPrice", "amount", "lineTotal"
 
 const Receipt = one(
   "Receipt",
-  "An order, bill or invoice. Each line has price (for one) with quantity, or amount (for the line). It multiplies and adds up, shows the total it was given, and says when the two differ.",
+  "An order, bill or invoice. Each line has price (for one) with quantity, or amount (for the line). It multiplies and adds up, shows the total it was given, and says whether the two agree.",
   { items: list(["lines", "lineItems"], true, PRICED), store: text(["from", "merchant", "seller", "name"]), number: text(["order", "orderNumber", "invoice", "id"]), date: text(["orderedAt", "issued"]), due: text(["dueDate"]), shipping: num(["delivery"]), tax: num(["vat"]), tip: num(), discount: num(), total: num(["amountDue"]), status: text() },
   (r, { title, unit: named, id, hides, read, currency }) => {
     const code = (u: string | undefined) => (u && /^[a-z]{3}$/i.test(u) ? u.toUpperCase() : u);
@@ -127,7 +127,16 @@ const Receipt = one(
         ) : null}
         {total === undefined ? null : (
           <p className="prg-receipt-total">
-            <span>Total</span>
+            <span>
+              Total
+              {/* Said when it is right too: "is this bill correct?" is a question, and silence is no answer. */}
+              {whole && r.total !== undefined && same(sum) && good.length + more.length > 1 ? (
+                <small>
+                  <Icon name="check" />
+                  {" Adds up"}
+                </small>
+              ) : null}
+            </span>
             <strong className="prg-o-big">
               <bdi>{money(total)}</bdi>
             </strong>

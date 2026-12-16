@@ -831,15 +831,24 @@
   line-height: 1.1;
 }
 .prg-derived-from {
-  margin-top: 10px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 18px;
+  margin-top: 14px !important;
   color: var(--prg-muted);
+  font-size: var(--prg-size-label);
 }
-.prg-derived-from bdi {
+.prg-derived-from b {
+  display: block;
   color: var(--prg-text);
-  font-weight: 500;
+  font-size: var(--prg-size-0);
   font-variant-numeric: lining-nums tabular-nums;
 }
+/* On the line the figures stand on, with their names below. */
 .prg-derived-from i {
+  align-self: flex-start;
+  font-size: var(--prg-size-0);
   font-style: normal;
 }
 
