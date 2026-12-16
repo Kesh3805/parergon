@@ -9,6 +9,7 @@ import { Figure } from "./catalog/figure.js";
 import { formatNumber, formatPoint, noRows, rowsOf } from "./catalog/format.js";
 import { s } from "./catalog/schema.js";
 import { Icon } from "./icons.js";
+import { gapOf } from "./sets/shared.js";
 import { words } from "./statement.js";
 import type { CatalogEntry, ComponentRenderProps } from "./types.js";
 
@@ -48,8 +49,7 @@ function Verdict({ props, node }: ComponentRenderProps<VerdictProps>) {
   const unknown = (Array.isArray(props.data) ? props.data.length : 0) - ranked.length;
   const behind = (value: number) => {
     const gap = Number((value - best.value).toPrecision(12));
-    // Two percentages are points apart, not a percentage.
-    return `${gap > 0 ? "+" : ""}${formatNumber(gap, props.unit === "%" ? "points" : props.unit)}`;
+    return `${gap > 0 ? "+" : ""}${formatNumber(...gapOf(gap, props.unit))}`;
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !open) return;

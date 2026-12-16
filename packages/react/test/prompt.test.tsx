@@ -100,7 +100,7 @@ describe("shapeOf", () => {
   it("says where things are and what kind they are", () => {
     expect(shapeOf({ ...data, when: "2026-05-02T10:00", tags: ["new"], nested: { "a/b": { on: true } } })).toBe(
       `"/currency": text
-"/orders": 2 to 12 rows of { id: text, placed: date, total: number, status: text, note?: text }
+"/orders": 2 to 12 rows of { id: text, placed: date over a week or less, total: number, status: text, note?: text }
 "/when": date and time
 "/tags": a list of text
 "/nested": a record
@@ -145,6 +145,23 @@ describe("questionFor", () => {
     expect(text).toMatch(/^Data:\n"\/currency": text[\s\S]+Notes:\nstatus is open or paid[\s\S]+already fit[\s\S]+Question: What did they order\?$/);
     expect(text).not.toContain("Zelda");
     expect(text).not.toContain("1234");
+  });
+
+  it("tells the words of the fields it is asked to, and of no others", () => {
+    const data = { loads: [{ status: "DELAYED", client: "Alderbrook" }, { status: "IN_TRANSIT", client: "Northpine" }, { status: "DELAYED", client: "Kestrel" }], many: Array.from({ length: 30 }, (_, i) => ({ name: `n${i}` })) };
+    expect(questionFor({ question: "Late?", data })).not.toContain("DELAYED");
+    const told = questionFor({ question: "Late?", data, words: ["/loads/status", "/many/name", "/nowhere/x"] });
+    expect(told).toContain(`status in "/loads": "DELAYED", "IN_TRANSIT"`);
+    expect(told).not.toMatch(/Alderbrook|n29/);
+  });
+
+  it("says how long dates run for, and that a number is a share, without giving either", () => {
+    const days = (n: number) => ({ days: Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), rate: 0.5 + i / 1000 })) });
+    expect(shapeOf(days(6))).toContain("day: date over a week or less, rate: number from 0 to 1");
+    expect(shapeOf(days(31))).toContain("over a month or less");
+    expect(shapeOf(days(60))).toContain("over a year or less");
+    expect(shapeOf({ days: [{ day: "2026-01-01", on: 1 }, { day: "2026-01-01", on: 0 }] })).toContain("day: date over one day, on: number }");
+    expect(shapeOf(days(6))).not.toMatch(/2026|0\.5/);
   });
 });
 
@@ -204,7 +221,7 @@ describe("checkPlan", () => {
     expect(check({ type: "Table", props: { caption: "Orders", rows: { path: "/order" }, columns: [] } })).toEqual(['show (Table): rows: there is no "/order" in the data']);
     expect(check({ type: "BarChart", props: { title: "Orders", data: { path: "/orders" }, x: "id", y: ["amount"] } })).toEqual(['show (BarChart): y: the data has no field "amount". It has id, placed, total, status, note']);
     expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/orders", pipe: [{ sum: "amount" }] } } })[0]).toContain('pipe on "/orders": the data has no field "amount"');
-    expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/currency", pipe: [{ count: true }] } } })).toEqual(['show (Kpi): value: "/currency" is not a list, so a pipe does not fit it']);
+    expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/currency", pipe: [{ count: true }] } } })).toEqual(['show (Kpi): value: "/currency" is not a list, so a pipe does not fit it. To take one figure from another, use Derived']);
     expect(check({ type: "Kpi", props: { label: "Orders", value: { path: "/currency" } } })[0]).toContain("expected number");
   });
 
@@ -230,6 +247,35 @@ describe("checkPlan", () => {
     expect(check(["visits", "orders", "revenue"])).toEqual([`show (LineChart): y: "orders" is too small to see beside "visits". Give each a chart of its own`]);
     expect(check(["visits", "revenue"])).toEqual([]);
     expect(check(["orders"])).toEqual([]);
+  });
+
+  const problemsWith = (given: unknown, show: object) => checkPlan(surfaceOf({ show }), everything, { data: given });
+  it("finds a filter word the data spells another way, and lets a word it does not have be none", () => {
+    const loads = { loads: [{ status: "DELAYED" }, { status: "IN_TRANSIT" }] };
+    const count = (filter: object) => problemsWith(loads, { type: "Kpi", props: { label: "Late", value: { path: "/loads", pipe: [{ filter: { field: "status", ...filter } }, { count: true }] } } });
+    expect(count({ eq: "delayed" })).toEqual([expect.stringContaining(`no "status" is "delayed". It is spelled "DELAYED"`)]);
+    expect(count({ ne: "in transit" })).toHaveLength(1);
+    expect(count({ in: ["DELAYED", "in-transit"] })).toHaveLength(1);
+    expect(count({ eq: "DELAYED" })).toEqual([]);
+    expect(count({ eq: "cancelled" })).toEqual([]);
+  });
+
+  it("finds cents and ratios that would be drawn a hundred times out", () => {
+    const data = { total_cents: 1250, days: [{ day: "2026-05-01", revenue_cents: 1250, on_time_ratio: 0.9, fee: 0.9 }, { day: "2026-05-02", revenue_cents: 990, on_time_ratio: 0.8, fee: 0.4 }] };
+    const kpi = (value: object, unit?: string) => problemsWith(data, { type: "Kpi", props: { label: "A", value, ...(unit ? { unit } : {}) } });
+    const summed = { path: "/days", pipe: [{ sum: "revenue_cents" }] };
+    for (const unit of ["USD", "cents", undefined]) expect(kpi(summed, unit), String(unit)).toEqual([expect.stringContaining("is in cents")]);
+    expect(kpi(summed, "USD/100")).toEqual([]);
+    expect(kpi({ path: "/total_cents" }, "USD")).toHaveLength(1);
+    expect(kpi({ path: "/days", pipe: [{ count: true }] }, "days")).toEqual([]);
+    const rate = (field: string, unit: string) => kpi({ path: "/days", pipe: [{ avg: field }] }, unit);
+    expect(rate("on_time_ratio", "%")).toEqual([expect.stringContaining(`unit "ratio"`)]);
+    expect(rate("on_time_ratio", "ratio")).toEqual([]);
+    // Nine tenths of a percent is a figure too: only a field that says it is a ratio is judged.
+    expect(rate("fee", "%")).toEqual([]);
+    const column = (unit?: string) => problemsWith(data, { type: "Table", props: { caption: "Days", rows: { path: "/days" }, columns: [{ key: "revenue_cents", label: "Revenue", ...(unit ? { unit } : {}) }] } });
+    expect(column()).toHaveLength(1);
+    expect(column("/100")).toEqual([]);
   });
 
   it("does not mistake a choice the reader has yet to make for something missing", () => {

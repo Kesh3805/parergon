@@ -245,9 +245,12 @@ The app holds the data and fills in every figure. You are told what things are c
   { "path": "/orders", "pipe": [{ "filter": { "field": "status", "eq": "open" } }, { "sum": "amount" }] }
   The steps: { "filter": { "field": F, "eq" | "ne" | "gte" | "lte": value } }, { "filter": { "field": F, "in": [values] } }, { "sort": { "field": F, "dir": "asc" | "desc" } }, { "limit": n }, { "select": [F] }, and to end with one figure { "sum": F }, { "avg": F }, { "min": F }, { "max": F } or { "count": true }.
 - Dates are text, such as "2026-05-31", and gte and lte compare them: { "filter": { "field": "day", "gte": "2026-05-01", "lte": "2026-05-31" } }.
-- A figure must cover what you say it covers. Asked about May, filter to May. If you cannot, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
+- A figure must cover what you say it covers. Asked about May, filter to May. Dates say how long they span: a list over a week or less cannot give a month's average, nor compare two months. If no list covers it, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
 - FIELD is the name of a field in those rows, such as "amount". It is not a path.
-- unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.`,
+- unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.
+- An amount kept in cents has unit "USD/100", with its own currency: it is drawn as dollars. When each row has a currency of its own, "/100". A share kept as a number from 0 to 1 has unit "ratio": it is drawn as a percentage.
+- You are not told which words a field can hold. Filter on one only when the question's data or notes give it, and never on a guess: ${has("Groups") ? "group by the field, or list the rows with it" : "list the rows with that field"}.
+- An average of rates counts every row alike, a small one as much as a large one. Call it what it is, such as "Average of the daily rates".${has("Derived") ? " With both counts in the data, divide one total by the other instead." : ""}`,
     `# What to show
 - Answer the question first, with the one component that fits it best. Most answers need one to three.
 - Choose a card made for the thing asked about before a general one, and a chart before a table.
@@ -292,14 +295,23 @@ function keysOf(records: readonly Record<string, unknown>[]): { shown: string[];
   return { shown, more: keys.length > shown.length ? ", and others" : "" };
 }
 
+const SPANS: readonly [days: number, words: string][] = [[1, "one day"], [7, "a week or less"], [31, "a month or less"], [366, "a year or less"], [Infinity, "more than a year"]];
+/** How long dates run for, in words too coarse to be a date: a model has to know that a list cannot answer for a month. */
+function spanOf(values: readonly unknown[]): string {
+  const times = values.map((v) => Date.parse(v as string)).filter((t) => !Number.isNaN(t));
+  if (times.length < 2) return "";
+  const days = (Math.max(...times) - Math.min(...times)) / 86_400_000;
+  return ` over ${SPANS.find(([most]) => days < most)![1]}`;
+}
+
 /** The kind of thing a set of values is. The values are looked at and never repeated. */
 function kindOf(values: readonly unknown[], depth: number): string {
   const there = values.filter((v) => v !== null && v !== undefined);
   if (there.length === 0) return "empty";
   const all = (test: (v: unknown) => boolean) => there.every(test);
-  if (all((v) => typeof v === "number")) return "number";
+  if (all((v) => typeof v === "number")) return all((v) => (v as number) >= 0 && (v as number) <= 1) && there.some((v) => !Number.isInteger(v)) ? "number from 0 to 1" : "number";
   if (all((v) => typeof v === "boolean")) return "true or false";
-  if (all((v) => typeof v === "string")) return all((v) => formatDate(v) !== undefined) ? "date" : all((v) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v as string)) ? "date and time" : all((v) => /^\d\d:\d\d(:\d\d)?$/.test(v as string)) ? "time" : "text";
+  if (all((v) => typeof v === "string")) return all((v) => formatDate(v) !== undefined) ? `date${spanOf(there)}` : all((v) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v as string)) ? `date and time${spanOf(there)}` : all((v) => /^\d\d:\d\d(:\d\d)?$/.test(v as string)) ? "time" : "text";
   if (depth >= MAX_DEPTH) return "more inside";
   if (all(Array.isArray)) {
     const items = (there as unknown[][]).flatMap((v) => v.slice(0, SAMPLE)).slice(0, SAMPLE);
@@ -341,6 +353,9 @@ export function shapeOf(data: unknown): string {
   return lines.length > 0 ? lines.join("\n") : "There is no data.";
 }
 
+const MAX_WORDS = 20;
+const MAX_WORD = 40;
+
 export interface QuestionOptions {
   readonly question: string;
   /** What the answer may draw on: the same data the message starts with. Only its shape is sent. */
@@ -349,14 +364,29 @@ export interface QuestionOptions {
   readonly suggestions?: readonly { readonly shows: string; readonly node: { readonly type: string; readonly props: { readonly [key: string]: unknown } } }[];
   /** The reader's date, "2026-06-03". Without it "last month" means nothing to a model. */
   readonly today?: string;
-  /** Anything else it should know, such as what a field means or which values a status can have. */
+  /**
+   * Fields whose words the model may be told, such as "/orders/status" for the status of each row of "/orders".
+   * These words do leave your app: name only fields that hold a few fixed ones, and nothing about a person.
+   */
+  readonly words?: readonly string[];
+  /** Anything else it should know, such as what a field means. */
   readonly notes?: string;
 }
 
 /** The part of a prompt that changes: the question, and what there is to answer it with. */
-export function questionFor({ question, data, suggestions = [], today, notes }: QuestionOptions): string {
+export function questionFor({ question, data, suggestions = [], today, words = [], notes }: QuestionOptions): string {
+  const told = words.flatMap((path) => {
+    const cut = path.lastIndexOf("/");
+    const found = resolvePointer(data, path.slice(0, cut));
+    const rows = found.state === "present" ? found.value : undefined;
+    const field = path.slice(cut + 1).replace(/~1/g, "/").replace(/~0/g, "~");
+    const held = [...new Set((Array.isArray(rows) ? rows.filter(isRecord) : []).map((r) => r[field]))].filter((v): v is string => typeof v === "string" && v !== "" && v.length <= MAX_WORD);
+    // A field with more than a few is names or sentences, whatever it was called.
+    return held.length === 0 || held.length > MAX_WORDS ? [] : [`${nameOf(field)} in ${JSON.stringify(path.slice(0, cut))}: ${held.sort().map((v) => JSON.stringify(v)).join(", ")}`];
+  });
   return [
     `Data:\n${data === undefined ? "There is no data." : shapeOf(data)}`,
+    told.length > 0 ? `The words these fields hold:\n${told.join("\n")}` : undefined,
     today ? `Today is ${today}.` : undefined,
     notes?.trim() ? `Notes:\n${notes.trim()}` : undefined,
     suggestions.length > 0 ? `These already fit this data. Copy one, or several, if they answer the question:\n${suggestions.map((s) => `- ${s.shows}: ${JSON.stringify(s.node)}`).join("\n")}` : undefined,
@@ -428,7 +458,8 @@ export interface CheckOptions {
 /**
  * What is wrong with a surface, one line for each thing, to send back to the model for another try. An empty list
  * is a surface the engine will draw. It also finds what the engine shows as empty and does not refuse: a path
- * that leads nowhere, and a field the rows do not have. No line holds a value from the data.
+ * that leads nowhere, and a field the rows do not have. No line holds a value from the data, but for one: a word
+ * the plan itself filters by, spelled as the data spells it.
  */
 export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy }: CheckOptions = {}): string[] {
   const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
@@ -446,7 +477,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
       const [prop, path] = [`${at(id)}${b.propPointer.slice(1)}: `, JSON.stringify(b.dataPointer)];
       // What the reader has yet to pick is not missing.
       if (b.dataPointer.startsWith("state:")) return [];
-      return b.state === "missing" ? [`${prop}there is no ${path} in the data`] : b.state === "invalid" ? [`${prop}${path} is not a list, so a pipe does not fit it`] : [];
+      return b.state === "missing" ? [`${prop}there is no ${path} in the data`] : b.state === "invalid" ? [`${prop}${path} is not a list, so a pipe does not fit it${own.has("Derived") ? ". To take one figure from another, use Derived" : ""}`] : [];
     });
     wrong.push(...pipedFields(node.props, data, annotations).map((p) => `${at(id)}${p}`));
     out.push(...wrong);
@@ -460,7 +491,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
       }
     }
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
-    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props)].map((f) => `${at(id)}${f}`));
+    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -472,6 +503,18 @@ const notNumber = (rows: readonly Record<string, unknown>[], f: string) => {
 };
 const lacks = (rows: readonly Record<string, unknown>[], f: string) => (rows.some((r) => Object.hasOwn(r, f)) ? [] : [`the data has no field ${JSON.stringify(f)}. It has ${keysOf(rows.slice(0, SAMPLE)).shown.map(nameOf).join(", ")}`]);
 
+const plain = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** A word to filter by that the data has, spelled another way. It would match nothing, and "none" would be shown as the answer. */
+function misspelt(rows: readonly Record<string, unknown>[], filter: { readonly [key: string]: unknown }): string[] {
+  const field = filter["field"] as string;
+  const words = [filter["eq"], filter["ne"], ...(Array.isArray(filter["in"]) ? (filter["in"] as unknown[]) : [])].filter((v): v is string => typeof v === "string" && plain(v) !== "");
+  return words.flatMap((word) => {
+    if (rows.some((r) => r[field] === word)) return [];
+    const real = rows.map((r) => r[field]).find((v) => typeof v === "string" && plain(v) === plain(word));
+    return real === undefined ? [] : [`no ${JSON.stringify(field)} is ${JSON.stringify(word)}. It is spelled ${JSON.stringify(real)}`];
+  });
+}
+
 /** Field names in pipes that the rows do not have: a filter on one would leave nothing, and a sum would be empty. */
 function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations | undefined): string[] {
   if (isBinding(props)) {
@@ -480,7 +523,8 @@ function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations
     if (rows.length === 0) return [];
     const fields = (props.pipe ?? []).flatMap((op): readonly string[] => ("filter" in op ? [op.filter.field] : "sort" in op ? [op.sort.field] : "select" in op ? op.select : "sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
     const added = (props.pipe ?? []).flatMap((op) => ("sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
-    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f))].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
+    const asked = (props.pipe ?? []).flatMap((op) => ("filter" in op ? [op.filter] : []));
+    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f)), ...asked.flatMap((f) => misspelt(rows, f))].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
   }
   return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations)) : [];
 }
@@ -497,6 +541,42 @@ function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: 
   ];
   return named.flatMap(([prop, f]) => (typeof f === "string" ? [...lacks(rows, f), ...(NUMBERS[node.type]?.includes(prop) ? notNumber(rows, f) : [])].map((m) => `${prop}: ${m}`) : []));
 }
+
+const CENTS = /(^|[^a-z])cents$|[a-z]Cents$/;
+const RATIO = /(^|[^a-z])ratio$|[a-z]Ratio$/;
+/** The field a figure comes from: the one its pipe adds up, or else the last name in its path. */
+const sourceOf = (v: unknown): string | undefined => {
+  if (!isBinding(v)) return undefined;
+  const last = v.pipe?.at(-1) as Record<string, unknown> | undefined;
+  if (last && "count" in last) return undefined;
+  const added = last && (last["sum"] ?? last["avg"] ?? last["min"] ?? last["max"]);
+  return typeof added === "string" ? added : v.path.split("/").pop();
+};
+/**
+ * A figure that would be drawn a hundred times too large or too small. Only a field that says itself what it holds
+ * is judged: "0.9" may well be nine tenths of a percent.
+ */
+function scaled({ type, props }: ComponentNode): string[] {
+  const units = isRecord(props["units"]) ? props["units"] : {};
+  const pairs: [string, unknown, unknown][] = [
+    ...["value", "first", "max", ...(props["how"] === "per" ? [] : ["second"])].map((p): [string, unknown, unknown] => [p, sourceOf(props[p]), props["unit"]]),
+    ...(props["how"] === "count" ? [] : (NUMBERS[type] ?? []).flatMap((p) => [props[p]].flat().map((f): [string, unknown, unknown] => [p, f, props[p === "change" ? "changeUnit" : "unit"]]))),
+    ...COLUMNS.flatMap((p) => (Array.isArray(props[p]) ? (props[p] as unknown[]).filter(isRecord).map((c): [string, unknown, unknown] => [p, c["key"], c["unit"]]) : [])),
+    ...(isRecord(props["values"]) ? Object.entries(props["values"]).map(([k, v]): [string, unknown, unknown] => [`values/${k}`, sourceOf(v), units[k]]) : []),
+    ...(isRecord(props["fields"]) ? Object.values(props["fields"]).map((f): [string, unknown, unknown] => ["fields", f, CARD]) : []),
+  ];
+  return pairs.flatMap(([at, field, unit]) => {
+    if (typeof field !== "string") return [];
+    const name = JSON.stringify(field);
+    if (CENTS.test(field)) {
+      if (unit === CARD) return [`${at}: ${name} is in cents and this card reads whole amounts. Use a Table with unit "USD/100"`];
+      return typeof unit === "string" && unit.endsWith("/100") ? [] : [`${at}: ${name} is in cents. Give it unit "USD/100" with its own currency, or "/100" when the rows have different ones`];
+    }
+    return RATIO.test(field) && unit === "%" ? [`${at}: ${name} is a number from 0 to 1. Give it unit "ratio", not "%"`] : [];
+  });
+}
+/** Stands for the unit of a field a card reads, which the plan cannot give. */
+const CARD = Symbol("card");
 
 /** How many times larger one series may be than another before the smaller is a flat line along the bottom. */
 const APART = 50;
