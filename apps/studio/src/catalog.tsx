@@ -6,6 +6,7 @@ import type { Diagnostic } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
 import { everything } from "./everything.js";
 import { extraCatalog } from "@parergon/react/extras";
+import { businessCatalog, packs } from "@parergon/react/packs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
@@ -14,6 +15,12 @@ import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 const TYPES = Object.keys(everything);
 const definitionOf = (type: string): Definition => everything[type]!.definition;
+const PACKS = Object.entries(packs);
+/** General components by what they do, then business cards under the first business that needs them. */
+const GROUPS = [
+  ...ROLES.map((r) => ({ id: r.id as string, label: r.label as string, types: TYPES.filter((t) => !Object.hasOwn(businessCatalog, t) && (definitionOf(t).role ?? "layout") === r.id) })),
+  ...PACKS.map(([id, pack], i) => ({ id: `pack-${id}`, label: pack.label, types: pack.own.filter((t) => !PACKS.slice(0, i).some(([, earlier]) => earlier.own.includes(t))) })),
+];
 
 export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: Theme; component: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
@@ -22,9 +29,9 @@ export function Catalog({ theme, component, onPick, brand, onBrand }: { theme: T
   const q = query.trim().toLowerCase();
   const groups = useMemo(
     () =>
-      ROLES.map((r) => ({
-        ...r,
-        types: TYPES.filter((t) => (definitionOf(t).role ?? "layout") === r.id).filter((t) => !q || t.toLowerCase().includes(q) || (FIXTURES[t]?.use ?? "").toLowerCase().includes(q)),
+      GROUPS.map((g) => ({
+        ...g,
+        types: g.types.filter((t) => !q || g.label.toLowerCase() === q || t.toLowerCase().includes(q) || (FIXTURES[t]?.use ?? "").toLowerCase().includes(q)),
       })).filter((g) => g.types.length > 0),
     [q],
   );
@@ -154,6 +161,8 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
           )}
         </div>
         {Object.hasOwn(extraCatalog, type) ? <p className="catalog-note">An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.</p> : null}
+        {Object.hasOwn(businessCatalog, type) ? <p className="catalog-note">A business card, from @parergon/react/packs. In the {PACKS.filter(([, p]) => p.own.includes(type)).map(([id]) => id).join(" and ")} pack.</p> : null}
+        {type === "Design" ? <p className="catalog-note">For a model able to design: add designCatalog from @parergon/react/packs beside a pack.</p> : null}
         {fixture?.note ? <p className="catalog-note">{fixture.note}</p> : null}
         {called ? (
           <p className="catalog-note" role="status">
