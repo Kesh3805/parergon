@@ -5,7 +5,7 @@ import { formatDate, formatNumber } from "../catalog/format.js";
 import { Icon } from "../icons.js";
 import { isNumber, percent, plural, tidy, vars } from "../sets/shared.js";
 import { words } from "../statement.js";
-import { any, Bar, Dropped, Facts, figure, flag, Head, inColumn, daysBetween, lasting, list, many, moment, Money, near, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
+import { any, Bar, Big, Dropped, Facts, figure, flag, Head, inColumn, daysBetween, lasting, list, many, moment, near, num, one, Picture, Pill, price, Quiet, text, unread } from "./card.js";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The first letters of the first and last name. */
@@ -195,7 +195,7 @@ const Nutrition = one(
       <>
         <Head id={id} name={title ?? r.name ?? "Nutrition"} under={r.serving ? `In ${r.serving}` : "In a serving"} />
         <p className="prg-nutrition-energy">
-          <strong className="prg-o-big">{formatNumber(r.calories!)}</strong>
+          <Big>{formatNumber(r.calories!)}</Big>
           <bdi className="prg-o-quiet">calories</bdi>
         </p>
         <ul className="prg-budget-rows">
@@ -367,9 +367,7 @@ const Listing = one(
         <div className="prg-o-lead">
         <Head id={id} over={[r.kind, r.city].filter(Boolean).join(", ")} name={r.address} under={r.note} />
         <p className="prg-o-price">
-          <strong className="prg-o-big">
-            <Money value={r.price!} unit={unit} />
-          </strong>
+          <Big>{price(r.price!, unit)}</Big>
           {r.period ? <bdi className="prg-o-quiet">a {r.period}</bdi> : null}
         </p>
         </div>
@@ -399,7 +397,7 @@ function Terms({ price: whole, deposit, rate, years, unit }: { readonly price: n
   return (
     <>
       <p className="prg-o-price" aria-live="polite">
-        <strong className="prg-o-big">{price(near(each), unit)}</strong>
+        <Big>{price(near(each), unit)}</Big>
         <bdi className="prg-o-quiet">a month</bdi>
       </p>
       {range("Deposit", Math.min(paid, whole), price(Math.min(paid, whole), unit), setPaid, whole, step)}

@@ -370,6 +370,13 @@ export const near = (v: number) => (Math.abs(v) >= 100 ? Math.round(v) : Math.ab
 
 export const Money = ({ value, unit }: { readonly value: number; readonly unit: string | undefined }) => <bdi>{price(value, unit)}</bdi>;
 
+/** The figure a card is about. */
+export const Big = ({ children }: { readonly children: string }) => (
+  <strong className="prg-o-big" style={vars({ "--prg-chars": children.length })}>
+    <bdi>{children}</bdi>
+  </strong>
+);
+
 /** A line through figures, in a box of its own shape. */
 export function Curve({ values, tall = 64, fill = true }: { readonly values: readonly number[]; readonly tall?: number; readonly fill?: boolean }) {
   if (values.length < 2) return null;

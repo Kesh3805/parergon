@@ -10,6 +10,7 @@ const VIEWS = [
   { theme: "dark", width: 320, dir: "ltr" },
   { theme: "light", width: 320, dir: "rtl" },
   { theme: "dark", width: 900, dir: "ltr" },
+  { theme: "light", width: 320, dir: "ltr", wide: true },
 ] as const;
 
 const problems = (page: Page) =>
@@ -36,8 +37,9 @@ const problems = (page: Page) =>
     }),
   );
 
-for (const { theme, width, dir } of VIEWS) {
-  test(`every state of every component holds at ${width} px, ${theme}, ${dir}`, async ({ page }) => {
+for (const { theme, width, dir, ...more } of VIEWS) {
+  const wide = "wide" in more;
+  test(`every state of every component holds at ${width} px, ${theme}, ${dir}${wide ? ", in a wide font" : ""}`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -45,6 +47,8 @@ for (const { theme, width, dir } of VIEWS) {
     await page.goto(`/gallery.html?theme=${theme}&width=${width}&dir=${dir}`);
     await expect(page.locator("figure[data-specimen]").first()).toBeVisible();
     expect(await page.locator("main > .of-one").count()).toBeGreaterThan(90);
+    // Wider than most systems' own font, so that what fits here fits there.
+    if (wide) await page.addStyleTag({ content: ".prg-message { --prg-font: Verdana, 'DejaVu Sans', sans-serif !important; --prg-font-display: Verdana, 'DejaVu Sans', sans-serif !important }" });
     await page.evaluate(() => document.fonts.ready);
     expect(await problems(page)).toEqual([]);
     expect(errors).toEqual([]);
