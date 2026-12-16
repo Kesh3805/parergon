@@ -14,7 +14,13 @@ If your field has a name the card does not know, say which it is:
 { "type": "Flight", "props": { "data": { "path": "/flight" }, "fields": { "gate": "door_no" } } }
 ```
 
-A card that cannot find what it needs is not filled in with guesses. It says which field is missing.
+A card that cannot find what it needs is not filled in with guesses. It says which field is missing. Where a sum needs a figure it cannot read, or one you withheld, it shows no sum.
+
+Three things to get right in your data:
+
+- **Amounts are whole units.** Send `12.5` for $12.50. Some payment services send `1250`.
+- **Put `currency` on the record**, or on each row when they differ. Amounts in different currencies are listed and never added up.
+- **Give times an offset**, such as `2026-06-12T09:40+01:00`, if you want to see how long something takes.
 
 ## Take the pack for your business
 
@@ -54,4 +60,4 @@ When no card fits, [Design](/components/design) lets the model lay one out. It s
 | `{ "title": "name" }` | A field in a role: `title`, `figure`, `text`, `quiet`, `pill`, `fact`, `bar`, `curve` or `picture` |
 | `{ "label": "Costs" }` | Words of its own |
 
-The model writes no markup, styles or code. Type, spacing and contrast stay ours. A label or unit with a digit in it is refused, so every figure in the card comes from your data. A refusal names the part that was wrong, so the model can correct it.
+The model writes no markup, styles or code. Type, spacing and contrast stay ours. A label or unit with a digit in it is refused, so the figures in the card come from your data. Labels are still its own words: it could spell a number out, or call something the best. A refusal names the part that was wrong, so the model can correct it.

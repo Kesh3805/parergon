@@ -141,6 +141,20 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Not built.** Source pills that open on hover: they cannot be reached by touch, and in ChatGPT pressing Enter closes the card that focus had just opened. Ours open on a press and stay in the page.
 **Limit.** A model still writes the label's words, so "Best" above the lowest price is possible. The measure beside it is what a reader can check.
 
+## ADR-028 — Cards for a business, found by name and filled from one path · Accepted (16 Dec 2026)
+**Context.** A model has to write a chart's title, axes, fields and units, and weak models get some of them wrong. A card for one job knows those already.
+**Decision.** A business card takes a path and little else. It finds its fields by name, with a few other names for each, and works out what follows: hours in the air, nights, the sum. `fields` settles any other name. Packs group the cards by business, so a model reads a short list. `suggest` goes further: it reads the data and returns finished cards, so a model may only choose, or not be asked. It is fixed rules, not a model, and gives the same list each time.
+**Outside the PRD's catalog.** The PRD names 38 components, and they are unchanged. The extras, packs and `Design` are entries of their own and add nothing to the first load.
+**Wrong is worse than empty.** A hostile review ran the first version and found false figures: dollars added to yen, a line total multiplied again, a parcel "arrived" because its last event had happened, doses dropped in silence. The rules that came of it: nothing is added across currencies; a total the host gave is the one shown; a row or field that cannot be read is counted aloud, and where a sum needs it there is no sum; an ambiguous name is not an alias (`energy` may be kilojoules, `duration` may be seconds); figures keep the precision they came with.
+**Withheld values.** The engine already refuses a total that rests on one. A card adds up for itself, so a bound value now says where something was taken out, by place and never by value, and the card works nothing out around it.
+**Not measured.** Whether a small model does better with packs or suggestions has not been tried with real models.
+
+## ADR-029 — A model may design a card, from parts that are ours · Accepted (16 Dec 2026)
+**Context.** No catalog has a card for everything.
+**Decision.** `Design` takes a layout: what goes beside what, and which field plays which part. It is data, checked like any other props; there is no markup, style or code in it. A label or unit with any sign for a number in it is refused, the record's own currency wins over the one named, and a field the record lacks is not echoed, since its name would be the model's words.
+**Layouts are plain lists.** The limit on how deep props may go is a safety limit, so it was not raised. A list is a column, and a list inside it is a row.
+**Limit.** `title` and `label` are still the model's words, as in every component. "Best price" above a figure is possible, and so is a number spelt out.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.
