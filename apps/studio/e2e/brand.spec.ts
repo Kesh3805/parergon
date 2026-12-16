@@ -28,7 +28,8 @@ test.describe("branded themes (PRD §12)", () => {
       await settled(page);
       for (const brand of BRANDS) {
         await page.locator("#chat-brand").selectOption({ label: brand });
-        expect(await axe(page), `chat · ${brand}`).toEqual([]);
+        // A brand changes the answers and nothing around them; the rest is scanned in a11y.spec.ts.
+        expect(await axe(page, ".chat-log"), `chat · ${brand}`).toEqual([]);
       }
       await page.getByRole("navigation", { name: "Studio spaces" }).getByRole("button", { name: "Catalog" }).click();
       for (const brand of BRANDS) {
@@ -36,7 +37,7 @@ test.describe("branded themes (PRD §12)", () => {
         for (const name of SAMPLES) {
           await page.locator(`[data-type="${name}"]`).click();
           await expect(page.locator(".catalog-stage .prg-message")).toHaveAttribute("data-parergon-brand", brand);
-          expect(await axe(page), `${theme} · ${brand} · ${name}`).toEqual([]);
+          expect(await axe(page, ".catalog-stage"), `${theme} · ${brand} · ${name}`).toEqual([]);
         }
       }
     });
