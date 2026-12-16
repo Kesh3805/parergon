@@ -7,7 +7,7 @@
  */
 import { checkSchema, containsBinding, createRegistry, DEFAULT_LIMITS, isBinding, resolvePointer, resolveProps, validateSurface, type ComponentDefinition, type ComponentNode, type DataAnnotations, type Policy, type Surface } from "@parergon/core";
 import { fits } from "./catalog/fits.js";
-import { formatDate } from "./catalog/format.js";
+import { formatDate, isCurrency } from "./catalog/format.js";
 import { describeSchema, type SchemaInfo } from "./catalog/schema.js";
 import type { Catalog } from "./types.js";
 
@@ -458,8 +458,8 @@ export interface CheckOptions {
 /**
  * What is wrong with a surface, one line for each thing, to send back to the model for another try. An empty list
  * is a surface the engine will draw. It also finds what the engine shows as empty and does not refuse: a path
- * that leads nowhere, and a field the rows do not have. No line holds a value from the data, but for one: a word
- * the plan itself filters by, spelled as the data spells it.
+ * that leads nowhere, a field the rows do not have, and a unit they are not in. No line holds a value from the
+ * data, but for two: a word the plan itself filters by, as the data spells it, and the currency of rows given another.
  */
 export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy }: CheckOptions = {}): string[] {
   const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
@@ -491,7 +491,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
       }
     }
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
-    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node)].map((f) => `${at(id)}${f}`));
+    out.push(...[...(unfit ? [unfit] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -574,6 +574,41 @@ function scaled({ type, props }: ComponentNode): string[] {
     }
     return RATIO.test(field) && unit === "%" ? [`${at}: ${name} is a number from 0 to 1. Give it unit "ratio", not "%"`] : [];
   });
+}
+/** The currencies of some rows, when each says its own. */
+const heldIn = (rows: unknown): string[] => [...new Set((Array.isArray(rows) ? rows.filter(isRecord) : []).flatMap((r) => Object.entries(r).flatMap(([k, v]) => (/currency(_?code)?$/i.test(k) && typeof v === "string" && isCurrency(v.toUpperCase()) ? [v.toUpperCase()] : []))))];
+/**
+ * Money in the wrong currency, or in two at once. Dollars and euros add up to nothing, and a euro with a dollar
+ * sign is a wrong figure in good type. The cards see to this themselves.
+ */
+function mixed({ type, props }: ComponentNode, resolved: { readonly [key: string]: unknown }, data: unknown, annotations: DataAnnotations | undefined): string[] {
+  const codeOf = (unit: unknown) => (typeof unit === "string" ? unit.replace(/\/100$/, "") : "");
+  const isMoney = (field: unknown, unit: unknown) => (typeof field === "string" && CENTS.test(field)) || isCurrency(codeOf(unit));
+  const wrong = (at: string, codes: readonly string[], unit: unknown, free: string) => {
+    const said = codeOf(unit);
+    if (codes.length > 1) return [`${at}: these rows are in more than one currency${free}`];
+    return codes.length === 1 && isCurrency(said) && said !== codes[0] ? [`${at}: these rows are in ${codes[0]}, not ${said}`] : [];
+  };
+  const APART = ", so they cannot be added up or compared. Filter to one";
+  const out: string[] = [];
+  const figures: [string, unknown, unknown][] = [
+    ...["value", "first", "second"].map((p): [string, unknown, unknown] => [p, props[p], p === "second" && props["how"] === "per" ? undefined : props["unit"]]),
+    ...(isRecord(props["values"]) ? Object.entries(props["values"]).map(([k, v]): [string, unknown, unknown] => [`values/${k}`, v, isRecord(props["units"]) ? props["units"][k] : undefined]) : []),
+  ];
+  for (const [at, v, unit] of figures) {
+    if (!isBinding(v) || !v.pipe?.length || !isMoney(sourceOf(v), unit)) continue;
+    const { rows } = resolveProps({ rows: { path: v.path, pipe: v.pipe.slice(0, -1) } }, data, annotations).props;
+    out.push(...wrong(at, heldIn(rows), unit, `${APART}, or use Groups by currency`));
+  }
+  for (const p of COLUMNS) {
+    for (const c of Array.isArray(props[p]) ? (props[p] as unknown[]).filter(isRecord) : []) {
+      if (isCurrency(codeOf(c["unit"]))) out.push(...wrong(`${p}/${String(c["key"])}`, heldIn(resolved["rows"] ?? resolved["data"]), c["unit"], `. Give no currency${CENTS.test(String(c["key"])) ? `, only "/100"` : ""}, and a column for the currency itself`));
+    }
+  }
+  if (type === "Groups" && /currency/i.test(String(props["by"]))) return out;
+  const drawn = props["how"] === "count" ? [] : (NUMBERS[type] ?? []).flatMap((p) => [props[p]].flat());
+  if (drawn.some((f) => isMoney(f, props["unit"]))) out.push(...wrong("data", heldIn(resolved["data"]), props["unit"], APART));
+  return out;
 }
 /** Stands for the unit of a field a card reads, which the plan cannot give. */
 const CARD = Symbol("card");

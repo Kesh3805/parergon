@@ -278,6 +278,23 @@ describe("checkPlan", () => {
     expect(column("/100")).toEqual([]);
   });
 
+  it("finds money in the wrong currency, and two currencies added up", () => {
+    const bills = { bills: [{ to: "Huron", totalCents: 6120, currency: "CAD", paid: false }, { to: "Erie", totalCents: 4850, currency: "USD", paid: false }, { to: "Maple", totalCents: 310, currency: "CAD", paid: true }] };
+    const sum = (unit: string, ...steps: object[]) => problemsWith(bills, { type: "Kpi", props: { label: "Owed", unit, value: { path: "/bills", pipe: [...steps, { sum: "totalCents" }] } } });
+    expect(sum("USD/100")).toEqual([expect.stringContaining("more than one currency")]);
+    expect(sum("/100")).toHaveLength(1);
+    const inCad = { filter: { field: "currency", eq: "CAD" } };
+    expect(sum("USD/100", inCad)).toEqual(["show (Kpi): value: these rows are in CAD, not USD"]);
+    expect(sum("CAD/100", inCad)).toEqual([]);
+    const table = (unit: string) => problemsWith(bills, { type: "Table", props: { caption: "Bills", rows: { path: "/bills" }, columns: [{ key: "totalCents", label: "Amount", unit }, { key: "currency", label: "Currency" }] } });
+    expect(table("USD/100")).toEqual([expect.stringContaining("more than one currency")]);
+    expect(table("/100")).toEqual([]);
+    const groups = (by: string) => problemsWith(bills, { type: "Groups", props: { title: "Owed", data: { path: "/bills" }, by, how: "sum", value: "totalCents", unit: "USD/100" } });
+    expect(groups("currency")).toEqual([]);
+    expect(groups("to")).toHaveLength(1);
+    expect(problemsWith(bills, { type: "Groups", props: { title: "Bills", data: { path: "/bills" }, by: "to", how: "count" } })).toEqual([]);
+  });
+
   it("does not mistake a choice the reader has yet to make for something missing", () => {
     expect(check({ type: "Table", props: { caption: "Orders", rows: { path: "/orders", pipe: [{ filter: { field: "status", eq: { state: "status" } } }] }, columns: [{ key: "id", label: "Order" }] } })).toEqual([]);
   });
