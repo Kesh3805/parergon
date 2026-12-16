@@ -28,6 +28,10 @@
       "types": "./dist/markdown/index.d.ts",
       "default": "./dist/markdown/index.js"
     },
+    "./extras": {
+      "types": "./dist/extras.d.ts",
+      "default": "./dist/extras.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {

@@ -70,8 +70,9 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
     state.set(key, i);
     refs.current[i]?.focus();
   };
-  const onKey = (e: KeyboardEvent) => {
-    const next = e.key === "ArrowRight" ? (selected + 1) % count : e.key === "ArrowLeft" ? (selected - 1 + count) % count : e.key === "Home" ? 0 : e.key === "End" ? count - 1 : -1;
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    const ahead = getComputedStyle(e.currentTarget).direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const next = e.key === ahead ? (selected + 1) % count : e.key === "ArrowLeft" || e.key === "ArrowRight" ? (selected - 1 + count) % count : e.key === "Home" ? 0 : e.key === "End" ? count - 1 : -1;
     if (next >= 0) {
       e.preventDefault();
       select(next);
@@ -79,7 +80,7 @@ function Tabs({ props, children, state, idPrefix }: P<{ labels: string[]; stateK
   };
   return (
     <div className="prg-tabs">
-      <div ref={list} role="tablist" className="prg-tablist" onKeyDown={onKey}>
+      <div ref={list} role="tablist" aria-label="Views" className="prg-tablist" onKeyDown={onKey}>
         {props.labels.slice(0, count).map((label, i) => (
           <button
             key={i}

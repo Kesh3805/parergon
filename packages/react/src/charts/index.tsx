@@ -64,11 +64,17 @@ export function DataTable({ rows, columns, caption, unit, headers, why }: { read
         <tbody>
           {rows.map((r, i) => (
             <tr key={i}>
-              {columns.map((c, j) => (
-                <td key={c} data-numeric={(j > 0 && typeof r[c] === "number") || undefined}>
-                  {j === 0 ? formatPoint(r[c]) : formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
-                </td>
-              ))}
+              {columns.map((c, j) =>
+                j === 0 ? (
+                  <th key={c} scope="row">
+                    {formatPoint(r[c])}
+                  </th>
+                ) : (
+                  <td key={c} data-numeric={typeof r[c] === "number" || undefined}>
+                    {formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
+                  </td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>
