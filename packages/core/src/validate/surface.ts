@@ -119,6 +119,13 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     }
   }
 
+  for (const prop of definition.requiresBindings ?? []) {
+    const values = node.props[prop];
+    if (values !== undefined && (!isPlainObject(values) || isBinding(values) || !Object.values(values).every(isBinding))) {
+      bad("binding.required", `Every value in "${prop}" must be bound to host data`, prop);
+    }
+  }
+
   for (const prop of definition.urlProps ?? []) {
     if (!hasOwn(node.props, prop)) continue;
     const value = node.props[prop];

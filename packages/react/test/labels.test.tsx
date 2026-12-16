@@ -15,13 +15,13 @@ describe("chart series labels", () => {
     const legend = screen.getByRole("list", { name: "Legend" });
     expect(within(legend).getByText("With compounding")).toBeTruthy();
     expect(within(legend).getByText("Simple interest")).toBeTruthy();
-    const headers = [...container.querySelectorAll("th")].map((th) => th.textContent);
+    const headers = [...container.querySelectorAll("thead th")].map((th) => th.textContent);
     expect(headers).toEqual(["Year", "With compounding", "Simple interest"]);
     expect(container.querySelector("svg[role=img]")!.getAttribute("aria-label")).toContain("With compounding from");
   });
 
   it("falls back to field names without labels", () => {
     const { container } = render(<ParergonMessage mode="planned" data={data} message={message({})} />);
-    expect([...container.querySelectorAll("th")].map((th) => th.textContent)).toEqual(["year", "compound", "simple"]);
+    expect([...container.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual(["year", "compound", "simple"]);
   });
 });

@@ -32,13 +32,13 @@ it("names the prop that is wrong, and never shows the word undefined", () => {
 it("writes dates out, and leaves what only looks like one alone", () => {
   const rows = [{ day: "2026-03-05", ref: "2026-03", odd: "2026-02-31" }];
   show("Table", { caption: "Orders", rows: { path: "/rows" }, columns: [{ key: "day", label: "Day" }, { key: "ref", label: "Ref" }, { key: "odd", label: "Odd" }] }, { rows });
-  expect(screen.getAllByRole("cell").map((c) => c.textContent)).toEqual(["Mar 5, 2026", "2026-03", "2026-02-31"]);
+  expect([...document.querySelectorAll("tbody :is(th, td)")].map((c) => c.textContent)).toEqual(["Mar 5, 2026", "2026-03", "2026-02-31"]);
 });
 
 it("says why a chart is a table", () => {
   show("LineChart", { title: "Revenue", data: { path: "/rows" }, x: "month", y: ["v"] }, { rows: [{ month: "2026-03", v: 1 }] });
   expect(screen.getByText("A table, because a line needs two points.")).toBeTruthy();
-  expect(screen.getByRole("cell", { name: "Mar 2026" })).toBeTruthy();
+  expect(screen.getByRole("rowheader", { name: "Mar 2026" })).toBeTruthy();
 });
 
 it("names every bar, however long the names are", () => {

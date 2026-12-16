@@ -18,6 +18,8 @@ export interface ComponentDefinition {
   readonly bindable?: readonly string[] | "*";
   /** Props that, when present, must be bindings, never literals (data grounding, threat model T4). */
   readonly requiresBinding?: readonly string[];
+  /** Props that are objects of bindings: every value in them must be one, never a literal. */
+  readonly requiresBindings?: readonly string[];
   /** Props holding URLs, checked against the URL policy. */
   readonly urlProps?: readonly string[];
   /** Allow a URL prop to be bound to host data (only effective with a host origin allowlist). */
@@ -45,7 +47,7 @@ export function createRegistry(definitions: readonly ComponentDefinition[]): Reg
   for (const definition of definitions) {
     if (!TYPE_PATTERN.test(definition.type)) throw new RegistryError(`Invalid component type name: ${definition.type}`);
     if (map.has(definition.type)) throw new RegistryError(`Duplicate component type: ${definition.type}`);
-    const requires = definition.requiresBinding ?? [];
+    const requires = [...(definition.requiresBinding ?? []), ...(definition.requiresBindings ?? [])];
     const bindable = definition.bindable ?? [];
     for (const prop of requires) {
       if (bindable !== "*" && !bindable.includes(prop)) {

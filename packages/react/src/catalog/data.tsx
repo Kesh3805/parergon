@@ -74,11 +74,14 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
             rows.map((r, i) => {
               return (
                 <tr key={keys[i]}>
-                  {props.columns.map((c) => (
-                    <td key={c.key} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
+                  {props.columns.map((c, j) => {
+                    const Cell = j === 0 ? "th" : "td"; // So that reading down a column says whose figure it is.
+                    return (
+                    <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
                       {c.key === props.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit)}
-                    </td>
-                  ))}
+                    </Cell>
+                    );
+                  })}
                 </tr>
               );
             })
