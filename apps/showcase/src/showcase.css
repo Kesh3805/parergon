@@ -23,14 +23,14 @@
 }
 
 :root[data-theme="dark"] {
-  --wall: #101314;
-  --paper: #1c2022;
-  --mat: #1c2022;
+  --wall: #0c0f10;
+  --paper: #1b2022;
+  --mat: #191d1f;
   --ink: #edf0f1;
   --ink-2: #a6b0b4;
   --rule: #353c3f;
   --rule-strong: #7f8a8f;
-  --frame: #7c1226;
+  --frame: #94203a;
   --accent: #f09aa8;
   --fill: #cc415c;
   --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
@@ -40,14 +40,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --wall: #101314;
-    --paper: #1c2022;
-    --mat: #1c2022;
+    --wall: #0c0f10;
+    --paper: #1b2022;
+    --mat: #191d1f;
     --ink: #edf0f1;
     --ink-2: #a6b0b4;
     --rule: #353c3f;
     --rule-strong: #7f8a8f;
-    --frame: #7c1226;
+    --frame: #94203a;
     --accent: #f09aa8;
     --fill: #cc415c;
     --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
@@ -156,6 +156,11 @@ textarea {
   gap: 8px;
 }
 
+.logo {
+  width: 36px;
+  height: 36px;
+}
+
 .mark-name {
   font-size: 34px;
   font-weight: 700;
@@ -233,9 +238,37 @@ textarea {
 }
 
 .label .label-made {
+  min-height: calc(3 * 1.45em); /* What it is made of arrives late: the room for it does not. */
   margin: 10px 0 14px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+.dare {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), scale 120ms ease-out;
+}
+
+.dare:hover:enabled {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.dare:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+:is(.dare, .send, .convo, .seg button):active:enabled {
+  scale: 0.97;
 }
 
 .settings {
@@ -350,6 +383,7 @@ textarea {
   margin-bottom: -28px; /* The work slides behind the round of the question box, not into a straight cut. */
   mask-image: linear-gradient(#000 calc(100% - 30px), transparent); /* The shadow beside the box fades out with it. */
   overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
   scroll-padding-block: 16px 44px;
 }
@@ -358,6 +392,11 @@ textarea {
 .composer {
   width: min(960px, 100% - 56px);
   margin-inline: auto;
+}
+
+/* The question box stands exactly under the frame: the log gives up two scrollbars' width, it does not. */
+.composer {
+  width: min(960px, 100% - 80px);
 }
 
 .log-inner {
@@ -376,11 +415,29 @@ textarea {
   --side: 10px;
   min-height: 260px;
   padding: clamp(24px, 5vw, 52px) clamp(18px, 5.5vw, 60px) clamp(28px, 4vw, 48px);
-  border: var(--side) solid var(--frame);
+  position: relative;
+  isolation: isolate;
+  border: var(--side) solid transparent;
   border-radius: calc(var(--round) + var(--side) + 12px); /* Follows the panels inside it. */
+  animation: hang 520ms var(--ease) both;
+}
+
+/* Drawn on its own, so it can catch up with an answer that grew instead of jumping to it. */
+.frame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  margin: calc(-1 * var(--side));
+  border: var(--side) solid var(--frame);
+  border-radius: inherit;
   background: var(--mat);
   box-shadow: var(--hung);
-  animation: hang 520ms var(--ease) both;
+}
+
+/* An answer that was already here is already on the wall. */
+.turn:not(:has([data-streaming])) .frame {
+  animation: none;
 }
 
 .ask {
@@ -502,7 +559,7 @@ textarea {
   padding: 7px 7px 7px 22px;
   border-radius: 28px;
   background: var(--paper);
-  box-shadow: var(--lifted);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), var(--lifted);
 }
 
 .composer-box:focus-within {
@@ -541,6 +598,7 @@ textarea {
   background: var(--fill);
   color: #fff;
   cursor: pointer;
+  transition: scale 120ms ease-out, background-color 160ms var(--ease);
 }
 
 .send:hover:not(:disabled) {
@@ -648,11 +706,14 @@ textarea {
 
 /* Motion ------------------------------------------------------------------------------------ */
 
-/* Light to dark. The page takes no clicks while it fades, so the fade is short. */
-::view-transition-group(root),
+/* The other theme is uncovered from the switch (App.tsx): neither picture fades. */
+::view-transition-group(root) {
+  animation-duration: 420ms;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* A work is hung: it comes to rest against the wall and its shadow tightens. */
@@ -660,7 +721,6 @@ textarea {
   from {
     opacity: 0;
     transform: translateY(-10px) scale(1.008);
-    box-shadow: 0 50px 70px -20px rgb(0 0 0 / 40%);
   }
 }
 
@@ -734,6 +794,11 @@ textarea {
   .mark {
     gap: 0 8px;
     padding: 0 16px;
+  }
+
+  .logo {
+    width: 30px;
+    height: 30px;
   }
 
   .mark-name {
@@ -817,6 +882,10 @@ textarea {
     display: none;
   }
 
+  .log {
+    scrollbar-gutter: auto;
+  }
+
   .log-inner,
   .composer {
     width: calc(100% - 24px);
@@ -835,5 +904,85 @@ textarea {
   .ask,
   .reply :is(.prg-text, .prg-heading, .prg-citation, .prg-markdown > :is(p, ul, ol, h2, h3)) {
     margin-inline: 4px;
+  }
+}
+
+/* Very short windows (a phone on its side, or a screen zoomed to 400%): the page scrolls, nothing is pinned --- */
+
+@media (max-height: 480px) {
+  html,
+  body,
+  #root,
+  .app {
+    height: auto;
+  }
+
+  .app,
+  .main {
+    grid-template-rows: auto;
+  }
+
+  .log {
+    margin-bottom: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .log-inner {
+    padding-bottom: 28px;
+  }
+
+  .log-inner > .turn:last-child:not(:first-child) {
+    min-height: 0;
+  }
+}
+
+/* Windows high contrast: what colour alone said is drawn ------------------------------------- */
+
+@media (forced-colors: active) {
+  .frame::before {
+    border-color: CanvasText;
+  }
+
+  .composer-box,
+  .label,
+  .seg {
+    border: 1px solid CanvasText;
+  }
+
+  :is(.convo[aria-current="page"], .seg button[aria-pressed="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --wall: #fff;
+    --mat: #fff;
+    --ink: #15181a;
+    --ink-2: #4b5357;
+    --hung: none;
+  }
+
+  .rail,
+  .composer {
+    display: none;
+  }
+
+  html,
+  body,
+  #root,
+  .app {
+    display: block;
+    height: auto;
+  }
+
+  .log {
+    margin: 0;
+    overflow: visible;
+    mask-image: none;
   }
 }

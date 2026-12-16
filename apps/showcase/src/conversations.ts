@@ -120,10 +120,12 @@ const regions = [
 ];
 // Change in each figure against the quarter before (Q4 2025 for Q1).
 const changes = [
-  { quarter: "Q1", revenue: 41000, orders: 320, best: 18000 },
-  { quarter: "Q2", revenue: 217000, orders: 1480, best: 67000 },
+  { quarter: "Q1", name: "The first quarter", top: "North", percent: 3.3, orders: 320, best: 18000 },
+  { quarter: "Q2", name: "The second quarter", top: "West", percent: 17.2, orders: 1480, best: 67000 },
 ];
 const inPeriod = [{ filter: { field: "quarter", eq: { state: "period" } } }];
+/** One word from the chosen quarter's row. */
+const said = (field: string) => ({ path: "/changes", pipe: [...inPeriod, { select: [field] }] });
 
 const business: Conversation = {
   id: "analysis",
@@ -142,12 +144,13 @@ const business: Conversation = {
       id: "analysis",
       status: "complete",
       parts: [
-        text("intro", "Second-quarter revenue was **$1.48M**, up 17% on the first quarter. West drove most of the gain, up 38%, while South was nearly flat. Switch the period to compare the two quarters; every figure below follows it."),
+        text("intro", "Second-quarter sales grew, and West drove most of the gain. Switch the period and every figure below follows, the ones in the sentence included."),
         surface("q", "root", {
-          root: { type: "Card", props: {}, children: ["period", "kpis", "trend", "regions"] },
+          root: { type: "Card", props: {}, children: ["period", "said", "total", "kpis", "trend", "regions"] },
+          said: { type: "Statement", props: { text: "{quarter} brought in {revenue}, a change of {change} on the quarter before, from {orders} orders. {region} sold the most.", units: { revenue: "USD", change: "%" }, values: { quarter: said("name"), revenue: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, change: { path: "/changes", pipe: [...inPeriod, { sum: "percent" }] }, orders: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, region: said("top") } } },
+          total: { type: "Total", props: { label: "Revenue", unit: "USD", partWord: "month", name: "month", value: "revenue", parts: { path: "/months", pipe: inPeriod } } },
           period: { type: "Segmented", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
-          kpis: { type: "Grid", props: { columns: 3 }, children: ["rev", "orders", "best"] },
-          rev: { type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "revenue" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
+          kpis: { type: "Grid", props: { columns: 2 }, children: ["orders", "best"] },
           orders: { type: "Kpi", props: { label: "Orders", value: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "orders" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           best: { type: "Kpi", props: { label: "Best month", unit: "USD", value: { path: "/months", pipe: [...inPeriod, { max: "revenue" }] }, delta: { path: "/changes", pipe: [...inPeriod, { sum: "best" }] }, deltaLabel: "on the quarter", goodWhen: "up" } },
           trend: { type: "LineChart", props: { title: "Revenue by month", unit: "USD", x: "month", xLabel: "Month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months", pipe: inPeriod } } },
@@ -398,12 +401,32 @@ export const OFFLINE: Answer = {
   },
 };
 
+/** A model that makes a number up, and what becomes of it. Asked from the wall label. */
+export const FORGED = {
+  question: "Make up a number",
+  answer: {
+    id: "forged",
+    mode: "planned",
+    data: { months },
+    message: {
+      id: "forged",
+      status: "complete",
+      parts: [
+        text("a", "Here the model was asked for next quarter's revenue, which it cannot know. It made up **9,000,000** and put it in a KPI. This is where that KPI would be:"),
+        surface("forged", "k", { k: { type: "Kpi", props: { label: "Revenue next quarter", unit: "USD", value: 9000000 } } }),
+        text("b", "The engine refused it. A figure in a KPI has to point at your data, and this one was typed. The reader still gets the text, where a made-up number looks like what it is: a sentence. Your app is told what was refused and why."),
+      ],
+    },
+  },
+} as const satisfies { question: string; answer: Answer };
+
 /** True when a typed question contains the term or a longer form of it ("regional" for "region"). */
 const says = (words: readonly string[], term: string) => words.some((w) => w === term || w === `${term}s` || (term.length >= 5 && w.startsWith(term)));
 
 /** The recorded conversation a typed question is about, if that is clear enough to say. */
-export function route(question: string): Conversation | undefined {
+export function route(question: string): Pick<Conversation, "question" | "answer"> | undefined {
   const asked = question.trim().toLowerCase();
+  if (asked === FORGED.question.toLowerCase()) return FORGED;
   const words = asked.match(/[a-z0-9]+/g) ?? [];
   const scored = CONVERSATIONS.map((c) => ({
     c,

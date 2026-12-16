@@ -33,6 +33,16 @@ function node(frame: Frame, id: string): string[] {
   const list = (key: string) => (Array.isArray(p[key]) ? (p[key] as string[]) : []);
   const unit = str("unit");
   switch (n.type) {
+    case "Statement": {
+      const values = (p["values"] ?? {}) as Row;
+      const units = (p["units"] ?? {}) as Record<string, string>;
+      const one = (v: unknown) => (Array.isArray(v) && v.length === 1 ? Object.values(v[0] as Row)[0] : v);
+      return [str("text").replace(/\{(\w+)\}/g, (_, key: string) => value(one(values[key]), units[key]))];
+    }
+    case "Total": {
+      const parts = rows(p["parts"]);
+      return [`**${str("label")}:** ${value(parts.reduce((n, r) => n + Number(r[str("value")] ?? 0), 0), unit)}`];
+    }
     case "Kpi":
       return [`**${str("label")}:** ${value(p["value"], unit)}`];
     case "Table":
@@ -72,7 +82,8 @@ export function asMarkdown(store: EngineStore, message: Message, answer: Answer)
     const frame = computeFrame(message, part.surface, { registry: store.config.registry });
     return node(frame, frame.rootId);
   });
-  if (answer.descriptors && message.status !== "streaming") {
+  // Only where the engine composes: an answer with its own surface has said it all already.
+  if (answer.descriptors && message.status !== "streaming" && !message.parts.some((p) => p.type === "surface")) {
     const { surface } = compose({ messageId: message.id, data: message.data, descriptors: answer.descriptors, text: "prose" });
     if (surface) parts.push(...node(computeFrame(message, surface), surface.rootId));
   }
