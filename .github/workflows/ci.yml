@@ -29,7 +29,7 @@ jobs:
       - run: pnpm verify
 
   e2e:
-    name: End-to-end (Playwright: landing page, Studio, showcase and docs)
+    name: End-to-end (Playwright, landing page, Studio, showcase and docs)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
