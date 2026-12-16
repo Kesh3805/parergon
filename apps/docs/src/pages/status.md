@@ -16,7 +16,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 - **React only.** The engine has no framework in it, but nobody has written another renderer.
 - **US English number formats**, and English words such as "No value".
 - **No AG-UI adapter.**
-- **No ready-made prompt** that has been tested with models.
+- **The prompt has had one small trial**, with one small model and 16 questions. How others do with it is not known.
 
 ## Not tested yet
 

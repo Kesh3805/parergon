@@ -65,6 +65,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 | **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
 | **22 extras** | Load only if you import them: a total to take apart, sentences whose figures say where they came from, labels the data has to earn, and sets for charts, comparing, planning and insight |
 | **26 business cards** | Boarding passes, receipts, recipes, rotas and more, in 11 packs. A model names the card and says where the record is; the card finds the fields and works out the rest. `suggest` picks cards from your data with no model at all |
+| **The prompt, written for you** | `promptFor` describes your catalog to a model, `questionFor` describes your data without a value in it, and `checkPlan` turns a bad answer into words the model can act on |
 | **A card the model designs** | It says what goes beside what, from approved parts. It writes no markup, styles or figures |
 | **Streaming engine** | Events put in order, pointers into your data with six states (present, missing, withheld and so on), filters and totals, changes to data or plan afterwards, and replay |
 | **Markdown and maths** | GitHub-style Markdown with raw HTML removed, loaded with the first text or passed in for server rendering. Maths appears once the page's script runs |
@@ -228,7 +229,7 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and there is no tested ready-made prompt. It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://kesh3805.github.io/parergon/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and the prompt it writes has had only [one small trial](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://kesh3805.github.io/parergon/docs/status/) keeps the full list.
 
 ## Develop
 

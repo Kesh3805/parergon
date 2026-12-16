@@ -1,24 +1,44 @@
 ## Tell a model what it can use
 
-A model needs the list of components and the shape of your data. This writes the list from your catalog:
+`@parergon/react/prompt` writes the prompt for you, in two parts:
 
-::code component-list.ts
+```ts
+import { promptFor, questionFor } from "@parergon/react/prompt";
+import { packs } from "@parergon/react/packs";
 
-It describes props for schemas made with `s`. Describe a component that uses Zod or another library yourself.
+const system = promptFor(packs.shop.catalog);
+const user = questionFor({ question: "Which orders are late?", data });
+```
 
-Leave the values out of the prompt if you can: a model that never sees a figure cannot misquote it.
+`promptFor` describes the components in your catalog and the rules the engine will hold the model to. It reads them from the same definitions, so the two cannot disagree. The text stays the same from one question to the next, so a provider can cache it. A pack makes a shorter prompt than the whole catalog.
 
-> This is a starting point. We have not measured how well any model plans with it. The engine refuses a bad plan whichever model wrote it.
+`questionFor` says what your data is called and what kind each thing is, and leaves the values out: a model that never sees a figure cannot misquote it. Field names are shown, so keep people's names and addresses out of them.
 
-## Ask for a plan, and wrap it yourself
+To try it with a model you already use, open [Prompt for a model](https://kesh3805.github.io/parergon/studio/#c=Prompt) in the Studio. Copy the prompt, then paste the reply back to see it drawn, or why it was refused.
 
-Ask for one surface as JSON. Your server puts it in an event, beside the data it looked up:
+| Give it | To |
+|---|---|
+| `actions: { refund: "Refunds the order. payload: { order }" }` | Let an answer offer it. Without any, buttons are left out of the prompt |
+| `policy` | Let images come from your data, when you allow their address |
+| `about` | Say who is answering, and how it should sound |
+| `notes` | Explain a field, or list the values a status can have, so the model can filter by them |
+| `suggestions: suggest(data, catalog)` | Offer cards that already fit, for the model to copy |
+
+The first three go to `promptFor`, the last two to `questionFor`. A component of your own is described by the `description` in its definition. Its props are listed when its schema is made with `s`; for Zod or another library, put them in the description.
+
+> A small model, Claude Haiku, was tried on 16 made-up questions: 15 replies passed every check the first time. That is a first look and not a benchmark. [What was asked, and what went wrong](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
+
+## Read the reply, and ask again
+
+`readPlan` turns the reply into a surface. `checkPlan` says what is wrong with it in words a model can act on, including what the engine would draw as empty: a path that leads nowhere, or a field your rows do not have. Your server puts the plan in an event, beside the data it looked up:
 
 ::code server.ts
 
 Send those lines from a route, and read them with [`follow`](/streaming#connect-your-server).
 
 > Never forward an event a model wrote. `message.start`, `data.patch` and `dataOps` carry data, and Parergon trusts data.
+
+In Next.js, server code cannot read a catalog, because components belong to the browser there. Write the result of `promptFor` to a file with a small Node script when you build, and leave `checkPlan` out: the engine in the browser still refuses a bad plan. This has not been tried in a Next.js app yet.
 
 ## From the AI SDK
 

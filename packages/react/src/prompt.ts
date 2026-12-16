@@ -211,7 +211,7 @@ export function promptFor(catalog: Catalog, options: PromptOptions = {}): string
     `Answer with one JSON object and nothing around it:
 { "text": "...", "show": { "type": "...", "props": { ... }, "children": [ ... ] } }
 
-"text" is one or two sentences in Markdown. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough.`,
+"text" is one or two sentences in Markdown. "show" is the interface under it: one component, with others in its children when it takes children. Leave "show" out when words are enough. The reader sees the result and not how it was made, so never name a component, a path or a field to them.`,
     `# Figures
 The app holds the data. You are told what it is called and never what it says, so you cannot know a figure.
 - Never write a figure, or a claim that rests on one, in "text", a title or a label. Say what is shown: not "Revenue rose 4%" but "Revenue by month".${has("Statement") ? " For a sentence with figures in it, use Statement." : ""}
@@ -225,7 +225,7 @@ The app holds the data. You are told what it is called and never what it says, s
 - Answer the question first, with the one component that fits it best. Most answers need one to three.
 - Choose a card made for the thing asked about before a general one, and a chart before a table.
 - Do not show the same data twice.
-- If the data cannot answer the question, say so in "text" and leave "show" out.`,
+- If the data holds only part of the answer, or the rows behind it, show those and say what is missing. Only when nothing in it helps, say so and leave "show" out.`,
     control && holds("stateKey")
       ? `# Controls
 A control keeps what the reader picks under its stateKey, a name you choose. Use it in a filter as { "state": "name" }: { "filter": { "field": "region", "eq": { "state": "region" } } }. Until something is picked, the filter lets every row through.`
