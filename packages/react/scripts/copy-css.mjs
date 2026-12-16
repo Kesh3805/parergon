@@ -1,3 +1,3 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 mkdirSync("dist", { recursive: true });
-copyFileSync("src/styles.css", "dist/styles.css");
+for (const file of ["styles.css", "extras.css"]) copyFileSync(`src/${file}`, `dist/${file}`);

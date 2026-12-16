@@ -91,6 +91,9 @@ export function locate(path: string, scope: Place): Place {
 }
 
 /** The path of a value that is exactly `{ "@path": … }`. */
+const UNBOUND = `must be bound to host data under ${A2UI_HOST_PATH}`;
+const LEFT_OUT = "A figure was left out because its source could not be confirmed.";
+
 function pathOf(value: unknown): string | undefined {
   return isPlainObject(value) && typeof value["@path"] === "string" && Object.keys(value).length === 1 ? value["@path"] : undefined;
 }
@@ -481,9 +484,19 @@ function convert(from: ConvertInput, known: Inputs): Converted {
       const path = pathOf(c[key]);
       const place = path === undefined ? undefined : locate(path, at.scope);
       if (definition.actionProps?.includes(key)) setOwn(props, key, event(c[key], at));
-      else if (place?.host && isBindableProp(definition, key)) setOwn(props, key, { path: formatPointer(place.tokens) });
+      else if (definition.requiresBindings?.includes(key)) {
+        const named = c[key] as Props;
+        const pointers: Props = {};
+        for (const name of isPlainObject(named) ? Object.keys(named) : [""]) {
+          const inner = pathOf(named[name]);
+          const found = inner === undefined ? undefined : locate(inner, at.scope);
+          if (!found?.host) throw new Refusal("a2ui.untrusted", `"${key}" ${UNBOUND}`, LEFT_OUT);
+          setOwn(pointers, name, { path: formatPointer(found.tokens) });
+        }
+        setOwn(props, key, pointers);
+      } else if (place?.host && isBindableProp(definition, key)) setOwn(props, key, { path: formatPointer(place.tokens) });
       else if (definition.requiresBinding?.includes(key)) {
-        throw new Refusal("a2ui.untrusted", `"${key}" of ${c.component} must be bound to host data under ${A2UI_HOST_PATH}`, "A figure was left out because its source could not be confirmed.");
+        throw new Refusal("a2ui.untrusted", `"${key}" ${UNBOUND}`, LEFT_OUT);
       } else {
         const reads = hostReads;
         const value = literal(definition.urlProps?.includes(key) ? address(c[key], at) : evaluate(c[key], at));

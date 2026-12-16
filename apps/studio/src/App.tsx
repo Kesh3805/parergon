@@ -536,6 +536,13 @@ export function App() {
   const asked = new Set(turns.map((t) => t.example.id));
   const suggestions = turns.length === 0 ? [] : EXAMPLES.filter((e) => !asked.has(e.id));
 
+  const inspectButton = (
+    <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-label="Inspect" aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10M6.5 6.5l4.5 1.8-1.9.7-.7 1.9z" /></svg>
+      <span className="label">Inspect</span>
+    </button>
+  );
+
   return (
     <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved} data-pane={compact ? pane : undefined}>
       <header className="top">
@@ -573,12 +580,7 @@ export function App() {
           <span>Search</span>
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        {space === "chat" ? (
-        <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-label="Inspect" aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10M6.5 6.5l4.5 1.8-1.9.7-.7 1.9z" /></svg>
-          <span className="label">Inspect</span>
-        </button>
-        ) : null}
+        {space === "chat" && !compact ? inspectButton : null}
         <button type="button" className="icon ghost help-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setHelp(true)}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h13v7h-13zM4 7h1M7 7h2M11 7h1M5 9.2h6" /></svg>
         </button>
@@ -593,13 +595,14 @@ export function App() {
 
       {space === "catalog" ? (
         <div className="work catalog-work">
-          <Catalog theme={theme} initial={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
+          <Catalog theme={theme} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
         </div>
       ) : null}
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
         <section className="chat" aria-label="Chat">
           <div className="chat-head">
             <span className="spacer" />
+            {compact ? inspectButton : null}
             <BrandPicker id="chat-brand" value={brandId} onChange={setBrandId} />
             <div className="seg" role="group" aria-label="Answer content">
               <button type="button" aria-pressed={!textOnly} onClick={() => setTextOnly(false)} title="Render surfaces with the catalog">

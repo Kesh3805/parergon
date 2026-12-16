@@ -3,6 +3,7 @@
  * engine (validation, bindings, policy), never as a hand-built React tree. Data is sample data.
  */
 import type { JsonValue } from "@parergon/core";
+import { SET_FIXTURES } from "./set-fixtures";
 
 type Props = { readonly [key: string]: JsonValue };
 interface FixtureNode {
@@ -85,13 +86,16 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   KeyValue: { use: "Labelled fields of one record.", data: { deploy: { id: "412", region: "eu-west", p95: 182 } }, node: { type: "KeyValue", props: { title: "Deploy", data: bind("/deploy"), fields: [{ key: "id", label: "Deploy" }, { key: "region", label: "Region" }, { key: "p95", label: "p95 latency", unit: "ms" }] } } },
   Total: {
     use: "A sum to take apart. Press it, then pull a part away: the figure becomes what the rest add up to.",
-    note: "An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.",
     data: { monthly },
     node: { type: "Total", props: { label: "Revenue this half", unit: "USD", partWord: "month", name: "month", value: "revenue", parts: bind("/monthly") } },
   },
+  Verdict: {
+    use: "A label the data has to earn. The component finds the winner, shows what it was judged on, and says when there is a tie.",
+    data: { headphones: [{ model: "Aero", weight: 250 }, { model: "Bass", weight: 310 }, { model: "Calm", weight: 254 }, { model: "Dusk", weight: 289 }] },
+    node: { type: "Verdict", props: { label: "Lightest", unit: "g", name: "model", by: "weight", pick: "min", data: bind("/headphones") } },
+  },
   Statement: {
-    use: "A sentence whose figures are bound to data, so it cannot disagree with the cards around it.",
-    note: "An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.",
+    use: "A sentence whose figures are bound to data. Press one to see how it was made and where it came from.",
     data: { monthly },
     node: { type: "Statement", props: { text: "The half brought in {total}. The best month reached {best}.", units: { total: "USD", best: "USD" }, values: { total: { path: "/monthly", pipe: [{ sum: "revenue" }] }, best: { path: "/monthly", pipe: [{ max: "revenue" }] } } } },
   },
@@ -170,6 +174,8 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
     data: { milestones: [{ label: "Alpha", date: "2026-09-01" }, { label: "Beta", date: "2026-11-15" }, { label: "1.0", date: "2027-02-01" }] },
     node: { type: "Timeline", props: { title: "Release plan", items: bind("/milestones"), labelKey: "label", dateKey: "date" } },
   },
+
+  ...SET_FIXTURES,
 };
 
 /** The fixture as a planned message: a single surface, node ids derived from position. */

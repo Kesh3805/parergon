@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
-const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url)).replaceAll("\\", "/"); // As the bundler writes them: otherwise one file is two modules.
 
 /** Examples import "@parergon/react" like any app; on this site they also get its theme and brand. */
 const hosted: Plugin = {

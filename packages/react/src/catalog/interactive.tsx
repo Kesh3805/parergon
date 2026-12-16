@@ -109,7 +109,7 @@ function Checkbox({ props, state, idPrefix }: P<{ label: string; stateKey: strin
 
 type Controller = ReturnType<ComponentRenderProps["action"]>;
 type Trigger = RefObject<HTMLButtonElement | null>;
-const busy = (s: ActionState) => s.status === "pending" || s.status === "confirming";
+export const busy = (s: ActionState) => s.status === "pending" || s.status === "confirming";
 
 /** The question takes focus when it opens and gives it back to the control when it closes. */
 function Confirm({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
@@ -153,7 +153,7 @@ function messageOf(result: unknown): string | undefined {
   return typeof message === "string" && message ? message : undefined;
 }
 
-function ActionFeedback({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
+export function ActionFeedback({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
   const { status, error, result } = a.state;
   return (
     <>

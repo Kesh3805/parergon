@@ -76,6 +76,29 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(r.getByRole("status").filter({ hasText: "Correct." })).toBeVisible();
   });
 
+  test("decision: a label goes to whoever the data says, as the seats change", async ({ page }) => {
+    await open(page, "decision");
+    await settled(page);
+    const won = reply(page).locator(".prg-verdict-won");
+    await expect(won).toHaveText("Team$560");
+    const seats = reply(page).getByRole("slider", { name: "Seats" });
+    await seats.focus();
+    await page.keyboard.press("End");
+    await expect(won).toHaveText("Business$2,400");
+    await page.keyboard.press("Home");
+    await expect(won).toContainText("Starter");
+    await reply(page).getByRole("button", { name: "2 others" }).click();
+    await expect(reply(page).locator(".prg-verdict li")).toHaveCount(2);
+  });
+
+  test("analysis: a figure in the sentence says how it was made", async ({ page }) => {
+    await open(page, "analysis");
+    await settled(page);
+    await reply(page).locator(".prg-statement").getByRole("button", { name: "$1,482,000" }).click();
+    await expect(reply(page).locator(".prg-trace")).toContainText("Sum of revenue in months, where quarter is Q2");
+    await expect(reply(page).locator(".prg-trace")).toContainText("Sample sales data, as of Jun 30, 2026");
+  });
+
   test("decision: the choice dispatches a host action with confirmation and its errors", async ({ page }) => {
     await open(page, "decision");
     await settled(page);

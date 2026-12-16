@@ -75,7 +75,9 @@ it("says nothing about a withheld row", () => {
   show(months, { "/rows/1/revenue": "suppressed" });
   fireEvent.click(part(/2 months/));
   expect(document.body.textContent).not.toMatch(/489|1,482/);
-  expect(document.body.textContent).toMatch(/1 without a value is not counted/);
+  expect(document.body.textContent).toMatch(/1 month without a value is not counted/);
+  fireEvent.click(part(/Put back/)); // said while closed too: the figure alone would pass for the whole
+  expect(document.body.textContent).toMatch(/1 month without a value is not counted/);
 });
 
 it("takes its parts only from the host", () => {
@@ -93,4 +95,77 @@ it("keeps figures in a sentence tied to the data", () => {
   expect(container.textContent).toBe("Revenue came to $1,482,000, best on Jun 1, 2026. Not available");
   rerender(ui({ total: 99 }));
   expect(container.textContent).toBe("Part of this answer could not be shown.");
+});
+
+const drawn = (node: object, data: object, more: object = {}) => (
+  <ParergonProvider registry={{ ...defaultCatalog, ...extraCatalog }}>
+    <ParergonMessage data={data} {...more} message={{ id: "m", parts: [{ type: "surface", id: "s", surface: { id: "s", revision: 0, rootId: "n", nodes: { n: { id: "n", ...node } } } }] } as never} />
+  </ParergonProvider>
+);
+
+it("tells how a figure in a sentence was made, and where it came from", () => {
+  const node = { type: "Statement", props: { text: "It came to {r}, in {none}.", units: { r: "USD" }, values: { r: { path: "/months", pipe: [{ filter: { field: "quarterName", eq: "Q2" } }, { sum: "revenue" }] }, none: { path: "/gone" } } } };
+  const data = { months: [{ quarterName: "Q2", revenue: 5 }, { quarterName: "Q1", revenue: 9 }] };
+  const descriptors = [{ path: "/months", kind: "table", provenance: { source: "Billing", asOf: "2026-06-30" } }];
+  const { container, rerender } = render(drawn(node, data, { descriptors }));
+  const figure = screen.getByRole("button", { name: "$5" }); // the only one: what is missing cannot be asked about
+  fireEvent.click(figure);
+  expect(screen.getByText("Sum of revenue in months, where quarter name is Q2")).toBeTruthy();
+  expect(screen.getByText("Billing, as of Jun 30, 2026")).toBeTruthy();
+  rerender(drawn(node, data));
+  expect(container.textContent).toContain("Not named by this app"); // never guessed
+  fireEvent.keyDown(figure, { key: "Escape" });
+  expect(figure.getAttribute("aria-expanded")).toBe("false");
+  expect(container.textContent).toBe("It came to $5, in Not available.");
+});
+
+const phones = [{ model: "Aero", weight: 250 }, { model: "Bass", weight: 310 }, { model: "Calm", weight: 254.5 }, { model: "Dusk" }];
+const lightest = { type: "Verdict", props: { label: "Lightest", name: "model", by: "weight", pick: "min", unit: "g", data: { path: "/phones" } } };
+
+it("gives a label to whoever the data says has earned it", () => {
+  const { container, rerender } = render(drawn(lightest, { phones }));
+  expect(container.textContent).toBe("LightestAero250 gLowest weight, 3 compared. 1 without a value is not2 others");
+  fireEvent.click(screen.getByRole("button", { name: "2 others" }));
+  expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Calm254.5 g+4.5 g", "Bass310 g+60 g"]);
+  rerender(drawn(lightest, { phones: [...phones, { model: "Edge", weight: 250 }] }));
+  expect(container.textContent).toMatch(/^Lightest, 2 tiedAero, Edge/);
+  rerender(drawn({ ...lightest, props: { ...lightest.props, pick: "max" } }, { phones }));
+  expect(container.textContent).toMatch(/Bass310 gHighest weight/);
+  expect(screen.getAllByRole("listitem")[0]!.textContent).toBe("Calm254.5 g\u221255.5 g");
+  rerender(drawn(lightest, { phones: [] }));
+  expect(container.textContent).toBe("LightestNothing to compare");
+  rerender(drawn({ ...lightest, props: { ...lightest.props, data: phones } }, {}));
+  expect(container.textContent).toBe("Part of this answer could not be shown.");
+});
+
+it("does not name a withheld row, or crown it", () => {
+  const { container } = render(drawn(lightest, { phones }, { annotations: { "/phones/0/weight": "suppressed" } }));
+  expect(container.textContent).toMatch(/^LightestCalm/);
+  expect(container.textContent).toMatch(/2 without a value are not/);
+  expect(container.textContent).not.toMatch(/Aero|250/);
+});
+
+const total = { type: "Total", props: { label: "Revenue", name: "month", value: "revenue", unit: "USD", partWord: "month", parts: { path: "/rows" } } };
+
+it("keeps a part taken away when rows arrive around it, and says when a whole row is withheld", () => {
+  const rows = [{ month: "Apr", revenue: 1 }, { month: "May", revenue: 2 }, { month: "Jun", revenue: 4 }];
+  const { container, rerender } = render(drawn(total, { rows }));
+  fireEvent.click(part(/3 months/));
+  fireEvent.click(part(/^Jun/));
+  rerender(drawn(total, { rows: [{ month: "Mar", revenue: 8 }, ...rows] }));
+  expect(container.textContent).toMatch(/^Revenue without Jun\$11/);
+  rerender(drawn(total, { rows }, { annotations: { "/rows/0": "suppressed" } }));
+  expect(container.textContent).toMatch(/1 month without a value is not counted/);
+});
+
+it("gives the reason a figure is absent from a sentence, and never another field's figure", () => {
+  const node = { type: "Statement", props: { text: "Revenue {a}.", values: { a: { path: "/rows", pipe: [{ select: ["revenue", "cost"] }] } } } };
+  const rows = [{ revenue: 5, cost: 71 }];
+  const { container, rerender } = render(drawn(node, { rows }, { annotations: { "/rows/0/revenue": "suppressed" } }));
+  expect(container.textContent).not.toContain("71");
+  const plain = { type: "Statement", props: { text: "Revenue {a}.", values: { a: { path: "/a" } } } };
+  rerender(drawn(plain, { a: 5 }, { annotations: { "/a": "suppressed" } }));
+  expect(container.textContent).toBe("Revenue Suppressed.");
+  rerender(drawn(plain, { a: 5 }, { annotations: { "/a": "loading" } }));
+  expect(container.textContent).not.toContain("{");
 });

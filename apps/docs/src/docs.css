@@ -555,6 +555,24 @@ article > :is(p, ul, ol, aside, dl) a,
   overflow-x: auto;
   tab-size: 2;
 }
+@supports (animation-timeline: scroll()) {
+  .code:not([data-long]) pre {
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), rgb(0 0 0 / var(--edge, 1)));
+    animation: edge linear;
+    animation-timeline: scroll(self inline);
+  }
+  @property --edge {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+  }
+  @keyframes edge {
+    from,
+    80% {
+      --edge: 0;
+    }
+  }
+}
 .code pre:focus-visible {
   outline-offset: -2px;
 }
@@ -620,8 +638,13 @@ article > :is(p, ul, ol, aside, dl) a,
   font-weight: 500;
 }
 .scroll tbody th {
-  min-width: 9em;
+  min-width: min(9em, 26vw);
   font-weight: 500;
+}
+/* The table scrolls, so a name in code is never cut in two. */
+.scroll code {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .rules {
@@ -922,6 +945,14 @@ article > :is(p, ul, ol, aside, dl) a,
   }
 }
 
+@media (max-width: 420px) {
+  .turns {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .turns > span:empty {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   html {
     scroll-padding-top: 20px;

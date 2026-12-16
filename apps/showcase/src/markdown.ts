@@ -43,6 +43,11 @@ function node(frame: Frame, id: string): string[] {
       const parts = rows(p["parts"]);
       return [`**${str("label")}:** ${value(parts.reduce((n, r) => n + Number(r[str("value")] ?? 0), 0), unit)}`];
     }
+    case "Verdict": {
+      const ranked = rows(p["data"]).filter((r) => typeof r[str("by")] === "number").sort((a, b) => (Number(a[str("by")]) - Number(b[str("by")])) * (p["pick"] === "max" ? -1 : 1));
+      const won = ranked.filter((r) => r[str("by")] === ranked[0]?.[str("by")]);
+      return won.length ? [`**${str("label")}:** ${won.map((r) => value(r[str("name")])).join(", ")}, ${value(won[0]![str("by")], unit)}`] : [];
+    }
     case "Kpi":
       return [`**${str("label")}:** ${value(p["value"], unit)}`];
     case "Table":

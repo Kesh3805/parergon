@@ -40,11 +40,13 @@ export function useRoll(ref: RefObject<HTMLElement | null>, text: string, value:
     overlay.className = "prg-roll";
     overlay.setAttribute("aria-hidden", "true");
     overlay.style.setProperty("--prg-from", value > from.value ? "1" : "-1");
-    // Columns line up from the right, so thousands stay over thousands. The characters are drawn by
-    // CSS from attributes: they are not text a reader could select, search or hear twice.
-    [...text].forEach((char, i) => {
+    // Digit by digit only between figures of one length: with a digit more or less, "10,990" would pass
+    // through "0,990". Those change whole. The characters are drawn by CSS from attributes: they are
+    // not text a reader could select, search or hear twice.
+    const alike = from.text.length === text.length;
+    (alike ? [...text] : [text]).forEach((char, i) => {
       const column = document.createElement("i");
-      const old = from.text[from.text.length - text.length + i];
+      const old = alike ? from.text[i] : "";
       column.dataset["to"] = char;
       if (old !== char) column.dataset["was"] = old ?? "";
       overlay.append(column);

@@ -263,12 +263,13 @@ const related = (a: string, b: string): boolean => a === b || a === "" || b === 
  * Keeps annotations true to data that changed. Both kinds move with their item when items before it
  * are added to or removed from its array, and go when the item goes. "loading" describes a value that
  * has not arrived: an op at, above or below its pointer clears it. "suppressed" is a policy decision,
- * so nothing written to its place clears it.
+ * so nothing written to its place clears it, nor does taking an item out and putting one back in one patch.
  */
 export function settleLoading(message: Message, ops: readonly DataPatchOp[] | undefined, moved?: ReadonlySet<DataPatchOp>): Message {
   const annotations = message.annotations;
   if (!annotations || !ops) return message;
   let next = Object.entries(annotations);
+  const gone: typeof next = [];
   for (const op of ops) {
     if (op.op === "test") continue;
     const list = op.path.slice(0, op.path.lastIndexOf("/") + 1);
@@ -277,11 +278,15 @@ export function settleLoading(message: Message, ops: readonly DataPatchOp[] | un
       if (moved?.has(op) && pointer.startsWith(list)) {
         const [item, ...below] = pointer.slice(list.length).split("/");
         const at = Number(item);
-        if (op.op === "remove" && at === index) return [];
+        if (op.op === "remove" && at === index) {
+          if (state === "suppressed") gone.push([pointer, state]);
+          return [];
+        }
         if (op.op === "remove" ? at > index : at >= index) return [[[list + (at + (op.op === "remove" ? -1 : 1)), ...below].join("/"), state]];
       }
       return state === "loading" && related(pointer, op.path) ? [] : [[pointer, state]];
     });
+    if (op.op === "add") next.push(...gone.filter(([pointer]) => related(op.path, pointer) && !next.some(([p]) => p === pointer)));
   }
   const settled = Object.fromEntries(next);
   return structuralEqual(settled, annotations) ? message : { ...message, annotations: settled };

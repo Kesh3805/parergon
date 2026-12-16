@@ -18,7 +18,7 @@ const UNITS = new Set(["Card", "Form", "Grid", "Row"]);
 export const SOURCE_INSIDE = new Set(["Card", "Form"]);
 
 /** The closest descriptor around a pointer decides, whether or not it names a source. */
-function sourceOf(pointer: string, descriptors: readonly DataDescriptor[]): string | undefined {
+export function sourceOf(pointer: string, descriptors: readonly DataDescriptor[]): string | undefined {
   let best: DataDescriptor | undefined;
   for (const d of descriptors) if ((pointer === d.path || pointer.startsWith(`${d.path}/`)) && d.path.length >= (best?.path.length ?? 0)) best = d;
   const { source, asOf } = best?.provenance ?? {};

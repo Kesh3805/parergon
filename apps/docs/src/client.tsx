@@ -1,6 +1,7 @@
 /** What a page does once it is in the browser: brings its examples to life, and search, theme and copy. */
 import "@fontsource-variable/familjen-grotesk";
 import "@parergon/react/styles.css";
+import "@parergon/react/extras.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
@@ -59,6 +60,7 @@ const dialog = document.querySelector<HTMLDialogElement>("dialog.search")!;
 const input = dialog.querySelector("input")!;
 const hits = document.getElementById("hits")!;
 const none = dialog.querySelector<HTMLElement>(".none")!;
+let reveal: ViewTransition | undefined;
 let index: readonly Entry[] | undefined;
 let picked = 0;
 
@@ -181,12 +183,12 @@ document.addEventListener("click", (event) => {
       const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
       const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       document.documentElement.dataset["reveal"] = "";
-      const now = document.startViewTransition(apply);
+      const now = (reveal = document.startViewTransition(apply));
       void now.ready.then(
         () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
         () => {},
       );
-      void now.finished.finally(() => delete document.documentElement.dataset["reveal"]);
+      void now.finished.finally(() => reveal === now && delete document.documentElement.dataset["reveal"]);
     } else apply();
   }
   if (at("[data-find]")) void openSearch();
