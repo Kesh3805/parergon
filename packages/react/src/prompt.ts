@@ -431,7 +431,7 @@ export function readPlan(reply: string, surfaceId = "main"): Plan {
   if (!isRecord(plan)) return { ok: false, problem: "The reply is not one JSON object." };
   const { text, show } = plan;
   if (text !== undefined && typeof text !== "string") return { ok: false, problem: `"text" is not a string.` };
-  if (show === undefined || show === null) return text ? { ok: true, text, surface: undefined } : { ok: false, problem: `The reply has neither "text" nor "show".` };
+  if (show === undefined || show === null) return text ? { ok: true, text, surface: undefined } : { ok: false, problem: `No whole JSON object in the reply has "text" or "show". Check that every { and [ is closed.` };
   const nodes: Record<string, ComponentNode> = {};
   const open: [string, unknown][] = [["show", show]];
   let count = 0;
@@ -589,7 +589,7 @@ function mixed({ type, props }: ComponentNode, resolved: { readonly [key: string
     if (codes.length > 1) return [`${at}: these rows are in more than one currency${free}`];
     return codes.length === 1 && isCurrency(said) && said !== codes[0] ? [`${at}: these rows are in ${codes[0]}, not ${said}`] : [];
   };
-  const APART = ", so they cannot be added up or compared. Filter to one";
+  const APART = ", so they cannot be added up or compared. Filter to one, or use Groups to count the rows or to total each currency";
   const out: string[] = [];
   const figures: [string, unknown, unknown][] = [
     ...["value", "first", "second"].map((p): [string, unknown, unknown] => [p, props[p], p === "second" && props["how"] === "per" ? undefined : props["unit"]]),
@@ -598,7 +598,7 @@ function mixed({ type, props }: ComponentNode, resolved: { readonly [key: string
   for (const [at, v, unit] of figures) {
     if (!isBinding(v) || !v.pipe?.length || !isMoney(sourceOf(v), unit)) continue;
     const { rows } = resolveProps({ rows: { path: v.path, pipe: v.pipe.slice(0, -1) } }, data, annotations).props;
-    out.push(...wrong(at, heldIn(rows), unit, `${APART}, or use Groups by currency`));
+    out.push(...wrong(at, heldIn(rows), unit, APART));
   }
   for (const p of COLUMNS) {
     for (const c of Array.isArray(props[p]) ? (props[p] as unknown[]).filter(isRecord) : []) {

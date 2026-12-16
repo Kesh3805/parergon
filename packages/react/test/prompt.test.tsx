@@ -183,7 +183,7 @@ describe("readPlan", () => {
 
   it.each([
     ["I cannot do that.", /not one JSON object/],
-    ["{}", /neither/],
+    ["{}", /no whole JSON object/i],
     ['{"text":5}', /not a string/],
     ['{"show":{"type":"Stack","children":["n1"]}}', /show\.0 is not a component/],
     ['{"show":{"type":"Stack","children":{}}}', /not a list/],

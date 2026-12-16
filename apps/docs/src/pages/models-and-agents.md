@@ -21,16 +21,18 @@ To try it with a model you already use, open [Prompt for a model](https://kesh38
 | `actions: { refund: "Refunds the order. payload: { order }" }` | Let an answer offer it. Without any, buttons are left out of the prompt |
 | `policy` | Let images come from your data, when you allow their address |
 | `about` | Say who is answering, and how it should sound |
-| `notes` | Explain a field, or list the values a status can have, so the model can filter by them |
+| `today: "2026-06-03"` | Say what day it is, or "last month" means nothing |
+| `words: ["/orders/status"]` | Tell the model the words a field holds, so it can filter by them. These words leave your app, so name only fields with a few fixed ones |
+| `notes` | Explain a field |
 | `suggestions: suggest(data, catalog)` | Offer cards that already fit, for the model to copy |
 
-The first three go to `promptFor`, the last two to `questionFor`. A component of your own is described by the `description` in its definition. Its props are listed when its schema is made with `s`; for Zod or another library, put them in the description.
+The first three go to `promptFor`, the rest to `questionFor`. A component of your own is described by the `description` in its definition. Its props are listed when its schema is made with `s`; for Zod or another library, put them in the description.
 
-> A small model, Claude Haiku, was tried on 16 made-up questions: 15 replies passed every check the first time. That is a first look and not a benchmark. [What was asked, and what went wrong](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
+> ChatGPT and Gemini each wrote 12 questions over messy data, and answered the other's. On the last of two rounds Gemini's 12 passed every check and ChatGPT's 8 did. Told what was wrong, it put 3 of the other 4 right. That is one run of each and not a benchmark. [What was asked, and what went wrong](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
 
 ## Read the reply, and ask again
 
-`readPlan` turns the reply into a surface. `checkPlan` says what is wrong with it in words a model can act on, including what the engine would draw as empty: a path that leads nowhere, or a field your rows do not have. Your server puts the plan in an event, beside the data it looked up:
+`readPlan` turns the reply into a surface. `checkPlan` says what is wrong with it in words a model can act on, including what the engine would draw and should not: a path that leads nowhere, a field your rows do not have, a filter for `"delayed"` where the data says `"DELAYED"`, cents shown as dollars, or dollars added to euros. Your server puts the plan in an event, beside the data it looked up:
 
 ::code server.ts
 
