@@ -7,12 +7,12 @@ import { s } from "./schema.js";
 type P<T> = ComponentRenderProps<T>;
 
 /** Images load only from host-allowlisted origins; otherwise the alt text is shown (threat model T8). */
-function Image({ props }: P<{ src: string; alt: string; caption?: string }>) {
+function Image({ props }: P<{ src: string; alt: string; caption?: string; size?: "small" | "medium" }>) {
   const { policy } = useParergon();
   const allowed = (policy.url?.origins?.length ?? 0) > 0 && typeof props.src === "string" && checkUrl(props.src, policy.url, DEFAULT_LIMITS).ok;
   return (
-    <figure className="prg-image">
-      {allowed ? <img src={props.src} alt={props.alt} loading="lazy" /> : <div className="prg-image-blocked">{`[image: ${props.alt}]`}</div>}
+    <figure className="prg-image" data-size={props.size}>
+      {allowed ? <img src={props.src} alt={props.alt} loading="lazy" /> : <div className="prg-image-blocked">{props.alt ? `[image: ${props.alt}]` : "[image]"}</div>}
       {props.caption ? <figcaption>{props.caption}</figcaption> : null}
     </figure>
   );
@@ -69,7 +69,7 @@ function Timeline({ props, idPrefix }: P<{ title?: string; items: unknown; label
 
 export const mediaEntries: Record<string, CatalogEntry<never>> = {
   Image: {
-    definition: { type: "Image", role: "media", props: s.object({ src: s.string(), alt: s.string(), caption: s.string().optional() }), urlProps: ["src"], bindable: ["src"], allowBoundUrl: true, a11y: { nameProp: "alt", requiresTextAlternative: true } },
+    definition: { type: "Image", role: "media", props: s.object({ src: s.string(), alt: s.string(), caption: s.string().optional(), size: s.literal("small", "medium").optional() }), urlProps: ["src"], bindable: ["src"], allowBoundUrl: true, a11y: { nameProp: "alt", requiresTextAlternative: true } },
     component: Image as never,
     fallbackText: ((p: { alt: string }) => p.alt) as never,
   },

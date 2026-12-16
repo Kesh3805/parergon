@@ -53,6 +53,11 @@ export type DiagnosticCode =
   | "value.invalid"
   // host
   | "host.invalid"
+  // A2UI adapter: refused input, features not honoured, shown differently, data crossing the trust line
+  | "a2ui.invalid"
+  | "a2ui.unsupported"
+  | "a2ui.adapted"
+  | "a2ui.untrusted"
   // rendering (renderers)
   | "render.error"
   | "action.failed"

@@ -59,6 +59,26 @@ function Slider({ props, state, idPrefix }: P<{ label: string; min: number; max:
   );
 }
 
+type FieldKind = "text" | "multiline" | "number" | "date" | "time" | "datetime-local";
+
+/** Keeps what was typed as text, whatever the kind. There is no password kind: an answer may not ask for one. */
+function TextField({ props, state, idPrefix }: P<{ label: string; stateKey: string; kind?: FieldKind; defaultValue?: string; placeholder?: string }>) {
+  const raw = state.get(props.stateKey);
+  const kind = props.kind ?? "text";
+  const field = {
+    id: `${idPrefix}-t`,
+    value: typeof raw === "string" ? raw : "",
+    placeholder: props.placeholder,
+    onChange: (e: { readonly target: { readonly value: string } }) => state.set(props.stateKey, e.target.value),
+  };
+  return (
+    <div className="prg-field">
+      <label htmlFor={field.id}>{props.label}</label>
+      {kind === "multiline" ? <textarea rows={3} {...field} /> : <input type={kind} {...field} />}
+    </div>
+  );
+}
+
 function Checkbox({ props, state, idPrefix }: P<{ label: string; stateKey: string; defaultValue?: boolean }>) {
   return (
     <div className="prg-field prg-field-inline">
@@ -179,6 +199,11 @@ export const interactiveEntries: Record<string, CatalogEntry<never>> = {
     component: Slider as never,
     fallbackText: ((p: { label: string }) => p.label) as never,
   },
+  TextField: {
+    definition: { type: "TextField", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), kind: s.literal("text", "multiline", "number", "date", "time", "datetime-local").optional(), defaultValue: s.string().optional(), placeholder: s.string().optional() }), bindable: ["defaultValue"], a11y: { nameProp: "label" } },
+    component: TextField as never,
+    fallbackText: ((p: { label: string }) => p.label) as never,
+  },
   Checkbox: {
     definition: { type: "Checkbox", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), defaultValue: s.boolean().optional() }), a11y: { nameProp: "label" } },
     component: Checkbox as never,
@@ -190,7 +215,7 @@ export const interactiveEntries: Record<string, CatalogEntry<never>> = {
     fallbackText: ((p: { label: string }) => p.label) as never,
   },
   Form: {
-    definition: { type: "Form", role: "interactive", props: s.object({ title: s.string().optional(), submitLabel: s.string().optional(), onSubmit: actionRef() }), children: ["Select", "Slider", "Checkbox", "Text", "Stack", "Row"], actionProps: ["onSubmit"] },
+    definition: { type: "Form", role: "interactive", props: s.object({ title: s.string().optional(), submitLabel: s.string().optional(), onSubmit: actionRef() }), children: ["Select", "Slider", "Checkbox", "TextField", "Text", "Callout", "Stack", "Row"], actionProps: ["onSubmit"] },
     component: Form as never,
     fallbackText: ((p: { title?: string }) => p.title ?? "") as never,
   },

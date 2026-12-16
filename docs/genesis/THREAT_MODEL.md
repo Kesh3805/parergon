@@ -16,6 +16,7 @@
 | T9 | Repudiation/duplication: double submit | User double-clicks a payment action | Action IDs (idempotency), pending state, host confirmation policy | 4 | Phase 4 |
 | T10 | Elevation: planner prompt injection | Tool output instructs the planner to show other users' data | Planner sees a value-free manifest only; bindings resolve against message-scoped data; validator applies regardless of origin | 7 | Phase 7 |
 | T11 | Tampering: ReDoS in validation | Pathological strings in URL checks | Linear-time checks (no backtracking regex on untrusted input beyond anchored simple patterns); length limits first | 1 | `validate.test.ts` |
+| T13 | Spoofing and disclosure: an A2UI agent that sends its own data | Agent fills a KPI from its own data model, overwrites `/host`, puts `/host/secret` in an event, an image URL or a Markdown link, or draws a password field | Agent values become literal text only and never enter message data; figures must bind; `/host` is read-only and refused in events and in addresses the agent wrote; password fields refused (ADR-020) | P1 | `a2ui.test.ts › where figures come from`, including a property test |
 | T12 | Supply chain | Compromised dependency | Zero runtime deps in core; lockfile; minimal deps elsewhere; license and provenance review before release | ongoing | — |
 
 **Explicit non-goals:** Parergon does not authenticate users, authorize actions server-side or protect data the host chooses to pass in. A UI confirmation is never authorization.

@@ -13,9 +13,9 @@ function Stack({ props, children }: P<{ gap?: "sm" | "md" | "lg" }>) {
   );
 }
 
-function Row({ props, children }: P<{ gap?: "sm" | "md" | "lg"; align?: "start" | "center" | "end" }>) {
+function Row({ props, children }: P<{ gap?: "sm" | "md" | "lg"; align?: "start" | "center" | "end"; justify?: "start" | "center" | "end" | "between" }>) {
   return (
-    <div className="prg-row" data-gap={props.gap ?? "md"} data-align={props.align ?? "start"}>
+    <div className="prg-row" data-gap={props.gap ?? "md"} data-align={props.align ?? "start"} data-justify={props.justify}>
       {children}
     </div>
   );
@@ -126,7 +126,7 @@ const container = (type: string, schema: ReturnType<typeof s.object>, component:
 
 export const layoutEntries: Record<string, CatalogEntry<never>> = {
   Stack: container("Stack", s.object({ gap: gap() }), Stack),
-  Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional() }), Row),
+  Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional(), justify: s.literal("start", "center", "end", "between").optional() }), Row),
   Grid: container("Grid", s.object({ columns: s.number().optional() }), Grid),
   Card: container("Card", s.object({ title: s.string().optional() }), Card, ((p: { title?: string }) => p.title ?? "") as never),
   Section: container("Section", s.object({ title: s.string().optional() }), Section, ((p: { title?: string }) => p.title ?? "") as never),
