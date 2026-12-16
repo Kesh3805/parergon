@@ -6,12 +6,12 @@
  */
 import type { StandardSchemaV1 } from "@parergon/core";
 import type { ReactNode } from "react";
-import { formatCell, formatLabel, isCurrency, isYearField, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { formatCell, formatLabel, isYearField, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { s } from "../catalog/schema.js";
 import { isNumber, vars, type P } from "../sets/shared.js";
 import { words } from "../statement.js";
 import type { CatalogEntry } from "../types.js";
-import { Bar, checked, Curve, Picture, Pill, price, Quiet } from "./card.js";
+import { Bar, checked, currencyOf, Curve, isMoney, Picture, Pill, price, Quiet } from "./card.js";
 
 const GROUPS = ["column", "row", "split", "grid"] as const;
 const FIELDS = ["title", "figure", "text", "quiet", "pill", "fact", "bar", "curve", "picture"] as const;
@@ -68,6 +68,9 @@ const props = checked(base, (value, _, issues) => check(value["layout"], ["layou
 /** A field by its name, or by the way to it: "customer/name". Only what the record itself holds. A plain value in a list is its own only field. */
 const at = (record: unknown, field: string): unknown => typeof record !== "object" ? record : field.split("/").reduce<unknown>((v, key) => (typeof v === "object" && v !== null && Object.hasOwn(v, key) ? (v as Loose)[key] : undefined), record);
 
+/** Field names that hold money. The record's currency is for these alone: "beds" is not in dollars. */
+const MONEY = /\b(price|cost|amount|subtotal|fee|fees|fare|tax|vat|tip|discount|balance|spent|budget|due|paid|revenue|income|salary|rent|deposit|refund|shipping|saving|savings|profit)\b|(^|grand )total$/;
+
 function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Part; title?: string; unit?: string; across?: boolean }>) {
   const { data, layout, title, across } = given;
   const state = stateOf(node, "/data");
@@ -78,6 +81,8 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
       </section>
     );
   }
+  // A currency the host held back is not replaced by the one the model named.
+  const gone = node.bindings.some((b) => b.propPointer === "/data" && b.withheld?.some((p) => /\/(currency|ccy|currency_?code)$/i.test(p)));
   let named = false;
   const draw = (part: Part, record: unknown, key: number, deep: boolean, turn: "column" | "row" = "column"): ReactNode => {
     const group = (kind: Group, parts: readonly Part[]) => <div key={key} className={`prg-d-${kind}`}>{parts.map((x, i) => draw(x, record, i, deep, kind === "column" ? "row" : "column"))}</div>;
@@ -91,11 +96,11 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
     const v = at(record, field);
     if (kind === "each") return list(v, p["show"] as Part, key, false);
     // Its own unit, or the record's, or the one named for the card: a figure in the wrong currency is a wrong figure.
-    const held = [record, data].map((r) => (typeof r === "object" ? at(r, "currency") : undefined)).find((c) => typeof c === "string") as string | undefined;
-    const own = held && /^[a-z]{3}$/i.test(held) ? held.toUpperCase() : held;
-    const asked = (p["unit"] as string | undefined) ?? (kind === "figure" ? given.unit : undefined);
-    const unit = own && (asked === undefined ? kind === "figure" : isCurrency(asked)) ? own : asked;
     const last = field.split("/").pop()!;
+    const own = currencyOf(record) ?? currencyOf(data);
+    const asked = (p["unit"] as string | undefined) ?? (kind === "figure" ? given.unit : undefined);
+    const money = asked === undefined ? MONEY.test(words(last).toLowerCase()) : isMoney(asked);
+    const unit = !money ? asked : gone ? undefined : (own ?? asked);
     // A year, an id or a code is a name written in digits, so its digits are not grouped.
     const names = isYearField(last) || /(^|[_-])id$|[a-z0-9]I[dD]$/.test(last) || /(number|code|zip|phone|sku)$/i.test(last);
     // Only the host's own field names are shown. One the record does not have is the model's word, and could hold a figure.

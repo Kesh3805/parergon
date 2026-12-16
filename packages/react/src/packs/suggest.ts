@@ -5,7 +5,7 @@
 import { formatDate, isYearField } from "../catalog/format.js";
 import { words } from "../statement.js";
 import type { Catalog } from "../types.js";
-import { blueprintOf, read, score, tells, type Spec } from "./card.js";
+import { blueprintOf, currencyOf, read, score, tells, type Spec } from "./card.js";
 
 export interface Suggestion {
   /** Short enough for a model to answer with. */
@@ -78,7 +78,9 @@ function charts(path: string, name: string, rows: readonly Row[]): Draft[] {
   const add = (type: string, rank: number, shows: string, props: object) => out.push({ type, rank, shows, node: { type, props: { ...props } } });
   const by = (a: string, b: string) => `${title(words(a))} by ${words(b)}`;
   // Each of the first few measures gets its own, the first one before the others.
-  numbers.slice(0, 3).forEach((number, i) => {
+  // Bars and ranks over several currencies would set 500 dollars below 90,000 yen.
+  const one = new Set(rows.map((r) => currencyOf(r))).size < 2;
+  (one ? numbers.slice(0, 3) : []).forEach((number, i) => {
   const less = i * 0.25;
   if (date && rows.length >= 3) add("LineChart", 1.5 - less, `${by(number, date)}, as a line`, { title: by(number, date), data, x: date, y: [number] });
   if (date && rows.length >= 14 && rows.every((r) => String(r[date]).length === 10)) add("Calendar", 1.3 - less, `${by(number, date)}, as a calendar`, { title: by(number, date), data, date, value: number });
