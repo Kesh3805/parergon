@@ -3,7 +3,8 @@
  * it, its props as its schema declares them, and a live example rendered through the engine.
  */
 import type { Diagnostic } from "@parergon/core";
-import { defaultCatalog, ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
+import { everything } from "./everything.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
 import { childrenLabel, list, propRows, ROLES, type Definition } from "./contract.js";
@@ -11,12 +12,12 @@ import { JsonEditor } from "./editor.js";
 import { FIXTURES, fixtureMessage, fixtureSpec } from "./catalog-fixtures.js";
 
 
-const TYPES = Object.keys(defaultCatalog);
-const definitionOf = (type: string): Definition => defaultCatalog[type]!.definition;
+const TYPES = Object.keys(everything);
+const definitionOf = (type: string): Definition => everything[type]!.definition;
 
 export function Catalog({ theme, initial, onPick, brand, onBrand }: { theme: Theme; initial: string | undefined; onPick: (type: string) => void; brand: BrandId; onBrand: (b: BrandId) => void }) {
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(() => (initial && defaultCatalog[initial] ? initial : "Kpi"));
+  const [picked, setPicked] = useState(() => (initial && everything[initial] ? initial : "Kpi"));
   const pick = useCallback(
     (t: string) => {
       setPicked(t);
@@ -151,7 +152,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
         </div>
         <div className="catalog-stage" data-plain={brand !== "gallery" || undefined}>
           {built ? (
-            <ParergonProvider key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
+            <ParergonProvider registry={everything} key={nonce} theme={theme} actions={actions} onDiagnostic={onDiagnostic} {...(branded ? { brand: branded } : {})}>
               <ParergonMessage message={built.message as never} data={built.data} mode="planned" onDiagnostic={onDiagnostic} />
             </ParergonProvider>
           ) : (

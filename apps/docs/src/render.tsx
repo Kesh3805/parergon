@@ -4,6 +4,7 @@ import { defaultCatalog } from "@parergon/react";
 import { Markdown } from "@parergon/react/markdown";
 import type { ComponentType, ReactElement } from "react";
 import { renderToString } from "react-dom/server";
+import { everything } from "../../studio/src/everything";
 import { FIXTURES, fixtureSpec } from "../../studio/src/catalog-fixtures";
 import { childrenLabel, list, propRows, ROLES } from "../../studio/src/contract";
 import { ComponentDemo } from "./demos";
@@ -17,7 +18,7 @@ const texts = import.meta.glob<string>("./pages/*.md", { eager: true, query: "?r
 const sources = import.meta.glob<string>("./examples/*", { eager: true, query: "?raw", import: "default" });
 const examples = import.meta.glob<{ default: ComponentType }>("./examples/*.tsx", { eager: true });
 
-const inRole = (role: string) => Object.keys(defaultCatalog).filter((t) => (defaultCatalog[t]!.definition.role ?? "layout") === role);
+const inRole = (role: string) => Object.keys(everything).filter((t) => (everything[t]!.definition.role ?? "layout") === role);
 const TYPES = ROLES.flatMap((r) => inRole(r.id));
 const componentPage = (type: string): Page => ({ path: `components/${type.toLowerCase()}`, title: type, description: FIXTURES[type]!.use });
 /** Every page there is, in reading order. */
@@ -70,7 +71,7 @@ const wall = () =>
 const h2 = (h: Heading) => `<h2 id="${h.id}"><a href="#${h.id}">${h.text}</a></h2>`;
 
 function componentBody(type: string): Rendered {
-  const definition = defaultCatalog[type]!.definition;
+  const definition = everything[type]!.definition;
   const fixture = FIXTURES[type]!;
   const rows = propRows(definition) ?? [];
   const props = rows.length
@@ -83,13 +84,13 @@ function componentBody(type: string): Rendered {
     ["Name for screen readers", definition.a11y?.nameProp ? `From ${definition.a11y.nameProp}` : undefined],
     ["Text alternative", definition.a11y?.requiresTextAlternative ? "Required" : undefined],
   ];
-  const [a, b, c] = ["Props", "Rules", "What a model sends"].map((text): Heading => ({ level: 2, id: text.toLowerCase().replace(/ /g, "-"), text })) as [Heading, Heading, Heading];
+  const [a, b, c] = ["Props", "Rules", "Spec and data"].map((text): Heading => ({ level: 2, id: text.toLowerCase().replace(/ /g, "-"), text })) as [Heading, Heading, Heading];
   return {
     headings: [a, b, c],
     html: `${live(`c:${type}`, <ComponentDemo type={type} />)}${fixture.note ? `<p>${inline(fixture.note)}</p>` : ""}
 ${h2(a)}${props}
 ${h2(b)}<p>The engine checks these before anything is drawn.</p><dl class="rules">${rules.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v!)}</dd></div>`).join("")}</dl>
-${h2(c)}<p>This is the example above. <a href="${SITE}studio/#c=${type}">Edit it in the Studio</a> and the example follows.</p>${codeBlock(fixtureSpec(type, fixture), "json", `${type}.json`)}`,
+${h2(c)}<p>The model sends <code>nodes</code>. Your app supplies <code>data</code>. This is the example above: <a href="${SITE}studio/#c=${type}">edit it in the Studio</a> and the example follows.</p>${codeBlock(fixtureSpec(type, fixture), "json", `${type}.json`)}`,
   };
 }
 
@@ -100,13 +101,14 @@ function bodyOf(page: Page): Rendered {
   const type = TYPES.find((t) => componentPage(t).path === page.path);
   const text = texts[`./pages/${page.path || "index"}.md`];
   if (!type && text === undefined) throw new Error(`No text for /${page.path}`);
-  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(TYPES.length)), directive);
+  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)), directive);
   const result = page.path === "components" ? { html: body.html, headings: ROLES.map((r): Heading => ({ level: 2, id: r.id, text: r.label })) } : body;
   bodies.set(page.path, result);
   return result;
 }
 
 const icon = (d: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const LOGO = `<svg class="logo" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#7c1023"/><rect x="11" y="11" width="42" height="42" rx="9" fill="#fff"/><rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7"/><rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f"/><rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023"/><rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a"/></svg>`;
 const GLASS = "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5";
 
 function rail(current: string): string {
@@ -116,11 +118,11 @@ function rail(current: string): string {
     ? `<ul class="up"><li><a href="/">${icon("M10 3 5 8l5 5")}All docs</a></li>${link(PAGES.find((p) => p.path === "components")!)}</ul>${ROLES.map((r) => group(r.label, inRole(r.id).map(componentPage))).join("")}`
     : GROUPS.map((g) => group(g.title, g.pages)).join("");
   return `<header class="rail">
-<div class="brand"><a href="/" class="name">Parergon <span>Docs</span></a><button type="button" class="menu" aria-expanded="false" aria-controls="map">Menu</button></div>
+<div class="brand"><a href="/" class="name">${LOGO}<b>Parergon <span>Docs</span></b></a><button type="button" class="menu" aria-expanded="false" aria-controls="map">Menu</button></div>
 <button type="button" class="find" data-find aria-keyshortcuts="Control+K Meta+K">${icon(GLASS)}<span>Search</span><kbd aria-hidden="true">Ctrl K</kbd></button>
-<nav id="map" aria-label="Docs">${map}</nav>
+<div class="panel"><nav id="map" aria-label="Docs">${map}</nav>
 <div class="foot"><p><a href="${SITE}">Showcase</a><a href="${SITE}studio/">Studio</a><a href="${REPO}">GitHub</a></p>
-<div class="seg" role="group" aria-label="Theme">${([["light", "Light"], ["dark", "Dark"], ["system", "Auto"]] as const).map(([t, label]) => `<button type="button" data-set-theme="${t}" aria-pressed="${t === "system"}">${label}</button>`).join("")}</div></div>
+<div class="seg" role="group" aria-label="Theme">${([["light", "Light"], ["dark", "Dark"], ["system", "Auto"]] as const).map(([t, label]) => `<button type="button" data-set-theme="${t}" aria-pressed="${t === "system"}">${label}</button>`).join("")}</div></div></div>
 </header>`;
 }
 

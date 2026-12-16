@@ -83,6 +83,18 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
     node: { type: "Table", props: { caption: "Monthly revenue", rows: bind("/monthly"), columns: [{ key: "month", label: "Month" }, { key: "revenue", label: "Revenue", unit: "USD", align: "end" }] } },
   },
   KeyValue: { use: "Labelled fields of one record.", data: { deploy: { id: "412", region: "eu-west", p95: 182 } }, node: { type: "KeyValue", props: { title: "Deploy", data: bind("/deploy"), fields: [{ key: "id", label: "Deploy" }, { key: "region", label: "Region" }, { key: "p95", label: "p95 latency", unit: "ms" }] } } },
+  Total: {
+    use: "A sum to take apart. Press it, then pull a part away: the figure becomes what the rest add up to.",
+    note: "An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.",
+    data: { monthly },
+    node: { type: "Total", props: { label: "Revenue this half", unit: "USD", partWord: "month", name: "month", value: "revenue", parts: bind("/monthly") } },
+  },
+  Statement: {
+    use: "A sentence whose figures are bound to data, so it cannot disagree with the cards around it.",
+    note: "An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.",
+    data: { monthly },
+    node: { type: "Statement", props: { text: "The half brought in {total}. The best month reached {best}.", units: { total: "USD", best: "USD" }, values: { total: { path: "/monthly", pipe: [{ sum: "revenue" }] }, best: { path: "/monthly", pipe: [{ max: "revenue" }] } } } },
+  },
   Progress: { use: "Progress toward a total.", data: { done: 5, total: 8 }, node: { type: "Progress", props: { label: "Migration", value: bind("/done"), max: bind("/total") } } },
   LineChart: { use: "Change over time; the table is one click away.", data: { monthly }, node: { type: "LineChart", props: { title: "Monthly revenue", unit: "USD", x: "month", y: ["revenue"], data: bind("/monthly") } } },
   BarChart: { use: "Compare magnitudes across categories.", data: { share }, node: { type: "BarChart", props: { title: "Revenue by region", unit: "USD", x: "region", y: ["revenue"], data: bind("/share") } } },

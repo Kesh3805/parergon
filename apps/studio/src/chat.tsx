@@ -247,7 +247,7 @@ export const ChatTurn = memo(function ChatTurn({
             <span className="spacer" />
             <span className="answer-actions">
               <CopyButton target={sheet} disabled={streaming || !shown} />
-              <button type="button" className="act" onClick={() => onReplay(turn.id)} disabled={streaming} aria-label="Stream this answer again" title="Stream again">
+              <button type="button" className="act" onClick={() => streaming || onReplay(turn.id)} aria-disabled={streaming} aria-label="Stream this answer again" title="Stream again">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6" /></svg>
               </button>
               <button type="button" className="act" aria-pressed={active} onClick={() => activate(active ? undefined : "nodes")} aria-label={active ? "Shown in the devtools" : "Show this answer in the devtools"} title={active ? "In devtools" : "Show in devtools"}>

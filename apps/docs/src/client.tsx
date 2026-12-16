@@ -113,14 +113,19 @@ const list = () => {
   none.textContent = found.length ? "" : `Nothing found for “${input.value.trim()}”.`;
   choose(0);
 };
+let loading: Promise<readonly Entry[]> | undefined;
+/** Asked for as soon as the pointer nears the button, so the list is there when the box is. */
+const loadIndex = () => (loading ??= fetch(`${root}search.json`).then((r) => r.json() as Promise<Entry[]>));
+for (const b of all("[data-find]")) for (const on of ["pointerenter", "focus", "touchstart"]) b.addEventListener(on, () => void loadIndex().catch(() => (loading = undefined)), { passive: true });
 async function openSearch() {
   if (dialog.open) return;
   dialog.showModal();
   input.select();
   if (!index) {
     try {
-      index = (await (await fetch(`${root}search.json`)).json()) as Entry[];
+      index = await loadIndex();
     } catch {
+      loading = undefined;
       none.textContent = "Search could not be loaded. Check your connection and try again.";
       return;
     }
@@ -152,6 +157,16 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of all(".find kbd")
 /* Buttons on the page */
 
 const rail = document.querySelector<HTMLElement>(".rail")!;
+const menuButton = rail.querySelector<HTMLElement>(".menu")!;
+const showMenu = (open: boolean) => {
+  rail.toggleAttribute("data-open", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+};
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !rail.hasAttribute("data-open")) return;
+  showMenu(false);
+  menuButton.focus();
+});
 document.addEventListener("click", (event) => {
   const at = (selector: string) => (event.target as HTMLElement).closest<HTMLElement>(selector);
   const theme = at("[data-set-theme]")?.dataset["setTheme"] as "light" | "dark" | "system" | undefined;
@@ -160,12 +175,24 @@ document.addEventListener("click", (event) => {
       setTheme(theme);
       showTheme();
     };
-    if ("startViewTransition" in document && !still()) document.startViewTransition(apply);
-    else apply();
+    if ("startViewTransition" in document && !still()) {
+      // The other theme spreads from the switch that asked for it.
+      const box = at("[data-set-theme]")!.getBoundingClientRect();
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.documentElement.dataset["reveal"] = "";
+      const now = document.startViewTransition(apply);
+      void now.ready.then(
+        () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
+        () => {},
+      );
+      void now.finished.finally(() => delete document.documentElement.dataset["reveal"]);
+    } else apply();
   }
   if (at("[data-find]")) void openSearch();
   const menu = at(".menu");
-  if (menu) menu.setAttribute("aria-expanded", String(rail.toggleAttribute("data-open")));
+  if (menu) showMenu(!rail.hasAttribute("data-open"));
+  else if (!at(".panel")) showMenu(false);
   const more = at("[data-more]");
   if (more) {
     const figure = more.closest("figure")!;

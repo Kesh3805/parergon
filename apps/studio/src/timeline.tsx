@@ -73,13 +73,13 @@ export function Timeline({ model, live, speed, onSpeed }: { model: Model; live: 
   return (
     <div className="seismo">
       <div className="seismo-controls">
-        <button type="button" className="icon" onClick={() => setPosition(Math.max(0, position - 1))} disabled={position === 0} aria-label="Step back" title="Step back (←)">
+        <button type="button" className="icon" onClick={() => setPosition(Math.max(0, position - 1))} aria-disabled={position === 0} aria-label="Step back" title="Step back (←)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
         </button>
-        <button type="button" className="icon" onClick={() => setPosition(Math.min(n, position + 1))} disabled={position >= n} aria-label="Step forward" title="Step forward (→)">
+        <button type="button" className="icon" onClick={() => setPosition(Math.min(n, position + 1))} aria-disabled={position >= n} aria-label="Step forward" title="Step forward (→)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
         </button>
-        <span className="seismo-count">
+        <span className="seismo-count" role={live ? undefined : "status"}>
           Event <b>{position}</b> of {n}
         </span>
         {refusals > 0 ? (
@@ -94,7 +94,10 @@ export function Timeline({ model, live, speed, onSpeed }: { model: Model; live: 
             Streaming
           </span>
         ) : position < n ? (
-          <button type="button" onClick={() => setPosition(n)} title="Show the finished answer (End)">
+          <button type="button" onClick={(e) => {
+            setPosition(n);
+            e.currentTarget.closest(".seismo")?.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
+          }} title="Show the finished answer (End)">
             Jump to end
           </button>
         ) : null}

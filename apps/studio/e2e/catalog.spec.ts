@@ -8,7 +8,7 @@ test.describe("catalog", () => {
       test.setTimeout(240_000);
       await page.goto("/#c=Kpi");
       const items = page.getByRole("navigation", { name: "Components" }).getByRole("listitem");
-      await expect(items).toHaveCount(38);
+      await expect(items).toHaveCount(40);
       const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
       for (const name of names) {
