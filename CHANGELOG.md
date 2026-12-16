@@ -20,7 +20,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `createEngineStore` keeps no log unless you pass `record: true`.
 - `ParergonMessage` with `store` needs `messageId`, and the types say so.
 - In automatic mode the figures come first, and anything marked `evidence` comes after the text.
-- The Studio frames an answer with its own events: characters until the engine accepts them, solid after.
+- The Studio has a calmer layout: the catalog lists what each component takes only from your data, and its spec stays beside the example.
 - The site opens on a landing page. The showcase moved to `/showcase/`, and old links still work.
 - Dates such as `2026-03-05` are written out in tables and on axes.
 
