@@ -3,7 +3,7 @@ import { BarChart, DataTable, DonutChart, LineChart, Sparkline } from "../charts
 import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { ValueOrState } from "./figure.js";
+import { Titled, ValueOrState } from "./figure.js";
 import { formatCell, formatLabel, formatNumber, isYearField, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
@@ -53,7 +53,9 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="prg-table">
-        <caption>{props.caption}</caption>
+        <caption>
+          <span>{props.caption}</span>
+        </caption>
         <thead>
           <tr>
             {props.columns.map((c) => (
@@ -91,12 +93,7 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
   const record = props.data && typeof props.data === "object" && !Array.isArray(props.data) ? (props.data as Record<string, unknown>) : {};
   const fields: Column[] = props.fields ?? Object.keys(record).map((key) => ({ key, label: key }));
   return (
-    <section className="prg-keyvalue" aria-labelledby={props.title ? `${idPrefix}-h` : undefined}>
-      {props.title ? (
-        <h3 className="prg-section-title" id={`${idPrefix}-h`}>
-          {props.title}
-        </h3>
-      ) : null}
+    <Titled kind="keyvalue" title={props.title} idPrefix={idPrefix}>
       <dl>
         {fields.map((f) => (
           <div key={f.key} className="prg-kv-row">
@@ -105,7 +102,7 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
           </div>
         ))}
       </dl>
-    </section>
+    </Titled>
   );
 }
 
@@ -139,7 +136,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
       a11y: { nameProp: "label" },
     },
     component: Kpi as never,
-    fallbackText: ((p: { label: string; value?: number | null; unit?: string }) => (typeof p.value === "number" ? `${p.label}: ${formatNumber(p.value, p.unit)}` : p.label)) as never,
+    fallbackText: ((p: { label: string; value?: number | null; unit?: string }) => (typeof p.value === "number" ? `${p.label ?? ""}: ${formatNumber(p.value, p.unit)}`.replace(/^: /, "") : (p.label ?? ""))) as never,
   },
   Table: {
     definition: {

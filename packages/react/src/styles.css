@@ -55,6 +55,7 @@
   --prg-tick: polygon(13% 45%, 2% 57%, 38% 92%, 98% 20%, 86% 9%, 37% 69%);
   /* Which way lines of text run, for what is drawn rather than laid out. */
   --prg-dir: 1;
+  --prg-start: left;
   --prg-end: right;
   --prg-ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* For things a hand moves: passes its mark by a hair, then rests on it. */
@@ -69,7 +70,7 @@
   --prg-size-0: 0.875rem;
   --prg-size-1: 1rem;
   --prg-size-label: 0.8125rem;
-  --prg-size-title: 0.9375rem;
+  --prg-size-title: 1.0625rem;
   --prg-size-kpi: 1.875rem;
   color: var(--prg-text);
   background: var(--prg-bg);
@@ -93,7 +94,7 @@
 .prg-message[data-parergon-theme="dark"] {
   --prg-field: color-mix(in srgb, var(--prg-text) 5%, transparent);
   --prg-pill: color-mix(in srgb, var(--prg-text) 16%, transparent);
-  --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent);
+  --prg-raise: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent), 0 12px 24px -14px rgb(0 0 0 / 70%);
   --prg-bg: var(--prg-brand-d-bg, transparent);
   --prg-text: var(--prg-brand-d-text, #e8eaed);
   --prg-muted: var(--prg-brand-d-muted, #a3abb6);
@@ -120,7 +121,7 @@
   .prg-message[data-parergon-theme="system"] {
     --prg-field: color-mix(in srgb, var(--prg-text) 5%, transparent);
     --prg-pill: color-mix(in srgb, var(--prg-text) 16%, transparent);
-    --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent);
+    --prg-raise: inset 0 1px 0 rgb(255 255 255 / 6%), 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent), 0 12px 24px -14px rgb(0 0 0 / 70%);
     --prg-bg: var(--prg-brand-d-bg, transparent);
     --prg-text: var(--prg-brand-d-text, #e8eaed);
     --prg-muted: var(--prg-brand-d-muted, #a3abb6);
@@ -144,9 +145,17 @@
   }
 }
 
-.prg-message:dir(rtl) {
+/* Not :dir(rtl): Lightning CSS, which Vite builds with, turns that into a list of languages. */
+[dir="rtl" i] .prg-message,
+.prg-message[dir="rtl" i] {
   --prg-dir: -1;
+  --prg-start: right;
   --prg-end: left;
+}
+[dir="rtl" i] [dir="ltr" i] .prg-message {
+  --prg-dir: 1;
+  --prg-start: left;
+  --prg-end: right;
 }
 /* A figure reads the same way in every language: its sign and its unit keep their sides. */
 .prg-message .prg-figure {
@@ -382,11 +391,11 @@
   overflow-x: auto;
   max-width: 100%;
   background-image:
-    linear-gradient(to left, var(--prg-surface) 40%, transparent),
-    linear-gradient(to left, rgb(0 0 0 / 24%), transparent);
-  background-position: right;
+    linear-gradient(to var(--prg-start), var(--prg-surface) 40%, transparent),
+    linear-gradient(to var(--prg-start), color-mix(in srgb, var(--prg-text) 13%, transparent), transparent);
+  background-position: var(--prg-end);
   background-repeat: no-repeat;
-  background-size: 44px 100%, 18px 100%;
+  background-size: 44px 100%, 14px 100%;
   background-attachment: local, scroll;
 }
 
@@ -411,6 +420,18 @@
 }
 .prg-table caption {
   padding: var(--prg-pad) var(--prg-pad) var(--prg-space-2);
+}
+/* The title stays in view, whole, while the columns scroll under it. */
+.prg-table caption > span {
+  position: sticky;
+  inset-inline-start: var(--prg-pad);
+  display: inline-block;
+  max-width: calc(100cqi - 2 * var(--prg-pad));
+}
+/* Beside its figures a name gives way: money is never what scrolls out of sight. */
+.prg-chart .prg-table td:first-child {
+  min-width: 6rem;
+  white-space: normal;
 }
 .prg-table th,
 .prg-table td,
@@ -753,7 +774,16 @@
 .prg-figure {
   position: relative;
   display: inline-block;
-  max-width: 100%; /* A number too long for its place wraps, like any long word. */
+  white-space: nowrap; /* A number broken over two lines reads as another number. */
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+/* Instead it gets smaller until it fits. The unit's own size is in proportion to it. */
+.prg-kpi-value {
+  container-type: inline-size;
+}
+.prg-kpi-value .prg-figure {
+  font-size: min(1em, 166cqi / var(--prg-chars, 1));
 }
 .prg-figure-unit {
   color: var(--prg-muted);
@@ -801,6 +831,15 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+/* On its own, a figure takes the room it needs: a sheet of empty card says nothing. */
+@container prg (min-width: 480px) {
+  .prg-stack > .prg-node > .prg-kpi {
+    width: fit-content;
+    min-width: 240px;
+    max-width: 100%;
+    padding-inline-end: 40px;
+  }
+}
 /* Side by side in a tight space, every figure breaks its line at the same place. */
 @container prg (min-width: 360px) and (max-width: 559px) {
   .prg-grid > .prg-node > .prg-kpi .prg-kpi-context {
@@ -820,9 +859,13 @@
     align-items: center;
   }
   .prg-grid > .prg-node > .prg-kpi > .prg-kpi-value {
+    container-type: normal;
     grid-area: 1 / 2 / span 2;
     margin: 0;
     font-size: 1.375rem;
+  }
+  .prg-grid > .prg-node > .prg-kpi > .prg-kpi-value .prg-figure {
+    font-size: 1em;
   }
   .prg-grid > .prg-node > .prg-kpi > .prg-kpi-delta {
     margin: 0;
@@ -850,7 +893,10 @@
   line-height: 1.45;
 }
 .prg-kv-row dt {
+  flex: 0 1 auto;
+  min-width: min(max-content, 40%);
   color: var(--prg-muted);
+  overflow-wrap: break-word;
 }
 .prg-kv-row dd {
   margin: 0;
@@ -888,11 +934,11 @@
 }
 .prg-progress progress::-webkit-progress-value {
   border-radius: 4px;
-  background: var(--prg-accent-fill);
+  background: var(--prg-s1);
 }
 .prg-progress progress::-moz-progress-bar {
   border-radius: 4px;
-  background: var(--prg-accent-fill);
+  background: var(--prg-s1);
 }
 
 /*
@@ -951,6 +997,20 @@
     gap: 14px;
   }
 }
+/* Why a chart is a table. */
+.prg-table-why {
+  position: sticky;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 0 var(--prg-pad) 14px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+/* A long table behind a chart opens to a size that leaves the answer in view. */
+.prg-chart-data > .prg-scroll {
+  max-height: 360px;
+  overflow: auto;
+}
 /* The card has its title and its figure: a chart inside it is named and read quietly. */
 .prg-card-title ~ .prg-node :is(.prg-chart-title, .prg-section-title, .prg-table caption) {
   color: var(--prg-muted);
@@ -965,6 +1025,10 @@
   font-size: inherit;
   letter-spacing: 0;
   line-height: inherit;
+}
+/* In a panel, every control runs from edge to edge, so their ends line up. */
+:is(.prg-card, .prg-form) .prg-field {
+  max-width: none;
 }
 /* Where the figures come from, in the host's words. */
 .prg-source {
@@ -987,6 +1051,20 @@
   position: relative;
   margin: 0;
   min-width: 0;
+}
+.prg-chart svg {
+  direction: ltr;
+}
+/* A sign stays on its side of a figure. */
+:is(.prg-legend-value, .prg-part-value, .prg-slider-value, .prg-progress-head > span, .prg-table td:is([data-align="end"], [data-numeric]), .prg-kv-row dd, .prg-kpi-change) {
+  unicode-bidi: plaintext;
+}
+.prg-table td:is([data-align="end"], [data-numeric]),
+.prg-kv-row dd {
+  text-align: var(--prg-end);
+}
+.prg-chart th::first-letter {
+  text-transform: uppercase; /* Here a heading is a field's name, not words anyone wrote. */
 }
 .prg-chart-title {
   padding-inline-end: 68px;
@@ -1149,7 +1227,17 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-parts li:first-child {
   border-top: 0;
 }
+@container prg (max-width: 359px) {
+  .prg-chart[data-parts] .prg-chart-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prg-chart[data-parts] .prg-plot {
+    width: 132px;
+    margin-inline: auto;
+  }
+}
 .prg-part-value {
+  white-space: nowrap;
   color: var(--prg-muted);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -1288,9 +1376,10 @@ svg:has(.prg-bar) .prg-cursor {
 }
 .prg-gauge {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 12px 20px;
+  gap: 4px;
+  text-align: center;
 }
 .prg-gauge-dial {
   position: relative;
@@ -1452,8 +1541,10 @@ svg:has(.prg-bar) .prg-cursor {
     height: 2px;
   }
   .prg-steps ol:not(:has(> :nth-child(7))) > li:not(:last-child)::after {
-    transform: scaleX(0);
     transform-origin: calc(50% - 50% * var(--prg-dir)) 50%;
+  }
+  .prg-steps ol:not(:has(> :nth-child(7))) > li:not(:last-child, [data-status="done"])::after {
+    transform: scaleX(0);
   }
 }
 
@@ -2234,12 +2325,12 @@ svg:has(.prg-bar) .prg-cursor {
       opacity: 0;
     }
   }
-  /* Reading along a line: the cursor and its dots slip from point to point. */
+  /* Reading along a line: cursor, dots and reading change together, so they never name three points at once. */
   .prg-cursor {
-    transition: transform 110ms ease-out, opacity 110ms ease-out;
+    transition: opacity 110ms ease-out;
   }
   svg[data-pointed] > .prg-dot {
-    transition: cx 110ms ease-out, cy 110ms ease-out, r 160ms var(--prg-spring);
+    transition: r 160ms var(--prg-spring);
   }
   @starting-style {
     .prg-cursor {
@@ -2324,6 +2415,10 @@ svg:has(.prg-bar) .prg-cursor {
   svg[data-steady] .prg-line .prg-dot {
     transition: cx 280ms var(--prg-ease), cy 280ms var(--prg-ease);
   }
+  /* Under a held slider marks are where their values are: a glide restarted at every step never gets there. */
+  .prg-message:has(input[type="range"]:active) svg[data-steady] :is(.prg-line path, .prg-slice, .prg-bar, .prg-dot, .prg-tick, .prg-bar-label) {
+    transition: none;
+  }
   .prg-roll i[data-was]::before {
     animation: prg-roll-in 200ms var(--prg-ease) both;
   }
@@ -2367,7 +2462,16 @@ svg:has(.prg-bar) .prg-cursor {
     opacity: 1;
   }
   .prg-confirm {
-    animation: prg-arrive 200ms var(--prg-ease);
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    transition: block-size 220ms var(--prg-ease), padding-block 220ms var(--prg-ease), opacity 160ms ease-out;
+  }
+  @starting-style {
+    .prg-confirm {
+      block-size: 0;
+      padding-block: 0;
+      opacity: 0;
+    }
   }
 }
 @keyframes prg-pulse {

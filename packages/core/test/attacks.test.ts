@@ -91,3 +91,32 @@ describe("input that should be refused, not thrown", () => {
     expect(checkUrl("https://example.com/x", undefined, DEFAULT_LIMITS).ok).toBe(true);
   });
 });
+
+describe("what a host can get wrong", () => {
+  const message = (more: object = {}) => ({ id: "m", parts: [{ type: "text", id: "t", text: "Hi" }], ...more });
+
+  it("keeps what was typed when a new message is refused", () => {
+    const store = createEngineStore();
+    store.setMessage(message());
+    store.setLocalState("m", "s", "x", 1);
+    store.setMessage({ id: "m", parts: "nonsense" });
+    expect(store.getLocalState("m", "s")).toEqual({ x: 1 });
+    store.setMessage(message());
+    expect(store.getLocalState("m", "s")).toEqual({});
+  });
+
+  it("passes over a key with no value, and says what else is wrong with the data", () => {
+    const store = createEngineStore();
+    expect(store.setMessage(message({ data: { n: 1, none: undefined } })).diagnostics).toEqual([]);
+    expect(store.setMessage(message({ data: { at: new Date(0) } })).diagnostics[0]!.message).toMatch(/unsupported value: Date/);
+  });
+
+  it("remembers what was refused, per message, until the message goes", () => {
+    const store = createEngineStore();
+    store.dispatch([ev(0, "text.delta", { partId: "p", delta: "a" }), ev(1, "surface.snapshot", { surface: { id: "s", revision: 0, rootId: "gone", nodes: {} } })]);
+    expect(store.getDiagnostics("m").length).toBeGreaterThan(0);
+    expect(store.getDiagnostics("other")).toEqual([]);
+    store.remove("m");
+    expect(store.getDiagnostics("m")).toEqual([]);
+  });
+});

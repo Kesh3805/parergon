@@ -20,6 +20,10 @@
       "types": "./dist/catalog/index.d.ts",
       "default": "./dist/catalog/index.js"
     },
+    "./brand": {
+      "types": "./dist/brand-check.d.ts",
+      "default": "./dist/brand-check.js"
+    },
     "./markdown": {
       "types": "./dist/markdown/index.d.ts",
       "default": "./dist/markdown/index.js"
@@ -39,7 +43,6 @@
   "dependencies": {
     "@parergon/core": "workspace:*",
     "hast-util-to-jsx-runtime": "2.3.7",
-    "katex": "0.19.1",
     "rehype-katex": "7.0.1",
     "rehype-sanitize": "6.0.0",
     "remark-gfm": "4.0.1",

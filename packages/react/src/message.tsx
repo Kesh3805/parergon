@@ -27,18 +27,30 @@ import { SurfaceView } from "./surface.js";
 
 export type ParergonMode = "markdown" | "auto" | "planned";
 
-export interface ParergonMessageProps {
-  /** A plain string, a NormalizedMessage snapshot, or omitted when rendering from `store`. */
-  readonly message?: string | NormalizedMessageInput;
-  /** Streaming path: a store fed by the host's transport, plus the message to show. */
-  readonly store?: EngineStore;
-  readonly messageId?: string;
+/** Either a message, or a store and which of its messages to show. */
+export type ParergonMessageProps = CommonProps &
+  (
+    | {
+        /** A plain string, or a whole message. */
+        readonly message?: string | NormalizedMessageInput;
+        readonly store?: undefined;
+        readonly messageId?: undefined;
+      }
+    | {
+        /** Streaming: a store fed by the host's transport. */
+        readonly store: EngineStore;
+        readonly messageId: string;
+        readonly message?: undefined;
+      }
+  );
+
+interface CommonProps {
   /** Id used for string input. Default "message". */
   readonly id?: string;
   /** For string input: whether more text is still arriving. */
   readonly streaming?: boolean;
   /** Trusted host data (tool results). Always wins over data in the message or stream. */
-  readonly data?: JsonValue;
+  readonly data?: JsonValue | object;
   readonly annotations?: DataAnnotations;
   /** What the host data is: automatic mode presents it (PRD §8), and every mode shows the `provenance` it names. */
   readonly descriptors?: readonly DataDescriptor[];
@@ -82,8 +94,10 @@ function useAutoSurface(message: Message | undefined, mode: ParergonMode, descri
   return useMemo(() => {
     if (!message || !composed?.surface) return { message, diagnostics: composed?.diagnostics ?? NO_DIAGNOSTICS };
     const part: Part = { type: "surface", id: composed.surface.id, surface: composed.surface };
-    return { message: { ...message, parts: [...message.parts, part] }, diagnostics: composed.diagnostics };
-  }, [message, composed]);
+    // An answer made of figures opens with them: below the text, every new line would push them down.
+    const leads = descriptors!.some((d) => d.role !== "evidence");
+    return { message: { ...message, parts: leads ? [part, ...message.parts] : [...message.parts, part] }, diagnostics: composed.diagnostics };
+  }, [message, composed, descriptors]);
 }
 
 type LocalState = Pick<FrameContext, "state" | "stateVersion">;
@@ -106,7 +120,7 @@ const NO_DIAGNOSTICS: readonly Diagnostic[] = Object.freeze([]);
 
 /** Renders one assistant message. Drop-in replacement for a Markdown renderer. */
 export function ParergonMessage(props: ParergonMessageProps) {
-  return props.store ? <StoreMessage {...props} store={props.store} /> : <SnapshotMessage {...props} />;
+  return props.store ? <StoreMessage {...props} /> : <SnapshotMessage {...props} />;
 }
 
 function useDiagnostics(diagnostics: readonly Diagnostic[], local?: (d: Diagnostic) => void) {
@@ -202,22 +216,21 @@ function useCheckedSurfaces(message: Message | undefined, store: EngineStore): {
 }
 
 /** Streaming input: subscribes to a host-fed store (events, revisions, resync). */
-function StoreMessage({ store, messageId, data, annotations, descriptors, mode = "auto", onDiagnostic, className }: ParergonMessageProps & { readonly store: EngineStore }) {
+function StoreMessage({ store, messageId: id, data, annotations, descriptors, mode = "auto", onDiagnostic, className }: Extract<ParergonMessageProps, { readonly store: EngineStore }>) {
   const { registry, policy, motion } = useParergon();
   const arrival = useArrivals(motion !== "none");
-  const id = messageId ?? "";
   const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
   useSyncExternalStore(subscribe, store.getVersion, store.getVersion);
   const stored = store.getMessage(id);
   // Host data is laid over the message, not written into the store: whatever the stream sends later,
   // or a resync replaces, the host's values are what is shown.
   const overridden = data !== undefined || annotations !== undefined;
-  const message = useMemo(() => (stored && overridden ? { ...stored, data: data === undefined ? stored.data : data, annotations: annotations ?? stored.annotations } : stored), [stored, overridden, data, annotations]);
+  const message = useMemo(() => (stored && overridden ? { ...stored, data: data === undefined ? stored.data : (data as JsonValue), annotations: annotations ?? stored.annotations } : stored), [stored, overridden, data, annotations]);
   const checked = useCheckedSurfaces(message, store);
   const auto = useAutoSurface(checked.message, mode, descriptors);
   const resolve = useFrames(auto.message, { registry, policy, limits: store.config.limits }, (surfaceId) => ({ state: store.getLocalState(id, surfaceId) }));
   const setState = useCallback((surfaceId: string, key: string, value: unknown) => void store.setLocalState(id, surfaceId, key, value as JsonValue), [store, id]);
-  useDiagnostics([...checked.diagnostics, ...auto.diagnostics], onDiagnostic);
+  useDiagnostics([...store.getDiagnostics(id), ...checked.diagnostics, ...auto.diagnostics], onDiagnostic);
   if (!auto.message) return <MessageShell className={className} streaming={true} fallback="" />;
   const getFrame = (surface: Surface): Frame => (!overridden && store.config.registry === registry && store.getFrame(id, surface.id)) || resolve(surface);
   return <MessageBody message={auto.message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;

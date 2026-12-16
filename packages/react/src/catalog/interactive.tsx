@@ -197,7 +197,7 @@ function Form({ props, children, action, idPrefix }: P<{ title?: string; submitL
       ) : null}
       {children}
       <div className="prg-action">
-        <button ref={button} type="submit" className="prg-button" data-variant="primary" aria-disabled={busy(a.state) || undefined}>
+        <button ref={button} type="submit" className="prg-button" data-variant="primary" aria-disabled={busy(a.state) || a.state === UNAVAILABLE || undefined}>
           {props.submitLabel ?? "Submit"}
         </button>
         <ActionFeedback action={a} trigger={button} />

@@ -3,7 +3,7 @@ import { createEngineStore, initialEngineState, reduce, replay, resolveLimits, t
 import { ev, kpiSurface, policy, registry, resetSeq } from "./helpers.js";
 
 const config: EngineConfig = { limits: resolveLimits(), registry, policy };
-const store = () => createEngineStore({ registry, policy });
+const store = () => createEngineStore({ registry, policy, record: true });
 const errors = (r: { diagnostics: readonly { severity: string; code: string }[] }) => r.diagnostics.filter((d) => d.severity === "error").map((d) => d.code);
 
 beforeEach(resetSeq);

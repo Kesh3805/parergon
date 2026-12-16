@@ -7,7 +7,7 @@ import { DataTable } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { onGrid, usePillSlide, useReorder } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
-import { Figure, ValueOrState } from "./figure.js";
+import { Figure, Titled, ValueOrState } from "./figure.js";
 import { formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf } from "./format.js";
 import { isPlain, optionsOf } from "./interactive.js";
 import { s } from "./schema.js";
@@ -102,7 +102,7 @@ function Choices({ props, node, state, idPrefix }: P<{ label: string; options: u
                   {isNumber(amount) && props.amountLabel ? <small> {props.amountLabel}</small> : null}
                 </span>
               ) : null}
-              {props.detailKey ? <span className="prg-choice-detail">{formatCell(row[props.detailKey])}</span> : null}
+              {props.detailKey && row[props.detailKey] != null ? <span className="prg-choice-detail">{formatCell(row[props.detailKey])}</span> : null}
             </label>
           );
         })}
@@ -194,12 +194,7 @@ const STEP_WORDS = { done: "done", active: "in progress", failed: "failed", todo
 function Steps({ props, node, idPrefix }: P<{ title?: string; items: unknown; labelKey: string; statusKey: string; detailKey?: string }>) {
   const items = rowsOf(props.items);
   return (
-    <section className="prg-steps" aria-labelledby={props.title ? `${idPrefix}-h` : undefined}>
-      {props.title ? (
-        <h3 className="prg-section-title" id={`${idPrefix}-h`}>
-          {props.title}
-        </h3>
-      ) : null}
+    <Titled kind="steps" title={props.title} idPrefix={idPrefix}>
       {items.length === 0 ? <p className="prg-value-state">{noRows(node, "/items", "No steps")}</p> : null}
       <ol>
         {items.map((item, i) => {
@@ -218,7 +213,7 @@ function Steps({ props, node, idPrefix }: P<{ title?: string; items: unknown; la
           );
         })}
       </ol>
-    </section>
+    </Titled>
   );
 }
 

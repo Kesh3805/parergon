@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { brands, checkBrand, contrast, ParergonMessage, ParergonProvider, type Brand } from "../src/index.js";
+import { checkBrand, contrast } from "../src/brand-check.js";
+import { brands, ParergonMessage, ParergonProvider, type Brand } from "../src/index.js";
 
 describe("Branded themes (PRD §12)", () => {
   it("computes WCAG contrast", () => {

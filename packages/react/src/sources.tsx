@@ -5,6 +5,7 @@
  */
 import type { DataDescriptor, Frame, FrameNode, Registry } from "@parergon/core";
 import { createContext, useContext, useMemo } from "react";
+import { formatCell } from "./catalog/format.js";
 
 /** The host's descriptors, for the surfaces of one message. */
 export const DescriptorsContext = createContext<readonly DataDescriptor[] | undefined>(undefined);
@@ -16,22 +17,13 @@ const UNITS = new Set(["Card", "Form", "Grid", "Row"]);
 /** The line stands inside these, at the foot of what they hold. */
 export const SOURCE_INSIDE = new Set(["Card", "Form"]);
 
-const DATE = /^\d{4}-\d{2}-\d{2}/;
-let dates: Intl.DateTimeFormat | undefined;
-function formatDate(value: string): string {
-  const time = DATE.test(value) ? Date.parse(value.slice(0, 10)) : NaN;
-  if (Number.isNaN(time)) return value;
-  dates ??= new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
-  return dates.format(time);
-}
-
 /** The closest descriptor around a pointer decides, whether or not it names a source. */
 function sourceOf(pointer: string, descriptors: readonly DataDescriptor[]): string | undefined {
   let best: DataDescriptor | undefined;
   for (const d of descriptors) if ((pointer === d.path || pointer.startsWith(`${d.path}/`)) && d.path.length >= (best?.path.length ?? 0)) best = d;
   const { source, asOf } = best?.provenance ?? {};
   if (typeof source !== "string" || !source) return undefined;
-  return typeof asOf === "string" && asOf ? `${source}, as of ${formatDate(asOf)}` : source;
+  return typeof asOf === "string" && asOf ? `${source}, as of ${formatCell(asOf.replace(/T.*/, ""))}` : source;
 }
 
 const nameOf = (node: FrameNode): string | undefined => ["label", "title", "caption"].map((k) => node.props[k]).find((v): v is string => typeof v === "string" && v !== "");
