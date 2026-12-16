@@ -136,6 +136,7 @@ export const ChatTurn = memo(function ChatTurn({
   const changed = streaming && position > 0 ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
   const done = position >= steps.length;
   // The frame is the stream itself: each event takes its share of the way round, and sets once it is applied.
+  // Looking back, what came later is still there, as characters.
   const parts = useMemo(() => steps.map((s) => payloadOf(s.event)), [steps]);
   const ends = useMemo(() => sharesOf(parts), [parts]);
   const torn = useMemo(() => steps.flatMap((s, i) => (s.refused ? [[ends[i - 1] ?? 0, ends[i]!] as const] : [])), [steps, ends]);
@@ -153,7 +154,7 @@ export const ChatTurn = memo(function ChatTurn({
   return (
     <li className="turn">
       <div className="frame">
-      {active && steps.length > 0 ? <Ring text={parts} wrote={reached} set={reached} refused={torn} band={narrow ? 16 : 22} size={narrow ? 9 : 11} radius={narrow ? 30 : 40} duration={1000} look={resolved} /> : null}
+      {active && steps.length > 0 ? <Ring text={parts} wrote={streaming ? reached : 1} set={reached} refused={torn} band={narrow ? 16 : 22} size={narrow ? 9 : 11} radius={narrow ? 30 : 40} duration={1000} look={resolved} /> : null}
       <p className="bubble">{turn.prompt}</p>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
         <div className="answer-main">

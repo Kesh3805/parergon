@@ -150,7 +150,7 @@ export function Timeline({ model, live, speed, onSpeed }: { model: Model; live: 
                 {w >= 52 ? <span className="mark-text">{s.refused ? "refused" : SHORT[s.event.type]}</span> : null}
                 {w >= 8 ? (
                   <span className="mark-chars" aria-hidden="true">
-                    {payloadOf(s.event).slice(0, Math.ceil(w / 5.5))}
+                    {payloadOf(s.event).slice(0, Math.floor((w - 4) / 5.75))}
                   </span>
                 ) : null}
               </span>
