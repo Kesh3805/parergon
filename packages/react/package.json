@@ -53,8 +53,13 @@
       "types": "./dist/extras.d.ts",
       "default": "./dist/extras.js"
     },
+    "./packs": {
+      "types": "./dist/packs/index.d.ts",
+      "default": "./dist/packs/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./extras.css": "./dist/extras.css",
+    "./packs.css": "./dist/packs.css",
     "./package.json": "./package.json"
   },
   "scripts": {
