@@ -4,6 +4,7 @@
  */
 import type { JsonValue } from "@parergon/core";
 import { packExamples } from "@parergon/react/packs/examples";
+import { ANALYSIS_FIXTURES } from "./analysis-fixtures";
 import { SET_FIXTURES } from "./set-fixtures";
 
 type Props = { readonly [key: string]: JsonValue };
@@ -177,6 +178,7 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
   },
 
   ...SET_FIXTURES,
+  ...ANALYSIS_FIXTURES,
   ...(packExamples as unknown as { readonly [type: string]: Fixture }),
 };
 

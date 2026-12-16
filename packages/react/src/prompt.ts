@@ -83,6 +83,14 @@ const FIELDS: { readonly [type: string]: readonly string[] } = {
   Schedule: ["name", "start", "end", "detail"],
   Roadmap: ["name", "start", "end", "detail"],
   Groups: ["by", "value"],
+  Histogram: ["value"],
+  Projection: ["x", "actual", "expected", "low", "high"],
+  BoxPlot: ["by", "value"],
+  Retention: ["cohort", "age", "people"],
+  ControlChart: ["x", "value"],
+  Pareto: ["name", "value"],
+  Sensitivity: ["name", "low", "high"],
+  Experiment: ["name", "people", "did"],
 };
 /** Of those, the ones that must hold numbers: a ranking by a ticket's reference would be a list of blanks. */
 const NUMBERS: { readonly [type: string]: readonly string[] } = {
@@ -105,6 +113,14 @@ const NUMBERS: { readonly [type: string]: readonly string[] } = {
   Versus: ["left", "right"],
   Scorecard: ["value", "goal"],
   Groups: ["value"],
+  Histogram: ["value"],
+  Projection: ["actual", "expected", "low", "high"],
+  BoxPlot: ["value"],
+  Retention: ["age", "people"],
+  ControlChart: ["value"],
+  Pareto: ["value"],
+  Sensitivity: ["low", "high"],
+  Experiment: ["people", "did"],
 };
 const COLUMNS = ["columns", "fields", "features"];
 
@@ -544,6 +560,8 @@ function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: 
 
 const CENTS = /(^|[^a-z])cents$|[a-z]Cents$/;
 const RATIO = /(^|[^a-z])ratio$|[a-z]Ratio$/;
+/** Other props that take one figure in the component's own unit. */
+const FIGURES = ["base", "fixed", "price", "cost", "less"];
 /** The field a figure comes from: the one its pipe adds up, or else the last name in its path. */
 const sourceOf = (v: unknown): string | undefined => {
   if (!isBinding(v)) return undefined;
@@ -559,10 +577,10 @@ const sourceOf = (v: unknown): string | undefined => {
 function scaled({ type, props }: ComponentNode): string[] {
   const units = isRecord(props["units"]) ? props["units"] : {};
   const pairs: [string, unknown, unknown][] = [
-    ...["value", "first", "max", ...(props["how"] === "per" ? [] : ["second"])].map((p): [string, unknown, unknown] => [p, sourceOf(props[p]), props["unit"]]),
+    ...["value", "first", "max", ...FIGURES, ...(props["how"] === "per" ? [] : ["second"])].map((p): [string, unknown, unknown] => [p, sourceOf(props[p]), props["unit"]]),
     ...(props["how"] === "count" ? [] : (NUMBERS[type] ?? []).flatMap((p) => [props[p]].flat().map((f): [string, unknown, unknown] => [p, f, props[p === "change" ? "changeUnit" : "unit"]]))),
     ...COLUMNS.flatMap((p) => (Array.isArray(props[p]) ? (props[p] as unknown[]).filter(isRecord).map((c): [string, unknown, unknown] => [p, c["key"], c["unit"]]) : [])),
-    ...(isRecord(props["values"]) ? Object.entries(props["values"]).map(([k, v]): [string, unknown, unknown] => [`values/${k}`, sourceOf(v), units[k]]) : []),
+    ...["values", "factors"].flatMap((p) => (isRecord(props[p]) ? Object.entries(props[p]).map(([k, v]): [string, unknown, unknown] => [`${p}/${k}`, sourceOf(v), units[k]]) : [])),
     ...(isRecord(props["fields"]) ? Object.values(props["fields"]).map((f): [string, unknown, unknown] => ["fields", f, CARD]) : []),
   ];
   return pairs.flatMap(([at, field, unit]) => {
@@ -592,8 +610,8 @@ function mixed({ type, props }: ComponentNode, resolved: { readonly [key: string
   const APART = ", so they cannot be added up or compared. Filter to one, or use Groups to count the rows or to total each currency";
   const out: string[] = [];
   const figures: [string, unknown, unknown][] = [
-    ...["value", "first", "second"].map((p): [string, unknown, unknown] => [p, props[p], p === "second" && props["how"] === "per" ? undefined : props["unit"]]),
-    ...(isRecord(props["values"]) ? Object.entries(props["values"]).map(([k, v]): [string, unknown, unknown] => [`values/${k}`, v, isRecord(props["units"]) ? props["units"][k] : undefined]) : []),
+    ...["value", "first", "second", ...FIGURES].map((p): [string, unknown, unknown] => [p, props[p], p === "second" && props["how"] === "per" ? undefined : props["unit"]]),
+    ...["values", "factors"].flatMap((p) => (isRecord(props[p]) ? Object.entries(props[p]).map(([k, v]): [string, unknown, unknown] => [`${p}/${k}`, v, isRecord(props["units"]) ? props["units"][k] : undefined]) : [])),
   ];
   for (const [at, v, unit] of figures) {
     if (!isBinding(v) || !v.pipe?.length || !isMoney(sourceOf(v), unit)) continue;

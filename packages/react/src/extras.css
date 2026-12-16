@@ -431,6 +431,58 @@
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
 }
+/* How this is worked out: quiet until it is wanted, and the same height as any other control. */
+.prg-how {
+  margin-top: 8px;
+  margin-bottom: -8px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-how summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--prg-target);
+  margin-inline-start: -10px;
+  padding: 0 10px;
+  border-radius: var(--prg-control-radius);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.prg-how summary::-webkit-details-marker {
+  display: none;
+}
+.prg-how summary::after {
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  content: "";
+}
+.prg-how[open] summary::after {
+  margin-top: 3px;
+  rotate: 225deg;
+}
+.prg-how summary:hover,
+.prg-how[open] summary {
+  color: var(--prg-text);
+}
+.prg-how summary:hover {
+  background: color-mix(in srgb, var(--prg-text) 6%, transparent);
+}
+.prg-how ul {
+  display: grid;
+  gap: 6px;
+  max-width: 62ch;
+  padding-block: 4px 10px;
+}
+.prg-how li {
+  line-height: 1.5;
+  text-wrap: pretty;
+}
 .prg-x-tag,
 .prg-x .prg-x-pill {
   display: inline-flex;
@@ -587,6 +639,14 @@
 .prg-heat:has(.prg-heat-row > button:nth-of-type(13)) .prg-heat-axis > span {
   overflow: visible;
   text-align: start;
+}
+.prg-heat-axis bdi {
+  display: block;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+.prg-heat:has(.prg-heat-row > button:nth-of-type(13)) .prg-heat-axis bdi {
+  width: calc(100% * var(--prg-every));
 }
 .prg-x-scale {
   display: flex;
@@ -892,6 +952,668 @@
 }
 .prg-groups-track i[data-negative] {
   background: var(--prg-control-border);
+}
+
+/* Analysis ---------------------------------------------------------------------------------------
+ * The sentence above and the picture below say one thing: what the sentence names is drawn in full colour,
+ * and the rest steps back.
+ */
+/* Histogram */
+.prg-hist-bars {
+  display: flex;
+  gap: 2px;
+  height: 168px;
+  border-bottom: 1.5px solid var(--prg-rule);
+}
+.prg-hist-bars button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+}
+.prg-hist-bars i {
+  width: 100%;
+  height: max(3px, 100% * var(--prg-share));
+  border-radius: min(6px, 100cqi) min(6px, 100cqi) 1px 1px;
+  background: color-mix(in oklab, var(--prg-s1) 38%, var(--prg-surface));
+  transform-origin: bottom;
+}
+.prg-hist-bars [data-half] i {
+  background: var(--prg-s1);
+}
+.prg-hist-bars [data-far] i {
+  background: color-mix(in srgb, var(--prg-text) 30%, var(--prg-surface));
+}
+.prg-hist-bars [data-none] i {
+  height: 0;
+}
+.prg-hist-bars button[data-read] {
+  background: linear-gradient(to top, var(--prg-track), transparent);
+}
+.prg-hist-edges {
+  display: flex;
+  gap: 2px;
+  height: 1.5em;
+  margin-top: 6px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-hist-edges > span {
+  display: flex;
+  flex: 1 1 0;
+  width: 0;
+}
+.prg-hist-edges bdi {
+  flex: none;
+  translate: -50%;
+}
+.prg-hist-edges > span:first-child:not([data-mid]) bdi {
+  translate: none;
+}
+.prg-hist-edges > [data-mid] {
+  justify-content: center;
+}
+.prg-hist-edges > [data-mid] bdi {
+  translate: none;
+}
+[dir="rtl"] .prg-hist-edges > span:not(:first-child, [data-mid]) bdi {
+  translate: 50%;
+}
+/* A field of points in time order. Time runs from left to right in every language's charts here. */
+.prg-field-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+  padding-top: 0.6em;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+  direction: ltr;
+}
+.prg-field-scale {
+  position: relative;
+}
+.prg-field-scale > span {
+  visibility: hidden;
+}
+.prg-field-scale > bdi {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% * var(--prg-y));
+  line-height: 1;
+  translate: 0 50%;
+}
+.prg-field-box {
+  display: flex;
+  position: relative;
+  height: 188px;
+}
+.prg-field-box svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.prg-field-box path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.prg-field-grid {
+  stroke: var(--prg-hairline);
+}
+.prg-field-grid[data-zero] {
+  stroke: var(--prg-control-border);
+}
+.prg-field-box .prg-field-band {
+  fill: color-mix(in oklab, var(--prg-s1) 16%, transparent);
+}
+.prg-field-line {
+  stroke: var(--prg-s1);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prg-field-line[data-dashed] {
+  stroke-dasharray: 1 6;
+  stroke-width: 2.75;
+}
+.prg-field-box > button {
+  flex: 1 1 0;
+  z-index: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+}
+.prg-field-box > button[data-read] {
+  background: linear-gradient(var(--prg-control-border), var(--prg-control-border)) center / 1px 100% no-repeat;
+}
+.prg-field-box > button:focus-visible {
+  outline: 0;
+  background: linear-gradient(var(--prg-focus), var(--prg-focus)) center / 2px 100% no-repeat;
+}
+.prg-field-box > i {
+  position: absolute;
+  z-index: 2;
+  left: calc(100% * var(--prg-x));
+  bottom: calc(100% * var(--prg-y));
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--prg-s1);
+  box-shadow: 0 0 0 2.5px var(--prg-surface);
+  translate: -50% 50%;
+  pointer-events: none;
+}
+.prg-field-box > i[data-kind="read"] {
+  width: 11px;
+  height: 11px;
+}
+.prg-field-box > i[data-kind="alone"] {
+  width: 5px;
+  height: 5px;
+  box-shadow: none;
+}
+.prg-field-ends {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prg-field-middle {
+  stroke: color-mix(in oklab, var(--prg-s1) 55%, transparent);
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+.prg-field-box > i[data-kind="out"] {
+  width: 11px;
+  height: 11px;
+  background: var(--prg-s2);
+}
+.prg-x-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 14px !important;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-x-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.prg-x-key span::before {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--prg-s1);
+  content: "";
+}
+/* Box plot, and the assumptions: a name, a track, and the whole row to point at */
+.prg-box-rows,
+.prg-tor-rows {
+  display: grid;
+  gap: 2px;
+  margin-inline: -10px;
+}
+:is(.prg-box-rows, .prg-tor-rows) button {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: none;
+  text-align: start;
+}
+:is(.prg-box-rows, .prg-tor-rows) button[data-read] {
+  background: color-mix(in srgb, var(--prg-text) 5%, transparent);
+}
+.prg-box-rows button {
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto;
+  gap: 4px 16px;
+}
+.prg-box-rows strong {
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 3.5em;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+:is(.prg-box-name, .prg-tor-name) {
+  font-weight: 500;
+}
+.prg-box-name small {
+  margin-inline-start: 4px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 400;
+}
+.prg-box-track,
+.prg-tor-track {
+  position: relative;
+  height: 24px;
+}
+.prg-box-track {
+  grid-row: 1;
+  grid-column: 2;
+  margin-inline: 5px;
+}
+.prg-box-track i,
+.prg-tor-track i {
+  position: absolute;
+  inset-inline-start: calc(100% * var(--prg-a));
+  width: calc(100% * (var(--prg-b) - var(--prg-a)));
+}
+.prg-box-track [data-part="reach"] {
+  top: calc(50% - 1px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--prg-control-border);
+}
+.prg-box-track [data-part="half"] {
+  inset-block: 2px;
+  min-width: 4px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--prg-s1) 38%, var(--prg-surface));
+}
+.prg-box-track [data-part="dot"] {
+  top: calc(50% - 3.5px);
+  width: 7px;
+  height: 7px;
+  margin-inline-start: -3.5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--prg-s1) 62%, var(--prg-surface));
+}
+.prg-box-track [data-part="middle"] {
+  inset-block: 0;
+  width: 4px;
+  margin-inline-start: -2px;
+  border-radius: 2px;
+  background: var(--prg-s1);
+  box-shadow: 0 0 0 1.5px var(--prg-surface);
+}
+.prg-x-key [data-part="middle"]::before {
+  width: 4px;
+  height: 14px;
+}
+.prg-x-key [data-part="half"]::before {
+  height: 12px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--prg-s1) 38%, var(--prg-surface));
+}
+.prg-x-key [data-part="dot"]::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--prg-s1) 62%, var(--prg-surface));
+}
+.prg-box-rows[data-above] button {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.prg-box-rows[data-above] strong {
+  grid-column: 2;
+}
+.prg-box-rows[data-above] .prg-box-track {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+/* Sensitivity */
+.prg-tor-rows button {
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 4px 16px;
+}
+.prg-tor-track i {
+  inset-block: 3px;
+  min-width: 3px;
+  border-start-end-radius: 7px;
+  border-end-end-radius: 7px;
+  background: var(--prg-s1);
+}
+.prg-tor-track i[data-less] {
+  border-radius: 0;
+  border-start-start-radius: 7px;
+  border-end-start-radius: 7px;
+  background: color-mix(in oklab, var(--prg-s1) 45%, var(--prg-surface));
+}
+/* The result today runs through every row. */
+.prg-tor-track::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: -9px;
+  inset-inline-start: calc(100% * var(--prg-on) - 1px);
+  border-inline-start: 2px solid var(--prg-text);
+  content: "";
+}
+.prg-tor-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px !important;
+  margin-inline-start: calc(11em + 16px) !important;
+  color: var(--prg-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-tor-rows[data-above] button {
+  grid-template-columns: minmax(0, 1fr);
+}
+.prg-tor-rows[data-above] .prg-tor-track::after {
+  inset-block: -3px;
+}
+.prg-tor-ends[data-above] {
+  margin-inline-start: 0 !important;
+}
+/* Retention */
+.prg-keep {
+  display: grid;
+  gap: 3px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-keep-row {
+  display: grid;
+  grid-template-columns: minmax(5.5em, 10em) repeat(var(--prg-columns), minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+}
+/* On the words and not the row, whose columns are measured in its own letters. */
+:is(.prg-keep-ages, .prg-keep-all) > span {
+  font-size: var(--prg-size-label);
+}
+.prg-keep-ages {
+  color: var(--prg-muted);
+}
+.prg-keep-row > span:not(:first-child) {
+  text-align: center;
+}
+.prg-keep-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-end: 8px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.prg-keep-name > span {
+  min-width: 0;
+}
+.prg-keep-name small {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 400;
+}
+.prg-keep-all {
+  margin-top: 5px;
+  font-weight: 600;
+}
+.prg-keep button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--prg-s1) calc(6% + 46% * var(--prg-share)), var(--prg-surface));
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-keep button[data-empty] {
+  border: 1px dashed color-mix(in srgb, var(--prg-control-border) 45%, transparent);
+  background: none;
+}
+.prg-keep button[data-read] {
+  box-shadow: 0 0 0 1.5px var(--prg-surface), 0 0 0 3.5px var(--prg-text);
+}
+/* Pareto */
+.prg-pareto-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px 18px;
+}
+.prg-pareto-rows li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  row-gap: 5px;
+}
+.prg-pareto-name {
+  font-weight: 500;
+}
+.prg-pareto-rows :is(strong, .prg-pareto-so) {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.prg-pareto-so {
+  min-width: 3.4em;
+  color: var(--prg-muted);
+}
+.prg-pareto-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--prg-track);
+}
+.prg-pareto-track i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% * var(--prg-a));
+  width: max(4px, calc(100% * (var(--prg-b) - var(--prg-a))));
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--prg-s1) 38%, var(--prg-surface));
+}
+.prg-pareto-rows [data-few] i {
+  background: var(--prg-s1);
+}
+/* About as tall as what is coming, so what is below does not jump. */
+.prg-pending:is([data-type="Histogram"], [data-type="Projection"], [data-type="BoxPlot"], [data-type="Retention"], [data-type="Sensitivity"], [data-type="Pareto"], [data-type="Experiment"]) {
+  min-height: 250px;
+}
+.prg-pending:is([data-type="BreakEven"], [data-type="WhatIf"]) {
+  min-height: 330px;
+}
+/* Experiment */
+.prg-test-rows {
+  display: grid;
+  gap: 18px;
+}
+.prg-test-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.prg-test-name {
+  font-weight: 500;
+}
+.prg-test-rows strong {
+  font-size: 1.25em;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.015em;
+  text-align: end;
+}
+:is(.prg-test-of, .prg-test-gap) {
+  grid-row: 2;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prg-test-of {
+  grid-column: 2;
+  text-align: end;
+}
+.prg-test-gap {
+  grid-column: 1;
+}
+.prg-test-says {
+  --prg-tint: var(--prg-text);
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prg-tint) 9%, transparent);
+  color: var(--prg-tint);
+  font-size: var(--prg-size-label);
+  white-space: nowrap;
+}
+.prg-test-track {
+  --prg-tint: color-mix(in srgb, var(--prg-text) 45%, var(--prg-surface));
+  position: relative;
+  grid-row: 3;
+  grid-column: 1 / -1;
+  height: 26px;
+  margin-top: 6px;
+  border-radius: 9px;
+  background: var(--prg-track);
+}
+:is(.prg-test-says, .prg-test-track)[data-says="better"] {
+  --prg-tint: var(--prg-success);
+}
+:is(.prg-test-says, .prg-test-track)[data-says="worse"] {
+  --prg-tint: var(--prg-danger);
+}
+.prg-test-track::before {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: calc(50% - 1px);
+  border-inline-start: 2px solid var(--prg-text);
+  content: "";
+}
+.prg-test-track i {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: calc(100% * var(--prg-a));
+  width: max(4px, calc(100% * (var(--prg-b) - var(--prg-a))));
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--prg-tint) 42%, transparent);
+}
+.prg-test-track b {
+  position: absolute;
+  top: calc(50% - 7px);
+  inset-inline-start: calc(100% * var(--prg-on) - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--prg-tint);
+  box-shadow: 0 0 0 2.5px var(--prg-surface);
+}
+/* Break-even. The picture is as wide as the slider's travel, so the thumb stands under what it picks. */
+.prg-even-plot {
+  position: relative;
+  height: 172px;
+  margin-inline: 11px;
+  border-bottom: 1.5px solid var(--prg-rule);
+  direction: ltr;
+}
+.prg-even-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.prg-even-plot path {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.prg-even-plot [data-part="in"] {
+  stroke: var(--prg-s1);
+}
+.prg-even-plot [data-part="out"] {
+  stroke: var(--prg-s2);
+}
+.prg-even-plot [data-part="over"] {
+  fill: color-mix(in oklab, var(--prg-s1) 15%, transparent);
+}
+.prg-even-plot [data-part="short"] {
+  fill: color-mix(in oklab, var(--prg-s2) 13%, transparent);
+}
+.prg-even-plot i[data-part="gap"] {
+  position: absolute;
+  bottom: calc(100% * min(var(--prg-in), var(--prg-out)));
+  left: calc(100% * var(--prg-x) - 3px);
+  width: 6px;
+  height: calc(100% * max(var(--prg-in) - var(--prg-out), var(--prg-out) - var(--prg-in)));
+  border-radius: 3px;
+  background: var(--prg-s1);
+}
+.prg-even-plot[data-short] i[data-part="gap"] {
+  background: var(--prg-s2);
+}
+.prg-even-plot i[data-part="point"] {
+  position: absolute;
+  bottom: calc(100% * var(--prg-y));
+  left: calc(100% * var(--prg-even));
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--prg-text);
+  box-shadow: 0 0 0 2.5px var(--prg-surface);
+  translate: -50% 50%;
+}
+.prg-even-turn {
+  --prg-dir: 1;
+  --prg-start: left;
+  --prg-end: right;
+  direction: ltr;
+}
+.prg-even-turn .prg-field {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.prg-x-key [data-part="out"]::before {
+  background: var(--prg-s2);
+}
+/* What if */
+.prg-whatif-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  color: var(--prg-muted);
+}
+.prg-whatif-said strong {
+  color: var(--prg-text);
+  font-size: clamp(1.75rem, 8cqi, 2.375rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.prg-whatif-turns {
+  display: grid;
+  gap: 10px 28px;
+  margin-top: 16px;
+}
+/* Filled from today, in the middle, to where it has been moved: what is drawn is the change. */
+.prg-whatif-turns .prg-field input[type="range"] {
+  --prg-rest: color-mix(in srgb, var(--prg-text) 14%, transparent);
+  --prg-track: linear-gradient(to var(--prg-end), var(--prg-rest) min(50%, var(--prg-fill, 50%)), var(--prg-accent-fill) min(50%, var(--prg-fill, 50%)) max(50%, var(--prg-fill, 50%)), var(--prg-rest) max(50%, var(--prg-fill, 50%)));
+}
+.prg-whatif-turns label {
+  overflow-wrap: anywhere;
+}
+.prg-whatif-turns output {
+  flex: none;
+}
+.prg-whatif-turns output small {
+  margin-inline-end: 6px;
+  color: var(--prg-muted);
+  font-size: inherit;
+  font-weight: 500;
+}
+.prg-x .prg-x-pill[aria-disabled] {
+  color: var(--prg-muted);
+  cursor: default;
 }
 
 /* Spread */
@@ -1630,6 +2352,80 @@
 }
 /* A range of a dozen readings needs room; where there is little, the name goes above its bar. */
 @container prg (max-width: 400px) {
+  .prg-hist-bars {
+    height: 136px;
+  }
+  /* No room beside the names: they go above. */
+  .prg-box-rows button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prg-box-rows strong {
+    grid-column: 2;
+  }
+  .prg-box-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .prg-tor-rows button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prg-tor-track::after {
+    inset-block: -3px;
+  }
+  .prg-tor-ends {
+    margin-inline-start: 0 !important;
+  }
+  .prg-keep,
+  .prg-keep-row {
+    gap: 2px;
+  }
+  .prg-keep-row {
+    grid-template-columns: minmax(4.4em, 7em) repeat(var(--prg-columns), minmax(0, 1fr));
+  }
+  .prg-keep button {
+    height: 30px;
+    border-radius: 6px;
+  }
+  /* Too many to read a number in: the colour stays, and the sentence says the number. */
+  .prg-keep[data-many] button > span {
+    visibility: hidden;
+  }
+  .prg-keep[data-many] .prg-keep-all {
+    display: none;
+  }
+  .prg-keep[data-many] .prg-keep-ages > span:not(:first-child) {
+    white-space: nowrap;
+  }
+  .prg-keep[data-many] .prg-keep-ages > span:not(:first-child, :nth-child(3n + 2)) {
+    visibility: hidden;
+  }
+  .prg-pareto-name[data-long] {
+    grid-column: 1 / -1;
+  }
+  .prg-pareto-name[data-long] + strong {
+    grid-column: 2;
+  }
+  /* The counts go under the share, with nothing beside them. */
+  .prg-test-gap {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+  .prg-test-of {
+    grid-column: 1 / -1;
+    text-align: start;
+  }
+  .prg-test-track {
+    grid-row: 4;
+  }
+  .prg-keep-name small {
+    display: none;
+  }
+  .prg-even-plot {
+    height: 148px;
+  }
+  .prg-field-box {
+    height: 156px;
+  }
   .prg-fall {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -1676,6 +2472,10 @@
   .prg-heat:has(.prg-heat-axis > :nth-child(7)) .prg-heat-axis > span {
     overflow: visible;
   }
+  .prg-heat:has(.prg-heat-axis > :nth-child(7)):not(:has(.prg-heat-axis > :nth-child(14))) .prg-heat-axis bdi {
+    width: 180%;
+    margin-inline: -40%;
+  }
   .prg-heat:has(.prg-heat-axis > :nth-child(7)) .prg-heat-axis > :nth-child(odd) {
     visibility: hidden;
   }
@@ -1695,6 +2495,28 @@
   .prg-score li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prg-score .prg-x-name[data-long] {
+    grid-column: 1 / -1;
+  }
+  .prg-score .prg-x-name[data-long] + .prg-x-figure {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-inline-start: 0;
+    white-space: normal;
+  }
+  .prg-score li:has(.prg-x-name[data-long]) .prg-score-said {
+    grid-row: 4;
+  }
+  .prg-versus-rows li:has(.prg-versus-name[data-long]) > * {
+    grid-row: 2;
+  }
+  .prg-versus-rows li:has(.prg-versus-name[data-long]) > .prg-versus-bars {
+    grid-row: 3;
+  }
+  .prg-versus-rows li > .prg-versus-name[data-long] {
+    grid-area: 1 / 1 / auto / -1;
+    max-width: none;
   }
   .prg-score-said {
     grid-row: 3;
@@ -1745,6 +2567,55 @@
   .prg-node[data-prg-arrive] :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-ranges-track i, .prg-groups-track i, .prg-roadmap-track i, .prg-score-track i, .prg-versus-bars i) {
     animation: prg-grow 400ms var(--prg-ease) calc(120ms + 45ms * min(var(--prg-i, 0), 10)) backwards;
   }
+  .prg-node[data-prg-arrive] .prg-hist-bars i {
+    animation: prg-rise 380ms var(--prg-ease) calc(80ms + 16ms * min(var(--prg-i, 0), 20)) backwards;
+  }
+  /* A line is read from its start, so it is drawn from there. */
+  .prg-node[data-prg-arrive] .prg-field-box svg {
+    animation: prg-unroll 620ms var(--prg-ease) 80ms backwards;
+  }
+  .prg-node[data-prg-arrive] .prg-field-box > i {
+    animation: prg-pop 240ms var(--prg-ease) 420ms backwards;
+  }
+  .prg-node[data-prg-arrive] :is(.prg-pareto-track i, .prg-box-track i, .prg-test-track i) {
+    animation: prg-grow 400ms var(--prg-ease) calc(100ms + 40ms * min(var(--prg-i, 0), 10)) backwards;
+  }
+  /* From the result today, outwards. */
+  .prg-node[data-prg-arrive] .prg-tor-track i {
+    animation: prg-outwards 400ms var(--prg-ease) calc(100ms + 40ms * min(var(--prg-i, 0), 10)) backwards;
+    transform-origin: var(--prg-start);
+  }
+  .prg-node[data-prg-arrive] .prg-tor-track i[data-less] {
+    transform-origin: var(--prg-end);
+  }
+  .prg-how {
+    interpolate-size: allow-keywords;
+  }
+  .prg-how summary::after {
+    transition: rotate 200ms var(--prg-ease), margin 200ms var(--prg-ease);
+  }
+  .prg-how::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 220ms var(--prg-ease), opacity 160ms ease-out, content-visibility 220ms allow-discrete;
+  }
+  .prg-how[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  .prg-node[data-prg-arrive] .prg-keep button {
+    animation: prg-pop 280ms var(--prg-ease) calc(60ms + 22ms * min(var(--prg-i, 0), 20)) backwards;
+  }
+  .prg-node[data-prg-arrive] .prg-even-plot svg {
+    animation: prg-unroll 560ms var(--prg-ease) 80ms backwards;
+  }
+  :is(.prg-pareto-track, .prg-box-track, .prg-tor-track, .prg-test-track) i {
+    transition: inset-inline-start 320ms var(--prg-ease), width 320ms var(--prg-ease), background-color 200ms ease-out;
+  }
+  .prg-hist-bars i {
+    transition: height 320ms var(--prg-ease), background-color 200ms ease-out;
+  }
   .prg-node[data-prg-arrive] :is(.prg-heat button, .prg-cal button, .prg-dots-field i[data-full]) {
     animation: prg-pop 320ms var(--prg-ease) calc(80ms + 9ms * min(var(--prg-i, 0), 60)) backwards;
   }
@@ -1753,6 +2624,24 @@
 @media (prefers-reduced-motion: reduce) {
   .prg-flash-in {
     transition: none;
+  }
+}
+@keyframes prg-outwards {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes prg-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes prg-unroll {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes prg-grow {
@@ -1773,7 +2662,7 @@
   }
 }
 @media (forced-colors: active) {
-  .prg-x :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-shift-track b, .prg-ranges-track i, .prg-groups-track i, .prg-roadmap-track i, .prg-score-track i, .prg-score-track b, .prg-versus-bars i, .prg-dots-field i[data-full], .prg-spread-field button, .prg-mix-bar i, .prg-mix-parts i, .prg-flash-known i) {
+  .prg-x :is(.prg-fall-track i, .prg-funnel-bar, .prg-shift-track i, .prg-shift-track b, .prg-ranges-track i, .prg-groups-track i, .prg-roadmap-track i, .prg-score-track i, .prg-score-track b, .prg-versus-bars i, .prg-dots-field i[data-full], .prg-spread-field button, .prg-mix-bar i, .prg-mix-parts i, .prg-flash-known i, .prg-hist-bars i, .prg-field-box > i, .prg-box-track i, .prg-tor-track i, .prg-pareto-track i, .prg-test-track :is(i, b), .prg-even-plot i) {
     forced-color-adjust: none;
     background: CanvasText;
   }

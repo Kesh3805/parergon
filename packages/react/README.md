@@ -14,7 +14,7 @@ import "@parergon/react/styles.css";
 | Import | What is in it |
 |---|---|
 | `@parergon/react` | The provider, the message, the default components |
-| `@parergon/react/extras` | 24 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning and insight. Styles in `extras.css` |
+| `@parergon/react/extras` | 34 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning, insight and analysis. Styles in `extras.css` |
 | `@parergon/react/packs` | 26 business cards in 11 packs, `suggest`, `compose`, and `Design`, a card the model lays out. Styles in `packs.css` |
 | `@parergon/react/prompt` | What to tell a model: `promptFor`, `questionFor`, and `readPlan`, `checkPlan` and `retryFor` for its reply |
 | `@parergon/react/markdown` | The Markdown renderer, for drawing on a server |

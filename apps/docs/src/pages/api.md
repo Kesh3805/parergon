@@ -67,7 +67,7 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Extras
 
-`extraCatalog`, from `@parergon/react/extras`, adds {{extras}} components that load only if you import them: [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, [Verdict](/components/verdict), a label the data has to earn, and sets for charts, comparing, planning and insight.
+`extraCatalog`, from `@parergon/react/extras`, adds {{extras}} components that load only if you import them: [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, [Verdict](/components/verdict), a label the data has to earn, and sets for charts, comparing, planning, insight and analysis.
 
 ```ts
 import { extraCatalog } from "@parergon/react/extras";
@@ -76,6 +76,25 @@ const catalog = { ...defaultCatalog, ...extraCatalog };
 ```
 
 The sets can be taken one at a time: `chartSet`, `compareSet`, `planSet`, `insightSet` and `workSet`, whose [Derived](/components/derived) works one figure out from two and whose [Groups](/components/groups) totals, averages or counts rows by a field.
+
+### Analysis
+
+`analysisSet` is for questions whose honest answer is often "not enough to say". Each names fields, does its own sums from your rows, and shows them under "How this is worked out".
+
+| Component | Answers | Says so when |
+|---|---|---|
+| [Histogram](/components/histogram) | Where do most of these lie? | there are under 20 values, or some lie far out |
+| [BoxPlot](/components/boxplot) | How does this spread in each group? | a group has too few for a box, and shows its values instead |
+| [Retention](/components/retention) | Do people stay? | a group has no count for its start, so no share can be worked out |
+| [ControlChart](/components/controlchart) | Is this behaving as usual? | there are under 20 points, so "usual" is not known |
+| [Projection](/components/projection) | What is expected, and how sure is it? | the forecast came without a range, or without how often it should hold |
+| [Pareto](/components/pareto) | Which few make up most of it? | no few do |
+| [Sensitivity](/components/sensitivity) | Which guess matters most? | the bars could be mistaken for parts of a sum |
+| [Experiment](/components/experiment) | Did the change work? | it is too early, or the gap could be luck |
+| [BreakEven](/components/breakeven) | How many must be sold? | no number is enough |
+| [WhatIf](/components/whatif) | What would it take? | a figure is missing, so nothing can be moved |
+
+A forecast is yours: `Projection` draws one and never makes one.
 
 ## Business cards
 
