@@ -3,8 +3,7 @@ import { Markdown } from "@parergon/react/markdown";
 import { businessCatalog, packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Ring } from "../../studio/src/ring";
-import { asInterface, asText, forecast, forged, honest, JUNE, monthsWith, PLAN, plans, POINTER, quarter } from "./answers";
+import { asInterface, asText, bill, first, forecast, forged, honest, JUNE, monthsWith, plans, POINTER, quarter, spoken } from "./answers";
 
 const REPO = "https://github.com/Kesh3805/parergon";
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -24,18 +23,6 @@ export function Page() {
   );
 }
 
-function useMatch(query: string) {
-  const [match, setMatch] = useState(false);
-  useEffect(() => {
-    const media = matchMedia(query);
-    const on = () => setMatch(media.matches);
-    on();
-    media.addEventListener("change", on);
-    return () => media.removeEventListener("change", on);
-  }, [query]);
-  return match;
-}
-
 function Mark() {
   return (
     <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -46,16 +33,14 @@ function Mark() {
 
 const registry = { ...defaultCatalog, ...businessCatalog };
 
-/** The whole first screen is the work, and the plan for the answer in it is the frame. */
+/** The claim, and an answer whose data the reader can change. */
 function Hero() {
   const [june, setJune] = useState(JUNE.start);
   const [moving, setMoving] = useState(false);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
   const data = useMemo(() => ({ months: monthsWith(june) }), [june]);
-  const narrow = useMatch("(max-width: 720px)");
   return (
     <header className="hero">
-      <Ring text={PLAN} wrote={1} set={1} lit={moving ? POINTER : undefined} band={narrow ? 19 : 26} size={narrow ? 9.5 : 12} radius={narrow ? 34 : 52} duration={1900} />
       <nav aria-label="Parergon">
         <a className="name" href="./" aria-current="page">
           <Mark /> Parergon
@@ -67,7 +52,7 @@ function Hero() {
       </nav>
       <div className="pitch">
         <h1>The model makes the frame. The numbers are yours.</h1>
-        <p>Parergon is a React SDK that turns an AI answer into charts, tables and controls. The model chooses the parts and says where your data is. If it types a figure where your data belongs, that part is refused.</p>
+        <p>Parergon is a React SDK that turns an AI answer into charts, tables and controls. The model chooses the parts and says where your data is. If it types a figure where your data belongs, the whole plan is refused and the reader keeps the text.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Start with the docs
@@ -75,6 +60,7 @@ function Hero() {
           <a className="quiet" href="studio/">
             Open the Studio
           </a>
+          <small>Open source and early. Not on npm yet.</small>
         </p>
       </div>
       <div className="work">
@@ -100,7 +86,9 @@ function Hero() {
               rest.current = setTimeout(() => setMoving(false), 1400);
             }}
           />
-          <small id="hand-note">Drag it. The text around this page is the plan the model sent, and not one character of it changes: it only says where the number is.</small>
+          <small id="hand-note">
+            Drag it. The answer follows, and the model's plan never changes: it only says <code data-lit={moving || undefined}>{POINTER}</code>
+          </small>
         </label>
       </div>
     </header>
@@ -126,17 +114,36 @@ function Lens() {
   useEffect(() => {
     const el = stage.current!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const goal = { x: 0.66, y: 0.42 };
+    const goal = { x: 0, y: 0 };
     const at = { ...goal };
     let frame = 0;
+    let moved = false;
+    /** Near enough to the middle that the glass stays whole. */
+    const aim = (x: number, y: number) => {
+      const r = el.querySelector<HTMLElement>(".rim")!.offsetWidth / 2;
+      const near = (n: number, size: number) => Math.max(Math.min(r * 0.8, size / 2), Math.min(size - Math.min(r * 0.8, size / 2), n));
+      goal.x = near(x, el.clientWidth);
+      goal.y = near(y, el.clientHeight);
+    };
     const place = () => {
-      el.style.setProperty("--x", `${at.x * el.clientWidth}px`);
-      el.style.setProperty("--y", `${at.y * el.clientHeight}px`);
+      el.style.setProperty("--moved", "1");
+      el.style.setProperty("--x", `${at.x}px`);
+      el.style.setProperty("--y", `${at.y}px`);
+    };
+    // Until someone moves it, it shows the answer: Team beside Starter.
+    const start = () => {
+      if (el.dataset["open"] !== undefined) return;
+      const box = el.getBoundingClientRect();
+      const [starter, team] = [...el.querySelectorAll(".as-interface .prg-bar")].map((bar) => bar.getBoundingClientRect());
+      if (moved || !starter || !team) aim(at.x, at.y);
+      else aim((starter.left + team.right) / 2 - box.left, team.top - box.top);
+      Object.assign(at, goal);
+      place();
     };
     const tick = () => {
       const dx = goal.x - at.x;
       const dy = goal.y - at.y;
-      const done = still.matches || Math.abs(dx) + Math.abs(dy) < 0.0005;
+      const done = still.matches || Math.abs(dx) + Math.abs(dy) < 0.4;
       at.x = done ? goal.x : at.x + dx * 0.22;
       at.y = done ? goal.y : at.y + dy * 0.22;
       place();
@@ -144,11 +151,12 @@ function Lens() {
     };
     const move = (e: PointerEvent) => {
       const box = el.getBoundingClientRect();
-      goal.x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
-      goal.y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+      if (el.dataset["open"] !== undefined) return;
+      moved = true;
+      aim(e.clientX - box.left, e.clientY - box.top);
       frame ||= requestAnimationFrame(tick);
     };
-    const sized = new ResizeObserver(place);
+    const sized = new ResizeObserver(start);
     sized.observe(el);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerdown", move);
@@ -172,11 +180,11 @@ function Lens() {
       }
     >
       <div className="stage" ref={stage} data-open={open || undefined}>
-        <div className="as-text">
+        <div className="as-text" inert={open}>
           <h3 className="sr">As text</h3>
           <ParergonMessage message={asText} mode="markdown" />
         </div>
-        <div className="as-interface">
+        <div className="as-interface" inert={!open}>
           <h3 className="sr">As interface</h3>
           <ParergonMessage message={asInterface} data={plans} mode="planned" />
         </div>
@@ -186,46 +194,59 @@ function Lens() {
   );
 }
 
-const ALL = [[0, 1]] as const;
-
 /** The check, done in front of the reader by the real engine. */
 function Refusal() {
-  const [typed, setTyped] = useState(false);
+  const [pick, setPick] = useState<"points" | "types" | "says">("points");
+  const typed = pick === "types";
   const [said, setSaid] = useState<string>();
-  const [seen, setSeen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const now = typed ? forged : honest;
+  const now = { points: honest, types: forged, says: spoken }[pick];
   const heard = useCallback((d: Diagnostic) => {
     if (d.severity === "error") setSaid((had) => had ?? d.message);
   }, []);
-  const choose = (next: boolean) => {
-    setTyped(next);
+  const choose = (next: typeof pick) => {
+    setPick(next);
     setSaid(undefined);
   };
-  useEffect(() => {
-    const watch = new IntersectionObserver(([entry]) => entry?.isIntersecting && setSeen(true), { threshold: 0.35 });
-    watch.observe(box.current!);
-    return () => watch.disconnect();
-  }, []);
   return (
-    <Section id="refusal" title="A made-up figure is refused" intro={<p>A plan is checked before any of it is drawn. Let the model type a figure instead of pointing at yours, and its frame never sets.</p>}>
+    <Section id="refusal" title="A made-up figure is refused" intro={<p>A plan is checked before any of it is drawn. Let the model type a figure into a card instead of pointing at yours, and the card is never drawn.</p>}>
       <div className="try">
         <div className="switch" role="group" aria-label="Where the figure comes from">
-          <button type="button" aria-pressed={!typed} onClick={() => choose(false)}>
+          <button type="button" aria-pressed={pick === "points"} onClick={() => choose("points")}>
             It points at your data
           </button>
-          <button type="button" aria-pressed={typed} onClick={() => choose(true)}>
+          <button type="button" aria-pressed={typed} onClick={() => choose("types")}>
             It types its own
           </button>
+          <button type="button" aria-pressed={pick === "says"} onClick={() => choose("says")}>
+            It says it in a sentence
+          </button>
         </div>
-        <div className="framed" ref={box} key={String(typed)}>
-          <Ring text={now.plan} wrote={seen ? 1 : 0} set={seen && !typed ? 1 : 0} refused={typed ? ALL : undefined} band={24} size={12} radius={46} duration={1100} />
-          <ParergonMessage message={now.message} data={forecast} mode="planned" onDiagnostic={heard} />
+        <div className="pair" key={pick} data-pick={pick}>
+          <figure>
+            <figcaption>The model sends</figcaption>
+            <pre tabIndex={0} role="region" aria-label="What the model sends" data-prose={pick === "says" || undefined}>
+              <code>
+                {now.sent[0]}
+                <mark>{now.value}</mark>
+                {now.sent[1]}
+              </code>
+            </pre>
+          </figure>
+          <figure>
+            <figcaption>The reader sees</figcaption>
+            <div className="framed">
+              <ParergonMessage message={now.message} data={forecast} mode="planned" onDiagnostic={heard} />
+            </div>
+          </figure>
         </div>
         <p className="verdict" role="status">
-          {typed ? (
+          {pick === "says" ? (
             <>
-              Refused. The reader keeps the sentence, and your app is told why: <code>{said ?? "checking"}</code>
+              Not checked. Parergon checks the figures in charts, tables and cards. It does not check what a model writes in a sentence or a label. <a href="docs/security/">What it does and does not stop</a>
+            </>
+          ) : typed ? (
+            <>
+              Refused, because the plan typed <code>{forged.value}</code> itself. The reader keeps the sentence, and your app is told why: <code>{said ?? "checking"}</code>
             </>
           ) : (
             <>
@@ -240,13 +261,15 @@ function Refusal() {
 
 const PACKS = Object.entries(packs) as [PackName, (typeof packs)[PackName]][];
 const cardMessage = (type: string) => ({ id: `card-${type}`, status: "complete", parts: [{ type: "surface", id: "card", surface: { id: "card", revision: 0, rootId: "card", nodes: { card: { id: "card", ...packExamples[type]!.node } } } }] }) as never;
+/** The same example, with a total that does not match its lines. */
+const dataFor = (type: string) => (type === "Receipt" ? Object.fromEntries(Object.keys(packExamples[type]!.data as object).map((key) => [key, bill])) : packExamples[type]!.data);
 const MESSAGES = Object.fromEntries(Object.keys(packExamples).map((type) => [type, cardMessage(type)]));
 
 function Cards() {
-  const [name, setName] = useState<PackName>("travel");
+  const [name, setName] = useState<PackName>("shop");
   const { own } = packs[name];
   return (
-    <Section id="cards" title="Cards that know the trade" intro={<p>Give one an order, a flight or a set of readings. It finds the fields, does the sums, and says so when they do not add up. Pick a business.</p>}>
+    <Section id="cards" title="Cards that know the trade" intro={<p>Give one an order, a flight or a set of readings. It finds the fields and does the sums. The receipt here was sent with a total $20 too high, and it says so.</p>}>
       <div className="trades" role="group" aria-label="Business">
         {PACKS.map(([id, pack]) => (
           <button key={id} type="button" aria-pressed={id === name} onClick={() => setName(id)}>
@@ -257,7 +280,7 @@ function Cards() {
       <div className="wall" key={name} data-count={own.length}>
         {own.map((type, i) => (
           <div key={type} style={{ "--i": i } as CSSProperties}>
-            <ParergonMessage message={MESSAGES[type]!} data={packExamples[type]!.data} mode="planned" />
+            <ParergonMessage message={MESSAGES[type]!} data={dataFor(type)} mode="planned" />
           </div>
         ))}
       </div>
@@ -268,9 +291,23 @@ function Cards() {
 const CODE = `import { ParergonMessage, ParergonProvider } from "@parergon/react";
 import "@parergon/react/styles.css";
 
-export const Answer = ({ message, data }) => (
+const text = "Revenue reached a new high.";
+const result = { total: 2747000 };
+const descriptors = [{
+  path: "/total",
+  kind: "metric",
+  label: "Revenue",
+  unit: "USD",
+  provenance: { source: "Finance export", asOf: "2026-06-30" },
+}];
+
+export const Answer = () => (
   <ParergonProvider>
-    <ParergonMessage message={message} data={data} />
+    <ParergonMessage
+      message={text}
+      data={result}
+      descriptors={descriptors}
+    />
   </ParergonProvider>
 );`;
 
@@ -281,8 +318,8 @@ function Start() {
       title="Put it in your chat"
       intro={
         <>
-          <p>Give it the answer and your data. With plain text it is a Markdown renderer, so you can start there and let the model plan more later.</p>
-          <p>It works with React 18 and 19, and what loads first is under 45&nbsp;KB. It is early, open source under Apache 2.0, and not on npm yet, so for now you run it from GitHub.</p>
+          <p>Give it the answer, your data, and a line that says what the data is. No model has to plan anything yet. Start there, and let it plan more later.</p>
+          <p>It works with React 18 and 19, and what loads first is under 45&nbsp;KB of JavaScript, compressed, besides React. It is early, open source under Apache 2.0, and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href={REPO}>
               Get it on GitHub
@@ -294,9 +331,14 @@ function Start() {
         </>
       }
     >
-      <pre tabIndex={0} role="region" aria-label="Example code">
-        <code>{CODE}</code>
-      </pre>
+      <div className="sample">
+        <pre tabIndex={0} role="region" aria-label="Example code">
+          <code>{CODE}</code>
+        </pre>
+        <div className="made" role="group" aria-label="What the example shows">
+          <ParergonMessage message={first.text} data={first.result} descriptors={first.descriptors} />
+        </div>
+      </div>
       <footer>
         <a href="docs/">Docs</a>
         <a href="showcase/">Showcase</a>
