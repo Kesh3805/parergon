@@ -295,6 +295,21 @@ describe("checkPlan", () => {
     expect(problemsWith(bills, { type: "Groups", props: { title: "Bills", data: { path: "/bills" }, by: "to", how: "count" } })).toEqual([]);
   });
 
+  it("holds the figures an analysis is worked out from to the same rules", () => {
+    const shop = { rent_cents: 640000, price_cents: 420, cost_cents: 135, rate_ratio: 0.05, costs: [{ amount: 90, currency: "CAD" }, { amount: 40, currency: "USD" }], tests: [{ name: "A", people: 100, did: 9 }] };
+    const even = (unit: string) => problemsWith(shop, { type: "BreakEven", props: { title: "Café", fixed: { path: "/rent_cents" }, price: { path: "/price_cents" }, cost: { path: "/cost_cents" }, unit } });
+    expect(even("USD/100")).toEqual([]);
+    expect(even("USD")).toEqual(["fixed", "price", "cost"].map((p) => expect.stringMatching(new RegExp(`BreakEven\\): ${p}: .*is in cents`))));
+    const whatIf = (units: object) => problemsWith(shop, { type: "WhatIf", props: { title: "Sales", factors: { Price: { path: "/price_cents" }, Rate: { path: "/rate_ratio" } }, units, unit: "USD" } });
+    expect(whatIf({ Price: "USD/100", Rate: "ratio" })).toEqual([]);
+    expect(whatIf({ Price: "USD", Rate: "%" })).toHaveLength(2);
+    const five = Object.fromEntries("abcde".split("").map((k) => [k, { path: "/rent_cents" }]));
+    expect(problemsWith(shop, { type: "WhatIf", props: { title: "Sales", factors: five, units: Object.fromEntries(Object.keys(five).map((k) => [k, "USD/100"])), unit: "USD" } })).toEqual(["show (WhatIf): factors: takes 4 at most"]);
+    expect(problemsWith(shop, { type: "Sensitivity", props: { title: "Costs", data: { path: "/costs" }, name: "currency", low: "amount", high: "amount", unit: "CAD", base: { path: "/costs", pipe: [{ sum: "amount" }] } } })).toContainEqual(expect.stringContaining("more than one currency"));
+    expect(problemsWith(shop, { type: "Experiment", props: { title: "Test", data: { path: "/tests" }, name: "name", people: "people", did: "bought" } })).toEqual([expect.stringContaining(`did: the data has no field "bought"`)]);
+    expect(problemsWith(shop, { type: "Histogram", props: { title: "Test", data: { path: "/tests" }, value: "name" } })).toEqual([expect.stringContaining("does not hold numbers")]);
+  });
+
   it("does not mistake a choice the reader has yet to make for something missing", () => {
     expect(check({ type: "Table", props: { caption: "Orders", rows: { path: "/orders", pipe: [{ filter: { field: "status", eq: { state: "status" } } }] }, columns: [{ key: "id", label: "Order" }] } })).toEqual([]);
   });

@@ -1,8 +1,9 @@
 "use client";
 /** Question: where do most of these lie, and is anything far out? Data: one number in each of many rows. */
+import { useMemo } from "react";
 import { formatNumber, rowsOf } from "../catalog/format.js";
 import { axisNumber, beside, part, To } from "./plot.js";
-import { How, isNumber, LeftOut, None, Panel, percent, plural, sizeOf, Tag, tidy, useCells, vars, type P } from "./shared.js";
+import { fine, How, isNumber, LeftOut, None, Panel, percent, plural, sizeOf, Tag, tidy, useCells, vars, type P } from "./shared.js";
 
 /** With fewer than this, a few more values could turn the shape round. */
 const ENOUGH = 20;
@@ -42,12 +43,15 @@ export function barsOf(values: readonly number[]): { readonly bars: readonly Bar
 
 export function Histogram({ props, node, idPrefix }: P<{ title: string; data: unknown; value: string; unit?: string }>) {
   const { unit } = props;
-  const values = rowsOf(props.data)
-    .map((r) => r[props.value])
-    .filter(isNumber)
-    .sort((a, b) => a - b);
+  // Sorted once, and not again each time the pointer moves.
+  const { values, bars, whole } = useMemo(() => {
+    const values = rowsOf(props.data)
+      .map((r) => r[props.value])
+      .filter(isNumber)
+      .sort((a, b) => a - b);
+    return { values, ...(values.length > 0 ? barsOf(values) : { bars: [], whole: false }) };
+  }, [props.data, props.value]);
   const n = values.length;
-  const { bars, whole } = n > 0 ? barsOf(values) : { bars: [], whole: false };
   const { read, group, cell } = useCells(bars.length, 1);
   if (n === 0) {
     return (
@@ -61,7 +65,7 @@ export function Histogram({ props, node, idPrefix }: P<{ title: string; data: un
     return (
       <Panel kind="hist" title={props.title} idPrefix={idPrefix}>
         <p className="prg-x-read">
-          <strong>{formatNumber(values[0]!, unit)}</strong> {n === 1 ? "is the only value" : `is the same for all ${formatNumber(n)}`}
+          <strong>{fine(values[0]!, unit)}</strong> {n === 1 ? "is the only value" : `is the same for all ${formatNumber(n)}`}
         </p>
         <LeftOut count={sizeOf(props.data) - n} />
       </Panel>
@@ -70,19 +74,20 @@ export function Histogram({ props, node, idPrefix }: P<{ title: string; data: un
   const last = bars.length - 1;
   const [below, above] = [values[0]! < bars[0]!.from, values[n - 1]! >= bars[last]!.to];
   const far = (i: number) => (i === 0 && below ? "below" : i === last && above ? "above" : undefined);
+  const step = tidy(bars[0]!.to - bars[0]!.from);
+  const told = (v: number, of = unit) => fine(v, of, step);
   const says = (i: number) => {
     const b = bars[i]!;
-    if (far(i) === "below") return `below ${formatNumber(b.to, unit)}`;
-    if (far(i) === "above") return `${formatNumber(b.from, unit)} or more`;
-    return whole ? `at ${formatNumber(b.from, unit)}` : `from ${formatNumber(b.from, beside(unit))} to under ${formatNumber(b.to, unit)}`;
+    if (far(i) === "below") return `below ${told(b.to)}`;
+    if (far(i) === "above") return `${told(b.from)} or more`;
+    return whole ? `at ${told(b.from)}` : `from ${told(b.from, beside(unit))} to under ${told(b.to)}`;
   };
   const [from, middle, to] = [part(values, 0.25), part(values, 0.5), part(values, 0.75)];
   const tallest = Math.max(...bars.map((b) => b.count));
   // Every edge has room for its figure only when there are few of them, and those kept are the round ones.
   const most = Math.max(Math.abs(bars[0]!.from), Math.abs(bars[last]!.from));
-  const edges = bars.map((b) => axisNumber(b.from, unit, most));
+  const edges = bars.map((b) => axisNumber(b.from, unit, most, step));
   const every = [1, 2, 5, 10].find((e) => bars.length / e <= (edges.some((e) => e.length > 4) ? 5 : 8)) ?? 10;
-  const step = bars[0]!.to - bars[0]!.from;
   const named = (i: number) => far(i) === "above" || (far(i) !== "below" && Math.round(bars[i]!.from / step) % every === 0 && !(above && every > 1 && last - i < every / 2 + 0.5));
   return (
     <Panel kind="hist" title={props.title} idPrefix={idPrefix} aside={<Tag>{plural(n, "value")}</Tag>}>
@@ -93,14 +98,14 @@ export function Histogram({ props, node, idPrefix }: P<{ title: string; data: un
           </>
         ) : from === to ? (
           <>
-            <strong>{formatNumber(middle, unit)}</strong> is where at least half of them are
+            <strong>{told(middle)}</strong> is where at least half of them are
           </>
         ) : (
           <>
             <strong>
-              <To from={from} to={to} unit={unit} />
+              <To from={from} to={to} unit={unit} like={step} />
             </strong>{" "}
-            holds the middle half, around <bdi>{formatNumber(middle, unit)}</bdi>
+            holds the middle half, around <bdi>{told(middle)}</bdi>
           </>
         )}
       </p>
@@ -122,7 +127,7 @@ export function Histogram({ props, node, idPrefix }: P<{ title: string; data: un
       <LeftOut count={sizeOf(props.data) - n} />
       <How>
         {[
-          `${plural(n, "value")} from “${props.value}”. Each bar counts those in a range of ${formatNumber(tidy(bars[0]!.to - bars[0]!.from), unit)}.`,
+          `${plural(n, "value")} from “${props.value}”. Each bar counts those in a range of ${told(step)}.`,
           "The middle half runs from the 25th percentile to the 75th: a quarter of the values lie below it, and a quarter above.",
           above || below ? "Whatever lies more than three times that width beyond it is gathered in the bar at the end, so one far value does not flatten the others." : null,
         ]}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatNumber, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { roundStep, Turn } from "./plot.js";
-import { How, isNumber, Panel, percent, tidy, vars, type P } from "./shared.js";
+import { fine, How, isNumber, Panel, percent, tidy, vars, type P } from "./shared.js";
 
 const CALLED = { fixed: "Fixed costs", price: "Price", cost: "Cost of each" } as const;
 
@@ -17,7 +17,7 @@ export function BreakEven({ props, node, idPrefix }: P<{ title: string; fixed?: 
       if (!isNumber(props[key])) return `${CALLED[key]}: ${STATE_LABEL.null}`;
       if (props[key]! < 0) return `${CALLED[key]}: below zero`;
     }
-    if (price! <= cost!) return `It cannot break even: each one sells for ${formatNumber(price!, unit)} and costs ${formatNumber(cost!, unit)}${price === cost ? "" : `, so each sale loses ${formatNumber(tidy(cost! - price!), unit)} before any fixed costs`}`;
+    if (price! <= cost!) return `It cannot break even: each one sells for ${fine(price!, unit)} and costs ${fine(cost!, unit)}${price === cost ? "" : `, so each sale loses ${fine(tidy(cost! - price!), unit)} before any fixed costs`}`;
     return fixed === 0 ? "There are no fixed costs to cover" : undefined;
   };
   const problem = why();
@@ -41,7 +41,7 @@ export function BreakEven({ props, node, idPrefix }: P<{ title: string; fixed?: 
   // Where the lines cross, which need not be at a whole one.
   const cross = fixed / each;
   const x = ((100 * cross) / end).toFixed(3);
-  const says = (n: number) => (left(n) === 0 ? "nothing left over" : `${formatNumber(Math.abs(left(n)), unit)} ${left(n) > 0 ? "left over" : "short"}`);
+  const says = (n: number) => (left(n) === 0 ? "nothing left over" : `${fine(Math.abs(left(n)), unit)} ${left(n) > 0 ? "left over" : "short"}`);
   const noun = props.noun ? ` ${props.noun}` : "";
   return (
     <Panel kind="even" title={props.title} idPrefix={idPrefix}>
@@ -70,11 +70,12 @@ export function BreakEven({ props, node, idPrefix }: P<{ title: string; fixed?: 
         <span data-part="in">Money in</span>
         <span data-part="out">Money out</span>
       </p>
-      <p className="prg-x-note">{`Each one leaves ${formatNumber(each, unit)} towards ${formatNumber(fixed, unit)} of fixed costs. The price and the cost are assumed to stay as they are.`}</p>
+      <p className="prg-x-note">{`Each one leaves ${fine(each, unit)} towards ${formatNumber(fixed, unit)} of fixed costs. The price and the cost are assumed to stay as they are.`}</p>
+      {today === undefined && node.source.props["now"] !== undefined ? <p className="prg-x-note">{`How many are sold today: ${(stateOf(node, "/now") === "present" ? STATE_LABEL.null : STATE_LABEL[stateOf(node, "/now") as keyof typeof STATE_LABEL]).toLowerCase()}.`}</p> : null}
       <How>
         {[
-          <><bdi>{formatNumber(fixed, unit)}</bdi> ÷ (<bdi>{formatNumber(price, unit)}</bdi> − <bdi>{formatNumber(cost, unit)}</bdi>) = <bdi>{formatNumber(Number(cross.toFixed(2)))}</bdi>{Number.isInteger(tidy(cross)) ? "" : `, and the next whole one is ${formatNumber(point)}`}.</>,
-          <>At <bdi>{formatNumber(at)}</bdi>: <bdi>{formatNumber(at)}</bdi> × <bdi>{formatNumber(each, unit)}</bdi> − <bdi>{formatNumber(fixed, unit)}</bdi> = <bdi>{formatNumber(left(at), unit)}</bdi>.</>,
+          <><bdi>{formatNumber(fixed, unit)}</bdi> ÷ (<bdi>{fine(price, unit)}</bdi> − <bdi>{fine(cost, unit)}</bdi>) = <bdi>{formatNumber(Number(cross.toFixed(2)))}</bdi>{Number.isInteger(tidy(cross)) ? "" : `, and the next whole one is ${formatNumber(point)}`}.</>,
+          <>At <bdi>{formatNumber(at)}</bdi>: <bdi>{formatNumber(at)}</bdi> × <bdi>{fine(each, unit)}</bdi> − <bdi>{formatNumber(fixed, unit)}</bdi> = <bdi>{fine(left(at), unit)}</bdi>.</>,
         ]}
       </How>
     </Panel>

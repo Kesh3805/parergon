@@ -475,11 +475,17 @@
 }
 .prg-how ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-width: 62ch;
   padding-block: 4px 10px;
 }
+.prg-x .prg-how bdi {
+  white-space: normal;
+}
 .prg-how li {
+  min-width: 0;
+  overflow-wrap: anywhere;
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -2499,7 +2505,7 @@
   .prg-score .prg-x-name[data-long] {
     grid-column: 1 / -1;
   }
-  .prg-score .prg-x-name[data-long] + .prg-x-figure {
+  .prg-score .prg-x-name[data-long] ~ .prg-x-figure {
     grid-column: 1 / -1;
     justify-self: start;
     margin-inline-start: 0;

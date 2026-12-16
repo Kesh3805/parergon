@@ -1,8 +1,8 @@
 "use client";
 /** Question: do people stay, and is it getting better? Data: a row for each group and period, with how many were there. */
-import { formatNumber, formatPoint, rowsOf, STATE_LABEL } from "../catalog/format.js";
+import { formatNumber, formatPoint, STATE_LABEL } from "../catalog/format.js";
 import { sum } from "./plot.js";
-import { How, isName, isNumber, None, Panel, percent, plural, useCells, vars, type P } from "./shared.js";
+import { How, inOrder, isName, isNumber, LeftOut, None, Panel, percent, places, plural, useCells, vars, type P } from "./shared.js";
 
 const MAX_COHORTS = 12;
 const MAX_AGES = 13;
@@ -14,37 +14,42 @@ const short = (people: number, began: number) => {
 
 export function Retention({ props, node, idPrefix }: P<{ title: string; data: unknown; cohort: string; age: string; people: string; every?: "day" | "week" | "month" }>) {
   const every = props.every ?? "month";
-  const held = new Map<string, Map<number, number>>();
-  for (const r of rowsOf(props.data)) {
-    const [name, age, people] = [r[props.cohort], r[props.age], r[props.people]];
-    if (!isName(name) || !isNumber(age) || age < 0 || !isNumber(people) || people < 0) continue;
-    const of = held.get(formatPoint(name)) ?? new Map<number, number>();
-    of.set(age, (of.get(age) ?? 0) + people);
-    held.set(formatPoint(name), of);
+  const held = new Map<string, { readonly from: unknown; readonly at: Map<number, number | undefined> }>();
+  // A row that says neither who nor when could belong anywhere.
+  let [lost, split] = [0, false];
+  for (const r of places(props.data)) {
+    const [name, age, people] = [r?.[props.cohort], r?.[props.age], r?.[props.people]];
+    if (!isName(name) || !isNumber(age) || age < 0) {
+      lost++;
+      continue;
+    }
+    const { at } = held.get(formatPoint(name)) ?? held.set(formatPoint(name), { from: name, at: new Map() }).get(formatPoint(name))!;
+    split ||= at.has(age);
+    // A count made of several is not known when one of them is not.
+    at.set(age, isNumber(people) && people >= 0 && (!at.has(age) || at.get(age) !== undefined) ? (at.get(age) ?? 0) + people : undefined);
   }
   // A share needs the number a group began with.
-  const all = [...held].flatMap(([name, at]) => ((at.get(0) ?? 0) > 0 ? [{ name, at, began: at.get(0)! }] : []));
+  const all = inOrder([...held], ([, c]) => c.from).flatMap(([name, { at }]) => ((at.get(0) ?? 0) > 0 ? [{ name, at, began: at.get(0)! }] : []));
   const shown = all.slice(-MAX_COHORTS);
-  const ages = [...new Set(shown.flatMap((c) => [...c.at.keys()]))]
-    .filter((a) => a > 0)
-    .sort((a, b) => a - b)
-    .slice(0, MAX_AGES);
+  const reached = [...new Set(shown.flatMap((c) => [...c.at.keys()]))].filter((a) => a > 0).sort((a, b) => a - b);
+  const ages = reached.slice(0, MAX_AGES);
   const cells = shown.flatMap((c) => ages.map((age) => ({ c, age, people: c.at.get(age) })));
   const { read, group, cell } = useCells(cells.length, ages.length);
-  if (cells.length === 0) {
+  const unsure = split && lost > 0;
+  if (unsure || cells.every((c) => c.people === undefined)) {
     return (
       <Panel kind="retention" title={props.title} idPrefix={idPrefix}>
-        <None node={node} text={held.size > 0 ? "It needs how many each group began with, and a count after that" : "Nothing to show"} />
+        <None node={node} text={unsure ? `${plural(lost, "row")} cannot be read, and each count here is added up from several, so no share can be said` : held.size > 0 ? "It needs how many each group began with, and a count after that" : "Nothing to show"} />
       </Panel>
     );
   }
   // Everyone who has been here that long, counted together: a small group weighs less than a large one.
   const together = ages.map((age) => {
-    const there = shown.filter((c) => c.at.has(age));
+    const there = shown.filter((c) => c.at.get(age) !== undefined);
     return { age, people: sum(there.map((c) => c.at.get(age)!)), began: sum(there.map((c) => c.began)) };
   });
   const after = (age: number) => `after ${plural(age, every)}`;
-  const first = together[0]!;
+  const first = together.find((t) => t.began > 0)!;
   const at = read === undefined ? undefined : cells[read];
   const word = `${every.charAt(0).toUpperCase()}${every.slice(1)}`;
   return (
@@ -92,8 +97,8 @@ export function Retention({ props, node, idPrefix }: P<{ title: string; data: un
             {together.map((t) => (
               <span key={t.age}>
                 <span className="prg-sr">{`${after(t.age)}: `}</span>
-                {short(t.people, t.began)}
-                <span className="prg-sr">% </span>
+                {t.began > 0 ? short(t.people, t.began) : null}
+                <span className="prg-sr">{t.began > 0 ? "% " : `${STATE_LABEL.null} `}</span>
               </span>
             ))}
           </div>
@@ -101,6 +106,8 @@ export function Retention({ props, node, idPrefix }: P<{ title: string; data: un
       </div>
       <p className="prg-x-note">{`Percent still there, by ${every}.${cells.some((c) => c.people === undefined) ? " A dashed place has no count." : ""}`}</p>
       {all.length > shown.length ? <p className="prg-x-note">{`${plural(all.length - shown.length, "earlier group")} not shown.`}</p> : null}
+      {reached.length > ages.length ? <p className="prg-x-note">{`${plural(reached.length - ages.length, `later ${every}`)} not shown.`}</p> : null}
+      <LeftOut count={lost} what="has no group or no age" />
       {held.size > all.length ? <p className="prg-x-note">{`${plural(held.size - all.length, "group")} without a count for the start, so not shown.`}</p> : null}
       <How>
         {[

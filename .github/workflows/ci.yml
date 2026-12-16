@@ -69,6 +69,9 @@ jobs:
     name: Pictures (what looks different, and was it meant)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,9 +84,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @parergon/studio exec playwright install --with-deps chromium
-      - run: node scripts/pictures.mjs "$(git rev-parse --verify --quiet "$BEFORE^{commit}" || echo HEAD~1)"
+      # On main, against the last version that passed: a change that was refused stays refused until a commit names it.
+      - run: |
+          BEFORE="${BASE:-$(gh run list --workflow CI --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha')}"
+          node scripts/pictures.mjs "$(git rev-parse --verify --quiet "$BEFORE^{commit}" || echo HEAD~1)"
         env:
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
