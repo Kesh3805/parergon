@@ -9,6 +9,8 @@ export interface Env {
   readonly ASSETS: Fetcher;
   readonly GEMINI_API_KEY?: string;
   readonly PACE: RateLimit;
+  /** How many answers a minute may be read twice. The key allows 15 calls a minute, and people waiting for a first answer come before a second look at someone else's. */
+  readonly READS: RateLimit;
   readonly BUDGET: DurableObjectNamespace<Budget>;
 }
 
@@ -57,11 +59,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (!(await env.PACE.limit({ key: address })).success) return no(429, "pace", { "retry-after": "60" });
   const question = await questionIn(request);
   if (question === undefined) return no(400, "question");
-  const left = await env.BUDGET.getByName("site").take(address);
+  const budget = env.BUDGET.getByName("site");
+  const left = await budget.take(address);
   if (left !== "ok") return no(429, left);
 
-  const said = await answer(question, env.GEMINI_API_KEY, new Date().toISOString().slice(0, 10));
+  const said = await answer(question, env.GEMINI_API_KEY, new Date().toISOString().slice(0, 10), async () => (await budget.mayRead()) && (await env.READS.limit({ key: "site" })).success);
   if (said === "busy") return no(503, said);
+  if (said === "spent") return no(429, "site");
   if (said === "failed" || said === "refused") return no(502, said);
   return json(said);
 }

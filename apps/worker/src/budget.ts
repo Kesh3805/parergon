@@ -3,6 +3,8 @@ import { DurableObject } from "cloudflare:workers";
 
 export const PER_DAY = 400;
 export const PER_VISITOR = 30;
+/** The first answers of a day are read twice. The key has 500 calls a day, and a second reading takes one or two. */
+export const READ_PER_DAY = 60;
 
 export class Budget extends DurableObject {
   /** Counts one more question, or says which limit is reached. An address is kept only as a hash, and only for the day. */
@@ -22,5 +24,10 @@ export class Budget extends DurableObject {
     if (mine >= PER_VISITOR) return "visitor";
     sql.exec("INSERT INTO used VALUES (?, ?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1", who, day);
     return "ok";
+  }
+
+  /** Whether the answer just counted may be read twice. */
+  async mayRead(): Promise<boolean> {
+    return this.ctx.storage.sql.exec<{ total: number }>("SELECT COALESCE(SUM(n), 0) AS total FROM used").one().total <= READ_PER_DAY;
   }
 }

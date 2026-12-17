@@ -3,7 +3,9 @@
  * cannot drift from what the engine accepts. `questionFor` describes the data without a value in it.
  * `readPlan` turns the reply into a surface, and `checkPlan` says what is wrong in words a model can act on.
  *
- * Nothing here draws or calls anything, and no model's reply is trusted: the engine still decides.
+ * `answerWith` does all of it with a model call you give it, and has the answer read once more.
+ *
+ * Nothing here draws or calls anything by itself, and no model's reply is trusted: the engine still decides.
  */
 import { checkSchema, containsBinding, createRegistry, DEFAULT_LIMITS, isBinding, resolvePointer, resolveProps, validateSurface, type ComponentDefinition, type ComponentNode, type DataAnnotations, type Policy, type Surface } from "@parergon/core";
 import { fits } from "./catalog/fits.js";
@@ -11,6 +13,8 @@ import { formatDate, isCurrency } from "./catalog/format.js";
 import { describeSchema, type SchemaInfo } from "./catalog/schema.js";
 import { beyond, coverage, heldIn, unknownWords, type Words } from "./coverage.js";
 import type { Catalog } from "./types.js";
+
+export { answerWith, faultsIn, objectionFor, READER, type Answered, type AnswerOptions, type AnswerStep, type Say } from "./answer.js";
 
 /** What each built-in component is for. Kept here and not in the catalog, so a page that only draws does not load it. */
 const USES: { readonly [type: string]: string } = {

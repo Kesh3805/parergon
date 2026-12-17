@@ -33,7 +33,7 @@ const FIRST = "planned";
 const STORE_KEY = "parergon.studio.v3";
 /** Questions asked in this tab, so a reload keeps the conversation. A model's answer is kept with its question. */
 const ASKED_KEY = "parergon.studio.asked";
-type Asked = string | { readonly prompt: string; readonly payload: MessageExample["payload"] };
+type Asked = string | { readonly prompt: string; readonly payload: MessageExample["payload"]; readonly checked?: string };
 function loadAsked(): Asked[] {
   try {
     const v = JSON.parse(sessionStorage.getItem(ASKED_KEY) ?? "[]") as unknown;
@@ -121,7 +121,7 @@ function makeTurn(asked: Asked, live = false): Turn {
   const id = `t${++turnSeq}`;
   if (typeof asked !== "string") {
     const example: MessageExample = { ...waiting(id), summary: "Planned by Gemini, and drawn from sample data it was not shown.", payload: asked.payload };
-    return { id, prompt: asked.prompt, example, payload: example.payload, matched: false, live: "answered" };
+    return { id, prompt: asked.prompt, example, payload: example.payload, matched: false, live: "answered", ...(typeof asked.checked === "string" ? { checked: asked.checked } : {}) };
   }
   const prompt = asked;
   if (live && !recordedFor(prompt)) {
@@ -155,7 +155,7 @@ export function App() {
   const [activeId, setActiveId] = useState<string>(() => booted.id);
   useEffect(() => {
     try {
-      sessionStorage.setItem(ASKED_KEY, JSON.stringify(turns.flatMap<Asked>((t) => (t.live === "answered" ? [{ prompt: t.prompt, payload: t.example.payload as MessageExample["payload"] }] : t.live ? [] : [t.prompt]))));
+      sessionStorage.setItem(ASKED_KEY, JSON.stringify(turns.flatMap<Asked>((t) => (t.live === "answered" ? [{ prompt: t.prompt, payload: t.example.payload as MessageExample["payload"], checked: t.checked ?? "" }] : t.live ? [] : [t.prompt]))));
     } catch {
       /* storage blocked: a reload starts over */
     }
@@ -236,8 +236,8 @@ export function App() {
       finishStreaming();
       const turn = makeTurn(prompt, live);
       if (turn.live === "waiting")
-        void askLive(turn.id, prompt).then(({ live, example }) =>
-          setTurns((all) => all.map((t) => (t.id === turn.id ? { id: t.id, prompt, example, payload: example.payload, matched: false, live } : t))),
+        void askLive(turn.id, prompt).then(({ live, example, checked = "" }) =>
+          setTurns((all) => all.map((t) => (t.id === turn.id ? { id: t.id, prompt, example, payload: example.payload, matched: false, live, checked } : t))),
         );
       setTurns((all) => [...all, turn]);
       setPositions((p) => ({ ...p, [turn.id]: 0 }));

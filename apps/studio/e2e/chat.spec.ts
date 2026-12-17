@@ -47,7 +47,7 @@ test.describe("chat", () => {
     await page.route("**/api/ask", async (route) => {
       asked.push(route.request().postDataJSON());
       await held;
-      await route.fulfill({ json: { text: "Revenue for March.", surface } });
+      await route.fulfill({ json: { text: "Revenue for March.", surface, mended: false, reading: "changed" } });
     });
     await prefs(page, { speed: "instant" });
     await page.goto("/");
@@ -62,7 +62,7 @@ test.describe("chat", () => {
     // The figure is worked out here, from data that was never sent.
     expect(asked).toEqual([{ question: "How much revenue did we make in March?" }]);
     await expect(lastAnswer(page).locator(".prg-kpi")).toContainText("$131,200");
-    await expect(lastAnswer(page)).toContainText("Planned by Gemini from sample data");
+    await expect(lastAnswer(page)).toContainText("Planned by Gemini from sample data. Changed after a second reading");
     expect(await axe(page)).toEqual([]);
     // A question with a recorded answer is not sent, and a reload asks nothing again.
     await ask(page, "Did the last deploy regress latency?");
@@ -71,6 +71,7 @@ test.describe("chat", () => {
     await settled(page);
     await expect(answers(page)).toHaveCount(3);
     await expect(answers(page).nth(1).locator(".prg-kpi")).toContainText("$131,200");
+    await expect(answers(page).nth(1)).toContainText("Changed after a second reading");
     expect(asked).toHaveLength(1);
   });
 

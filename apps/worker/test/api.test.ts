@@ -5,10 +5,12 @@ const SITE = "https://parergon.example";
 const KEY = "test-key-not-real";
 const gemini = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 let pace = true;
+let reads = true;
+let early = true;
 let budget: "ok" | "visitor" | "site" = "ok";
 const take = vi.fn(async () => budget);
 const env = (more: Partial<Env> = {}) =>
-  ({ ASSETS: { fetch: async () => new Response("page") }, GEMINI_API_KEY: KEY, PACE: { limit: async () => ({ success: pace }) }, BUDGET: { getByName: () => ({ take }) }, ...more }) as unknown as Env;
+  ({ ASSETS: { fetch: async () => new Response("page") }, GEMINI_API_KEY: KEY, PACE: { limit: async () => ({ success: pace }) }, READS: { limit: async () => ({ success: reads }) }, BUDGET: { getByName: () => ({ take, mayRead: async () => early }) }, ...more }) as unknown as Env;
 const reply = (plan: unknown, status = 200) => new Response(JSON.stringify(status === 200 ? { candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }] } : { error: { message: KEY } }), { status });
 const ask = (body: unknown, headers: Record<string, string> = {}, more?: Partial<Env>) =>
   handle(new Request(`${SITE}/api/ask`, { method: "POST", headers: { origin: SITE, "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) }), env(more));
@@ -16,6 +18,8 @@ const good = { text: "Revenue by month.", show: { type: "LineChart", props: { ti
 
 beforeEach(() => {
   pace = true;
+  reads = true;
+  early = true;
   budget = "ok";
   take.mockClear();
   gemini.mockReset();
@@ -26,11 +30,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("an answer", () => {
   it("is a plan that passed the checks, and the key goes only to Google", async () => {
-    gemini.mockResolvedValue(reply(good));
+    gemini.mockResolvedValueOnce(reply(good)).mockResolvedValueOnce(reply(null, 429));
     const response = await ask({ question: "  How is\n revenue?  " });
     const text = await response.text();
     expect(response.status).toBe(200);
-    expect(JSON.parse(text)).toMatchObject({ text: good.text, surface: { id: "live", rootId: "show" } });
+    expect(JSON.parse(text)).toMatchObject({ text: good.text, surface: { id: "live", rootId: "show" }, mended: false, reading: "none" });
     expect(text).not.toContain(KEY);
     const [url, init] = gemini.mock.calls[0]!;
     expect(url).not.toContain(KEY);
@@ -43,14 +47,44 @@ describe("an answer", () => {
 
   it("is asked for once more with what was wrong, and is not shown when it is wrong twice", async () => {
     const bad = { text: "Here.", show: { type: "Kpi", props: { label: "Revenue", value: 5 } } };
-    gemini.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(good));
-    expect((await ask({ question: "q" })).status).toBe(200);
+    gemini.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(good)).mockResolvedValueOnce(reply({ faults: [] }));
+    expect(await (await ask({ question: "q" })).json()).toMatchObject({ mended: true });
     expect(gemini.mock.calls[1]![1].body).toContain("That answer cannot be shown");
     gemini.mockReset();
     gemini.mockImplementation(async () => reply(bad));
     const refused = await ask({ question: "q" });
     expect([refused.status, await refused.json()]).toEqual([502, { error: "refused" }]);
     expect(gemini).toHaveBeenCalledTimes(2);
+  });
+
+  it("is read again before it is shown, and changed when the reader is right", async () => {
+    const better = { ...good, text: "Revenue by month, January to June." };
+    gemini.mockResolvedValueOnce(reply(good)).mockResolvedValueOnce(reply({ faults: [{ kind: "period", fault: "It does not say which months." }] })).mockResolvedValueOnce(reply(better));
+    const response = await ask({ question: "q" });
+    expect(await response.json()).toMatchObject({ text: better.text, mended: false, reading: "changed" });
+    expect(gemini).toHaveBeenCalledTimes(3);
+    // The reader hears no figure either.
+    expect(gemini.mock.calls[1]![1].body).not.toMatch(/118400|207948/);
+  });
+
+  it("is shown after the checks alone when the second readings of this minute or day are used up", async () => {
+    reads = false;
+    gemini.mockResolvedValueOnce(reply(good));
+    expect(await (await ask({ question: "q" })).json()).toMatchObject({ text: good.text, reading: "none" });
+    expect(gemini).toHaveBeenCalledTimes(1);
+    [reads, early] = [true, false];
+    gemini.mockResolvedValueOnce(reply(good));
+    expect(await (await ask({ question: "q" })).json()).toMatchObject({ reading: "none" });
+    expect(gemini).toHaveBeenCalledTimes(2);
+  });
+
+  it("says that today's answers are used up when the key has no calls left today, and not when it is a busy minute", async () => {
+    const limit = (quotaId: string) => new Response(JSON.stringify({ error: { details: [{ violations: [{ quotaId }] }] } }), { status: 429 });
+    gemini.mockResolvedValueOnce(limit("GenerateRequestsPerDayPerProjectPerModel-FreeTier")).mockResolvedValueOnce(limit("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"));
+    const spent = await ask({ question: "q" });
+    expect([spent.status, await spent.json()]).toEqual([429, { error: "site" }]);
+    const busy = await ask({ question: "q" });
+    expect([busy.status, await busy.json()]).toEqual([503, { error: "busy" }]);
   });
 
   it("gets over one failure at Google's end, and never repeats Google's words", async () => {
