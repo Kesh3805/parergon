@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --outDir dist --emptyOutDir && vite build --ssr src/render.tsx --outDir .server --emptyOutDir && node scripts/prerender.mjs dist",
+    "build": "vite build --outDir dist --assetsDir files --emptyOutDir && vite build --ssr src/render.tsx --outDir .server --emptyOutDir && node scripts/prerender.mjs dist",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit",
     "e2e": "playwright test"
