@@ -32,7 +32,7 @@ const FEW = 12;
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 // pnpm is a script on Windows, which only a shell starts. Nothing here comes from outside this file.
 const pnpm = (cwd, args) => execFileSync(`pnpm ${args}`, { cwd, shell: true, stdio: ["ignore", "ignore", "inherit"] });
-const build = (cwd) => pnpm(cwd, "--filter @parergon/core --filter @parergon/react --filter @parergon/studio run build");
+const build = (cwd) => pnpm(cwd, "--filter @parergon/core --filter @parergon/react --filter @parergon/trials --filter @parergon/studio run build");
 
 const base = git("rev-parse", "--verify", `${ref}^{commit}`);
 if (!git("ls-tree", "--name-only", base, "apps/studio/").includes("gallery.html")) {
