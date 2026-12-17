@@ -1,6 +1,7 @@
 /** Draws every page to HTML. Runs at build time, and on request in development. */
 import { DEFAULT_LIMITS } from "@parergon/core";
 import { defaultCatalog } from "@parergon/react";
+import { agentCatalog, agentPacks } from "@parergon/react/agents";
 import { extraCatalog } from "@parergon/react/extras";
 import { Markdown } from "@parergon/react/markdown";
 import { businessCatalog, packs } from "@parergon/react/packs";
@@ -41,6 +42,9 @@ const source = (file: string) => {
   return codeBlock(code, "ts", file);
 };
 
+/** KB of compressed JavaScript on top of the default catalog, measured on 17 Dec 2026, after the review. */
+const AGENT_SIZES: { readonly [K in keyof typeof agentPacks]: string } = { research: "7.0 KB", work: "7.6 KB", approvals: "7.9 KB", automations: "8.4 KB", memory: "5.5 KB", files: "4.3 KB" };
+
 function directive(name: string, argument: string): string {
   switch (name) {
     case "example":
@@ -55,6 +59,8 @@ function directive(name: string, argument: string): string {
       return wall();
     case "packs":
       return table("Packs", ["Pack", "For", "Its own cards"], Object.entries(packs).map(([name, p]) => [`<code>packs.${name}</code>`, escape(p.about), p.own.map((t) => `<a href="/components/${t.toLowerCase()}">${t}</a>`).join(", ")]));
+    case "agents":
+      return table("Agent packs", ["Pack", "For", "Its own cards", "Adds"], Object.entries(agentPacks).map(([name, p]) => [`<code>agentPacks.${name}</code>`, escape(p.about), p.own.map((t) => `<a href="/components/${t.toLowerCase()}">${t}</a>`).join(", "), AGENT_SIZES[name as keyof typeof agentPacks]]));
     case "limits":
       return table("Limits", ["Limit", "Default"], Object.entries(DEFAULT_LIMITS).map(([k, v]) => [`<code>${k}</code>`, v.toLocaleString("en-US")]));
     default:
@@ -62,12 +68,15 @@ function directive(name: string, argument: string): string {
   }
 }
 
+/** Each picture on the wall is inside a link already, and a link cannot hold another. */
+const unlinked = (html: string) => html.replace(/<a ([^>]*)>/g, (_, rest: string) => `<span ${rest.replace(/ ?(href|rel|target)="[^"]*"/g, "")}>`).replaceAll("</a>", "</span>");
+
 /** All components on one wall. Each is drawn by the engine but does not react; the page behind it does. */
 const wall = () =>
   KINDS.map(
     (kind) =>
       `<section class="hall"><h2 id="${kind.id}"><a href="#${kind.id}">${kind.label}</a></h2><ul>${kind.types
-        .map((t) => `<li><a href="/components/${t.toLowerCase()}"><span class="peek" inert aria-hidden="true"><span class="peek-in">${draw(<ComponentDemo type={t} />)}</span></span><b>${t}</b><span>${escape(FIXTURES[t]!.use)}</span></a></li>`)
+        .map((t) => `<li><a href="/components/${t.toLowerCase()}"><span class="peek" inert aria-hidden="true"><span class="peek-in">${unlinked(draw(<ComponentDemo type={t} />))}</span></span><b>${t}</b><span>${escape(FIXTURES[t]!.use)}</span></a></li>`)
         .join("")}</ul></section>`,
   ).join("");
 
@@ -104,7 +113,7 @@ function bodyOf(page: Page): Rendered {
   const type = TYPES.find((t) => componentPage(t).path === page.path);
   const text = texts[`./pages/${page.path || "index"}.md`];
   if (!type && text === undefined) throw new Error(`No text for /${page.path}`);
-  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)).replaceAll("{{extras}}", String(Object.keys(extraCatalog).length)).replaceAll("{{cards}}", String(Object.keys(businessCatalog).length)).replaceAll("{{packs}}", String(Object.keys(packs).length)), directive);
+  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)).replaceAll("{{extras}}", String(Object.keys(extraCatalog).length)).replaceAll("{{agents}}", String(Object.keys(agentCatalog).length)).replaceAll("{{cards}}", String(Object.keys(businessCatalog).length)).replaceAll("{{packs}}", String(Object.keys(packs).length)), directive);
   const result = page.path === "components" ? { html: body.html, headings: KINDS.map((k): Heading => ({ level: 2, id: k.id, text: k.label })) } : body;
   bodies.set(page.path, result);
   return result;

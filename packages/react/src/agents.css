@@ -1,0 +1,610 @@
+/* Styles for @parergon/react/agents. Import them after packs.css, whose shapes they use. */
+.prg-o-pill[data-tone="warn"] {
+  background: color-mix(in srgb, var(--prg-warning) 14%, var(--prg-surface));
+  color: color-mix(in srgb, var(--prg-warning) 82%, var(--prg-text));
+}
+.prg-o-alert > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prg-a-away {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 32%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms var(--prg-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .prg-a-away:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* A short list under a name. The mark says which kind; the name says it in words. */
+.prg-a-lines {
+  display: grid;
+  gap: 6px;
+}
+.prg-o .prg-a-lines h4 {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-a-lines > ul {
+  display: grid;
+  gap: 6px;
+}
+:is(.prg-a-lines > ul, .prg-a-findings) > li {
+  position: relative;
+  padding-inline-start: 18px;
+}
+:is(.prg-a-lines > ul, .prg-a-findings) > li::before {
+  position: absolute;
+  top: calc(0.5lh - 3.5px);
+  inset-inline-start: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--prg-text) 34%, transparent);
+  content: "";
+}
+.prg-a-lines[data-tone="good"] > ul > li::before {
+  background: var(--prg-success);
+}
+.prg-a-lines[data-tone="bad"] > ul > li::before {
+  background: var(--prg-danger);
+}
+.prg-a-lines[data-tone="warn"] > ul > li::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--prg-warning);
+}
+
+/* Sources */
+.prg-a-quote {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  background: var(--prg-track);
+  line-height: 1.5;
+}
+.prg-a-cites {
+  display: grid;
+  gap: 12px;
+  counter-reset: prg-cite;
+}
+.prg-a-cites > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  counter-increment: prg-cite;
+}
+.prg-a-cites > li::before,
+.prg-a-ref > [aria-hidden] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+.prg-a-cites > li::before {
+  content: counter(prg-cite);
+}
+.prg-a-cites small {
+  display: block;
+  margin-top: 1px;
+}
+.prg-a-ref {
+  margin-inline-start: 5px;
+  white-space: nowrap;
+}
+.prg-a-answer {
+  font-size: var(--prg-size-1);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.prg-a-findings {
+  display: grid;
+  gap: 10px;
+}
+.prg-a-findings em {
+  margin-inline-start: 8px;
+  color: color-mix(in srgb, var(--prg-warning) 82%, var(--prg-text));
+  font-size: var(--prg-size-label);
+  font-style: normal;
+  font-weight: 500;
+}
+.prg-a-claims {
+  display: grid;
+  gap: 10px;
+}
+.prg-a-claims > li {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  background: color-mix(in srgb, var(--prg-track) 60%, transparent);
+}
+.prg-a-claims > li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.prg-a-claims h4 {
+  flex: 1 1 180px;
+  padding-top: 3px;
+}
+.prg-a-claims ul {
+  display: grid;
+  gap: 8px;
+}
+.prg-a-claims ul > li {
+  display: grid;
+  grid-template-columns: 5.2em minmax(0, 1fr);
+  gap: 10px;
+  font-size: var(--prg-size-0);
+}
+.prg-a-claims ul > li > span:first-child {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-a-claims [data-stance="for"] > span:first-child {
+  color: color-mix(in srgb, var(--prg-success) 82%, var(--prg-text));
+}
+.prg-a-claims [data-stance="against"] > span:first-child {
+  color: color-mix(in srgb, var(--prg-danger) 85%, var(--prg-text));
+}
+.prg-a-claims small {
+  display: block;
+}
+
+/* Steps on a line. Each mark is a shape as well as a colour. */
+.prg-a-steps {
+  display: grid;
+}
+.prg-a-steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.prg-a-steps > li:last-child {
+  padding-bottom: 0;
+}
+.prg-a-steps > li:not(:last-child)::before {
+  position: absolute;
+  inset-block: 26px 4px;
+  inset-inline-start: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--prg-track);
+  content: "";
+}
+.prg-a-steps > li > div {
+  display: grid;
+  gap: 3px;
+}
+.prg-a-steps > li > div > :is(.prg-o-bar, .prg-a-call) {
+  margin-top: 3px;
+}
+.prg-a-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+.prg-a-step > bdi {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-weight: 500;
+}
+.prg-a-steps > li[data-stage="todo"] .prg-a-step > bdi {
+  font-weight: 400;
+}
+.prg-a-steps > li[data-stage="skipped"] .prg-a-step > bdi {
+  color: var(--prg-muted);
+}
+.prg-a-steps .prg-o-bar {
+  height: 5px;
+}
+.prg-a-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--prg-track);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--prg-text) 14%, transparent);
+  color: var(--prg-surface);
+}
+.prg-a-mark svg {
+  width: 13px;
+  height: 13px;
+}
+.prg-a-mark[data-stage="done"] {
+  background: var(--prg-success);
+  box-shadow: none;
+}
+.prg-a-mark[data-stage="failed"] {
+  background: var(--prg-danger);
+  box-shadow: none;
+}
+.prg-a-mark[data-stage="waiting"] {
+  background: color-mix(in srgb, var(--prg-warning) 16%, var(--prg-surface));
+  box-shadow: none;
+  color: var(--prg-warning);
+}
+.prg-a-mark[data-stage="running"] {
+  background: var(--prg-surface);
+  box-shadow: inset 0 0 0 2px var(--prg-s1);
+}
+.prg-a-mark[data-stage="running"]::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--prg-s1);
+  content: "";
+}
+.prg-a-mark[data-stage="skipped"]::before {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--prg-muted);
+  content: "";
+}
+.prg-a-way {
+  display: flex;
+  gap: 4px;
+}
+.prg-a-way i,
+.prg-a-runs i {
+  flex: 1 1 0;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--prg-track);
+  transition: background-color 320ms var(--prg-ease);
+}
+:is(.prg-a-way, .prg-a-runs) i[data-stage="done"] {
+  background: var(--prg-success);
+}
+:is(.prg-a-way, .prg-a-runs) i[data-stage="failed"] {
+  background: var(--prg-danger);
+}
+:is(.prg-a-way, .prg-a-runs) i[data-stage="waiting"] {
+  background: var(--prg-warning);
+}
+:is(.prg-a-way, .prg-a-runs) i[data-stage="running"] {
+  background: var(--prg-s1);
+}
+.prg-a-far {
+  display: grid;
+  gap: 8px;
+}
+
+/* A call, and what went through it */
+.prg-a-call {
+  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
+  background: color-mix(in srgb, var(--prg-track) 60%, transparent);
+}
+.prg-a-call > summary,
+.prg-a-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: var(--prg-target);
+  padding: 6px 12px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.prg-a-call > summary::-webkit-details-marker,
+.prg-a-more > summary::-webkit-details-marker {
+  display: none;
+}
+.prg-a-call > summary > code {
+  flex: 1 1 110px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prg-a-call > summary > small {
+  flex: none;
+  max-width: 50%;
+  text-align: end;
+}
+.prg-a-call > summary::after,
+.prg-a-more > summary::after {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px 4px;
+  border: solid var(--prg-muted);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  content: "";
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 200ms var(--prg-ease), translate 200ms var(--prg-ease);
+}
+:is(.prg-a-call, .prg-a-more)[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.prg-a-call > :not(summary) {
+  margin: 0 12px 12px;
+}
+.prg-a-more > summary {
+  width: fit-content;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-a-more > .prg-a-call + .prg-a-call {
+  margin-top: 6px;
+}
+.prg-a-steps .prg-a-more {
+  margin-top: 3px;
+}
+.prg-a-more[open] > summary {
+  margin-bottom: 12px;
+}
+.prg-a-raw {
+  display: grid;
+  gap: 5px;
+}
+.prg-o .prg-a-raw h4 {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-o :is(.prg-a-raw pre, .prg-a-call code, .prg-o-head code) {
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125em;
+}
+.prg-o .prg-a-raw pre {
+  max-height: 240px;
+  margin: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
+  background: var(--prg-track);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prg-o .prg-o-head code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* Asking */
+.prg-a-amount {
+  font-size: clamp(1.5rem, 7cqi, 1.875rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.prg-a-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.prg-a-answers .prg-button {
+  min-width: 108px;
+}
+/* What came of an answer stands under both buttons, so neither moves when it is given. */
+.prg-a-answers .prg-action {
+  display: contents;
+}
+.prg-a-answers .prg-action-status:empty {
+  position: absolute;
+}
+.prg-a-answers .prg-action > :not(button) {
+  flex-basis: 100%;
+  order: 1;
+}
+.prg-a-changed {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.prg-a-diff {
+  display: grid;
+}
+.prg-a-diff > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--prg-hairline);
+}
+.prg-a-diff > div:first-child {
+  padding-top: 0;
+  border: 0;
+}
+.prg-a-diff > div:last-child {
+  padding-bottom: 0;
+}
+.prg-a-diff dt > small {
+  margin-inline-start: 8px;
+}
+.prg-a-diff dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.prg-a-diff :is(del, ins) {
+  max-width: 100%;
+  padding: 1px 9px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.prg-a-diff del {
+  background: color-mix(in srgb, var(--prg-danger) 10%, var(--prg-surface));
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+}
+.prg-a-diff ins {
+  background: color-mix(in srgb, var(--prg-success) 13%, var(--prg-surface));
+  font-weight: 500;
+}
+.prg-a-diff dd > span {
+  color: var(--prg-muted);
+}
+@container (max-width: 380px) {
+  .prg-a-diff > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Between questions */
+.prg-a-runs {
+  display: grid;
+  gap: 8px;
+}
+.prg-a-runs > span:first-child {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.prg-a-runs i {
+  max-width: 28px;
+  height: 14px;
+  border-radius: 5px;
+}
+/* A failure stands out by its height too. */
+.prg-a-runs i[data-stage="failed"] {
+  height: 26px;
+}
+
+.prg-o.prg-eventfeed h4 {
+  margin-bottom: 8px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-a-feed {
+  display: grid;
+  gap: 12px;
+}
+.prg-a-feed > li {
+  display: grid;
+  grid-template-columns: minmax(3.4em, max-content) 9px minmax(0, 1fr);
+  gap: 10px;
+}
+.prg-a-feed > li::before {
+  order: 1;
+  width: 9px;
+  height: 9px;
+  margin-top: calc(0.5lh - 4.5px);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--prg-text) 26%, transparent);
+  content: "";
+}
+.prg-a-feed > li > div {
+  order: 2;
+}
+.prg-a-feed > li > small {
+  padding-top: 1px;
+}
+.prg-a-feed > li[data-level="bad"]::before {
+  background: var(--prg-danger);
+}
+.prg-a-feed > li[data-level="warn"]::before {
+  background: var(--prg-warning);
+}
+.prg-a-feed div > small {
+  display: block;
+}
+.prg-a-suggests {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  background: color-mix(in srgb, var(--prg-s1) 9%, var(--prg-surface));
+}
+.prg-a-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+/* A sheet with its corner turned down: the cut runs across, and the flap lies where the corner was folded to. */
+.prg-a-sheet {
+  --prg-sheet: color-mix(in srgb, var(--prg-s1) 15%, var(--prg-surface));
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  width: 42px;
+  height: 52px;
+  padding-bottom: 8px;
+  border-radius: 8px;
+  background: linear-gradient(225deg, transparent 10.6px, var(--prg-sheet) 11px);
+  color: color-mix(in srgb, var(--prg-s1) 45%, var(--prg-text));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.prg-a-sheet::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  border-radius: 0 0 0 5px;
+  background: linear-gradient(45deg, color-mix(in srgb, var(--prg-s1) 38%, var(--prg-surface)) 50%, transparent calc(50% + 0.4px));
+  content: "";
+}
+.prg-a-versions {
+  display: grid;
+  gap: 8px;
+}
+.prg-a-versions > li {
+  display: grid;
+  grid-template-columns: minmax(1.6em, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.prg-a-call, .prg-a-more) > summary::after,
+  .prg-a-way i,
+  .prg-a-runs i,
+  .prg-a-away {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .prg-o :is(.prg-a-way i, .prg-a-runs i, .prg-a-mark, .prg-a-feed li::before, .prg-a-lines li::before) {
+    forced-color-adjust: none;
+  }
+}
+
+/* "3.9 s" and "3 versions" start with a digit, which has no direction. Each is read in its own, and stays on the card's side. */
+.prg-o :is(.prg-a-steps, .prg-a-feed, .prg-a-call, .prg-a-diff) small,
+.prg-a-more > summary {
+  unicode-bidi: plaintext;
+}
+.prg-o :is(.prg-a-steps, .prg-a-feed) small:not(summary > small),
+.prg-a-step > bdi {
+  text-align: var(--prg-start);
+}
+/* Focus rests here when the button that had it is gone. It is a place and not a control, so it wears no ring. */
+.prg-a-answering:focus {
+  outline: none;
+}

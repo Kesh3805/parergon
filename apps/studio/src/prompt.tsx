@@ -3,6 +3,8 @@
  * page calls no model: what is drawn here is what you paste, judged by the engine like anything else.
  */
 import { defaultCatalog, ParergonMessage, ParergonProvider, type Catalog, type Theme } from "@parergon/react";
+import { agentPacks, type AgentPack, type AgentPackName } from "@parergon/react/agents";
+import { agentExamples } from "@parergon/react/agents/examples";
 import { packs, suggest, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
 import { checkPlan, promptFor, questionFor, readPlan } from "@parergon/react/prompt";
@@ -12,9 +14,12 @@ import { CopyButton } from "./dock.js";
 import { JsonEditor } from "./editor.js";
 import { everything } from "./everything.js";
 
-type Source = PackName | "general" | "everything";
+type Source = PackName | `agent-${AgentPackName}` | "general" | "everything";
 const PACKS = Object.entries(packs) as [PackName, (typeof packs)[PackName]][];
-const catalogOf = (source: Source): Catalog => (source === "general" ? defaultCatalog : source === "everything" ? everything : packs[source].catalog);
+const AGENTS = Object.entries(agentPacks).map(([id, p]) => [`agent-${id}`, p] as [`agent-${AgentPackName}`, AgentPack]);
+const PACK = Object.fromEntries<Pick<AgentPack, "own" | "catalog">>([...PACKS, ...AGENTS]);
+const SAMPLES = { ...packExamples, ...agentExamples };
+const catalogOf = (source: Source): Catalog => (source === "general" ? defaultCatalog : source === "everything" ? everything : PACK[source]!.catalog);
 
 /** A question for each catalog's sample data, and the component that answers it. */
 const ASKS: Record<Source, readonly [question: string, type: string]> = {
@@ -31,12 +36,18 @@ const ASKS: Record<Source, readonly [question: string, type: string]> = {
   sales: ["What is in the pipeline?", "Pipeline"],
   events: ["Where do I sit?", "Pass"],
   team: ["Who works on Monday?", "Rota"],
+  "agent-research": ["Which cloud is cheapest for this, and how sure are you?", "Brief"],
+  "agent-work": ["How far is the move to the new database?", "TaskPlan"],
+  "agent-approvals": ["What needs my approval?", "Approval"],
+  "agent-automations": ["What happened this morning?", "EventFeed"],
+  "agent-memory": ["What do you remember about me?", "Memory"],
+  "agent-files": ["Where is the supplier report?", "Artifact"],
 };
 const GENERAL = { sales: [["2026-01", 41200, 310], ["2026-02", 39800, 296], ["2026-03", 45500, 342], ["2026-04", 47100, 351]].map(([month, revenue, orders]) => ({ month, revenue, orders })), regions: [{ name: "North", revenue: 81200 }, { name: "South", revenue: 52900 }, { name: "West", revenue: 39500 }] };
 /** The reader's own date, as a model should be told it. */
 const TODAY = new Date().toLocaleDateString("en-CA");
 const key = (type: string) => type.charAt(0).toLowerCase() + type.slice(1);
-const sampleData = (source: Source): string => JSON.stringify(source === "general" || source === "everything" ? GENERAL : Object.fromEntries(packs[source].own.map((type) => [key(type), packExamples[type]!.data["it"]])), null, 2);
+const sampleData = (source: Source): string => JSON.stringify(source === "general" || source === "everything" ? GENERAL : Object.fromEntries(PACK[source]!.own.map((type) => [key(type), SAMPLES[type]!.data["it"]])), null, 2);
 
 function parse(text: string): { ok: true; data: unknown } | { ok: false } {
   try {
@@ -112,11 +123,20 @@ export function PromptPage({ theme, brand, onBrand }: { theme: Theme; brand: Bra
             <span>Catalog</span>
             <select id="prompt-catalog" value={source} onChange={(e) => choose(e.target.value as Source)}>
               <option value="general">Built in</option>
-              {PACKS.map(([id, p]) => (
-                <option key={id} value={id}>
-                  {p.label}
-                </option>
-              ))}
+              <optgroup label="Business">
+                {PACKS.map(([id, p]) => (
+                  <option key={id} value={id}>
+                    {p.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Agents">
+                {AGENTS.map(([id, p]) => (
+                  <option key={id} value={id}>
+                    {p.label}
+                  </option>
+                ))}
+              </optgroup>
               <option value="everything">Everything</option>
             </select>
           </label>

@@ -108,6 +108,18 @@ From `@parergon/react/packs`, with `@parergon/react/packs.css`. The [guide](/bus
 | `suggest(data, catalog, limit)` | Finished cards for the data there is, best first |
 | `compose(id, chosen)` | One surface from the suggestions you chose |
 
+## Agent cards
+
+From `@parergon/react/agents`, with `@parergon/react/agents.css` after `extras.css` and `packs.css`. The [guide](/agent-cards) shows them at work.
+
+| Name | What it does |
+|---|---|
+| `agentPacks` | Six catalogs: research, work, approvals, automations, memory and files |
+| `researchPack`, `workPack`, `approvalPack`, `automationPack`, `memoryPack`, `filePack` | The same, one by one, so the others stay out of your bundle |
+| `agentCatalog` | All {{agents}} agent cards in one catalog |
+
+`@parergon/react/agents/examples` has sample data and a node for each.
+
 ## Prompt
 
 From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fit together.

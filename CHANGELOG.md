@@ -27,6 +27,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - Trials, in the Studio: eight questions on made-up figures, to find out whether people read a chart or a table better. `packages/trials` makes other layouts of one answer, shows that each says the same, and adds up the results. It is a pilot, and no one has taken part yet.
 - `answerWith`, in `@parergon/react/prompt`: asks any model, sends a plan that breaks a rule back once, and has one that does not read again by a second reader. The Studio's live answers use it and say what came of it.
 - 18 more fixed questions, kept back from the making of the second reader, and the trial that decided whether it ships.
+- `@parergon/react/agents`: 15 cards for what an agent does besides answering, in six packs. Sources and evidence, plans, runs and tool calls, approvals and changes, automations, memory and files. They draw your app's records, so a model cannot write "approved". A button on an approval works only when it carries exactly the id on show.
+- A recorded answer in the Studio where an agent asks before it acts.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 

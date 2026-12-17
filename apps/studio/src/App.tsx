@@ -25,7 +25,7 @@ const TrialsPage = lazy(() => import("./trials.js").then((m) => ({ default: m.Tr
 const TRIALS: readonly TrialsView[] = ["take-part", "layouts", "results"];
 
 const registry = registryFromCatalog(everything);
-const REGISTERED = ["change_plan"] as const;
+const REGISTERED = ["change_plan", "answer_request"] as const;
 const policy = { actions: [...REGISTERED] };
 const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnostics", "actions", "export"];
 /** The first question: an answer with surfaces, bindings, local state and a chart. */
@@ -352,23 +352,22 @@ export function App() {
   const actionsFor = useCallback((turnId: string) => {
     const hit = handlers.current.get(turnId);
     if (hit) return hit;
+    const mock = (action: string, result: string) => (payload: unknown) => {
+      const id = ++counter.current;
+      const startedAt = performance.now();
+      const at = positionsRef.current[turnId] ?? 0;
+      setActions((all) => [...all, { id, scenario: turnId, at, action, payload, startedAt, outcome: "running" }]);
+      return new Promise((resolve) =>
+        setTimeout(() => {
+          const durationMs = Math.round(performance.now() - startedAt);
+          setActions((all) => all.map((a) => (a.id === id ? { ...a, outcome: "done", durationMs, result } : a)));
+          resolve("ok");
+        }, 900),
+      );
+    };
     const made: Record<string, HostAction> = {
-      change_plan: {
-        confirm: "Switch this workspace to the Pro plan?",
-        handler: (payload) => {
-          const id = ++counter.current;
-          const startedAt = performance.now();
-          const at = positionsRef.current[turnId] ?? 0;
-          setActions((all) => [...all, { id, scenario: turnId, at, action: "change_plan", payload, startedAt, outcome: "running" }]);
-          return new Promise((resolve) =>
-            setTimeout(() => {
-              const durationMs = Math.round(performance.now() - startedAt);
-              setActions((all) => all.map((a) => (a.id === id ? { ...a, outcome: "done", durationMs, result: "Plan changed (mock)" } : a)));
-              resolve("ok");
-            }, 900),
-          );
-        },
-      },
+      change_plan: { confirm: "Switch this workspace to the Pro plan?", handler: mock("change_plan", "Plan changed (mock)") },
+      answer_request: { handler: mock("answer_request", "Answer received, nothing done (mock)") },
     };
     handlers.current.set(turnId, made);
     return made;

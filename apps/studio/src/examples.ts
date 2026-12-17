@@ -46,6 +46,13 @@ const monthly = [
 const env = (messageId: string) => ({ v: 1 as const, messageId, streamId: "studio" });
 
 const releaseSteps = (at: number) => ["Build", "Canary", "Roll out", "Verify"].map((name, i) => ({ name, status: i < at ? "done" : i === at ? "active" : "todo" }));
+const refundSteps = (at: number) =>
+  [
+    { name: "Find the order", note: "FH-20418, three items" },
+    { name: "Ask the carrier", note: "Lost on 1 June, confirmed" },
+    { name: "Check the refund rules", note: "Lost parcels are refunded in full" },
+    { name: "Refund the order" },
+  ].map(({ name, note }, i) => ({ name, status: i < at ? "done" : i === at ? (i === 3 ? "needs_approval" : "running") : "todo", ...(i < at && note ? { note } : i === 3 && at === 3 ? { note: "Waits for you" } : {}) }));
 const releaseRegions = (requests: readonly number[]) => ["Frankfurt", "Virginia", "Singapore"].map((region, i) => ({ region, requests: requests[i]! * 1000 }));
 
 export const EXAMPLES: readonly Example[] = [
@@ -164,6 +171,53 @@ export const EXAMPLES: readonly Example[] = [
         { ...env("stream"), seq: 4, type: "data.patch", ops: [{ op: "replace", path: "/latency", value: 212 }, { op: "add", path: "/errors", value: 0.4 }] },
         { ...env("stream"), seq: 5, type: "text.delta", partId: "t", delta: "Latency is within the usual range; errors are slightly up." },
         { ...env("stream"), seq: 6, type: "message.end" },
+      ],
+    },
+  },
+  {
+    id: "agent",
+    group: "Streaming",
+    kind: "stream",
+    title: "An agent asks before it acts",
+    summary: "The plan fills in as the agent works, then the one step that moves money waits for a person. The card only passes on the answer: your app decides.",
+    prompt: "Can you sort out the parcel Ana never got?",
+    keywords: ["agent", "refund", "approve", "approval", "permission", "lost", "parcel", "ana", "plan"],
+    payload: {
+      events: [
+        { ...env("agent"), seq: 0, type: "message.start", data: { plan: { goal: "Sort out order FH-20418", steps: refundSteps(0) } } },
+        { ...env("agent"), seq: 1, type: "text.delta", partId: "t", delta: "I am on it (sample data)." },
+        {
+          ...env("agent"),
+          seq: 2,
+          type: "surface.snapshot",
+          surface: { id: "agent", revision: 0, rootId: "root", nodes: { root: { id: "root", type: "Stack", props: {}, children: ["plan"] }, plan: { id: "plan", type: "TaskPlan", props: { data: { path: "/plan" } } } } },
+        },
+        ...[1, 2].map((at) => ({ ...env("agent"), seq: 2 + at, type: "data.patch" as const, ops: [{ op: "replace" as const, path: "/plan/steps", value: refundSteps(at) }] })),
+        {
+          ...env("agent"),
+          seq: 5,
+          type: "data.patch",
+          ops: [
+            { op: "replace", path: "/plan/steps", value: refundSteps(3) },
+            { op: "add", path: "/request", value: { id: "req-318", action: "Refund order FH-20418", target: "Ana Duarte, card ending 4402", by: "Support agent", why: "The parcel was lost and the carrier confirmed it.", amount: 239.82, currency: "USD", effects: ["Sends the money back to the card", "Closes the support request"], undo: false, status: "pending" } },
+          ],
+        },
+        {
+          ...env("agent"),
+          seq: 6,
+          type: "surface.snapshot",
+          surface: {
+            id: "agent",
+            revision: 1,
+            rootId: "root",
+            nodes: {
+              root: { id: "root", type: "Stack", props: {}, children: ["plan", "ask"] },
+              plan: { id: "plan", type: "TaskPlan", props: { data: { path: "/plan" } } },
+              ask: { id: "ask", type: "Approval", props: { data: { path: "/request" }, onApprove: { action: "answer_request", payload: { id: { path: "/request/id" }, answer: "approve" } }, onDecline: { action: "answer_request", payload: { id: { path: "/request/id" }, answer: "decline" } } } },
+            },
+          },
+        },
+        { ...env("agent"), seq: 7, type: "message.end" },
       ],
     },
   },

@@ -24,6 +24,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "data", title: "Data and figures", description: "Point components at your data, filter and total it, and say where it comes from." },
       { path: "automatic", title: "Automatic mode", description: "Turn a tool result into a KPI or a chart with no model involved." },
       { path: "business-cards", title: "Business cards", description: "Cards made for one trade, filled from a path, and a card the model designs itself." },
+      { path: "agent-cards", title: "Agent cards", description: "Sources, plans, runs and approvals: cards for an assistant that works on its own." },
       { path: "hard-cases", title: "Hard cases", description: "Long names, missing figures, a loss, a refusal: one answer with nothing easy in it." },
       { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
       { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK, A2UI or AG-UI." },

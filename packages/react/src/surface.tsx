@@ -123,7 +123,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
   }
 
   const Impl = entry.component;
-  const source = line ? <p key="prg-source" className="prg-source">{line}</p> : null;
+  const source = line ? <p key="prg-from" className="prg-from">{line}</p> : null;
   const inside = SOURCE_INSIDE.has(node.type);
   if (inside && source) children.push(source);
   const renderProps: ComponentRenderProps = {

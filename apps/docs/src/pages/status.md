@@ -3,7 +3,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 ## Works today
 
 - React 18 and 19, with server rendering.
-- {{count}} components in the default catalog, {{extras}} extras, {{cards}} business cards in {{packs}} packs and one card a model designs, four brands, and light and dark.
+- {{count}} components in the default catalog, {{extras}} extras, {{cards}} business cards in {{packs}} packs, {{agents}} cards for agents and one card a model designs, four brands, and light and dark.
 - Streaming with lost, repeated and out of order events.
 - Automatic mode, planned answers, actions, and your own components.
 - Messages from the AI SDK, and parts of A2UI 1.0 and AG-UI 1.0.
