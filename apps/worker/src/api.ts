@@ -33,9 +33,18 @@ async function questionIn(request: Request): Promise<string | undefined> {
   }
 }
 
+/** What is not there now may be in a moment, when a deploy has reached every server. So nobody may keep this answer. */
+async function missing(request: Request, env: Env): Promise<Response> {
+  const page = await env.ASSETS.fetch(new URL("/404", request.url));
+  return new Response(request.method === "HEAD" ? null : page.body, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+}
+
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+  if (!url.pathname.startsWith("/api/")) {
+    const found = await env.ASSETS.fetch(request);
+    return found.status === 404 ? missing(request, env) : found;
+  }
   if (url.pathname === "/api/live") return request.method === "GET" ? json({ live: Boolean(env.GEMINI_API_KEY), model: MODEL }) : no(405, "method", { allow: "GET" });
   if (url.pathname !== "/api/ask") return no(404, "not found");
   if (request.method !== "POST") return no(405, "method", { allow: "POST" });

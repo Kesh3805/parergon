@@ -13,12 +13,13 @@ for (const [app, out] of [["landing", "_site"], ["docs", "_site/docs"]]) {
   cpSync(`${root}apps/${app}/dist`, `${root}${out}`, { recursive: true });
 }
 for (const [app, out] of [["showcase", "_site/showcase"], ["studio", "_site/studio"]]) {
-  execSync(`pnpm --filter @parergon/${app} exec vite build --base=./ --outDir ../../${out} --emptyOutDir`, { cwd: root, stdio: "inherit" });
+  execSync(`pnpm --filter @parergon/${app} exec vite build --base=./ --outDir ../../${out} --assetsDir files --emptyOutDir`, { cwd: root, stdio: "inherit" });
   if (!existsSync(`${root}${out}/index.html`)) throw new Error(`${app} did not build to ${out}`);
 }
 // One 404 page for the whole site, from its root.
 renameSync(`${root}_site/docs/404.html`, `${root}_site/404.html`);
-// Files under assets/ have their content in their name, so a browser may keep them for good.
+// Files under files/ have their content in their name, so a browser may keep them for good. One that is missing is
+// answered by the Worker, which says to keep nothing: it may be there a moment later, when a deploy has reached every server.
 const always = "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n";
-const kept = ["", "/docs", "/showcase", "/studio"].map((at) => `${at}/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
+const kept = ["", "/docs", "/showcase", "/studio"].map((at) => `${at}/files/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
 writeFileSync(`${root}_site/_headers`, [`/*\n${always}`, ...kept].join("\n"));

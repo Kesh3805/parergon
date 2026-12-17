@@ -96,4 +96,11 @@ describe("what is turned away before a model is asked", () => {
     expect(await (await handle(new Request(`${SITE}/docs/`), env())).text()).toBe("page");
     expect(await (await handle(new Request(`${SITE}/api/live`), env())).json()).toMatchObject({ live: true });
   });
+
+  it("lets nobody keep the news that a file is missing, as a deploy may be about to bring it", async () => {
+    const ASSETS = { fetch: async (at: Request | URL) => (new URL(at instanceof URL ? at : at.url).pathname === "/404" ? new Response("no such page") : new Response(null, { status: 404, headers: { "cache-control": "public, max-age=31536000, immutable" } })) };
+    const gone = await handle(new Request(`${SITE}/studio/files/index-new.css`), env({ ASSETS } as never));
+    expect([gone.status, gone.headers.get("cache-control"), await gone.text()]).toEqual([404, "no-store", "no such page"]);
+    expect((await handle(new Request(`${SITE}/docs/`), env())).status).toBe(200);
+  });
 });

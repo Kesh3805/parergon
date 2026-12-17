@@ -45,6 +45,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 ### Fixed
 
 - A pipe could not sort, filter or add up a field with a space or an accent in its name.
+- On the site, a page opened while a deploy was going out could stay without its styles for good: the browser was told to keep the missing file for a year.
 - On a touch screen, the reading of a chart went away as the finger left it.
 - Long names were squeezed into a column of letters in `Match` and `Scorecard`, and ran out of `Versus` and `Heatmap`, in a narrow space. A `Match` with many parts ran out of its card.
 - A withheld value could be worked out by sorting, filtering or limiting on it, or appear when rows were added before it.
