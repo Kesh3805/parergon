@@ -8,13 +8,14 @@
  *
  * Written down before the held questions were asked. It ships if, over the held questions, it puts right at least
  * twice as many answers as it spoils, at least two in all, and lets through no more false pages than without it.
+ *
+ * It passed, and the loop is now `answerWith` in the package. This runs that one, so what is tried is what ships.
  */
-import { promptFor, questionFor, readPlan, retryFor } from "@parergon/react/prompt";
+import { answerWith, checkPlan, promptFor, questionFor } from "@parergon/react/prompt";
 import { writeFileSync } from "node:fs";
 import { CASES } from "./cases.mjs";
 import { HELD } from "./held.mjs";
 import { everything, score } from "./score.mjs";
-import { answerOf, faultsIn, objection, READER } from "./reader.mjs";
 
 const RULES = promptFor(everything);
 const [model, which, times = "1"] = process.argv.slice(2);
@@ -40,22 +41,15 @@ async function say(rules, turns, again = 6) {
 const state = (f) => (!f.accepted ? "refused" : f.right ? "right" : f.misleads ? "false" : "short");
 
 async function one(c, round) {
-  const asked = questionFor({ question: c.question, data: c.data, today: c.today, words: c.words, notes: c.notes });
-  const turns = [asked, await say(RULES, [asked])];
-  let before = score(c, turns[1]);
-  if (!before.accepted) {
-    turns.push(retryFor(before.problems));
-    turns.push(await say(RULES, turns));
-    before = score(c, turns[3]);
-  }
-  const out = { id: c.id, round, before: state(before), after: state(before), faults: [], reply: turns.at(-1), page: before.page };
-  if (!before.accepted) return out;
-  out.faults = faultsIn(await say(`${READER}\n\n# The rules it was written by\n${RULES}`, [answerOf(asked, readPlan(turns.at(-1)), turns.at(-1))]));
-  if (out.faults.length === 0) return out;
-  const repaired = await say(RULES, [...turns, objection(out.faults)]);
-  const after = score(c, repaired);
-  // A repair that breaks a rule is dropped, and the answer that broke none stays.
-  return { ...out, repaired, kept: after.accepted, after: after.accepted ? state(after) : out.before, pageAfter: after.page };
+  const question = questionFor({ question: c.question, data: c.data, today: c.today, words: c.words, notes: c.notes });
+  const said = await answerWith((rules, turns) => say(rules, turns), { rules: RULES, question, within: 600_000, check: (surface) => checkPlan(surface, everything, { data: c.data, words: c.words, notes: c.notes }) });
+  const writes = said.steps.filter((s) => s.by === "writer");
+  const reply = writes[writes[0].found.length > 0 ? 1 : 0].reply;
+  const before = score(c, reply);
+  const out = { id: c.id, round, reading: said.reading ?? "none", before: state(before), after: state(before), faults: said.steps.find((s) => s.by === "reader")?.found ?? [], reply, page: before.page };
+  if (said.reading !== "changed") return out;
+  const after = score(c, writes.at(-1).reply);
+  return { ...out, repaired: writes.at(-1).reply, after: state(after), pageAfter: after.page };
 }
 
 const jobs = Array.from({ length: Number(times) }, (_, round) => cases.map((c) => [c, round])).flat();

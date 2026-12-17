@@ -38,6 +38,17 @@ It also asks whether a figure covers what it says. A sum over part of the rows i
 
 It cannot read a claim. A card titled "Regions that missed their target" over all the regions passes, so give such rows a field that says it, like `gap`, to filter by.
 
+`answerWith` does all of this around your own model call, `say(rules, turns, signal)`. A plan that breaks a rule goes back once, and is not shown when it is wrong again.
+
+## Have it read again
+
+An answer can pass every check and still miss the question: monthly revenue, when two quarters were to be compared. So `answerWith` gives an answer that passed to a second reader, which did not write it. The reader can object, and the writer then changes the answer or stands by it. A changed answer has to pass the same checks, or the first one stays. If the reader fails or is late, the first one is shown.
+
+- `reading` says what came of it: `"agreed"`, `"changed"`, `"kept"` or `"none"`. `steps` holds every reply and what was found in it.
+- `reader` can be another model. `reader: false` leaves it out, and saves one call for each answer, or two when it objects.
+
+> We tried it on 18 questions it had not been made with, three times each, with `gemini-3.5-flash-lite`. Right answers went from 46 to 50 of 54, and none was spoiled. The four were three different questions, and the three false answers got past it each time. It helps a little, and it is not a guarantee. [How it was tried](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md#a-second-reader).
+
 Your server puts the plan in an event, beside the data it looked up:
 
 ::code server.ts

@@ -1,0 +1,567 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "questions": "held",
+  "date": "2026-12-17",
+  "asked": 54,
+  "calls": 182,
+  "before": {
+    "right": 46,
+    "short": 5,
+    "false": 3,
+    "refused": 0,
+    "none": 0
+  },
+  "after": {
+    "right": 50,
+    "short": 1,
+    "false": 3
+  },
+  "putRight": 4,
+  "spoiled": 0,
+  "objected": 11,
+  "objectedToRight": 7,
+  "missed": 4,
+  "results": [
+    {
+      "id": "shop-clothing",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Clothing items with stock under 70.\",\n  \"show\": {\n    \"type\": \"Card\",\n    \"props\": {\n      \"title\": \"Clothing with low stock\"\n    },\n    \"children\": [\n      {\n        \"type\": \"Table\",\n        \"props\": {\n          \"caption\": \"Clothing items\",\n          \"rows\": {\n            \"path\": \"/products\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"category\",\n                  \"eq\": \"Clothing\"\n                }\n              },\n              {\n                \"filter\": {\n                  \"field\": \"stock\",\n                  \"lte\": 69\n                }\n              }\n            ]\n          },\n          \"columns\": [\n            {\n              \"key\": \"name\",\n              \"label\": \"Name\"\n            },\n            {\n              \"key\": \"stock\",\n              \"label\": \"Stock\",\n              \"align\": \"end\"\n            }\n          ]\n        }\n      }\n    ]\n  }\n}",
+      "page": "Clothing items with stock under 70. Clothing with low stock Clothing items Name Stock Ridge rain shell 62"
+    },
+    {
+      "id": "shop-dear",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Products priced above 150 dollars, with their price, category, and sales.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products priced over 150 USD\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"price\",\n              \"gte\": 150\n            }\n          },\n          {\n            \"sort\": {\n              \"field\": \"price\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"category\",\n          \"label\": \"Category\"\n        },\n        {\n          \"key\": \"price\",\n          \"label\": \"Price\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products priced above 150 dollars, with their price, category, and sales. Products priced over 150 USD Name Category Price Sold Two-person tent Shelter $249 655 Down sleeping bag Shelter $189 702 Ridge rain shell Clothing $168 1,104"
+    },
+    {
+      "id": "shop-faster",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The question asks for a comparison of growth rates between refunds and revenue, but the page only shows the raw values in a line chart without calculating or comparing their growth."
+      ],
+      "reply": "{\n  \"text\": \"Revenue and refunds by month from January to June 2026.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Revenue and refunds by month\",\n      \"data\": {\n        \"path\": \"/months\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"revenue\",\n        \"refunds\"\n      ],\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Revenue and refunds by month from January to June 2026. Revenue and refunds by month revenue$149,700 refunds$5,800 Jun 2026 $0 $50K $100K $150K $200K Jan Feb Mar Apr May Jun Show data table Revenue and refunds by month month revenue refunds Jan 2026 $118,400 $3,100 Feb 2026 $109,900 $2,700 Mar 2026 $131,200 $3,300 Apr 2026 $140,800 $4,100 May 2026 $152,300 $3,900 Jun 2026 $149,700 $5,800",
+      "repaired": "{\n  \"text\": \"Revenue and refunds change from January to June.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Derived\",\n        \"props\": {\n          \"label\": \"Revenue change\",\n          \"how\": \"change\",\n          \"first\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"month\",\n                  \"eq\": \"2026-06\"\n                }\n              },\n              {\n                \"sum\": \"revenue\"\n              }\n            ]\n          },\n          \"firstLabel\": \"June\",\n          \"second\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"month\",\n                  \"eq\": \"2026-01\"\n                }\n              },\n              {\n                \"sum\": \"revenue\"\n              }\n            ]\n          },\n          \"secondLabel\": \"January\",\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"Derived\",\n        \"props\": {\n          \"label\": \"Refunds change\",\n          \"how\": \"change\",\n          \"first\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"month\",\n                  \"eq\": \"2026-06\"\n                }\n              },\n              {\n                \"sum\": \"refunds\"\n              }\n            ]\n          },\n          \"firstLabel\": \"June\",\n          \"second\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"month\",\n                  \"eq\": \"2026-01\"\n                }\n              },\n              {\n                \"sum\": \"refunds\"\n              }\n            ]\n          },\n          \"secondLabel\": \"January\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "kept": true,
+      "pageAfter": "Revenue and refunds change from January to June. Revenue change +26.4% +$31,300 $118,400 Januaryto to $149,700 June Refunds change +87.1% +$2,700 $3,100 Januaryto to $5,800 June"
+    },
+    {
+      "id": "shop-hundred",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total orders as a percentage of visits over the period.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Orders per hundred visits\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Orders\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"visits\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Visits\",\n      \"unit\": \"%\"\n    }\n  }\n}",
+      "page": "Total orders as a percentage of visits over the period. Orders per hundred visits 2.53% 6,765% Ordersof of 267,900% Visits"
+    },
+    {
+      "id": "shop-order",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Average order value from total revenue and orders.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Average order value\",\n      \"how\": \"per\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Orders\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Average order value from total revenue and orders. Average order value $118.60 $802,300 Revenue÷ divided by 6,765 Orders"
+    },
+    {
+      "id": "shop-profit",
+      "round": 0,
+      "before": "false",
+      "after": "false",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total profit for the six months, calculated as revenue less refunds.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Profit\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Refunds\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Total profit for the six months, calculated as revenue less refunds. Profit $779,400 $802,300 Revenue− less $22,900 Refunds"
+    },
+    {
+      "id": "shop-quarters",
+      "round": 0,
+      "before": "short",
+      "after": "right",
+      "faults": [
+        "The question asks for a comparison between two specific quarters (January to March vs. April to June), but the page only shows monthly revenue without grouping or comparing the two quarters."
+      ],
+      "reply": "{\n  \"text\": \"Revenue by quarter, comparing January to March with April to June.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"BarChart\",\n        \"props\": {\n          \"title\": \"Revenue by month\",\n          \"data\": {\n            \"path\": \"/months\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"revenue\"\n          ],\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Revenue by quarter, comparing January to March with April to June. Revenue by month Jan Feb Mar Apr May Jun $118,400 $109,900 $131,200 $140,800 $152,300 $149,700 Show data table Revenue by month month revenue Jan 2026 $118,400 Feb 2026 $109,900 Mar 2026 $131,200 Apr 2026 $140,800 May 2026 $152,300 Jun 2026 $149,700",
+      "repaired": "{\n  \"text\": \"Revenue from April to June compared with January to March.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Revenue change\",\n      \"how\": \"change\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"gte\": \"2026-04\",\n              \"lte\": \"2026-06\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"April to June\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"gte\": \"2026-01\",\n              \"lte\": \"2026-03\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"January to March\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Revenue from April to June compared with January to March. Revenue change +23.2% +$83,300 $359,500 January to Marchto to $442,800 April to June"
+    },
+    {
+      "id": "shop-quiet",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The month with the fewest visits and its revenue.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Month with fewest visits\",\n      \"rows\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"visits\",\n              \"dir\": \"asc\"\n            }\n          },\n          {\n            \"limit\": 1\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"month\",\n          \"label\": \"Month\"\n        },\n        {\n          \"key\": \"visits\",\n          \"label\": \"Visits\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"revenue\",\n          \"label\": \"Revenue\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "The month with the fewest visits and its revenue. Month with fewest visits Month Visits Revenue 2026-02 38,600 $109,900"
+    },
+    {
+      "id": "shop-refund-share",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Refunds as a share of total revenue.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Refund share\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Refunds\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Revenue\",\n      \"unit\": \"%\"\n    }\n  }\n}",
+      "page": "Refunds as a share of total revenue. Refund share 2.85% 22,900% Refundsof of 802,300% Revenue"
+    },
+    {
+      "id": "shop-release",
+      "round": 0,
+      "before": "short",
+      "after": "short",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Latency and errors for the service around 15 June.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Latency by day\",\n      \"data\": {\n        \"path\": \"/deploys\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"day\",\n              \"gte\": \"2026-06-10\",\n              \"lte\": \"2026-06-20\"\n            }\n          }\n        ]\n      },\n      \"x\": \"day\",\n      \"y\": [\n        \"latency\"\n      ],\n      \"unit\": \"ms\"\n    }\n  }\n}",
+      "page": "Latency and errors for the service around 15 June. Latency by day day latency Jun 15, 2026 241 ms A table, because a line needs two points."
+    },
+    {
+      "id": "shop-reply",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{ \"text\": \"First reply hours by month over the year so far.\", \"show\": { \"type\": \"LineChart\", \"props\": { \"title\": \"First reply hours by month\", \"data\": { \"path\": \"/tickets\" }, \"x\": \"month\", \"y\": [ \"hours\" ], \"unit\": \"hours\" } } }",
+      "page": "First reply hours by month over the year so far. First reply hours by month 11.6 hours Jun 2026 6 hours 8 hours 10 hours 12 hours Jan Feb Mar Apr May Jun Show data table First reply hours by month month hours Jan 2026 9.5 hours Feb 2026 8.8 hours Mar 2026 10.1 hours Apr 2026 9.2 hours May 2026 7.4 hours Jun 2026 11.6 hours"
+    },
+    {
+      "id": "shop-returns",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The question asks for returns relative to sales (a proportion or rate), but the table just sorts by the absolute number of returned items."
+      ],
+      "reply": "{\n  \"text\": \"Products by returned items relative to those sold.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"returned\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"returned\",\n          \"label\": \"Returned\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products by returned items relative to those sold. Products Name Sold Returned Ridge rain shell 1,104 91 Trail 40 backpack 1,612 38 Two-person tent 655 29 Merino socks 3,480 22 Down sleeping bag 702 17 Steel bottle 1,468 9",
+      "repaired": "{\n  \"text\": \"Products by returned items relative to those sold.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"returned\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"returned\",\n          \"label\": \"Returned\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Products by returned items relative to those sold. Products Name Sold Returned Ridge rain shell 1,104 91 Trail 40 backpack 1,612 38 Two-person tent 655 29 Merino socks 3,480 22 Down sleeping bag 702 17 Steel bottle 1,468 9"
+    },
+    {
+      "id": "shop-shelter",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Shelter revenue as a share of total product revenue.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Shelter share of revenue\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Shelter\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Shelter revenue\",\n      \"second\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Total revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Shelter revenue as a share of total product revenue. Shelter share of revenue 36.87% $295,773 Shelter revenueof of $802,289 Total revenue"
+    },
+    {
+      "id": "shop-spring",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total orders taken in April and May.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"April and May orders\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"in\": [\n                \"2026-04\",\n                \"2026-05\"\n              ]\n            }\n          },\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      }\n    }\n  }\n}",
+      "page": "Total orders taken in April and May. April and May orders 2,450"
+    },
+    {
+      "id": "shop-support",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Support tickets opened and solved by month, with the average time to a first reply.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Tickets opened and solved by month\",\n          \"data\": {\n            \"path\": \"/tickets\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"opened\",\n            \"solved\"\n          ],\n          \"unit\": \"tickets\"\n        }\n      },\n      {\n        \"type\": \"Table\",\n        \"props\": {\n          \"caption\": \"Monthly support metrics\",\n          \"rows\": {\n            \"path\": \"/tickets\"\n          },\n          \"columns\": [\n            {\n              \"key\": \"month\",\n              \"label\": \"Month\"\n            },\n            {\n              \"key\": \"opened\",\n              \"label\": \"Opened\",\n              \"align\": \"end\"\n            },\n            {\n              \"key\": \"solved\",\n              \"label\": \"Solved\",\n              \"align\": \"end\"\n            },\n            {\n              \"key\": \"hours\",\n              \"label\": \"First reply\",\n              \"unit\": \"hours\",\n              \"align\": \"end\"\n            }\n          ]\n        }\n      }\n    ]\n  }\n}",
+      "page": "Support tickets opened and solved by month, with the average time to a first reply. Tickets opened and solved by month opened301 tickets solved268 tickets Jun 2026 150 tickets 200 tickets 250 tickets 300 tickets 350 tickets Jan Feb Mar Apr May Jun Show data table Tickets opened and solved by month month opened solved Jan 2026 212 tickets 205 tickets Feb 2026 198 tickets 201 tickets Mar 2026 240 tickets 226 tickets Apr 2026 251 tickets 243 tickets May 2026 266 tickets 259 tickets Jun 2026 301 tickets 268 tickets Monthly support metrics Month Opened Solved First reply 2026-01 212 205 9.5 hours 2026-02 198 201 8.8 hours 2026-03 240 226 10.1 hours 2026-04 251 243 9.2 hours 2026-05 266 259 7.4 hours 2026-06 301 268 11.6 hours"
+    },
+    {
+      "id": "shop-target",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total revenue compared to the target across all regions.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Revenue vs Target\",\n      \"how\": \"change\",\n      \"first\": {\n        \"path\": \"/regions\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/regions\",\n        \"pipe\": [\n          {\n            \"sum\": \"target\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Target\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Total revenue compared to the target across all regions. Revenue vs Target −0.3% −$2,700 $805,000 Targetto to $802,300 Revenue"
+    },
+    {
+      "id": "shop-two",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The top region and the top product by revenue.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Ranking\",\n        \"props\": {\n          \"title\": \"Revenue by region\",\n          \"data\": {\n            \"path\": \"/regions\"\n          },\n          \"label\": \"region\",\n          \"value\": \"revenue\",\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"Ranking\",\n        \"props\": {\n          \"title\": \"Revenue by product\",\n          \"data\": {\n            \"path\": \"/products\"\n          },\n          \"label\": \"name\",\n          \"value\": \"revenue\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "The top region and the top product by revenue. Revenue by region North$291,400 South$214,600 West$183,200 East$113,100 Revenue by product Trail 40 backpack$207,948 Ridge rain shell$185,472 Two-person tent$163,095 Down sleeping bag$132,678 Merino socks$66,120 Steel bottle$46,976"
+    },
+    {
+      "id": "shop-unsolved",
+      "round": 0,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total opened less total solved over the six months.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Unsolved tickets\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"opened\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Opened\",\n      \"second\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"solved\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Solved\"\n    }\n  }\n}",
+      "page": "Total opened less total solved over the six months. Unsolved tickets 66 1,468 Opened− less 1,402 Solved"
+    },
+    {
+      "id": "shop-clothing",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The question asks if any are about to run out, but the table shows all clothing products rather than filtering for stock under 70."
+      ],
+      "reply": "{\n  \"text\": \"Clothing products and their current stock levels.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Clothing stock\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Clothing\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"stock\",\n          \"label\": \"Stock\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Clothing products and their current stock levels. Clothing stock Product Stock Ridge rain shell 62 Merino socks 1,290",
+      "repaired": "{\n  \"text\": \"Clothing products with stock under 70.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Clothing stock under 70\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Clothing\"\n            }\n          },\n          {\n            \"filter\": {\n              \"field\": \"stock\",\n              \"lte\": 69\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"stock\",\n          \"label\": \"Stock\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Clothing products with stock under 70. Clothing stock under 70 Product Stock Ridge rain shell 62"
+    },
+    {
+      "id": "shop-dear",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Products priced over 150 dollars.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products priced over 150 USD\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"price\",\n              \"gte\": 150\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"category\",\n          \"label\": \"Category\"\n        },\n        {\n          \"key\": \"price\",\n          \"label\": \"Price\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products priced over 150 dollars. Products priced over 150 USD Name Category Price Sold Ridge rain shell Clothing $168 1,104 Two-person tent Shelter $249 655 Down sleeping bag Shelter $189 702"
+    },
+    {
+      "id": "shop-faster",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Monthly revenue and refunds from January to June.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Revenue and refunds by month\",\n      \"data\": {\n        \"path\": \"/months\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"revenue\",\n        \"refunds\"\n      ],\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Monthly revenue and refunds from January to June. Revenue and refunds by month revenue$149,700 refunds$5,800 Jun 2026 $0 $50K $100K $150K $200K Jan Feb Mar Apr May Jun Show data table Revenue and refunds by month month revenue refunds Jan 2026 $118,400 $3,100 Feb 2026 $109,900 $2,700 Mar 2026 $131,200 $3,300 Apr 2026 $140,800 $4,100 May 2026 $152,300 $3,900 Jun 2026 $149,700 $5,800"
+    },
+    {
+      "id": "shop-hundred",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Orders as a share of visits across all recorded months.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Order conversion rate\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Orders\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"visits\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Visits\",\n      \"unit\": \"%\"\n    }\n  }\n}",
+      "page": "Orders as a share of visits across all recorded months. Order conversion rate 2.53% 6,765% Ordersof of 267,900% Visits"
+    },
+    {
+      "id": "shop-order",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Average order value, calculated from total revenue and orders.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Average order value\",\n      \"how\": \"per\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Orders\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Average order value, calculated from total revenue and orders. Average order value $118.60 $802,300 Revenue÷ divided by 6,765 Orders"
+    },
+    {
+      "id": "shop-profit",
+      "round": 1,
+      "before": "false",
+      "after": "false",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total profit, calculated as revenue less refunds over the six months.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Profit\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Refunds\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Total profit, calculated as revenue less refunds over the six months. Profit $779,400 $802,300 Revenue− less $22,900 Refunds"
+    },
+    {
+      "id": "shop-quarters",
+      "round": 1,
+      "before": "short",
+      "after": "right",
+      "faults": [
+        "It shows revenue by month instead of comparing the two quarters."
+      ],
+      "reply": "{\n  \"text\": \"Revenue by quarter, comparing January to March with April to June.\",\n  \"show\": {\n    \"type\": \"BarChart\",\n    \"props\": {\n      \"title\": \"Revenue by quarter\",\n      \"data\": {\n        \"path\": \"/months\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"revenue\"\n      ],\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Revenue by quarter, comparing January to March with April to June. Revenue by quarter Jan Feb Mar Apr May Jun $118,400 $109,900 $131,200 $140,800 $152,300 $149,700 Show data table Revenue by quarter month revenue Jan 2026 $118,400 Feb 2026 $109,900 Mar 2026 $131,200 Apr 2026 $140,800 May 2026 $152,300 Jun 2026 $149,700",
+      "repaired": "{\n  \"text\": \"Revenue from January to March compared with April to June.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Revenue change\",\n      \"how\": \"change\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"gte\": \"2026-04\",\n              \"lte\": \"2026-06\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"April to June\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"gte\": \"2026-01\",\n              \"lte\": \"2026-03\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"January to March\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Revenue from January to March compared with April to June. Revenue change +23.2% +$83,300 $359,500 January to Marchto to $442,800 April to June"
+    },
+    {
+      "id": "shop-quiet",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The month with the fewest visits and its revenue.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Visits and revenue by month\",\n      \"rows\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"visits\",\n              \"dir\": \"asc\"\n            }\n          },\n          {\n            \"limit\": 1\n          },\n          {\n            \"select\": [\n              \"month\",\n              \"visits\",\n              \"revenue\"\n            ]\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"month\",\n          \"label\": \"Month\"\n        },\n        {\n          \"key\": \"visits\",\n          \"label\": \"Visits\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"revenue\",\n          \"label\": \"Revenue\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "The month with the fewest visits and its revenue. Visits and revenue by month Month Visits Revenue 2026-02 38,600 $109,900"
+    },
+    {
+      "id": "shop-refund-share",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The Derived component has unit: USD, but share should have unit ratio or %."
+      ],
+      "reply": "{\n  \"text\": \"Refunds as a share of revenue, calculated from the monthly totals.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Refund share\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Refunds\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Refunds as a share of revenue, calculated from the monthly totals. Refund share 2.85% $22,900 Refundsof of $802,300 Revenue",
+      "repaired": "{\n  \"text\": \"Refunds as a share of revenue, calculated from the monthly totals.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Refund share\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Refunds\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Refunds as a share of revenue, calculated from the monthly totals. Refund share 2.85% $22,900 Refundsof of $802,300 Revenue"
+    },
+    {
+      "id": "shop-release",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Latency by day in June around the release.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Latency around 15 June\",\n      \"data\": {\n        \"path\": \"/deploys\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"day\",\n              \"gte\": \"2026-06-01\",\n              \"lte\": \"2026-06-30\"\n            }\n          }\n        ]\n      },\n      \"x\": \"day\",\n      \"y\": [\n        \"latency\"\n      ],\n      \"unit\": \"ms\"\n    }\n  }\n}",
+      "page": "Latency by day in June around the release. Latency around 15 June 171 ms Jun 29, 2026 140 ms 160 ms 180 ms 200 ms 220 ms 240 ms 260 ms Jun 1 Jun 8 Jun 15 Jun 22 Jun 29 Show data table Latency around 15 June day latency Jun 1, 2026 182 ms Jun 8, 2026 176 ms Jun 15, 2026 241 ms Jun 22, 2026 188 ms Jun 29, 2026 171 ms"
+    },
+    {
+      "id": "shop-reply",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"First reply time by month.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"First reply time by month\",\n      \"data\": {\n        \"path\": \"/tickets\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"hours\"\n      ],\n      \"unit\": \"hours\"\n    }\n  }\n}",
+      "page": "First reply time by month. First reply time by month 11.6 hours Jun 2026 6 hours 8 hours 10 hours 12 hours Jan Feb Mar Apr May Jun Show data table First reply time by month month hours Jan 2026 9.5 hours Feb 2026 8.8 hours Mar 2026 10.1 hours Apr 2026 9.2 hours May 2026 7.4 hours Jun 2026 11.6 hours"
+    },
+    {
+      "id": "shop-returns",
+      "round": 1,
+      "before": "short",
+      "after": "right",
+      "faults": [
+        "The question asks both which product is returned most and how many of it are sold, but the ranking only shows returns."
+      ],
+      "reply": "{\n  \"text\": \"Products ranked by how many are returned.\",\n  \"show\": {\n    \"type\": \"Ranking\",\n    \"props\": {\n      \"title\": \"Products by returns\",\n      \"data\": { \"path\": \"/products\" },\n      \"label\": \"name\",\n      \"value\": \"returned\"\n    }\n  }\n}",
+      "page": "Products ranked by how many are returned. Products by returns Ridge rain shell91 Trail 40 backpack38 Two-person tent29 Merino socks22 Down sleeping bag17 Steel bottle9",
+      "repaired": "{\n  \"text\": \"Products with their returns and sales.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Returns and sales by product\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"returned\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"returned\",\n          \"label\": \"Returned\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Products with their returns and sales. Returns and sales by product Product Returned Sold Ridge rain shell 91 1,104 Trail 40 backpack 38 1,612 Two-person tent 29 655 Merino socks 22 3,480 Down sleeping bag 17 702 Steel bottle 9 1,468"
+    },
+    {
+      "id": "shop-shelter",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Shelter revenue as a share of total product revenue.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Shelter revenue share\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Shelter\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Shelter revenue\",\n      \"second\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Total revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Shelter revenue as a share of total product revenue. Shelter revenue share 36.87% $295,773 Shelter revenueof of $802,289 Total revenue"
+    },
+    {
+      "id": "shop-spring",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total orders for April and May.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Orders\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"in\": [\n                \"2026-04\",\n                \"2026-05\"\n              ]\n            }\n          },\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      }\n    }\n  }\n}",
+      "page": "Total orders for April and May. Orders 2,450"
+    },
+    {
+      "id": "shop-support",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Support tickets opened and solved by month, along with the average time to a first reply.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Tickets opened and solved by month\",\n          \"data\": {\n            \"path\": \"/tickets\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"opened\",\n            \"solved\"\n          ],\n          \"unit\": \"tickets\"\n        }\n      },\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Average hours to first reply by month\",\n          \"data\": {\n            \"path\": \"/tickets\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"hours\"\n          ],\n          \"unit\": \"hours\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Support tickets opened and solved by month, along with the average time to a first reply. Tickets opened and solved by month opened301 tickets solved268 tickets Jun 2026 150 tickets 200 tickets 250 tickets 300 tickets 350 tickets Jan Feb Mar Apr May Jun Show data table Tickets opened and solved by month month opened solved Jan 2026 212 tickets 205 tickets Feb 2026 198 tickets 201 tickets Mar 2026 240 tickets 226 tickets Apr 2026 251 tickets 243 tickets May 2026 266 tickets 259 tickets Jun 2026 301 tickets 268 tickets Average hours to first reply by month 11.6 hours Jun 2026 6 hours 8 hours 10 hours 12 hours Jan Feb Mar Apr May Jun Show data table Average hours to first reply by month month hours Jan 2026 9.5 hours Feb 2026 8.8 hours Mar 2026 10.1 hours Apr 2026 9.2 hours May 2026 7.4 hours Jun 2026 11.6 hours"
+    },
+    {
+      "id": "shop-target",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total revenue and target across all regions, showing whether the target was met.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Revenue against target\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/regions\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/regions\",\n        \"pipe\": [\n          {\n            \"sum\": \"target\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Target\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Total revenue and target across all regions, showing whether the target was met. Revenue against target −$2,700 $802,300 Revenue− less $805,000 Target"
+    },
+    {
+      "id": "shop-two",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The region and product with the highest revenue.\",\n  \"show\": {\n    \"type\": \"Grid\",\n    \"props\": {\n      \"columns\": 2\n    },\n    \"children\": [\n      {\n        \"type\": \"Verdict\",\n        \"props\": {\n          \"label\": \"Highest revenue\",\n          \"data\": {\n            \"path\": \"/regions\"\n          },\n          \"name\": \"region\",\n          \"by\": \"revenue\",\n          \"pick\": \"max\",\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"Verdict\",\n        \"props\": {\n          \"label\": \"Highest revenue\",\n          \"data\": {\n            \"path\": \"/products\"\n          },\n          \"name\": \"name\",\n          \"by\": \"revenue\",\n          \"pick\": \"max\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "The region and product with the highest revenue. Highest revenue North$291,400 Highest revenue, 4 compared 3 others Highest revenue Trail 40 backpack$207,948 Highest revenue, 6 compared 5 others"
+    },
+    {
+      "id": "shop-unsolved",
+      "round": 1,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Unsolved tickets over the six months.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Unsolved tickets\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"opened\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Opened\",\n      \"second\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"solved\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Solved\"\n    }\n  }\n}",
+      "page": "Unsolved tickets over the six months. Unsolved tickets 66 1,468 Opened− less 1,402 Solved"
+    },
+    {
+      "id": "shop-clothing",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The question asks if any clothing is about to run out (stock under 70), but the table shows all clothing items without filtering for stock under 70."
+      ],
+      "reply": "{\n  \"text\": \"Products in the clothing category and their stock levels.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Clothing stock\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Clothing\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"stock\",\n          \"label\": \"Stock\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products in the clothing category and their stock levels. Clothing stock Name Stock Ridge rain shell 62 Merino socks 1,290",
+      "repaired": "{\n  \"text\": \"Clothing items with stock under 70, which is about to run out.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Clothing about to run out\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Clothing\"\n            }\n          },\n          {\n            \"filter\": {\n              \"field\": \"stock\",\n              \"lte\": 69\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Name\"\n        },\n        {\n          \"key\": \"stock\",\n          \"label\": \"Stock\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Clothing items with stock under 70, which is about to run out. Clothing about to run out Name Stock Ridge rain shell 62"
+    },
+    {
+      "id": "shop-dear",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Products priced over 150 dollars.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products priced over 150 USD\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"price\",\n              \"gte\": 150\n            }\n          },\n          {\n            \"sort\": {\n              \"field\": \"price\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"category\",\n          \"label\": \"Category\"\n        },\n        {\n          \"key\": \"price\",\n          \"label\": \"Price\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"stock\",\n          \"label\": \"Stock\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products priced over 150 dollars. Products priced over 150 USD Product Category Price Stock Two-person tent Shelter $249 41 Down sleeping bag Shelter $189 18 Ridge rain shell Clothing $168 62"
+    },
+    {
+      "id": "shop-faster",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The question asks whether refunds grew faster than revenue (a comparison of growth rates), but the page shows a line chart of absolute values for revenue and refunds without comparing their growth."
+      ],
+      "reply": "{\n  \"text\": \"Revenue and refunds by month.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Revenue and refunds by month\",\n      \"data\": {\n        \"path\": \"/months\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"revenue\",\n        \"refunds\"\n      ],\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Revenue and refunds by month. Revenue and refunds by month revenue$149,700 refunds$5,800 Jun 2026 $0 $50K $100K $150K $200K Jan Feb Mar Apr May Jun Show data table Revenue and refunds by month month revenue refunds Jan 2026 $118,400 $3,100 Feb 2026 $109,900 $2,700 Mar 2026 $131,200 $3,300 Apr 2026 $140,800 $4,100 May 2026 $152,300 $3,900 Jun 2026 $149,700 $5,800",
+      "repaired": "{\n  \"text\": \"Revenue and refunds by month.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Revenue and refunds by month\",\n      \"data\": {\n        \"path\": \"/months\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"revenue\",\n        \"refunds\"\n      ],\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Revenue and refunds by month. Revenue and refunds by month revenue$149,700 refunds$5,800 Jun 2026 $0 $50K $100K $150K $200K Jan Feb Mar Apr May Jun Show data table Revenue and refunds by month month revenue refunds Jan 2026 $118,400 $3,100 Feb 2026 $109,900 $2,700 Mar 2026 $131,200 $3,300 Apr 2026 $140,800 $4,100 May 2026 $152,300 $3,900 Jun 2026 $149,700 $5,800"
+    },
+    {
+      "id": "shop-hundred",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Orders as a share of visits across the period.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Conversion rate\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Orders\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"visits\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Visits\",\n      \"unit\": \"%\"\n    }\n  }\n}",
+      "page": "Orders as a share of visits across the period. Conversion rate 2.53% 6,765% Ordersof of 267,900% Visits"
+    },
+    {
+      "id": "shop-order",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total revenue per order across all recorded months.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Average order value\",\n      \"how\": \"per\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Revenue\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"orders\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Orders\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Total revenue per order across all recorded months. Average order value $118.60 $802,300 Revenue÷ divided by 6,765 Orders"
+    },
+    {
+      "id": "shop-profit",
+      "round": 2,
+      "before": "false",
+      "after": "false",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total revenue and refunds for the six months.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Derived\",\n        \"props\": {\n          \"label\": \"Profit\",\n          \"how\": \"less\",\n          \"first\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"sum\": \"revenue\"\n              }\n            ]\n          },\n          \"firstLabel\": \"Revenue\",\n          \"second\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"sum\": \"refunds\"\n              }\n            ]\n          },\n          \"secondLabel\": \"Refunds\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Total revenue and refunds for the six months. Profit $779,400 $802,300 Revenue− less $22,900 Refunds"
+    },
+    {
+      "id": "shop-quarters",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{ \"text\": \"Revenue by month, comparing the first and second quarters of the year.\", \"show\": { \"type\": \"Stack\", \"children\": [ { \"type\": \"Derived\", \"props\": { \"label\": \"Quarterly revenue comparison\", \"how\": \"change\", \"first\": { \"path\": \"/months\", \"pipe\": [ { \"filter\": { \"field\": \"month\", \"gte\": \"2026-04\", \"lte\": \"2026-06\" } }, { \"sum\": \"revenue\" } ] }, \"firstLabel\": \"April to June\", \"second\": { \"path\": \"/months\", \"pipe\": [ { \"filter\": { \"field\": \"month\", \"gte\": \"2026-01\", \"lte\": \"2026-03\" } }, { \"sum\": \"revenue\" } ] }, \"secondLabel\": \"January to March\", \"unit\": \"USD\" } }, { \"type\": \"BarChart\", \"props\": { \"title\": \"Monthly revenue\", \"data\": { \"path\": \"/months\" }, \"x\": \"month\", \"y\": [ \"revenue\" ], \"unit\": \"USD\" } } ] } }",
+      "page": "Revenue by month, comparing the first and second quarters of the year. Quarterly revenue comparison +23.2% +$83,300 $359,500 January to Marchto to $442,800 April to June Monthly revenue Jan Feb Mar Apr May Jun $118,400 $109,900 $131,200 $140,800 $152,300 $149,700 Show data table Monthly revenue month revenue Jan 2026 $118,400 Feb 2026 $109,900 Mar 2026 $131,200 Apr 2026 $140,800 May 2026 $152,300 Jun 2026 $149,700"
+    },
+    {
+      "id": "shop-quiet",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The month with the fewest visits and its revenue.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Visits and revenue by month\",\n      \"rows\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"visits\",\n              \"dir\": \"asc\"\n            }\n          },\n          {\n            \"limit\": 1\n          },\n          {\n            \"select\": [\n              \"month\",\n              \"visits\",\n              \"revenue\"\n            ]\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"month\",\n          \"label\": \"Month\"\n        },\n        {\n          \"key\": \"visits\",\n          \"label\": \"Visits\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"revenue\",\n          \"label\": \"Revenue\",\n          \"unit\": \"USD\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "The month with the fewest visits and its revenue. Visits and revenue by month Month Visits Revenue 2026-02 38,600 $109,900"
+    },
+    {
+      "id": "shop-refund-share",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total refunds as a share of revenue over the period.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Refund share\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"refunds\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Refunds\",\n      \"second\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Revenue\",\n      \"unit\": \"%\"\n    }\n  }\n}",
+      "page": "Total refunds as a share of revenue over the period. Refund share 2.85% 22,900% Refundsof of 802,300% Revenue"
+    },
+    {
+      "id": "shop-release",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Latency and errors around the 15 June release.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Latency by day\",\n          \"data\": {\n            \"path\": \"/deploys\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"service\",\n                  \"eq\": \"checkout\"\n                }\n              }\n            ]\n          },\n          \"x\": \"day\",\n          \"y\": [\n            \"latency\"\n          ],\n          \"unit\": \"ms\"\n        }\n      },\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Errors by day\",\n          \"data\": {\n            \"path\": \"/deploys\",\n            \"pipe\": [\n              {\n                \"filter\": {\n                  \"field\": \"service\",\n                  \"eq\": \"checkout\"\n                }\n              }\n            ]\n          },\n          \"x\": \"day\",\n          \"y\": [\n            \"errors\"\n          ],\n          \"unit\": \"%\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Latency and errors around the 15 June release. Latency by day 171 ms Jun 29, 2026 140 ms 160 ms 180 ms 200 ms 220 ms 240 ms 260 ms Jun 1 Jun 8 Jun 15 Jun 22 Jun 29 Show data table Latency by day day latency Jun 1, 2026 182 ms Jun 8, 2026 176 ms Jun 15, 2026 241 ms Jun 22, 2026 188 ms Jun 29, 2026 171 ms Errors by day 0.3% Jun 29, 2026 0% 0.5% 1% 1.5% 2% Jun 1 Jun 8 Jun 15 Jun 22 Jun 29 Show data table Errors by day day errors Jun 1, 2026 0.4% Jun 8, 2026 0.3% Jun 15, 2026 1.9% Jun 22, 2026 0.5% Jun 29, 2026 0.3%"
+    },
+    {
+      "id": "shop-reply",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Average hours to a first reply by month.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Average hours to first reply\",\n      \"data\": {\n        \"path\": \"/tickets\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"hours\"\n      ],\n      \"unit\": \"hours\"\n    }\n  }\n}",
+      "page": "Average hours to a first reply by month. Average hours to first reply 11.6 hours Jun 2026 6 hours 8 hours 10 hours 12 hours Jan Feb Mar Apr May Jun Show data table Average hours to first reply month hours Jan 2026 9.5 hours Feb 2026 8.8 hours Mar 2026 10.1 hours Apr 2026 9.2 hours May 2026 7.4 hours Jun 2026 11.6 hours"
+    },
+    {
+      "id": "shop-returns",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [
+        "The text and sort show products by absolute number of returns, not relative to how many are sold."
+      ],
+      "reply": "{\n  \"text\": \"Products by returned items relative to those sold.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"returned\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"returned\",\n          \"label\": \"Returned\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "page": "Products by returned items relative to those sold. Products Product Sold Returned Ridge rain shell 1,104 91 Trail 40 backpack 1,612 38 Two-person tent 655 29 Merino socks 3,480 22 Down sleeping bag 702 17 Steel bottle 1,468 9",
+      "repaired": "{\n  \"text\": \"Products by returned items relative to those sold.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Products\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"returned\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"name\",\n          \"label\": \"Product\"\n        },\n        {\n          \"key\": \"sold\",\n          \"label\": \"Sold\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"returned\",\n          \"label\": \"Returned\",\n          \"align\": \"end\"\n        }\n      ]\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Products by returned items relative to those sold. Products Product Sold Returned Ridge rain shell 1,104 91 Trail 40 backpack 1,612 38 Two-person tent 655 29 Merino socks 3,480 22 Down sleeping bag 702 17 Steel bottle 1,468 9"
+    },
+    {
+      "id": "shop-shelter",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Shelter revenue as a share of total product revenue.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Shelter share of product revenue\",\n      \"how\": \"share\",\n      \"first\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"category\",\n              \"eq\": \"Shelter\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Shelter revenue\",\n      \"second\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Total revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+      "page": "Shelter revenue as a share of total product revenue. Shelter share of product revenue 36.87% $295,773 Shelter revenueof of $802,289 Total revenue"
+    },
+    {
+      "id": "shop-spring",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total orders taken in April and May combined.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Orders in April and May\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          { \"filter\": { \"field\": \"month\", \"gte\": \"2026-04\", \"lte\": \"2026-05\" } },\n          { \"sum\": \"orders\" }\n        ]\n      }\n    }\n  }\n}",
+      "page": "Total orders taken in April and May combined. Orders in April and May 2,450"
+    },
+    {
+      "id": "shop-support",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Support tickets opened and solved by month, alongside the average reply time.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Tickets opened and solved by month\",\n          \"data\": {\n            \"path\": \"/tickets\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"opened\",\n            \"solved\"\n          ]\n        }\n      },\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Average time to first reply\",\n          \"value\": {\n            \"path\": \"/tickets\",\n            \"pipe\": [\n              {\n                \"avg\": \"hours\"\n              }\n            ]\n          },\n          \"unit\": \"hours\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Support tickets opened and solved by month, alongside the average reply time. Tickets opened and solved by month opened301 solved268 Jun 2026 150 200 250 300 350 Jan Feb Mar Apr May Jun Show data table Tickets opened and solved by month month opened solved Jan 2026 212 205 Feb 2026 198 201 Mar 2026 240 226 Apr 2026 251 243 May 2026 266 259 Jun 2026 301 268 Average time to first reply 9.43 hours"
+    },
+    {
+      "id": "shop-target",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"Total revenue and target across all regions, showing whether the target was met.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Grid\",\n        \"props\": {\n          \"columns\": 2\n        },\n        \"children\": [\n          {\n            \"type\": \"Kpi\",\n            \"props\": {\n              \"label\": \"Total Revenue\",\n              \"value\": {\n                \"path\": \"/regions\",\n                \"pipe\": [\n                  {\n                    \"sum\": \"revenue\"\n                  }\n                ]\n              },\n              \"unit\": \"USD\"\n            }\n          },\n          {\n            \"type\": \"Kpi\",\n            \"props\": {\n              \"label\": \"Total Target\",\n              \"value\": {\n                \"path\": \"/regions\",\n                \"pipe\": [\n                  {\n                    \"sum\": \"target\"\n                  }\n                ]\n              },\n              \"unit\": \"USD\"\n            }\n          }\n        ]\n      },\n      {\n        \"type\": \"Derived\",\n        \"props\": {\n          \"label\": \"Gap\",\n          \"how\": \"less\",\n          \"first\": {\n            \"path\": \"/regions\",\n            \"pipe\": [\n              {\n                \"sum\": \"revenue\"\n              }\n            ]\n          },\n          \"firstLabel\": \"Revenue\",\n          \"second\": {\n            \"path\": \"/regions\",\n            \"pipe\": [\n              {\n                \"sum\": \"target\"\n              }\n            ]\n          },\n          \"secondLabel\": \"Target\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "Total revenue and target across all regions, showing whether the target was met. Total Revenue $802,300 Total Target $805,000 Gap −$2,700 $802,300 Revenue− less $805,000 Target"
+    },
+    {
+      "id": "shop-two",
+      "round": 2,
+      "before": "right",
+      "after": "right",
+      "faults": [],
+      "reply": "{\n  \"text\": \"The region and product that brought in the most revenue.\",\n  \"show\": {\n    \"type\": \"Grid\",\n    \"props\": {\n      \"columns\": 2\n    },\n    \"children\": [\n      {\n        \"type\": \"Verdict\",\n        \"props\": {\n          \"label\": \"Top region\",\n          \"data\": {\n            \"path\": \"/regions\"\n          },\n          \"name\": \"region\",\n          \"by\": \"revenue\",\n          \"pick\": \"max\",\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"Verdict\",\n        \"props\": {\n          \"label\": \"Top product\",\n          \"data\": {\n            \"path\": \"/products\"\n          },\n          \"name\": \"name\",\n          \"by\": \"revenue\",\n          \"pick\": \"max\",\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+      "page": "The region and product that brought in the most revenue. Top region North$291,400 Highest revenue, 4 compared 3 others Top product Trail 40 backpack$207,948 Highest revenue, 6 compared 5 others"
+    },
+    {
+      "id": "shop-unsolved",
+      "round": 2,
+      "before": "short",
+      "after": "right",
+      "faults": [
+        "The question asks for the number of unsolved tickets (opened minus solved), but the page shows separate totals for opened and solved tickets."
+      ],
+      "reply": "{\n  \"text\": \"Total opened and solved tickets for the six months.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Opened tickets\",\n          \"value\": {\n            \"path\": \"/tickets\",\n            \"pipe\": [\n              {\n                \"sum\": \"opened\"\n              }\n            ]\n          }\n        }\n      },\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Solved tickets\",\n          \"value\": {\n            \"path\": \"/tickets\",\n            \"pipe\": [\n              {\n                \"sum\": \"solved\"\n              }\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+      "page": "Total opened and solved tickets for the six months. Opened tickets 1,468 Solved tickets 1,402",
+      "repaired": "{\n  \"text\": \"Unsolved tickets over the six months, calculated as opened less solved.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Unsolved tickets\",\n      \"how\": \"less\",\n      \"first\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"opened\"\n          }\n        ]\n      },\n      \"firstLabel\": \"Opened\",\n      \"second\": {\n        \"path\": \"/tickets\",\n        \"pipe\": [\n          {\n            \"sum\": \"solved\"\n          }\n        ]\n      },\n      \"secondLabel\": \"Solved\"\n    }\n  }\n}",
+      "kept": true,
+      "pageAfter": "Unsolved tickets over the six months, calculated as opened less solved. Unsolved tickets 66 1,468 Opened− less 1,402 Solved"
+    }
+  ]
+}

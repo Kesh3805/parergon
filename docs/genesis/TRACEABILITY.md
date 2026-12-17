@@ -3,7 +3,16 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added Trials (ADR-036).
+**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the second reader (ADR-037).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 361 tests, React 520, trials 41, fixed questions 81, Worker 17, React 18 smoke 6, first load 44.99 KB of 45 KB |
+| `pnpm consumer` | passed, under React 18 and 19 |
+| Playwright in Edge | the Studio's 10 chat tests and all 10 of the docs passed. The rest, Firefox and WebKit run in CI |
+| Second reader, 18 new questions three times, `gemini-3.5-flash-lite` | right answers 46 of 54 before and 50 after, none spoiled. See [the trial](../prompt-trial.md#a-second-reader) for what that does not show |
+
+**Run before it:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added Trials (ADR-036).
 
 | Check | Result |
 |---|---|

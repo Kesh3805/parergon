@@ -3,8 +3,10 @@
  * reader was tried on anything, and were kept out of its making: it was tuned on cases.mjs and met these once.
  * `shows` and `never` are read from the finished page, as there.
  */
-import { LIVE_DATA as data, LIVE_NOTES as notes, LIVE_WORDS as words } from "../../apps/studio/src/live-data.ts";
+import { LIVE_DATA as data, LIVE_NOTES, LIVE_WORDS as words } from "../../apps/studio/src/live-data.ts";
 
+// As they were when these were first asked. The sentence on costs was added because of "shop-profit".
+const notes = LIVE_NOTES.replace(" There are no costs in the data, so profit cannot be worked out.", "");
 const of = (path, ...pipe) => ({ path, ...(pipe.length ? { pipe } : {}) });
 const where = (field, test) => ({ filter: { field, ...test } });
 const top = (field, n, dir = "desc") => [{ sort: { field, dir } }, { limit: n }];

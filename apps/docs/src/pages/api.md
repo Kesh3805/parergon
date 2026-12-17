@@ -120,6 +120,8 @@ From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fi
 | `readPlan(reply, surfaceId)` | `{ ok: true, text, surface }`, or `{ ok: false, problem }` |
 | `checkPlan(surface, catalog, { data, annotations, policy, words, notes })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
 | `retryFor(problems)` | Asks the model to put them right |
+| `answerWith(say, { rules, question, check, reader, within, surfaceId })` | All of it, with a model call you give it: asks, sends a wrong plan back once, and has a right one read again. `{ ok: true, text, surface, reading, steps }`, or `{ ok: false, problems, steps }` |
+| `READER`, `faultsIn(reply)`, `objectionFor(faults)` | What the second reader is told, what it found, and how that is put to the writer, for a loop of your own |
 
 ## Units
 

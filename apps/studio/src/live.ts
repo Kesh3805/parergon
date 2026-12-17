@@ -39,14 +39,18 @@ const WHY: Record<string, string> = {
   question: "That question is too long. Ask it in under 300 characters.",
 };
 
+/** What happened to the answer before it was shown, in a few words. Nothing when there is nothing to tell. */
+const checkedAs = ({ mended, reading }: { mended?: boolean; reading?: string }): string =>
+  reading === "changed" ? "Changed after a second reading" : reading === "agreed" ? "Read twice" : reading === "kept" ? "Questioned, and kept" : mended ? "Sent back once" : "";
+
 /** The model's plan as an answer like any other: it is streamed, checked and drawn by the same engine. */
-export async function askLive(id: string, question: string): Promise<{ readonly live: "answered" | "failed"; readonly example: MessageExample }> {
+export async function askLive(id: string, question: string): Promise<{ readonly live: "answered" | "failed"; readonly example: MessageExample; readonly checked?: string }> {
   let why = "";
   try {
     const response = await fetch(new URL("/api/ask", location.origin), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }), signal: AbortSignal.timeout(50_000) });
-    const said = (await response.json()) as { text?: string; surface?: Surface; error?: string };
+    const said = (await response.json()) as { text?: string; surface?: Surface; mended?: boolean; reading?: string; error?: string };
     if (response.ok)
-      return { live: "answered", example: {
+      return { live: "answered", checked: checkedAs(said), example: {
         ...base(id, "Live answer", "Planned by Gemini, and drawn from sample data it was not shown."),
         payload: {
           mode: "planned",

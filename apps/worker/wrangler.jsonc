@@ -15,7 +15,7 @@
   },
   // Set with `wrangler secret`, and kept by Cloudflare. Locally it is read from .env at the root.
   "secrets": { "required": ["GEMINI_API_KEY"] },
-  "ratelimits": [{ "name": "PACE", "namespace_id": "7301", "simple": { "limit": 6, "period": 60 } }],
+  "ratelimits": [{ "name": "PACE", "namespace_id": "7301", "simple": { "limit": 6, "period": 60 } }, { "name": "READS", "namespace_id": "7302", "simple": { "limit": 3, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
   "observability": { "enabled": true }

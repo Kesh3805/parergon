@@ -1,6 +1,6 @@
 # Trying the prompt on real models
 
-Three small trials and one fixed set of questions, all on 17 Dec 2026. None is a benchmark: each is one run, over made-up data, and the checks grew as the trials went on.
+Three small trials, one fixed set of questions and one trial of a second reader, all on 17 Dec 2026. None is a benchmark: each is one run, over made-up data, and the checks grew as the trials went on.
 
 ## Claude Haiku, sixteen questions
 
@@ -82,4 +82,28 @@ Without the second try, 12 and 9 of Gemini's answers were let through. The wrong
 
 Every reply is in `tests/semantic/results`, so the scores can be worked out again.
 
-**Not tried.** Other providers, larger models through an API, long conversations, hostile data, or questions written by someone outside the project.
+## A second reader
+
+Some answers pass every check and still miss the question. A second reader is the same model, told that it did not write the answer and to say only what is wrong with it. The writer then changes the answer or stands by it, and a change must pass the same checks.
+
+**How it was tried.** Its words were written with the 24 questions above, and changed once. Then 18 new questions about the Studio's sample shop were written, with right answers checked by hand, and [the rule was committed](https://github.com/Kesh3805/parergon/commit/b05c926) before any was asked: it ships if it puts right at least twice as many answers as it spoils, at least two in all, and lets through no more false ones. Each question was asked three times. The same answer is scored before and after.
+
+| `gemini-3.5-flash-lite`, 54 answers | Right | Half an answer | Wrong |
+|---|---|---|---|
+| After the checks | 46 | 5 | 3 |
+| After the second reader too | 50 | 1 | 3 |
+
+It put four right and spoiled none, so it ships. It spoke up 11 times. Read by hand: four were the answers it put right, three made a right answer better, such as growth worked out where a chart had left it to the reader, and four times the writer stood by its answer, rightly.
+
+**What this does not show.**
+
+- The four are three different questions, one of them twice. With so few, chance could give four out of four about one time in eight.
+- The writer was never asked to look again without an objection. Some of the gain may come from a second try and not from the reader.
+- It missed all three wrong answers. They were one question, "How much profit did we make?", answered with revenue less refunds and called profit. The sample data now says that it holds no costs. The question keeps its old notes, so the fault stays counted.
+- The questions, the answers to them and the rule are ours.
+- On the 24 questions, the reader put one of 37 right and spoiled none in the first run, and changed nothing in the second. The first run lost 11 questions to a busy server, and its replies were not kept.
+- These runs used the script's own copy of the loop. The loop in the package has the same words and steps, and its own tests. It has answered eight questions from the real model, two of them cut off by a limit, and has not been put through these questions: the day's calls were used up.
+
+**What it costs.** One more call for each answer, and two when it objects. The key behind the Studio allows 15 calls a minute and 500 a day, so there up to three answers a minute are read twice, among the first 60 of a day. The rest are shown after the checks alone.
+
+**Not tried.** A different model as the reader, other providers, larger models through an API, long conversations, hostile data, or questions written by someone outside the project.

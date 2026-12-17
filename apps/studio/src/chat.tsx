@@ -20,6 +20,8 @@ export interface Turn {
   readonly matched: boolean;
   /** Put to a model: still waiting for it, answered by it, or not answered. */
   readonly live?: "waiting" | "answered" | "failed";
+  /** What a live answer went through before it was shown. */
+  readonly checked?: string;
 }
 
 export interface Run {
@@ -254,7 +256,7 @@ export const ChatTurn = memo(function ChatTurn({
                 {refused.length} {refused.length === 1 ? "surface" : "surfaces"} refused
               </button>
             ) : null}
-            {turn.live === "answered" ? <span>Planned by Gemini from sample data</span> : !turn.matched && !turn.live ? <span>No recorded answer</span> : null}
+            {turn.live === "answered" ? <span>Planned by Gemini from sample data{turn.checked ? `. ${turn.checked}` : ""}</span> : !turn.matched && !turn.live ? <span>No recorded answer</span> : null}
             <span className="spacer" />
             <span className="answer-actions">
               <CopyButton target={sheet} disabled={streaming || !shown} />
