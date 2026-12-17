@@ -4,7 +4,7 @@
   "private": true,
   "description": "Framework-independent presentation engine for streaming AI responses.",
   "license": "Apache-2.0",
-  "homepage": "https://kesh3805.github.io/parergon/docs/",
+  "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Kesh3805/parergon.git",

@@ -10,6 +10,6 @@ Please include the smallest answer (JSON) that shows it. This is a young project
 
 ## What is in scope
 
-The [threat model](docs/genesis/THREAT_MODEL.md) lists each threat with its test, and the [security page](https://kesh3805.github.io/parergon/docs/security/) says what is not checked: false sentences, a pointer to the wrong field, and permissions, which belong on your server.
+The [threat model](docs/genesis/THREAT_MODEL.md) lists each threat with its test, and the [security page](https://parergon.ostriumlabs.org/docs/security/) says what is not checked: false sentences, a pointer to the wrong field, and permissions, which belong on your server.
 
 Only the latest `main` is supported. No one outside the project has audited it.

@@ -1,5 +1,5 @@
 /** The site map: what is in the side column, in order. */
-export const SITE = "https://kesh3805.github.io/parergon/";
+export const SITE = "https://parergon.ostriumlabs.org/";
 export const REPO = "https://github.com/Kesh3805/parergon";
 
 export interface Page {

@@ -1,6 +1,6 @@
 /**
- * The chat: each user question gets a recorded answer that streams into its own engine store,
- * event by event, exactly as a live model stream would. No model is called; the Studio runs offline.
+ * The chat: each user question gets an answer that streams into its own engine store, event by event. Most are
+ * recorded. Where the site has a model behind it (live.ts), a question without a recording is put to it.
  */
 import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Theme } from "@parergon/react";
@@ -18,6 +18,8 @@ export interface Turn {
   readonly payload: unknown;
   /** False when the question matched no recorded answer and the Studio said so. */
   readonly matched: boolean;
+  /** Put to a model: still waiting for it, answered by it, or not answered. */
+  readonly live?: "waiting" | "answered" | "failed";
 }
 
 export interface Run {
@@ -28,6 +30,9 @@ export interface Run {
 
 /** Everyday words say little about which answer is meant: one alone never routes a question. */
 const COMMON = new Set(["type", "check", "code", "table", "going", "summary", "chart", "filter", "monthly", "error", "rate", "open", "issue", "support", "plan", "button", "action", "workspace", "delete", "source", "growth", "tool", "link", "north", "south", "release", "pro", "high", "math", "trend", "slow", "slower", "overview", "priority", "so far"]);
+
+/** The recorded answer to exactly this question. A model answers anything else better than a near match would. */
+export const recordedFor = (text: string): Example | undefined => EXAMPLES.find((e) => e.prompt.toLowerCase() === text.trim().toLowerCase());
 
 /** The recorded answer a typed question is about, or undefined when that is not clear. */
 export function matchPrompt(text: string): Example | undefined {
@@ -134,7 +139,7 @@ export const ChatTurn = memo(function ChatTurn({
   const shown = message?.parts.some((p) => (p.type === "text" ? p.text.length > 0 : true)) ?? false;
   // A surface arriving is plain to see. What changes inside one is not.
   const changed = streaming && position > 0 && steps[position - 1]?.event.type !== "surface.snapshot" ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
-  const done = position >= steps.length;
+  const done = turn.live !== "waiting" && position >= steps.length;
 
   const onMove = (e: ReactPointerEvent) => {
     if (!inspect || !sheet.current) return;
@@ -227,7 +232,12 @@ export const ChatTurn = memo(function ChatTurn({
             ) : null}
           </div>
           <div className="answer-meta">
-            {streaming ? (
+            {turn.live === "waiting" ? (
+              <span className="live-tag">
+                <span className="dot" aria-hidden="true" />
+                Asking Gemini
+              </span>
+            ) : streaming ? (
               <span className="live-tag">
                 <span className="dot" aria-hidden="true" />
                 Streaming
@@ -244,11 +254,11 @@ export const ChatTurn = memo(function ChatTurn({
                 {refused.length} {refused.length === 1 ? "surface" : "surfaces"} refused
               </button>
             ) : null}
-            {!turn.matched ? <span>No recorded answer</span> : null}
+            {turn.live === "answered" ? <span>Planned by Gemini from sample data</span> : !turn.matched && !turn.live ? <span>No recorded answer</span> : null}
             <span className="spacer" />
             <span className="answer-actions">
               <CopyButton target={sheet} disabled={streaming || !shown} />
-              <button type="button" className="act" onClick={() => streaming || onReplay(turn.id)} aria-disabled={streaming} aria-label="Stream this answer again" title="Stream again">
+              <button type="button" className="act" onClick={() => streaming || turn.live === "waiting" || onReplay(turn.id)} aria-disabled={streaming || turn.live === "waiting"} aria-label="Stream this answer again" title="Stream again">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v2.6h-2.6" /></svg>
               </button>
               <button type="button" className="act" aria-pressed={active} onClick={() => activate(active ? undefined : "nodes")} aria-label={active ? "Shown in the devtools" : "Show this answer in the devtools"} title={active ? "In devtools" : "Show in devtools"}>
@@ -289,7 +299,7 @@ function CopyButton({ target, disabled }: { target: React.RefObject<HTMLDivEleme
   );
 }
 
-export function Composer({ onSend, suggestions, busy }: { onSend: (text: string) => void; suggestions: readonly Example[]; busy: boolean }) {
+export function Composer({ onSend, suggestions, busy, live }: { onSend: (text: string) => void; suggestions: readonly string[]; busy: boolean; live: boolean }) {
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -316,9 +326,9 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
     <div className="composer-wrap">
       {suggestions.length > 0 ? (
         <div className="chips-row" ref={chips} data-more-start={more.start || undefined} data-more-end={more.end || undefined} role="group" aria-label="Suggested questions">
-          {suggestions.map((e) => (
-            <button key={e.id} type="button" className="suggest" onClick={() => send(e.prompt)}>
-              {e.prompt}
+          {suggestions.map((prompt) => (
+            <button key={prompt} type="button" className="suggest" onClick={() => send(prompt)}>
+              {prompt}
             </button>
           ))}
         </div>
@@ -335,7 +345,8 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
           id="composer"
           rows={1}
           value={text}
-          placeholder="Ask about revenue or deploys"
+          placeholder={live ? "Ask about sales, products or deploys" : "Ask about revenue or deploys"}
+          maxLength={live ? 300 : undefined}
           aria-label="Message"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
@@ -344,7 +355,9 @@ export function Composer({ onSend, suggestions, busy }: { onSend: (text: string)
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
         </button>
       </form>
-      <p className="composer-note">Offline: answers are recorded scenarios streamed through the real engine. No model is called.</p>
+      <p className="composer-note">
+        {live ? "Your own questions go to Google's Gemini, which plans an answer over a made-up shop's data. Leave out anything private." : "Offline: answers are recorded scenarios streamed through the real engine. No model is called."}
+      </p>
     </div>
   );
 }

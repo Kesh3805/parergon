@@ -14,7 +14,7 @@ const user = questionFor({ question: "Which orders are late?", data });
 
 `questionFor` says what your data is called and what kind each thing is, and leaves the values out: a model that never sees a figure cannot misquote it. Field names are shown, so keep people's names and addresses out of them.
 
-To try it with a model you already use, open [Prompt for a model](https://kesh3805.github.io/parergon/studio/#c=Prompt) in the Studio. Copy the prompt, then paste the reply back to see it drawn, or why it was refused.
+To try it with a model you already use, open [Prompt for a model](https://parergon.ostriumlabs.org/studio/#c=Prompt) in the Studio. Copy the prompt, then paste the reply back to see it drawn, or why it was refused.
 
 | Give it | To |
 |---|---|
@@ -32,7 +32,7 @@ The first three go to `promptFor`, the rest to `questionFor`. A component of you
 
 ## Read the reply, and ask again
 
-`readPlan` turns the reply into a surface. `checkPlan` says what is wrong with it in words a model can act on, including what the engine would draw and should not: a path that leads nowhere, a field your rows do not have, a filter for `"delayed"` where the data says `"DELAYED"`, cents shown as dollars, or dollars added to euros. Your server puts the plan in an event, beside the data it looked up:
+`readPlan` turns the reply into a surface. `checkPlan` says what is wrong with it in words a model can act on, including what the engine would draw and should not: a path that leads nowhere, a field your rows do not have, a filter for `"delayed"` where the data says `"DELAYED"`, cents shown as dollars, dollars added to euros, a day compared with months, or a category charted twice because its rows were not added up. Your server puts the plan in an event, beside the data it looked up:
 
 ::code server.ts
 

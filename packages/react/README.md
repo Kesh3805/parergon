@@ -21,4 +21,4 @@ import "@parergon/react/styles.css";
 | `@parergon/react/brand` | `checkBrand` and `contrast` |
 | `@parergon/react/styles.css` | The styles. Import them once |
 
-Start with the [quick start](https://kesh3805.github.io/parergon/docs/quick-start/). Not on npm yet. Apache 2.0.
+Start with the [quick start](https://parergon.ostriumlabs.org/docs/quick-start/). Not on npm yet. Apache 2.0.

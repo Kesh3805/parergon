@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://kesh3805.github.io/parergon/docs/">
+  <a href="https://parergon.ostriumlabs.org/docs/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-wordmark-dark.svg">
       <img src="docs/assets/logo-wordmark-light.svg" alt="Parergon" width="340">
@@ -17,14 +17,14 @@
 </p>
 
 <p align="center">
-  <a href="https://kesh3805.github.io/parergon/docs/">Docs</a> ·
-  <a href="https://kesh3805.github.io/parergon/showcase/">Showcase</a> ·
-  <a href="https://kesh3805.github.io/parergon/studio/">Studio</a> ·
-  <a href="https://kesh3805.github.io/parergon/docs/status/">Status</a>
+  <a href="https://parergon.ostriumlabs.org/docs/">Docs</a> ·
+  <a href="https://parergon.ostriumlabs.org/showcase/">Showcase</a> ·
+  <a href="https://parergon.ostriumlabs.org/studio/">Studio</a> ·
+  <a href="https://parergon.ostriumlabs.org/docs/status/">Status</a>
 </p>
 
 <p align="center">
-  <a href="https://kesh3805.github.io/parergon/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
+  <a href="https://parergon.ostriumlabs.org/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
 </p>
 
 The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.
@@ -49,14 +49,14 @@ export const Answer = () => (
 - **It all streams.** Text, components and data arrive as ordered events. A lost, repeated or out of order event does not break the page.
 - **No code from the model runs.** Answers are JSON, checked against a component list you control. Unknown components, unsafe links and unregistered actions are refused with a reason.
 - **You choose who plans.** Pass a string and it is a Markdown renderer. Describe your data and fixed rules pick the components. Or let a model send the plan.
-- **Readers can ask more of it.** Filters, sliders and tabs work in the page, and a [total comes apart](https://kesh3805.github.io/parergon/docs/components/total/) to show what it would be without a part. A figure in a sentence says [how it was made](https://kesh3805.github.io/parergon/docs/components/statement/) when pressed, and a label such as "Costs least" goes to [whoever the data says](https://kesh3805.github.io/parergon/docs/components/verdict/).
+- **Readers can ask more of it.** Filters, sliders and tabs work in the page, and a [total comes apart](https://parergon.ostriumlabs.org/docs/components/total/) to show what it would be without a part. A figure in a sentence says [how it was made](https://parergon.ostriumlabs.org/docs/components/statement/) when pressed, and a label such as "Costs least" goes to [whoever the data says](https://parergon.ostriumlabs.org/docs/components/verdict/).
 - **It is accessible and branded.** Charts have tables, motion respects reduced motion, and four brands are checked for contrast in light and dark.
 
-The docs, the showcase and the Studio run in the browser with recorded answers. No model is called.
+The docs and the showcase run in the browser with recorded answers, and call no model. In the Studio you can ask your own question: Gemini plans the answer over a made-up shop's data. It is told what the data is called and none of its figures, and what it plans is checked like any other.
 
 ### What it does not do
 
-It does not call a model, host anything, or check what a model writes in plain sentences. If a sentence says revenue doubled, Parergon shows that sentence. The [security page](https://kesh3805.github.io/parergon/docs/security/) says exactly where the line is.
+It does not call a model, host anything, or check what a model writes in plain sentences. If a sentence says revenue doubled, Parergon shows that sentence. The [security page](https://parergon.ostriumlabs.org/docs/security/) says exactly where the line is.
 
 ## Features
 
@@ -122,7 +122,7 @@ Pass `onDiagnostic` while you develop: anything the engine refuses is reported t
 
 ### Stream a planned answer
 
-A model can also plan the interface. It names components and points at data; it never sends code or figures. Your server [wraps its plan in events](https://kesh3805.github.io/parergon/docs/models-and-agents/). Create a store, dispatch events as your transport delivers them, and render by message id:
+A model can also plan the interface. It names components and points at data; it never sends code or figures. Your server [wraps its plan in events](https://parergon.ostriumlabs.org/docs/models-and-agents/). Create a store, dispatch events as your transport delivers them, and render by message id:
 
 ```tsx
 import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, type HostAction, type StreamEvent } from "@parergon/react";
@@ -163,7 +163,7 @@ export const Streamed = () => (
 );
 ```
 
-`seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://kesh3805.github.io/parergon/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders.
+`seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://parergon.ostriumlabs.org/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders.
 
 ### Take answers from an A2UI agent
 
@@ -229,7 +229,7 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and the prompt it writes has had only [one small trial](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://kesh3805.github.io/parergon/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and the prompt it writes has had only [one small trial](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
 
 ## Develop
 
@@ -241,7 +241,8 @@ node scripts/pictures.mjs   # What looks different from the last commit, in ever
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
 pnpm -C apps/docs dev       # docs on http://localhost:5182
 pnpm -C apps/showcase dev   # showcase on http://localhost:5180
-pnpm site                   # the GitHub Pages site, built into _site
+pnpm site                   # the whole site, built into _site
+pnpm -C apps/worker dev     # the site and its API on http://localhost:8787, with GEMINI_API_KEY in .env
 ```
 
 For `pnpm e2e`, set `PW_CHANNEL=msedge` or `chrome` to use an installed browser, or run `pnpm --filter @parergon/studio exec playwright install chromium` first.

@@ -16,8 +16,8 @@ const ids = new Map();
 const links = [];
 
 for (const path of [...known, "404"]) {
-  // GitHub Pages serves 404.html for any address, so its links start from the docs' own root.
-  const up = path === "404" ? "/parergon/docs/" : path ? "../".repeat(path.split("/").length) : "./";
+  // The site serves 404.html for any address, so its links start from the docs' own root.
+  const up = path === "404" ? "/docs/" : path ? "../".repeat(path.split("/").length) : "./";
   const { html } = renderPage(path, template);
   ids.set(path, new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])));
   const page = html

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { answers, ask, composer, lastAnswer, prefs, settled } from "./helpers";
+import { answers, ask, axe, composer, lastAnswer, prefs, settled } from "./helpers";
 
 test.describe("chat", () => {
   test("asks the first question on load and streams the answer in", async ({ page }) => {
@@ -36,6 +36,56 @@ test.describe("chat", () => {
     await settled(page);
     await expect(lastAnswer(page)).toContainText("I can't answer that here");
     await expect(lastAnswer(page)).toContainText("No recorded answer");
+  });
+
+  test("puts a question without a recording to the model, where there is one", async ({ page }) => {
+    const asked: unknown[] = [];
+    let answer: () => void = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const surface = { id: "live", revision: 0, rootId: "show", nodes: { show: { id: "show", type: "Kpi", props: { label: "March revenue", unit: "USD", value: { path: "/months", pipe: [{ filter: { field: "month", eq: "2026-03" } }, { sum: "revenue" }] } } } } };
+    await page.route("**/api/live", (route) => route.fulfill({ json: { live: true } }));
+    await page.route("**/api/ask", async (route) => {
+      asked.push(route.request().postDataJSON());
+      await held;
+      await route.fulfill({ json: { text: "Revenue for March.", surface } });
+    });
+    await prefs(page, { speed: "instant" });
+    await page.goto("/");
+    await settled(page);
+    await expect(page.locator(".composer-note")).toContainText("Gemini");
+    await expect(page.getByRole("button", { name: "Which regions missed their target?" })).toBeVisible();
+    await ask(page, "How much revenue did we make in March?");
+    await expect(page.locator(".live-tag")).toHaveText("Asking Gemini");
+    expect(await axe(page)).toEqual([]);
+    answer();
+    await settled(page);
+    // The figure is worked out here, from data that was never sent.
+    expect(asked).toEqual([{ question: "How much revenue did we make in March?" }]);
+    await expect(lastAnswer(page).locator(".prg-kpi")).toContainText("$131,200");
+    await expect(lastAnswer(page)).toContainText("Planned by Gemini from sample data");
+    expect(await axe(page)).toEqual([]);
+    // A question with a recorded answer is not sent, and a reload asks nothing again.
+    await ask(page, "Did the last deploy regress latency?");
+    await settled(page);
+    await page.reload();
+    await settled(page);
+    await expect(answers(page)).toHaveCount(3);
+    await expect(answers(page).nth(1).locator(".prg-kpi")).toContainText("$131,200");
+    expect(asked).toHaveLength(1);
+  });
+
+  test("says why there is no live answer, and offers the recorded ones", async ({ page }) => {
+    await page.route("**/api/live", (route) => route.fulfill({ json: { live: true } }));
+    await page.route("**/api/ask", (route) => route.fulfill({ status: 429, json: { error: "site" } }));
+    await prefs(page, { speed: "instant" });
+    await page.goto("/");
+    await settled(page);
+    await expect(page.locator(".composer-note")).toContainText("Gemini");
+    await ask(page, "Which product is returned most?");
+    await settled(page);
+    await expect(lastAnswer(page)).toContainText("Today's live answers are used up");
+    await expect(lastAnswer(page)).toContainText("Show revenue by region");
+    await expect(lastAnswer(page)).not.toContainText("Planned by Gemini");
   });
 
   test("shows a refused surface in place, and Why explains it", async ({ page }) => {

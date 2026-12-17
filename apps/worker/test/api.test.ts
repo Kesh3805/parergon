@@ -1,0 +1,99 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { handle, MAX_QUESTION, type Env } from "../src/api.js";
+
+const SITE = "https://parergon.example";
+const KEY = "test-key-not-real";
+const gemini = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+let pace = true;
+let budget: "ok" | "visitor" | "site" = "ok";
+const take = vi.fn(async () => budget);
+const env = (more: Partial<Env> = {}) =>
+  ({ ASSETS: { fetch: async () => new Response("page") }, GEMINI_API_KEY: KEY, PACE: { limit: async () => ({ success: pace }) }, BUDGET: { getByName: () => ({ take }) }, ...more }) as unknown as Env;
+const reply = (plan: unknown, status = 200) => new Response(JSON.stringify(status === 200 ? { candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }] } : { error: { message: KEY } }), { status });
+const ask = (body: unknown, headers: Record<string, string> = {}, more?: Partial<Env>) =>
+  handle(new Request(`${SITE}/api/ask`, { method: "POST", headers: { origin: SITE, "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) }), env(more));
+const good = { text: "Revenue by month.", show: { type: "LineChart", props: { title: "Revenue by month", data: { path: "/months" }, x: "month", y: ["revenue"], unit: "USD" } } };
+
+beforeEach(() => {
+  pace = true;
+  budget = "ok";
+  take.mockClear();
+  gemini.mockReset();
+  vi.stubGlobal("fetch", gemini);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("an answer", () => {
+  it("is a plan that passed the checks, and the key goes only to Google", async () => {
+    gemini.mockResolvedValue(reply(good));
+    const response = await ask({ question: "  How is\n revenue?  " });
+    const text = await response.text();
+    expect(response.status).toBe(200);
+    expect(JSON.parse(text)).toMatchObject({ text: good.text, surface: { id: "live", rootId: "show" } });
+    expect(text).not.toContain(KEY);
+    const [url, init] = gemini.mock.calls[0]!;
+    expect(url).not.toContain(KEY);
+    expect(new URL(url).host).toBe("generativelanguage.googleapis.com");
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(KEY);
+    // The model is told what the data is called, and none of its figures.
+    expect(init.body).toContain("Question: How is revenue?");
+    expect(init.body).not.toMatch(/118400|207948|Trail 40/);
+  });
+
+  it("is asked for once more with what was wrong, and is not shown when it is wrong twice", async () => {
+    const bad = { text: "Here.", show: { type: "Kpi", props: { label: "Revenue", value: 5 } } };
+    gemini.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(good));
+    expect((await ask({ question: "q" })).status).toBe(200);
+    expect(gemini.mock.calls[1]![1].body).toContain("That answer cannot be shown");
+    gemini.mockReset();
+    gemini.mockImplementation(async () => reply(bad));
+    const refused = await ask({ question: "q" });
+    expect([refused.status, await refused.json()]).toEqual([502, { error: "refused" }]);
+    expect(gemini).toHaveBeenCalledTimes(2);
+  });
+
+  it("gets over one failure at Google's end, and never repeats Google's words", async () => {
+    gemini.mockResolvedValueOnce(reply(null, 503)).mockResolvedValueOnce(reply(good));
+    expect((await ask({ question: "q" })).status).toBe(200);
+    gemini.mockImplementation(async () => reply(null, 400));
+    const failed = await ask({ question: "q" });
+    expect([failed.status, await failed.text()]).toEqual([502, `{"error":"failed"}`]);
+  });
+});
+
+describe("what is turned away before a model is asked", () => {
+  it.each([
+    ["another site", { question: "q" }, { origin: "https://other.example" }, 403],
+    ["a form", "question=q", { "content-type": "application/x-www-form-urlencoded" }, 415],
+    ["no question", {}, {}, 400],
+    ["a question that is not text", { question: { a: 1 } }, {}, 400],
+    ["an empty question", { question: "  " }, {}, 400],
+    ["a long question", { question: "a".repeat(MAX_QUESTION + 1) }, {}, 400],
+    ["a long body", { question: "q", more: "a".repeat(5000) }, {}, 400],
+    ["broken JSON", "{", {}, 400],
+  ])("%s", async (_, body, headers, status) => {
+    expect((await ask(body, headers as Record<string, string>)).status).toBe(status);
+    expect(gemini).not.toHaveBeenCalled();
+    expect(take).not.toHaveBeenCalled();
+  });
+
+  it("too many at once, too many in a day, and a site with no key", async () => {
+    pace = false;
+    expect(await (await ask({ question: "q" })).json()).toEqual({ error: "pace" });
+    pace = true;
+    for (budget of ["visitor", "site"] as const) {
+      const response = await ask({ question: "q" });
+      expect([response.status, await response.json()]).toEqual([429, { error: budget }]);
+    }
+    expect((await handle(new Request(`${SITE}/api/ask`, { method: "POST", headers: { origin: SITE, "content-type": "application/json" }, body: `{"question":"q"}` }), { ...env(), GEMINI_API_KEY: undefined } as unknown as Env)).status).toBe(503);
+    expect(gemini).not.toHaveBeenCalled();
+  });
+
+  it("other methods and addresses", async () => {
+    expect((await handle(new Request(`${SITE}/api/ask`), env())).status).toBe(405);
+    expect((await handle(new Request(`${SITE}/api/other`), env())).status).toBe(404);
+    expect(await (await handle(new Request(`${SITE}/docs/`), env())).text()).toBe("page");
+    expect(await (await handle(new Request(`${SITE}/api/live`), env())).json()).toMatchObject({ live: true });
+  });
+});

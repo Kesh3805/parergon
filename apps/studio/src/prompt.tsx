@@ -1,6 +1,6 @@
 /**
  * The prompt for a catalog and your data, to take to any model, and a place to bring its reply back to. The
- * Studio calls no model: what is drawn here is what you paste, judged by the engine like anything else.
+ * page calls no model: what is drawn here is what you paste, judged by the engine like anything else.
  */
 import { defaultCatalog, ParergonMessage, ParergonProvider, type Catalog, type Theme } from "@parergon/react";
 import { packs, suggest, type PackName } from "@parergon/react/packs";
