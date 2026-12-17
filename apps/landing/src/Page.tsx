@@ -4,6 +4,7 @@ import { businessCatalog, packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
 import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { asInterface, asText, bill, first, forecast, forged, honest, JUNE, monthsWith, plans, POINTER, quarter, spoken } from "./answers";
+import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -11,7 +12,7 @@ const share = (n: number) => `${((n - JUNE.low) / (JUNE.high - JUNE.low)) * 100}
 
 export function Page() {
   return (
-    <ParergonProvider registry={registry} markdown={Markdown} theme="system" brand={brands.gallery}>
+    <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
       <Hero />
       <main>
         <Twice />
@@ -28,6 +29,21 @@ function Mark() {
     <svg viewBox="0 0 20 20" aria-hidden="true">
       <path fillRule="evenodd" d="M6 0h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6zM6.5 4.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z" />
     </svg>
+  );
+}
+
+/** One button: it shows the theme it would change to. */
+function ThemeSwitch() {
+  return (
+    <button type="button" className="theme" aria-label="Dark theme" aria-pressed={useTheme() === "dark"} onClick={(e) => changeTheme(e.currentTarget)}>
+      <svg className="sun" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="3.6" />
+        <path d="M10 1.8v1.8M10 16.4v1.8M1.8 10h1.8M16.4 10h1.8M4.2 4.2l1.3 1.3M14.5 14.5l1.3 1.3M15.8 4.2l-1.3 1.3M5.5 14.5l-1.3 1.3" />
+      </svg>
+      <svg className="moon" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M17 11.9A7.3 7.3 0 0 1 8.1 3a7.3 7.3 0 1 0 8.9 8.9z" />
+      </svg>
+    </button>
   );
 }
 
@@ -49,6 +65,7 @@ function Hero() {
         <a href="showcase/">Showcase</a>
         <a href="studio/">Studio</a>
         <a href={REPO}>GitHub</a>
+        <ThemeSwitch />
       </nav>
       <div className="pitch">
         <h1>The model makes the frame. The numbers are yours.</h1>
