@@ -3,7 +3,19 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the coverage checks, the fixed questions, the AG-UI adapter and the installable packages (ADR-035).
+**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added Trials (ADR-036).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 361 tests, React 509, trials 41, fixed questions 63, Worker 13, React 18 smoke 6, first load 44.99 KB of 45 KB |
+| `pnpm consumer` | passed, under React 18 and 19 |
+| Playwright in Edge | landing 13, showcase 18 and docs 10 passed. Studio 74 of 75. The one failure was real: the header was cut off at 981 pixels. It was corrected, and that test and 69 others of the Studio then passed. Five phone tests were not run again here |
+| `node packages/trials/scripts/plan.mjs 10000` | false finds in at most 1.40% ± 0.23% of made-up studies, for the four comparisons together. See [the protocol](../trials-protocol.md) |
+| Firefox and WebKit | not run here, only in CI |
+
+Trials goes beyond the PRD. Its code is tested, and its first design was reviewed by an agent that proved fifteen faults. **No person has taken part**, so nothing is known yet about which layout people read best.
+
+**Run before it:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the coverage checks, the fixed questions, the AG-UI adapter and the installable packages (ADR-035).
 
 | Check | Result |
 |---|---|

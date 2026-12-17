@@ -2912,6 +2912,14 @@ kbd {
     display: none;
   }
 }
+@media (max-width: 1040px) {
+  .studio:not(.compact) .cmdk {
+    min-width: 120px;
+  }
+  .cmdk kbd {
+    display: none;
+  }
+}
 /* The refused slot below an answer says this and why, so the SDK's own line would repeat it. */
 .studio .sheet .prg-omitted {
   display: none;
@@ -3114,9 +3122,17 @@ kbd {
 .studio.compact .top > :is(.new-chat, .cmdk) {
   flex: none;
 }
-@media (max-width: 360px) {
+@media (max-width: 400px) {
   .studio.compact .spaces button {
-    padding: 0 8px;
+    padding: 0 6px;
+  }
+  /* Four places and two buttons need the room the mark takes. */
+  .studio.compact .brand {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

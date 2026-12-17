@@ -30,6 +30,8 @@ describe("operator pipeline (G9)", () => {
   it("rejects unknown operators, bad fields and oversized pipes", () => {
     expect(checkPipe([{ eval: "x" }])).toMatch(/unknown operator/);
     expect(checkPipe([{ sum: "__proto__" }])).toMatch(/valid field/);
+    for (const field of ["", "a\nb", "a\u0000", "a\u202eb", "x".repeat(65)]) expect(checkPipe([{ sum: field }])).toMatch(/valid field/);
+    for (const field of ["Fuel cost", "Umsätze", "売上", "a/b", "on-time %", "می\u200cخواهم"]) expect(applyPipe([{ [field]: 2 }, { [field]: 5 }], [{ sort: { field, dir: "desc" } }, { sum: field }])).toMatchObject({ ok: true, value: 7 });
     expect(checkPipe([{ filter: { field: "a", regex: ".*" } }])).toMatch(/unknown filter/);
     expect(checkPipe(Array.from({ length: 9 }, () => ({ limit: 1 })))).toMatch(/more than/);
     expect(applyPipe({ not: "array" }, [{ count: true }]).ok).toBe(false);

@@ -24,6 +24,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `fromAGUI` and `createAGUISession`, for part of AG-UI 1.0.
 - An example app on the AI SDK with a real model, in `examples/ai-sdk`.
 - A check that installs the packed packages outside the repository, under React 18 and 19. Both are now `0.1.0-alpha.0`.
+- Trials, in the Studio: eight questions on made-up figures, to find out whether people read a chart or a table better. `packages/trials` makes other layouts of one answer, shows that each says the same, and adds up the results. It is a pilot, and no one has taken part yet.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 
@@ -43,6 +44,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- A pipe could not sort, filter or add up a field with a space or an accent in its name.
+- On a touch screen, the reading of a chart went away as the finger left it.
 - Long names were squeezed into a column of letters in `Match` and `Scorecard`, and ran out of `Versus` and `Heatmap`, in a narrow space. A `Match` with many parts ran out of its card.
 - A withheld value could be worked out by sorting, filtering or limiting on it, or appear when rows were added before it.
 - An A2UI agent could read host data back through an event, or a link it built.

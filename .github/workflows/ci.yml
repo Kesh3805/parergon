@@ -56,7 +56,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The Studio build reads the packages' built output.
-      - run: pnpm --filter @parergon/core --filter @parergon/react run build
+      - run: pnpm --filter @parergon/core --filter @parergon/react --filter @parergon/trials run build
       - id: playwright
         run: echo "version=$(pnpm --filter @parergon/studio exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6

@@ -1,0 +1,39 @@
+{
+  "name": "@parergon/trials",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Other layouts for one answer, each shown to hold the same facts, and an experiment that finds out which one people read best.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^18.3.0 || ^19.0.0"
+  },
+  "dependencies": {
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

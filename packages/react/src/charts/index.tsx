@@ -180,11 +180,8 @@ function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: Char
     if (!readout) return;
     const box = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - box.left) / box.width) * width;
-    let best = 0;
-    readout.xs.forEach((v, i) => {
-      if (Math.abs(v - x) < Math.abs(readout.xs[best]! - x)) best = i;
-    });
-    setActive(best);
+    const far = readout.xs.map((v) => Math.abs(v - x));
+    setActive(far.indexOf(Math.min(...far)));
   };
   const at = readout && active !== undefined ? readout.xs[active] : undefined;
   const items = at === undefined ? [] : readout!.items(active!);
@@ -196,7 +193,7 @@ function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: Char
       {readout && !readout.labelled ? <Read at={readout.title(active ?? last)} items={readout.items(active ?? last)} headline={rest === "latest"} quiet={rest === "hover" && active === undefined} /> : null}
       <div className="prg-chart-main">
         <div ref={plot} className="prg-plot">
-          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} data-pointed={active === undefined ? undefined : ""} onPointerMove={point} onPointerDown={point} onPointerLeave={() => setActive(undefined)}>
+          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} data-pointed={active === undefined ? undefined : ""} onPointerMove={point} onPointerDown={point} onMouseLeave={() => setActive(undefined)}>
             {at === undefined ? null : <line className="prg-cursor" x1={0} x2={0} style={{ transform: `translateX(${at}px)` }} y1={4} y2={readout!.bottom} />}
             {body}
             {items.map((item) => (item.y === undefined ? null : <circle key={item.series} className="prg-dot" data-series={item.series} cx={at} cy={item.y} r={4} />))}
