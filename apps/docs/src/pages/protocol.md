@@ -69,6 +69,7 @@ Each has a `code`, a `severity`, a `message` and where it happened. They never c
 | `url`, `action` | A link or an action that is not allowed, or an action that failed |
 | `data`, `value` | A change that did not apply, or a pointer to nothing |
 | `a2ui` | What an A2UI agent sent and did not get |
+| `agui` | Events from an AG-UI agent that were refused, ignored or not trusted |
 | `host`, `render` | Your own input was not valid, or a component threw |
 
 The [Studio](https://parergon.ostriumlabs.org/studio/) shows all of this for real answers, event by event.

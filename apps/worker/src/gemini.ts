@@ -52,7 +52,7 @@ export async function answer(question: string, key: string, today: string): Prom
     const reply = await say(turns, key);
     if (reply === "busy" || reply === "failed" || reply === "refused") return reply;
     const plan = readPlan(reply, "live");
-    const problems = plan.ok ? (plan.surface ? checkPlan(plan.surface, everything, { data: LIVE_DATA }) : []) : [plan.problem];
+    const problems = plan.ok ? (plan.surface ? checkPlan(plan.surface, everything, { data: LIVE_DATA, words: LIVE_WORDS, notes: LIVE_NOTES }) : []) : [plan.problem];
     if (plan.ok && problems.length === 0) return { text: plan.text, surface: plan.surface };
     turns.push({ role: "model", parts: [{ text: reply || "{}" }] }, { role: "user", parts: [{ text: retryFor(problems) }] });
   }

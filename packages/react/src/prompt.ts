@@ -9,6 +9,7 @@ import { checkSchema, containsBinding, createRegistry, DEFAULT_LIMITS, isBinding
 import { fits } from "./catalog/fits.js";
 import { formatDate, isCurrency } from "./catalog/format.js";
 import { describeSchema, type SchemaInfo } from "./catalog/schema.js";
+import { beyond, coverage, heldIn, unknownWords, type Words } from "./coverage.js";
 import type { Catalog } from "./types.js";
 
 /** What each built-in component is for. Kept here and not in the catalog, so a page that only draws does not load it. */
@@ -260,13 +261,13 @@ The app holds the data and fills in every figure. You are told what things are c
 - To work something out from a list of rows, add a pipe. Its steps run in order:
   { "path": "/orders", "pipe": [{ "filter": { "field": "status", "eq": "open" } }, { "sum": "amount" }] }
   The steps: { "filter": { "field": F, "eq" | "ne" | "gte" | "lte": value } }, { "filter": { "field": F, "in": [values] } }, { "sort": { "field": F, "dir": "asc" | "desc" } }, { "limit": n }, { "select": [F] }, and to end with one figure { "sum": F }, { "avg": F }, { "min": F }, { "max": F } or { "count": true }.
-- Dates are text, such as "2026-05-31", and gte and lte compare them: { "filter": { "field": "day", "gte": "2026-05-01", "lte": "2026-05-31" } }.
-- A figure must cover what you say it covers. Asked about May, filter to May. Dates say how long they span: a list over a week or less cannot give a month's average, nor compare two months. If no list covers it, say which rows are counted.${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
+- Dates are text, and are compared as it. Write yours the way the data says its own are written, "2026-05" where that is YYYY-MM: { "filter": { "field": "day", "gte": "2026-05-01", "lte": "2026-05-31" } }.
+- A figure must cover what you say it covers. Asked about May, filter to May. Dates say how long they span: a list over a week or less cannot give a month's average, nor compare two months. If no list covers it, say which rows are counted. When a figure leaves something out, its label says so: "2026 so far", "Recorded sales", "Top 3", "Owed in USD".${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
 - FIELD is the name of a field in those rows, such as "amount". It is not a path.
 - unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.
-- An amount kept in cents has unit "USD/100", with its own currency: it is drawn as dollars. When each row has a currency of its own, "/100". A share kept as a number from 0 to 1 has unit "ratio": it is drawn as a percentage.
-- You are not told which words a field can hold. Filter on one only when the question's data or notes give it, and never on a guess: ${has("Groups") ? "group by the field, or list the rows with it" : "list the rows with that field"}.
-- An average of rates counts every row alike, a small one as much as a large one. Call it what it is, such as "Average of the daily rates".${has("Derived") ? " With both counts in the data, divide one total by the other instead." : ""}`,
+- An amount whose name or notes say it is in cents has unit "USD/100", with its own currency: it is drawn as dollars. When each row has a currency of its own, "/100". A share kept as a number from 0 to 1 has unit "ratio": it is drawn as a percentage.
+- You are not told which words a field can hold. Filter on one only when the question's data or notes give it, and never on a guess, as a word the data does not use comes out as "none": ${has("Groups") ? "group by the field, or list the rows with it" : "list the rows with that field"}.
+- An average of rates counts every row alike, a small one as much as a large one. Its label says "unweighted".${has("Derived") ? " With both counts in the data, divide one total by the other instead." : ""}`,
     `# What to show
 - Answer the question first, with the one component that fits it best. Most answers need one to three.
 - Choose a card made for the thing asked about before a general one, and a chart before a table.
@@ -327,7 +328,7 @@ function kindOf(values: readonly unknown[], depth: number): string {
   const all = (test: (v: unknown) => boolean) => there.every(test);
   if (all((v) => typeof v === "number")) return all((v) => (v as number) >= 0 && (v as number) <= 1) && there.some((v) => !Number.isInteger(v)) ? "number from 0 to 1" : "number";
   if (all((v) => typeof v === "boolean")) return "true or false";
-  if (all((v) => typeof v === "string")) return all((v) => formatDate(v) !== undefined) ? `date${spanOf(there)}` : all((v) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v as string)) ? `date and time${spanOf(there)}` : all((v) => /^\d\d:\d\d(:\d\d)?$/.test(v as string)) ? "time" : "text";
+  if (all((v) => typeof v === "string")) return all((v) => formatDate(v) !== undefined) ? `date${WRITTEN[(there[0] as string).length] && there.every((v) => (v as string).length === (there[0] as string).length && DATE.test(v as string)) ? ` written ${WRITTEN[(there[0] as string).length]}` : ""}${spanOf(there)}` : all((v) => /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v as string)) ? `date and time${spanOf(there)}` : all((v) => /^\d\d:\d\d(:\d\d)?$/.test(v as string)) ? "time" : "text";
   if (depth >= MAX_DEPTH) return "more inside";
   if (all(Array.isArray)) {
     const items = (there as unknown[][]).flatMap((v) => v.slice(0, SAMPLE)).slice(0, SAMPLE);
@@ -383,22 +384,26 @@ export interface QuestionOptions {
   /**
    * Fields whose words the model may be told, such as "/orders/status" for the status of each row of "/orders".
    * These words do leave your app: name only fields that hold a few fixed ones, and nothing about a person.
+   *
+   * Give the words yourself, `{ "/orders/status": ["open", "late", "refunded"] }`, for those no row holds today.
+   * Pass the same to `checkPlan`, and "none" is accepted for them.
    */
-  readonly words?: readonly string[];
+  readonly words?: Words;
   /** Anything else it should know, such as what a field means. */
   readonly notes?: string;
 }
 
 /** The part of a prompt that changes: the question, and what there is to answer it with. */
 export function questionFor({ question, data, suggestions = [], today, words = [], notes }: QuestionOptions): string {
-  const told = words.flatMap((path) => {
+  const line = (path: string, held: readonly string[]) => `${nameOf(path.slice(path.lastIndexOf("/") + 1).replace(/~1/g, "/").replace(/~0/g, "~"))} in ${JSON.stringify(path.slice(0, path.lastIndexOf("/")))}: ${[...held].sort().map((v) => JSON.stringify(v)).join(", ")}`;
+  const told = !Array.isArray(words) ? Object.entries(words).map(([path, held]) => line(path, held as readonly string[])) : (words as readonly string[]).flatMap((path) => {
     const cut = path.lastIndexOf("/");
     const found = resolvePointer(data, path.slice(0, cut));
     const rows = found.state === "present" ? found.value : undefined;
     const field = path.slice(cut + 1).replace(/~1/g, "/").replace(/~0/g, "~");
     const held = [...new Set((Array.isArray(rows) ? rows.filter(isRecord) : []).map((r) => r[field]))].filter((v): v is string => typeof v === "string" && v !== "" && v.length <= MAX_WORD);
     // A field with more than a few is names or sentences, whatever it was called.
-    return held.length === 0 || held.length > MAX_WORDS ? [] : [`${nameOf(field)} in ${JSON.stringify(path.slice(0, cut))}: ${held.sort().map((v) => JSON.stringify(v)).join(", ")}`];
+    return held.length === 0 || held.length > MAX_WORDS ? [] : [line(path, held)];
   });
   return [
     `Data:\n${data === undefined ? "There is no data." : shapeOf(data)}`,
@@ -469,15 +474,20 @@ export interface CheckOptions {
   readonly data?: unknown;
   readonly annotations?: DataAnnotations;
   readonly policy?: Policy;
+  /** The words a field can hold, as given to `questionFor`. Filtered by one of them, "none" is an answer and not a guess. */
+  readonly words?: Words;
+  /** The notes given to `questionFor`. An amount is taken for cents when they, or its own name, say so. */
+  readonly notes?: string;
 }
 
 /**
  * What is wrong with a surface, one line for each thing, to send back to the model for another try. An empty list
  * is a surface the engine will draw. It also finds what the engine shows as empty and does not refuse: a path
- * that leads nowhere, a field the rows do not have, and a unit they are not in. No line holds a value from the
+ * that leads nowhere, a field the rows do not have, a unit they are not in, and a figure that leaves something
+ * out and does not say so (`coverage.ts`). No line holds a value from the
  * data, but for two: a word the plan itself filters by, as the data spells it, and the currency of rows given another.
  */
-export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy }: CheckOptions = {}): string[] {
+export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy, words, notes }: CheckOptions = {}): string[] {
   const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
   // The registry holds copies, and what a card needs is kept by the definition itself.
   const own = new Map(Object.values(catalog).map((e) => [e.definition.type, e.definition]));
@@ -487,6 +497,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
   if (refused.length > 0) return refused;
 
   const out: string[] = [];
+  const uncovered = coverage({ surface, data, annotations, has: (type) => own.has(type) });
   for (const [id, node] of Object.entries(surface.nodes)) {
     const { props, bindings } = resolveProps(node.props, data, annotations);
     const wrong = bindings.flatMap((b) => {
@@ -495,21 +506,22 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
       if (b.dataPointer.startsWith("state:")) return [];
       return b.state === "missing" ? [`${prop}there is no ${path} in the data`] : b.state === "invalid" ? [`${prop}${path} is not a list, so a pipe does not fit it${own.has("Derived") ? ". To take one figure from another, use Derived" : ""}`] : [];
     });
-    wrong.push(...pipedFields(node.props, data, annotations).map((p) => `${at(id)}${p}`));
+    wrong.push(...pipedFields(node.props, data, annotations, words).map((p) => `${at(id)}${p}`));
     out.push(...wrong);
     if (wrong.length > 0 || bindings.some((b) => b.state !== "present")) continue;
     const { props: schema } = registry.get(node.type)!;
     if (schema && Object.values(node.props).some(containsBinding)) {
       const result = checkSchema(schema, props);
       if (!result.ok) {
-        out.push(`${at(id)}${result.issues.join("; ")}`);
+        const list = Object.entries(node.props).find(([p, v]) => isBinding(v) && Array.isArray(props[p]) && result.issues.some((i) => i.startsWith(p) && i.includes("number")));
+        out.push(`${at(id)}${result.issues.join("; ")}${list ? `. "${list[0]}" is still a list: end its pipe with one figure, such as { "sum": field }` : ""}`);
         continue;
       }
     }
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
     // The component would refuse to leave one out of the sum, and so would show nothing.
     const many = node.type === "WhatIf" && isRecord(props["factors"]) && Object.keys(props["factors"]).length > 4;
-    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...repeated(node, props, own.has("Groups")), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
+    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...repeated(node, props, own.has("Groups")), ...scaled(node, notes ?? ""), ...mixed(node, props, data, annotations), ...uncovered(node)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -547,7 +559,7 @@ function otherDates(rows: readonly Record<string, unknown>[], filter: { readonly
 }
 
 /** Field names in pipes that the rows do not have: a filter on one would leave nothing, and a sum would be empty. */
-function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations | undefined): string[] {
+function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations | undefined, words: Words | undefined): string[] {
   if (isBinding(props)) {
     const found = resolvePointer(data, props.path, annotations);
     const rows = found.state === "present" && Array.isArray(found.value) ? found.value.filter(isRecord) : [];
@@ -555,9 +567,12 @@ function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations
     const fields = (props.pipe ?? []).flatMap((op): readonly string[] => ("filter" in op ? [op.filter.field] : "sort" in op ? [op.sort.field] : "select" in op ? op.select : "sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
     const added = (props.pipe ?? []).flatMap((op) => ("sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
     const asked = (props.pipe ?? []).flatMap((op) => ("filter" in op ? [op.filter] : []));
-    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f)), ...asked.flatMap((f) => [...misspelt(rows, f), ...otherDates(rows, f)])].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
+    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f)), ...asked.flatMap((f) => {
+      const near = [...misspelt(rows, f), ...otherDates(rows, f)];
+      return near.length > 0 ? near : [...unknownWords(rows, props.path, f, words), ...beyond(rows, f)];
+    })].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
   }
-  return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations)) : [];
+  return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations, words)) : [];
 }
 
 /** Field names that none of a component's rows have. */
@@ -574,6 +589,9 @@ function unknownFields(node: ComponentNode, resolved: { readonly [key: string]: 
 }
 
 const CENTS = /(^|[^a-z])cents$|[a-z]Cents$/;
+/** What a field of money is called. Asked only of rows in several currencies, where a sum with no unit hides what was added. */
+const MONEY = /(^|_)(amount|charge|price|cost|fee|revenue|sale|total|subtotal|value|due|owed|paid|balance|budget|spend|income|profit|tax|discount|salary|rent|bill)s?(_|$)/i;
+const snake = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1_$2");
 const RATIO = /(^|[^a-z])ratio$|[a-z]Ratio$/;
 /** Other props that take one figure in the component's own unit. */
 const FIGURES = ["base", "fixed", "price", "cost", "less"];
@@ -589,7 +607,7 @@ const sourceOf = (v: unknown): string | undefined => {
  * A figure that would be drawn a hundred times too large or too small. Only a field that says itself what it holds
  * is judged: "0.9" may well be nine tenths of a percent.
  */
-function scaled({ type, props }: ComponentNode): string[] {
+function scaled({ type, props }: ComponentNode, notes: string): string[] {
   const units = isRecord(props["units"]) ? props["units"] : {};
   const pairs: [string, unknown, unknown][] = [
     ...["value", "first", "max", ...FIGURES, ...(props["how"] === "per" ? [] : ["second"])].map((p): [string, unknown, unknown] => [p, sourceOf(props[p]), props["unit"]]),
@@ -605,24 +623,23 @@ function scaled({ type, props }: ComponentNode): string[] {
       if (unit === CARD) return [`${at}: ${name} is in cents and this card reads whole amounts. Use a Table with unit "USD/100"`];
       return typeof unit === "string" && unit.endsWith("/100") ? [] : [`${at}: ${name} is in cents. Give it unit "USD/100" with its own currency, or "/100" when the rows have different ones`];
     }
+    if (typeof unit === "string" && unit.endsWith("/100") && !/\b(cents?|pence|minor units?|hundredths?)\b/i.test(notes)) return [`${at}: nothing says ${name} is in cents, and "${unit}" divides it by a hundred. Use "${unit.replace(/\/100$/, "") || "no unit"}", unless you were told it is`];
     return RATIO.test(field) && unit === "%" ? [`${at}: ${name} is a number from 0 to 1. Give it unit "ratio", not "%"`] : [];
   });
 }
-/** The currencies of some rows, when each says its own. */
-const heldIn = (rows: unknown): string[] => [...new Set((Array.isArray(rows) ? rows.filter(isRecord) : []).flatMap((r) => Object.entries(r).flatMap(([k, v]) => (/currency(_?code)?$/i.test(k) && typeof v === "string" && isCurrency(v.toUpperCase()) ? [v.toUpperCase()] : []))))];
 /**
  * Money in the wrong currency, or in two at once. Dollars and euros add up to nothing, and a euro with a dollar
  * sign is a wrong figure in good type. The cards see to this themselves.
  */
 function mixed({ type, props }: ComponentNode, resolved: { readonly [key: string]: unknown }, data: unknown, annotations: DataAnnotations | undefined): string[] {
   const codeOf = (unit: unknown) => (typeof unit === "string" ? unit.replace(/\/100$/, "") : "");
-  const isMoney = (field: unknown, unit: unknown) => (typeof field === "string" && CENTS.test(field)) || isCurrency(codeOf(unit));
+  const isMoney = (field: unknown, unit: unknown) => (typeof field === "string" && (CENTS.test(field) || MONEY.test(snake(field)))) || isCurrency(codeOf(unit));
   const wrong = (at: string, codes: readonly string[], unit: unknown, free: string) => {
     const said = codeOf(unit);
     if (codes.length > 1) return [`${at}: these rows are in more than one currency${free}`];
     return codes.length === 1 && isCurrency(said) && said !== codes[0] ? [`${at}: these rows are in ${codes[0]}, not ${said}`] : [];
   };
-  const APART = ", so they cannot be added up or compared. Filter to one, or use Groups to count the rows or to total each currency";
+  const APART = ", so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each";
   const out: string[] = [];
   const figures: [string, unknown, unknown][] = [
     ...["value", "first", "second", ...FIGURES].map((p): [string, unknown, unknown] => [p, props[p], p === "second" && props["how"] === "per" ? undefined : props["unit"]]),

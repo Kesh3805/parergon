@@ -1,6 +1,6 @@
 # Trying the prompt on real models
 
-Three small trials, all on 17 Dec 2026. None is a benchmark: each is one run, over made-up data, and the checks grew as the trials went on.
+Three small trials and one fixed set of questions, all on 17 Dec 2026. None is a benchmark: each is one run, over made-up data, and the checks grew as the trials went on.
 
 ## Claude Haiku, sixteen questions
 
@@ -54,6 +54,32 @@ Our questions were kind, so each model wrote twelve over data of its own choosin
 
 **What the second round passed at first.** A US dollar sign on amounts in Canadian dollars. The check for that came after, and the figures above include it.
 
-**What is still open.** The last answer ChatGPT was asked to mend lost a bracket. Another was mended into something that passes and answers less well: asked for loads by status, it drew the value of the US dollar loads alone. An average of rates still counts a small day as much as a large one. The prompt asks the model to say so, and nothing checks that it does. A word the data does not have in any spelling is taken as a true "none".
+**What is still open.** The last answer ChatGPT was asked to mend lost a bracket. Another was mended into something that passes and answers less well: asked for loads by status, it drew the value of the US dollar loads alone. The other two faults open at the time, averages of rates and words the data does not have, are checked now.
 
-**Not tried.** Other providers, either model through its API, one question to a chat, long conversations, or hostile data.
+## The same 24 questions for every model
+
+The trials above changed with each round, so their figures cannot be compared. [`tests/semantic`](../tests/semantic) holds 24 questions that stay put, each aimed at one way to be wrong: an unknown word, half a year, two currencies, rates, gaps in the rows, a chart that repeats a name. The finished page is read, not the plan, so an answer that draws well and is false counts as false.
+
+Gemini was asked through its API, one question at a time, and told once what was wrong. ChatGPT was asked in its web chat, all 24 in one message and with no second try, so its row is not like the others.
+
+| | Let through | Right | Let through, and half an answer | Let through, and wrong | Turned away |
+|---|---|---|---|---|---|
+| `gemini-3.5-flash-lite` | 22 | 19 | 2 | 1 | 2 |
+| `gemini-flash-lite-latest` | 24 | 21 | 2 | 1 | 0 |
+| ChatGPT, web chat, first try only | 18 | 18 | 0 | 0 | 6 |
+
+Without the second try, 12 and 9 of Gemini's answers were let through. The wrong one is the same for both: the average of monthly averages, $66.67, where revenue divided by orders gives $61.70. Its label says "unweighted", which is true, and it is still not what was asked.
+
+**These figures are kind.** The check was mended after reading these very questions, so they show that known mistakes are caught, not how many unknown ones there are. Before that, the first run of `gemini-3.5-flash-lite` had 17 right and let six through that were wrong or incomplete. Between mends, full runs of that model gave 20, 17 and 19 right. One run says little.
+
+**What reading the replies changed.**
+
+- Dollars of two countries were added up when no unit was given.
+- Conversion rates of three channels were added up to 34%.
+- Half a year was called "2026 revenue", with no filter to give it away.
+- A correct division was refused, and so was "Canadian loads", which names its currency.
+- Our own prompt gave "Average of the daily rates" as an example, and a model put it on order values. It now asks for the word "unweighted".
+
+Every reply is in `tests/semantic/results`, so the scores can be worked out again.
+
+**Not tried.** Other providers, larger models through an API, long conversations, hostile data, or questions written by someone outside the project.

@@ -28,6 +28,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
 
+  consumer:
+    name: Install the packed packages outside the repository, React 18 and 19
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @parergon/core --filter @parergon/react run build
+      - run: pnpm consumer
+
   e2e:
     name: End-to-end (Playwright, landing page, Studio, showcase and docs)
     runs-on: ubuntu-latest
@@ -127,7 +142,7 @@ jobs:
 
   deploy:
     name: Deploy the site and its Worker to Cloudflare
-    needs: [verify, e2e, pictures, metrics]
+    needs: [verify, consumer, e2e, pictures, metrics]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

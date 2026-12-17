@@ -1,8 +1,8 @@
 {
   "name": "@parergon/core",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Framework-independent presentation engine for streaming AI responses.",
+  "description": "The layer between an AI model and a trusted interface: checks what a model asks to show, and takes every figure from your data. No framework needed.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {
@@ -18,8 +18,13 @@
     "generative-ui",
     "json-pointer",
     "a2ui",
-    "ai-sdk"
+    "ai-sdk",
+    "ag-ui"
   ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -69,6 +74,7 @@
     "size": "node scripts/size.mjs"
   },
   "devDependencies": {
+    "@ag-ui/core": "1.0.5",
     "@types/node": "^24.19.5",
     "fast-check": "4.11.0",
     "typescript": "7.0.2",

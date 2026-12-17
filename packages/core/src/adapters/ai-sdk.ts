@@ -76,7 +76,7 @@ export function sanitizeId(value: unknown): string {
   return id;
 }
 
-function uniqueId(base: string, index: number, seen: Set<string>): string {
+export function uniqueId(base: string, index: number, seen: Set<string>): string {
   let id = base;
   if (seen.has(id)) {
     const suffix = `_${index}`;
@@ -91,7 +91,7 @@ function uniqueId(base: string, index: number, seen: Set<string>): string {
 }
 
 /** Own-property read; never touches prototypes or accessors. */
-function own(part: Record<string, unknown>, key: string): unknown {
+export function own(part: Record<string, unknown>, key: string): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(part, key);
   return descriptor && "value" in descriptor ? descriptor.value : undefined;
 }

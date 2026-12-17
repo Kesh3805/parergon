@@ -1,0 +1,21 @@
+{
+  "name": "@parergon/semantic",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hard questions with known answers: whether the checker tells a right plan from a wrong one, and how often a model is right.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "ask": "node run.mjs"
+  },
+  "dependencies": {
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
