@@ -26,7 +26,7 @@ for (const path of [...known, "404"]) {
       else if (hash) links.push([path, target, hash.slice(1)]);
       return ` href="${up}${target}${target ? "/" : ""}${hash}"`;
     })
-    .replace(/(href|src)="\.\/(assets\/[^"]+)"/g, (_, attribute, file) => `${attribute}="${up}${file}"`)
+    .replace(/(href|src)="\.\/((?:assets|files)\/[^"]+)"/g, (_, attribute, file) => `${attribute}="${up}${file}"`)
     .replace("<body>", `<body data-root="${up}">`);
   for (const m of html.matchAll(/ href="#([^"]+)"/g)) links.push([path, path, m[1]]);
   const file = path === "404" ? resolve(out, "404.html") : resolve(out, path, "index.html");
