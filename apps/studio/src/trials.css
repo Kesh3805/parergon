@@ -1,0 +1,402 @@
+/* Trials. One thing at a time lies on the wall; only figures are framed. */
+.studio:not(.compact) .trials-page {
+  display: block;
+  padding-inline: 44px;
+}
+.trials-page > * {
+  max-width: 860px;
+  margin-inline: auto;
+}
+.trials-page .catalog-head {
+  margin-bottom: 28px;
+}
+.trials-views {
+  margin-top: 16px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+/* In a round there is a question and its figures, and nothing else to read. */
+.trials-page:has(.trials-round) > .catalog-head {
+  display: none;
+}
+.studio .trials-views button,
+.studio .trials-rounds button,
+.studio .trials-pick .seg button {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.trials-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.trials-page :is(h2, h3, p, div)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.studio .trials-go {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+.studio .trials-go.primary:hover:not(:disabled) {
+  background: var(--primary);
+  opacity: 0.88;
+}
+.studio .trials-delete {
+  background: var(--refused-wash);
+  box-shadow: none;
+  color: var(--refused);
+}
+.trials-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.trials-note {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  text-wrap: pretty;
+}
+.trials-said {
+  min-height: 18px;
+  margin: 10px 0 0;
+}
+
+.trials-intro ul {
+  display: grid;
+  gap: 12px;
+  max-width: 60ch;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.trials-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trials-dots {
+  display: flex;
+  gap: 5px;
+}
+.trials-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-2);
+  transition: background-color var(--fast) var(--ease), width var(--fast) var(--ease);
+}
+.trials-dots i[data-done] {
+  background: var(--muted);
+}
+.trials-dots i[data-now] {
+  width: 24px;
+  background: var(--accent);
+}
+.trials-hurry {
+  color: var(--refused);
+  font-size: 12px;
+  font-weight: 500;
+}
+.trials-room {
+  margin-top: 0;
+  padding: 16px 20px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+.trials-question {
+  max-width: 26ch;
+  margin: 26px 0 22px;
+  font-size: clamp(25px, 4.2cqi, 36px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.trials-round .trials-question {
+  animation: fade-in var(--fast) var(--ease);
+}
+.trials-stage {
+  animation: fade-in var(--quick) var(--ease);
+}
+.trials-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.studio .trials-options button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+.studio .trials-options .trials-cannot {
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+.studio .trials-options .trials-cannot:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.trials-asked {
+  margin-top: 18px;
+}
+.trials-asked p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.trials-asked .trials-options {
+  margin-top: 12px;
+}
+
+.trials-done .trials-question,
+.trials-results .trials-question {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.trials-list {
+  display: grid;
+  gap: 18px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.trials-list li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 12px;
+}
+.trials-list p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.trials-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--refused-wash);
+  color: var(--refused);
+}
+.trials-mark[data-right] {
+  background: var(--ok-wash);
+  color: var(--ok);
+}
+
+.trials-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.trials-pick .seg {
+  flex-wrap: wrap;
+}
+/* Three columns of 28, with gaps of 8 for the lines to cross. The figures are in trials.tsx too. */
+.trials-graph {
+  position: relative;
+  height: var(--tall);
+  margin: 0 0 26px;
+}
+.trials-graph > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.trials-graph path {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--fast) var(--ease);
+}
+.trials-graph path[data-on] {
+  stroke: var(--accent-text);
+  stroke-width: 2;
+}
+.studio .trials-graph button {
+  position: absolute;
+  top: calc(var(--y) + 4px);
+  left: calc(var(--depth) * 36%);
+  width: 28%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .trials-graph button:hover:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--ink) 5%, var(--panel));
+}
+.studio .trials-graph button[data-on] {
+  box-shadow: inset 0 0 0 2px var(--accent-text);
+}
+.studio .trials-graph button[aria-pressed="true"] {
+  background: var(--accent);
+  box-shadow: none;
+  color: #fff;
+}
+
+.trials-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 30px 40px;
+  margin-top: 30px;
+}
+.trials-checks,
+.trials-refused {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-wrap: pretty;
+}
+.trials-checks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+}
+.trials-checks svg {
+  margin-top: 3px;
+  color: var(--ok);
+}
+.trials-two .catalog-note {
+  margin: 12px 0 0;
+}
+.trials-refused + .catalog-note,
+.trials-two .block-head + .catalog-note {
+  margin-top: 0;
+}
+.trials-refused li {
+  color: var(--ink-2);
+}
+.trials-refused strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.trials-rounds {
+  margin-top: 26px;
+}
+.trials-kind {
+  margin: 34px 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.trials-rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trials-rows li {
+  padding: 18px 22px;
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+.trials-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 20px;
+  margin: 0;
+}
+.trials-row strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.trials-row span {
+  color: var(--muted);
+}
+.trials-row [data-says="better"] {
+  color: var(--ok);
+}
+.trials-row [data-says="worse"] {
+  color: var(--refused);
+}
+.trials-rows dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 12px 0 0;
+}
+.trials-rows dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.trials-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Without room for three columns, each layout goes under the one it was made from. */
+@container page (max-width: 560px) {
+  .trials-graph {
+    display: grid;
+    gap: 6px;
+    height: auto;
+  }
+  .trials-graph > svg {
+    display: none;
+  }
+  .studio .trials-graph button {
+    position: static;
+    width: auto;
+    min-height: 44px;
+    margin-inline-start: calc(var(--depth) * 26px);
+    justify-content: start;
+    padding-inline: 18px;
+  }
+  .trials-rows dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .trials-rows dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .trials-rows dt {
+    font-size: 14px;
+  }
+}
+.studio.compact .trials-page {
+  padding-inline: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trials-dots i,
+  .trials-graph path {
+    transition: none;
+  }
+}
+.trials-work {
+  overflow: hidden;
+}
+.studio:not(.compact) .trials-work > .trials-page {
+  height: 100%;
+}

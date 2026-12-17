@@ -82,9 +82,10 @@ It does not call a model, host anything, or check what a model writes in plain s
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
 | `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components, extras, business cards, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/trials` | Not for apps. It makes other layouts of one answer, shows that each says the same, and holds [a trial](docs/trials-protocol.md) of which people read best. No one has taken part yet |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
 | `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused |
-| `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, inject faults, and export a scenario as React, JSONL or a Vitest test |
+| `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, take part in a layout trial, inject faults, and export a scenario as React, JSONL or a Vitest test |
 
 ## Install
 

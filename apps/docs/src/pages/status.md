@@ -22,6 +22,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 
 ## Not tested yet
 
+- Which layout of an answer people read best. [The Studio asks you eight questions](https://parergon.ostriumlabs.org/studio/#t=take-part), as a chart or as a table. That is a pilot: it finds out whether the questions work. The study after it needs about 700 people, and [how it will be read](https://github.com/Kesh3805/parergon/blob/main/docs/trials-protocol.md) is written down already. Parergon does not learn from what readers do.
 - With a screen reader, by a person.
 - By anyone outside the project, in a real product.
 - Against people's own judgement of which answers look best as a chart, a table or plain text.

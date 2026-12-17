@@ -9,7 +9,8 @@ import type { JsonPrimitive, Operand, PipeOp } from "../protocol/types.js";
 
 export const MAX_PIPE_OPS = 8;
 
-const FIELD = /^[A-Za-z0-9_.:-]{1,64}$/;
+/** A column can be called "Fuel cost" or "Umsätze". Only what no heading holds is refused; two joiners are part of how some words are written. */
+const FIELD = /^[\P{C}\u200c\u200d]{1,64}$/u;
 const isField = (f: unknown): f is string => typeof f === "string" && FIELD.test(f) && !BLOCKED_KEYS.has(f);
 const isPrimitive = (v: unknown): v is JsonPrimitive => v === null || ["string", "number", "boolean"].includes(typeof v);
 const isOperand = (v: unknown): v is Operand => isPrimitive(v) || isStateRef(v);
@@ -17,12 +18,12 @@ const isOperand = (v: unknown): v is Operand => isPrimitive(v) || isStateRef(v);
 /** Returns a reason when `pipe` is not a valid operator list. */
 export function checkPipe(pipe: unknown): string | undefined {
   if (!Array.isArray(pipe)) return "pipe must be an array";
-  if (pipe.length > MAX_PIPE_OPS) return `pipe has more than ${MAX_PIPE_OPS} operators`;
+  if (pipe.length > MAX_PIPE_OPS) return `more than ${MAX_PIPE_OPS} operators`;
   let limited = false;
   for (const op of pipe) {
     if (!isPlainObject(op)) return "operator must be an object";
     const keys = Object.keys(op);
-    if (keys.length !== 1) return "operator must have exactly one key";
+    if (keys.length !== 1) return "operator must have one key";
     const name = keys[0]!;
     const arg = op[name];
     switch (name) {
@@ -32,23 +33,23 @@ export function checkPipe(pipe: unknown): string | undefined {
         if (comparisons.length === 0) return "filter needs a comparison";
         for (const k of comparisons) {
           if (k === "in") {
-            if (!Array.isArray(arg["in"]) || arg["in"].length > 100 || !arg["in"].every(isPrimitive)) return "filter.in must be an array of up to 100 primitives";
+            if (!Array.isArray(arg["in"]) || arg["in"].length > 100 || !arg["in"].every(isPrimitive)) return "filter.in must be up to 100 primitives";
           } else if (k === "eq" || k === "ne" || k === "gte" || k === "lte") {
-            if (!isOperand(arg[k])) return `filter.${k} must be a primitive or state reference`;
-          } else return `unknown filter comparison "${k}"`;
+            if (!isOperand(arg[k])) return `filter.${k} must be a primitive or a state`;
+          } else return `unknown filter "${k}"`;
         }
         break;
       }
       case "sort":
         if (!isPlainObject(arg) || !isField(arg["field"])) return "sort needs a valid field";
-        if (arg["dir"] !== undefined && arg["dir"] !== "asc" && arg["dir"] !== "desc") return "sort.dir must be asc or desc";
+        if (arg["dir"] !== undefined && arg["dir"] !== "asc" && arg["dir"] !== "desc") return "sort.dir is asc or desc";
         break;
       case "limit":
-        if (!Number.isSafeInteger(arg) || (arg as number) < 0) return "limit must be a non-negative integer";
+        if (!Number.isSafeInteger(arg) || (arg as number) < 0) return "limit must be a whole number";
         limited = true;
         break;
       case "select":
-        if (!Array.isArray(arg) || arg.length === 0 || arg.length > 32 || !arg.every(isField)) return "select needs 1–32 valid fields";
+        if (!Array.isArray(arg) || arg.length === 0 || arg.length > 32 || !arg.every(isField)) return "select needs up to 32 valid fields";
         break;
       case "sum":
       case "avg":

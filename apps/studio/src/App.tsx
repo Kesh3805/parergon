@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@parergon/core";
 import { registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
 import { everything } from "./everything.js";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, recordedFor, useQuestionAtTop, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
@@ -14,10 +14,15 @@ import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts, singleKeys } from "./shortcuts.js";
 import { Catalog, PROMPT } from "./catalog.js";
 import { BRAND_IDS, BrandPicker, brandLabel, brandOf, type BrandId } from "./brand.js";
+import type { TrialsView } from "./trials.js";
 import { askLive, useLive, waiting } from "./live.js";
 import { LIVE_ASKS } from "./live-data.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
+
+/** Few open it, so it loads when someone does. */
+const TrialsPage = lazy(() => import("./trials.js").then((m) => ({ default: m.TrialsPage })));
+const TRIALS: readonly TrialsView[] = ["take-part", "layouts", "results"];
 
 const registry = registryFromCatalog(everything);
 const REGISTERED = ["change_plan"] as const;
@@ -64,11 +69,13 @@ function loadSaved(): Saved {
 /** The docs are published beside the Studio; a local server has only the Studio. */
 const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://parergon.ostriumlabs.org/docs/";
 
-/** #s=<scenario>&p=<event>&n=<surface>/<node> */
-function readHash(hash = location.hash): { s?: string; p?: number; sel?: Selection; c?: string } {
+/** #s=<scenario>&p=<event>&n=<surface>/<node>, #c=<component> or #t=<view of the trials> */
+function readHash(hash = location.hash): { s?: string; p?: number; sel?: Selection; c?: string; t?: TrialsView } {
   const q = new URLSearchParams(hash.slice(1));
   const c = q.get("c");
   if (c && (c === PROMPT || Object.hasOwn(everything, c))) return { c };
+  const t = q.get("t");
+  if (t !== null) return { t: TRIALS.find((v) => v === t) ?? "take-part" };
   const s = q.get("s") ?? undefined;
   const p = q.get("p");
   const n = q.get("n");
@@ -160,7 +167,8 @@ export function App() {
   const [help, setHelp] = useState(false);
   const [tab, setTab] = useState<DockTab>(boot.saved.tab ?? "nodes");
   const [split, setSplit] = useState(boot.saved.split ?? 54);
-  const [space, setSpace] = useState<"chat" | "catalog">(boot.link.c ? "catalog" : "chat");
+  const [space, setSpace] = useState<"chat" | "catalog" | "trials">(boot.link.c ? "catalog" : boot.link.t ? "trials" : "chat");
+  const [trials, setTrials] = useState<TrialsView>(boot.link.t ?? "take-part");
   const [component, setComponent] = useState<string | undefined>(boot.link.c);
   /** On a small screen the chat and the devtools take turns. */
   const [pane, setPane] = useState<"chat" | "devtools">("chat");
@@ -286,12 +294,13 @@ export function App() {
 
   // The permalink follows the answer in the devtools.
   useEffect(() => {
+    if (space === "trials") return history.replaceState(null, "", `#t=${trials}`);
     if (space === "catalog") return history.replaceState(null, "", `#c=${component ?? "Kpi"}`);
     if (!turn) return history.replaceState(null, "", location.pathname);
     const q = new URLSearchParams(turn.matched ? { s: turn.example.id, ...(running ? {} : { p: String(position) }) } : {});
     if (selection && !selection.refused) q.set("n", `${selection.surfaceId}/${selection.nodeId}`);
     history.replaceState(null, "", q.size ? `#${q.toString()}` : location.pathname);
-  }, [turn, running, position, selection, space, component]);
+  }, [turn, running, position, selection, space, component, trials]);
   // The Studio only replaces its own link, so a hash change is the person following one.
   useEffect(() => {
     const onHash = (e: HashChangeEvent) => {
@@ -300,6 +309,10 @@ export function App() {
       if (link.c) {
         setComponent(link.c);
         return setSpace("catalog");
+      }
+      if (link.t) {
+        setTrials(link.t);
+        return setSpace("trials");
       }
       const example = EXAMPLES.find((e) => e.id === link.s);
       if (!example) return;
@@ -466,6 +479,8 @@ export function App() {
       ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => { setSpace("chat"); ask(e.prompt); } })),
       { id: "new", label: "New chat", group: "Command", run: () => { setSpace("chat"); newChat(); } },
       space === "chat" ? { id: "space-catalog", label: "Open the component catalog", group: "Command", run: () => setSpace("catalog") } : { id: "space-chat", label: "Back to the chat", group: "Command", run: () => setSpace("chat") },
+      { id: "trials", label: "Take part in a layout trial", group: "Command", run: () => { setTrials("take-part"); setSpace("trials"); } },
+      { id: "trials-layouts", label: "See the other layouts of an answer", group: "Command", run: () => { setTrials("layouts"); setSpace("trials"); } },
       { id: "prompt", label: "Write a prompt for a model", group: "Command", run: () => { setComponent(PROMPT); setSpace("catalog"); } },
       ...Object.keys(everything).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
       ...(turn ? [{ id: "replay", label: "Stream the answer in the devtools again", group: "Command", run: () => replay(turn.id) }] : []),
@@ -494,7 +509,7 @@ export function App() {
         return;
       }
       if (palette || help || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (space === "catalog") {
+      if (space !== "chat") {
         if (e.key === "?" || (e.key === "/" && e.shiftKey)) setHelp(true);
         return;
       }
@@ -586,6 +601,9 @@ export function App() {
           <button type="button" aria-current={space === "catalog" ? "page" : undefined} onClick={() => setSpace("catalog")}>
             Catalog
           </button>
+          <button type="button" aria-current={space === "trials" ? "page" : undefined} onClick={() => setSpace("trials")}>
+            Trials
+          </button>
           {compact ? null : <a href={DOCS}>Docs</a>}
         </nav>
         <span className="spacer" />
@@ -616,6 +634,13 @@ export function App() {
       {space === "catalog" ? (
         <div className="work catalog-work">
           <Catalog theme={theme} component={component} onPick={setComponent} brand={brandId} onBrand={setBrandId} />
+        </div>
+      ) : null}
+      {space === "trials" ? (
+        <div className="work catalog-work trials-work">
+          <Suspense fallback={null}>
+            <TrialsPage theme={theme} view={trials} onView={setTrials} />
+          </Suspense>
         </div>
       ) : null}
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>

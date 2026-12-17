@@ -53,7 +53,7 @@ test.describe("phone @responsive", () => {
 test("no width cuts anything off, with an answer, without one, or in the catalog", async ({ page }) => {
   test.setTimeout(90_000);
   await prefs(page, { speed: "instant" });
-  for (const width of [320, 390, 600, 768, 901, 960, 981, 1024, 1280]) {
+  for (const width of [320, 344, 375, 390, 600, 768, 901, 960, 981, 1000, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     await settled(page);
@@ -75,4 +75,15 @@ test("no width cuts anything off, with an answer, without one, or in the catalog
     await noOverflow(page);
     await page.goto("about:blank");
   }
+});
+
+test("a tap on a chart keeps its reading until something else is touched @responsive", async ({ page }) => {
+  await page.goto("/#c=BarChart");
+  const svg = page.locator(".catalog-stage svg[role=img]").first();
+  await svg.waitFor();
+  expect(await svg.getAttribute("data-pointed")).toBeNull();
+  await svg.tap();
+  await expect(svg).toHaveAttribute("data-pointed", "");
+  await page.getByRole("heading", { level: 2 }).first().tap();
+  await expect(svg).not.toHaveAttribute("data-pointed", "");
 });

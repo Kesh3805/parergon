@@ -126,8 +126,20 @@ describe("Chart readings", () => {
     svg.getBoundingClientRect = () => ({ left: 0, width: 640 }) as DOMRect;
     fireEvent.pointerMove(svg, { clientX: 0 });
     expect(reading()).toBe("1Jan");
-    fireEvent.pointerLeave(svg);
+    fireEvent.mouseLeave(svg);
     expect(reading()).toBe("2Feb");
+  });
+
+  it("keeps the reading a finger asked for, which leaves the screen as soon as it has pointed", () => {
+    const el = chart("LineChart", [{ m: "Jan", a: 1 }, { m: "Feb", a: 2 }]);
+    const svg = screen.getByRole("img");
+    svg.getBoundingClientRect = () => ({ left: 0, width: 640 }) as DOMRect;
+    fireEvent.pointerDown(svg, { clientX: 0 });
+    fireEvent.pointerLeave(svg, { pointerType: "touch" });
+    expect(el.querySelector(".prg-read")!.textContent).toBe("1Jan");
+    // Touching something else does this, as a mouse does on its way out.
+    fireEvent.mouseLeave(svg);
+    expect(el.querySelector(".prg-read")!.textContent).toBe("2Feb");
   });
 
   it("names a bare number when the spec does", () => {

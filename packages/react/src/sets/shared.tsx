@@ -123,7 +123,7 @@ export function useCells(count: number, columns: number) {
   };
   return {
     read: read !== undefined && read < count ? read : undefined,
-    group: { ref: box, role: "group", onKeyDown, onPointerLeave: () => setRead(undefined), onBlur: () => setRead(undefined) } as const,
+    group: { ref: box, role: "group", onKeyDown, onMouseLeave: () => setRead(undefined), onBlur: () => setRead(undefined) } as const,
     cell: (i: number) =>
       ({
         type: "button",
