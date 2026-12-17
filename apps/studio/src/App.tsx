@@ -2,10 +2,10 @@ import type { Diagnostic } from "@parergon/core";
 import { registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
 import { everything } from "./everything.js";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, useQuestionAtTop, type Run, type Turn } from "./chat.js";
+import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, recordedFor, useQuestionAtTop, type Run, type Turn } from "./chat.js";
 import { Dock } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, type MessageExample } from "./examples.js";
 import { inject, type Fault } from "./inject.js";
 import { diagKey, framesOf, mergeDiagnostics, type ActionEntry, type DockTab, type Model, type Selection } from "./model.js";
 import { useMedia } from "./overlay.js";
@@ -14,6 +14,8 @@ import { Inspector } from "./panels.js";
 import { IS_MAC, Shortcuts, singleKeys } from "./shortcuts.js";
 import { Catalog, PROMPT } from "./catalog.js";
 import { BRAND_IDS, BrandPicker, brandLabel, brandOf, type BrandId } from "./brand.js";
+import { askLive, useLive, waiting } from "./live.js";
+import { LIVE_ASKS } from "./live-data.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
@@ -24,12 +26,13 @@ const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnost
 /** The first question: an answer with surfaces, bindings, local state and a chart. */
 const FIRST = "planned";
 const STORE_KEY = "parergon.studio.v3";
-/** Questions asked in this tab, so a reload keeps the conversation (its answers are recorded). */
+/** Questions asked in this tab, so a reload keeps the conversation. A model's answer is kept with its question. */
 const ASKED_KEY = "parergon.studio.asked";
-function loadAsked(): string[] {
+type Asked = string | { readonly prompt: string; readonly payload: MessageExample["payload"] };
+function loadAsked(): Asked[] {
   try {
     const v = JSON.parse(sessionStorage.getItem(ASKED_KEY) ?? "[]") as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    return Array.isArray(v) ? v.filter((x): x is Asked => typeof x === "string" || (typeof x === "object" && x !== null && typeof (x as { prompt?: unknown }).prompt === "string")) : [];
   } catch {
     return [];
   }
@@ -59,7 +62,7 @@ function loadSaved(): Saved {
 }
 
 /** The docs are published beside the Studio; a local server has only the Studio. */
-const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://kesh3805.github.io/parergon/docs/";
+const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://parergon.ostriumlabs.org/docs/";
 
 /** #s=<scenario>&p=<event>&n=<surface>/<node> */
 function readHash(hash = location.hash): { s?: string; p?: number; sel?: Selection; c?: string } {
@@ -107,8 +110,17 @@ function useThrottled<T>(value: T, active: boolean, ms: number): T {
 }
 
 let turnSeq = 0;
-function makeTurn(prompt: string): Turn {
+function makeTurn(asked: Asked, live = false): Turn {
   const id = `t${++turnSeq}`;
+  if (typeof asked !== "string") {
+    const example: MessageExample = { ...waiting(id), summary: "Planned by Gemini, and drawn from sample data it was not shown.", payload: asked.payload };
+    return { id, prompt: asked.prompt, example, payload: example.payload, matched: false, live: "answered" };
+  }
+  const prompt = asked;
+  if (live && !recordedFor(prompt)) {
+    const example = waiting(id);
+    return { id, prompt, example, payload: example.payload, matched: false, live: "waiting" };
+  }
   const matched = matchPrompt(prompt);
   const example = matched ?? offlineExample(`offline-${id}`);
   return { id, prompt, example, payload: example.payload, matched: matched !== undefined };
@@ -124,7 +136,7 @@ function runOf(turn: Turn): Run {
 export function App() {
   const boot = useMemo(() => ({ saved: loadSaved(), link: readHash() }), []);
   const [turns, setTurns] = useState<Turn[]>(() => {
-    const asked = loadAsked().map(makeTurn);
+    const asked = loadAsked().map((a) => makeTurn(a));
     if (asked.length > 0 && (boot.link.s === undefined || asked.some((t) => t.example.id === boot.link.s))) return asked;
     const first = EXAMPLES.find((e) => e.id === (boot.link.s ?? FIRST)) ?? EXAMPLES[0]!;
     return [makeTurn(first.prompt)];
@@ -136,7 +148,7 @@ export function App() {
   const [activeId, setActiveId] = useState<string>(() => booted.id);
   useEffect(() => {
     try {
-      sessionStorage.setItem(ASKED_KEY, JSON.stringify(turns.map((t) => t.prompt)));
+      sessionStorage.setItem(ASKED_KEY, JSON.stringify(turns.flatMap<Asked>((t) => (t.live === "answered" ? [{ prompt: t.prompt, payload: t.example.payload as MessageExample["payload"] }] : t.live ? [] : [t.prompt]))));
     } catch {
       /* storage blocked: a reload starts over */
     }
@@ -192,6 +204,7 @@ export function App() {
     if (!streamingId) return;
     const run = runs.find((r) => r.turn.id === streamingId);
     if (!run) return setStreamingId(undefined);
+    if (run.turn.live === "waiting") return;
     const pos = posOf(run);
     if (pos >= run.steps.length) return setStreamingId(undefined);
     if (speed === "instant") {
@@ -209,16 +222,21 @@ export function App() {
     setStreamingId(undefined);
   }, [streamingId]);
 
+  const live = useLive();
   const ask = useCallback(
     (prompt: string) => {
       finishStreaming();
-      const turn = makeTurn(prompt);
+      const turn = makeTurn(prompt, live);
+      if (turn.live === "waiting")
+        void askLive(turn.id, prompt).then(({ live, example }) =>
+          setTurns((all) => all.map((t) => (t.id === turn.id ? { id: t.id, prompt, example, payload: example.payload, matched: false, live } : t))),
+        );
       setTurns((all) => [...all, turn]);
       setPositions((p) => ({ ...p, [turn.id]: 0 }));
       setStreamingId(turn.id);
       setActiveId(turn.id);
     },
-    [finishStreaming],
+    [finishStreaming, live],
   );
   const replay = useCallback(
     (id: string) => {
@@ -244,8 +262,8 @@ export function App() {
   const scenario = run?.scenario;
   const steps = run?.steps ?? [];
   const livePosition = run ? posOf(run) : 0;
-  const live = run !== undefined && streamingId === run.turn.id;
-  const position = useThrottled(livePosition, live, 250);
+  const running = run !== undefined && streamingId === run.turn.id;
+  const position = useThrottled(livePosition, running, 250);
   const setPosition = useCallback(
     (n: number) => {
       if (!run) return;
@@ -270,10 +288,10 @@ export function App() {
   useEffect(() => {
     if (space === "catalog") return history.replaceState(null, "", `#c=${component ?? "Kpi"}`);
     if (!turn) return history.replaceState(null, "", location.pathname);
-    const q = new URLSearchParams(turn.matched ? { s: turn.example.id, ...(live ? {} : { p: String(position) }) } : {});
+    const q = new URLSearchParams(turn.matched ? { s: turn.example.id, ...(running ? {} : { p: String(position) }) } : {});
     if (selection && !selection.refused) q.set("n", `${selection.surfaceId}/${selection.nodeId}`);
     history.replaceState(null, "", q.size ? `#${q.toString()}` : location.pathname);
-  }, [turn, live, position, selection, space, component]);
+  }, [turn, running, position, selection, space, component]);
   // The Studio only replaces its own link, so a hash change is the person following one.
   useEffect(() => {
     const onHash = (e: HashChangeEvent) => {
@@ -536,7 +554,7 @@ export function App() {
       ? `Answer complete.${lastRefused > 0 ? ` ${lastRefused} ${lastRefused === 1 ? "surface" : "surfaces"} refused.` : ""}`
       : "";
   const asked = new Set(turns.map((t) => t.example.id));
-  const suggestions = turns.length === 0 ? [] : EXAMPLES.filter((e) => !asked.has(e.id));
+  const suggestions = turns.length === 0 ? [] : [...(live ? LIVE_ASKS.filter((q) => !turns.some((t) => t.prompt === q)) : []), ...EXAMPLES.filter((e) => !asked.has(e.id)).map((e) => e.prompt)];
 
   const inspectButton = (
     <button type="button" className={`toggle${inspect ? " on" : ""}`} aria-label="Inspect" aria-pressed={inspect} onClick={() => setInspect((v) => !v)} title="Inspect a node in an answer (I)">
@@ -656,7 +674,7 @@ export function App() {
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" /></svg>
             </button>
           ) : null}
-          <Composer onSend={ask} suggestions={suggestions} busy={streamingId !== undefined} />
+          <Composer onSend={ask} suggestions={suggestions} busy={streamingId !== undefined} live={live} />
         </section>
         {compact ? null : (
           <div
@@ -682,7 +700,7 @@ export function App() {
                   {turn.prompt}
                 </span>
               </div>
-              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={live} speed={speed} onSpeed={setSpeed} brand={brandId} />
+              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={running} speed={speed} onSpeed={setSpeed} brand={brandId} />
               <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
                 <Inspector model={model} />
               </aside>

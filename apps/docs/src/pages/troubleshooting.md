@@ -38,4 +38,4 @@ The reason is written above the table. Most often a `unit` is missing, a line ha
 
 ## Testing plans
 
-`normalizeMessage` and `validateSurface` from `@parergon/core` run without a browser, so a unit test can check the plans your model sends. The [Studio](https://kesh3805.github.io/parergon/studio/) exports any of its answers as a Vitest test.
+`normalizeMessage` and `validateSurface` from `@parergon/core` run without a browser, so a unit test can check the plans your model sends. The [Studio](https://parergon.ostriumlabs.org/studio/) exports any of its answers as a Vitest test.

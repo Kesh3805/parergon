@@ -126,34 +126,27 @@ jobs:
           retention-days: 30
 
   deploy:
-    name: Deploy the landing page, showcase, Studio and docs to GitHub Pages
+    name: Deploy the site and its Worker to Cloudflare
     needs: [verify, e2e, pictures, metrics]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: cloudflare
+      url: https://parergon.ostriumlabs.org/
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Not deployed. The repository has no CLOUDFLARE_API_TOKEN secret."
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v7
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: pnpm/action-setup@v6
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm site
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          # A second attempt uploads again, and two files of one name stop the deployment.
-          name: github-pages-${{ github.run_attempt }}
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v5
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: pnpm install --frozen-lockfile && pnpm site && pnpm --filter @parergon/worker run ship

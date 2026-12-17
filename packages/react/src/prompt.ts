@@ -509,7 +509,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
     // The component would refuse to leave one out of the sum, and so would show nothing.
     const many = node.type === "WhatIf" && isRecord(props["factors"]) && Object.keys(props["factors"]).length > 4;
-    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
+    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...repeated(node, props, own.has("Groups")), ...scaled(node), ...mixed(node, props, data, annotations)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -533,6 +533,19 @@ function misspelt(rows: readonly Record<string, unknown>[], filter: { readonly [
   });
 }
 
+const DATE = /^\d{4}(-\d\d(-\d\d)?)?$/;
+const WRITTEN: { readonly [length: number]: string } = { 4: "YYYY", 7: "YYYY-MM", 10: "YYYY-MM-DD" };
+/** A day compared with months, or a month with days. They are compared as text, so "2026-03" is before "2026-03-01" and March would be left out. */
+function otherDates(rows: readonly Record<string, unknown>[], filter: { readonly [key: string]: unknown }): string[] {
+  const field = filter["field"] as string;
+  const held = rows.map((r) => r[field]).filter((v) => v !== null && v !== undefined);
+  const length = typeof held[0] === "string" ? held[0].length : 0;
+  if (!held.every((v) => typeof v === "string" && v.length === length && DATE.test(v))) return [];
+  // A longer lte takes in the whole month, and a shorter gte begins with it: those two are right as they are.
+  const asked = [filter["eq"], filter["ne"], ...(Array.isArray(filter["in"]) ? (filter["in"] as unknown[]) : []), ...[filter["gte"]].filter((v) => String(v).length > length), ...[filter["lte"]].filter((v) => String(v).length < length)];
+  return asked.flatMap((v) => (typeof v === "string" && DATE.test(v) && v.length !== length ? [`${JSON.stringify(field)} is written ${WRITTEN[length]}, so ${JSON.stringify(v)} leaves out rows it should take in. Write it the same way`] : []));
+}
+
 /** Field names in pipes that the rows do not have: a filter on one would leave nothing, and a sum would be empty. */
 function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations | undefined): string[] {
   if (isBinding(props)) {
@@ -542,7 +555,7 @@ function pipedFields(props: unknown, data: unknown, annotations: DataAnnotations
     const fields = (props.pipe ?? []).flatMap((op): readonly string[] => ("filter" in op ? [op.filter.field] : "sort" in op ? [op.sort.field] : "select" in op ? op.select : "sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
     const added = (props.pipe ?? []).flatMap((op) => ("sum" in op ? [op.sum] : "avg" in op ? [op.avg] : "min" in op ? [op.min] : "max" in op ? [op.max] : []));
     const asked = (props.pipe ?? []).flatMap((op) => ("filter" in op ? [op.filter] : []));
-    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f)), ...asked.flatMap((f) => misspelt(rows, f))].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
+    return [...[...new Set(fields)].flatMap((f) => lacks(rows, f)), ...added.flatMap((f) => notNumber(rows, f)), ...asked.flatMap((f) => [...misspelt(rows, f), ...otherDates(rows, f)])].map((m) => `pipe on ${JSON.stringify(props.path)}: ${m}`);
   }
   return typeof props === "object" && props !== null ? Object.values(props).flatMap((v) => pipedFields(v, data, annotations)) : [];
 }
@@ -642,6 +655,18 @@ function apart(node: ComponentNode, resolved: { readonly [key: string]: unknown 
   const tops = y.map((f) => ({ f, top: rows.reduce((n: number, r) => (isRecord(r) && typeof r[String(f)] === "number" ? Math.max(n, Math.abs(r[String(f)] as number)) : n), 0) })).filter((t) => t.top > 0);
   const [least, most] = [tops.reduce((a, b) => (b.top < a.top ? b : a), tops[0]!), tops.reduce((a, b) => (b.top > a.top ? b : a), tops[0]!)];
   return tops.length > 1 && most.top > APART * least.top ? [`y: ${JSON.stringify(least.f)} is too small to see beside ${JSON.stringify(most.f)}. Give each a chart of its own`] : [];
+}
+
+/** The prop that names each mark in a chart, where every name should come once. */
+const ONCE: { readonly [type: string]: string } = { LineChart: "x", BarChart: "x", DonutChart: "label", Mix: "name", Ranking: "label" };
+/** Rows that were not added up: a category twice in a donut has two shares, and three regions in one line are a zigzag. */
+function repeated(node: ComponentNode, resolved: { readonly [key: string]: unknown }, groups: boolean): string[] {
+  const prop = ONCE[node.type];
+  const [field, rows] = [prop && node.props[prop], resolved["data"]];
+  // A filter the reader has yet to pick lets every row through. Picked, it may leave one for each name.
+  if (typeof field !== "string" || !Array.isArray(rows) || JSON.stringify(node.props["data"] ?? null).includes('{"state":')) return [];
+  const names = rows.filter(isRecord).map((r) => r[field]).filter((v) => v !== null && v !== undefined);
+  return new Set(names).size < names.length ? [`${prop}: more than one row has the same ${JSON.stringify(field)}, so it would be drawn more than once. ${groups ? "Add them up with Groups, or filter" : "Filter"} to one row for each`] : [];
 }
 
 /** Asks for the answer again, with what was wrong. Send it after the reply it is about. */

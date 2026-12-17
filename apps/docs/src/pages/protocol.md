@@ -71,4 +71,4 @@ Each has a `code`, a `severity`, a `message` and where it happened. They never c
 | `a2ui` | What an A2UI agent sent and did not get |
 | `host`, `render` | Your own input was not valid, or a component threw |
 
-The [Studio](https://kesh3805.github.io/parergon/studio/) shows all of this for real answers, event by event.
+The [Studio](https://parergon.ostriumlabs.org/studio/) shows all of this for real answers, event by event.

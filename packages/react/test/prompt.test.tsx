@@ -203,6 +203,28 @@ describe("readPlan", () => {
 });
 
 describe("checkPlan", () => {
+  it("catches rows that were not added up, which a chart would draw twice", () => {
+    const sold = { products: [{ name: "Shell", category: "Clothing", revenue: 3 }, { name: "Socks", category: "Clothing", revenue: 1 }, { name: "Tent", category: "Shelter", revenue: 2 }] };
+    const donut = (label: string, pipe?: object[]) => checkPlan(surfaceOf({ show: { type: "DonutChart", props: { title: "Revenue", data: { path: "/products", ...(pipe ? { pipe } : {}) }, label, value: "revenue" } } }), everything, { data: sold });
+    expect(donut("category")).toEqual([expect.stringMatching(/label: more than one row has the same "category".*Groups/)]);
+    expect(donut("name")).toEqual([]);
+    expect(donut("category", [{ filter: { field: "name", in: ["Shell", "Tent"] } }])).toEqual([]);
+    // Until the reader picks one, every row is let through.
+    expect(donut("category", [{ filter: { field: "name", eq: { state: "name" } } }])).toEqual([]);
+  });
+
+  it("catches a day compared with months, which would leave the month out", () => {
+    const dated = { months: [{ month: "2026-03", revenue: 10 }, { month: "2026-04", revenue: 20 }], days: [{ day: "2026-03-01", revenue: 1 }, { day: "2026-03-31", revenue: 2 }] };
+    const total = (path: string, filter: object) => checkPlan(surfaceOf({ show: { type: "Kpi", props: { label: "March", value: { path, pipe: [{ filter }, { sum: "revenue" }] } } } }), everything, { data: dated });
+    expect(total("/months", { field: "month", gte: "2026-03-01", lte: "2026-03-31" })).toEqual([expect.stringContaining(`"month" is written YYYY-MM, so "2026-03-01" leaves out`)]);
+    expect(total("/days", { field: "day", eq: "2026-03" })).toEqual([expect.stringContaining(`"day" is written YYYY-MM-DD, so "2026-03"`)]);
+    expect(total("/days", { field: "day", gte: "2026-03", lte: "2026-03" })).toHaveLength(1);
+    // Right as they are.
+    expect(total("/months", { field: "month", eq: "2026-03" })).toEqual([]);
+    expect(total("/months", { field: "month", gte: "2026-03", lte: "2026-04-30" })).toEqual([]);
+    expect(total("/days", { field: "day", gte: "2026-03", lte: "2026-03-31" })).toEqual([]);
+  });
+
   const check = (show: object, policy = {}) => checkPlan(surfaceOf({ show }), everything, { data, policy });
 
   it("finds nothing wrong with any business card's own example", () => {

@@ -17,13 +17,16 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - A gallery of every component in every state, and a check in CI that says which of them look different from the last version.
 - Units that say how a figure is stored: `"USD/100"` for cents and `"ratio"` for a number from 0 to 1.
 - `checkPlan` finds filter words spelled another way, cents and ratios a hundred times out, currencies mixed or mislabelled, fields that hold no numbers, and series too far apart to share a chart. `questionFor` takes `today` and `words`.
+- `checkPlan` also finds a day compared with months, which leaves the month out, and rows that were not added up before they were charted.
+- Live answers in the Studio. A question without a recorded answer goes to Gemini through `apps/worker`, which also serves the site.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 
 ### Changed
 
 - `Receipt` says when a bill adds up, and not only when it does not.
-- The landing page shows one answer before and after, side by side.
+- The site is at [parergon.ostriumlabs.org](https://parergon.ostriumlabs.org/), on Cloudflare. It was on GitHub Pages.
+- The landing page shows one answer before and after, side by side, and has a switch between light and dark.
 - `checkBrand` and `contrast` moved to `@parergon/react/brand`.
 - `createEngineStore` keeps no log unless you pass `record: true`.
 - `ParergonMessage` with `store` needs `messageId`, and the types say so.

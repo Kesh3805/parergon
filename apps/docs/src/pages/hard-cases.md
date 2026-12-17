@@ -21,4 +21,4 @@ This is the same data in a narrow chat column. Components measure the space they
 
 ## Try your own
 
-Edit the data of any component in the [Studio](https://kesh3805.github.io/parergon/studio/), and look at it on a phone, in the dark and from right to left before you ship.
+Edit the data of any component in the [Studio](https://parergon.ostriumlabs.org/studio/), and look at it on a phone, in the dark and from right to left before you ship.
