@@ -47,7 +47,7 @@ for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
 test("a kept theme is there before any of the page's own script", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.addInitScript(() => localStorage.setItem("parergon.landing.theme", "light"));
-  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.route("**/files/*.js", (route) => route.abort());
   await page.goto("/");
   expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector(".work [data-parergon-theme]")!.getAttribute("data-parergon-theme")])).toEqual(["rgb(223, 227, 228)", "light"]);
 });

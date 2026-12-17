@@ -3,7 +3,7 @@
  * the Studio and the docs under showcase/, studio/ and docs/. Assets use relative URLs, so the site works under any path. Needs the packages built.
  */
 import { execSync } from "node:child_process";
-import { cpSync, existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -23,3 +23,14 @@ renameSync(`${root}_site/docs/404.html`, `${root}_site/404.html`);
 const always = "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n";
 const kept = ["", "/docs", "/showcase", "/studio"].map((at) => `${at}/files/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
 writeFileSync(`${root}_site/_headers`, [`/*\n${always}`, ...kept].join("\n"));
+
+// Every file that a page asks for is there. A page in a folder that asks from the wrong place looks right in the build and has no styles on the site.
+const pages = readdirSync(`${root}_site`, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
+for (const page of pages) {
+  // A page is asked for at any address that has nothing on it, so the 404 page has to name its files from the root.
+  const at = new URL(page.replaceAll("\\", "/"), "http://site/");
+  for (const [, ref] of readFileSync(`${root}_site/${page}`, "utf8").matchAll(/(?:href|src)="([^"#:]+\.(?:js|css|svg|png|woff2|json))"/g)) {
+    if (!existsSync(`${root}_site${decodeURIComponent(new URL(ref, at).pathname)}`)) throw new Error(`${page} asks for ${ref}, which is not there`);
+  }
+}
+console.log(`${pages.length} pages, and every file they ask for is there.`);
