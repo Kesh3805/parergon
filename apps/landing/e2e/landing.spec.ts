@@ -18,6 +18,40 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
+  test(`the ${other} theme can be chosen on a ${system} system, and is kept`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: system });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Dark theme" });
+    const look = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector(".work .prg-surface")!).color]);
+    await expect(button).toHaveAttribute("aria-pressed", String(system === "dark"));
+    const before = await look();
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
+    const after = await look();
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[1]).not.toBe(before[1]);
+    expect(await axe(page)).toEqual([]);
+    await page.reload();
+    await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
+    expect(await look()).toEqual(after);
+    // Back to what the system has: nothing is kept, and it follows the system again.
+    await button.click();
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    await page.emulateMedia({ colorScheme: other });
+    await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
+    expect(await look()).toEqual(after);
+  });
+}
+
+test("a kept theme is there before any of the page's own script", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("parergon.landing.theme", "light"));
+  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.goto("/");
+  expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector(".work [data-parergon-theme]")!.getAttribute("data-parergon-theme")])).toEqual(["rgb(223, 227, 228)", "light"]);
+});
+
 test("dragging June changes the answer and not the plan", async ({ page }) => {
   await page.goto("/");
   const total = page.locator(".work .prg-kpi-value");
