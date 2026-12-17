@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "automatic/", "business-cards/", "hard-cases/", "actions/", "custom-components/", "theming/", "models-and-agents/", "components/", "components/choices/", "api/", "protocol/", "security/", "accessibility/", "status/"];
+const PAGES = ["", "quick-start/", "how-it-works/", "data/", "streaming/", "automatic/", "business-cards/", "agent-cards/", "hard-cases/", "actions/", "custom-components/", "theming/", "models-and-agents/", "components/", "components/choices/", "api/", "protocol/", "security/", "accessibility/", "status/"];
 
 /** Page errors and console errors are failures, whatever the test is about. */
 test.beforeEach(({ page }) => {
@@ -82,6 +82,15 @@ test("an action asks first, then reports what the app said", async ({ page }) =>
   await expect(live.getByText("Change to 13 seats?")).toBeVisible();
   await live.getByRole("button", { name: /confirm|yes|continue/i }).click();
   await expect(live.getByText("Changed to 13 seats.")).toBeVisible();
+});
+
+test("an approval is passed on, and the card says approved only once the app has", async ({ page }) => {
+  await page.goto("agent-cards/");
+  const live = await ready(page);
+  await expect(live).toContainText("Needs an answer");
+  await live.getByRole("button", { name: "Approve" }).click();
+  await expect(live).toContainText("Approved");
+  await expect(live.getByRole("button", { name: "Approve" })).toHaveCount(0);
 });
 
 test("search opens from the keyboard, finds a component and goes there", async ({ page }) => {

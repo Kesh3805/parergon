@@ -12,7 +12,7 @@ function show(nodes: Record<string, { type: string; props: object; children?: st
   const message = { id: "m", status: "complete", parts: [{ type: "surface", id: "s", surface: { id: "s", revision: 0, rootId: "root", nodes: Object.fromEntries(Object.entries(nodes).map(([id, n]) => [id, { id, ...n }])) } }] };
   const { container } = render(<ParergonProvider><ParergonMessage message={message as never} data={data} descriptors={descriptors} mode="planned" /></ParergonProvider>);
   expect(container.querySelector(".prg-omitted")).toBeNull();
-  return { container, lines: [...container.querySelectorAll(".prg-source")].map((el) => el.textContent) };
+  return { container, lines: [...container.querySelectorAll(".prg-from")].map((el) => el.textContent) };
 }
 const two = { root: { type: "Stack", props: {}, children: ["a", "c"] }, a: kpi("Revenue", "/revenue"), c: chart };
 
@@ -36,7 +36,7 @@ describe("Where figures come from", () => {
     const card = { root: { type: "Card", props: {}, children: ["g", "c"] }, g: { type: "Grid", props: {}, children: ["a", "b"] }, a: kpi("Revenue", "/revenue"), b: kpi("Orders", "/orders"), c: chart };
     const { container, lines } = show(card, [from("/revenue", "Ledger"), from("/orders", "Ledger"), from("/rows", "Warehouse")]);
     expect(lines).toEqual(["Revenue, Orders: Ledger. Trend: Warehouse"]);
-    expect(container.querySelector(".prg-card > .prg-source, .prg-card .prg-source")).not.toBeNull();
+    expect(container.querySelector(".prg-card > .prg-from, .prg-card .prg-from")).not.toBeNull();
     expect(show(card, [from("/revenue", "Ledger")]).lines).toEqual(["Revenue: Ledger"]);
   });
 

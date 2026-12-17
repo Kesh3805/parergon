@@ -6,6 +6,7 @@ import type { Diagnostic, EngineStore, Policy, Registry } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Theme } from "@parergon/react";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
+import { everything } from "./everything.js";
 import type { DockTab, Selection } from "./model.js";
 import { boxOf, nodeElement, Outline, selectionFrom, useMore, type Box } from "./overlay.js";
 import { makeStore, refusedSurfaces, type Scenario, type Step } from "./trace.js";
@@ -154,7 +155,7 @@ export const ChatTurn = memo(function ChatTurn({
   return (
     <li className="turn">
       <div className="frame">
-      <p className="bubble">{turn.prompt}</p>
+      <h2 className="bubble">{turn.prompt}</h2>
       <article className="answer" data-active={active || undefined} aria-label={`Answer to: ${turn.prompt}`}>
         <div className="answer-main">
           <div
@@ -184,7 +185,7 @@ export const ChatTurn = memo(function ChatTurn({
                   </span>
                 ) : null}
                 {position > 0 ? (
-                  <ParergonProvider theme={theme} actions={actions} {...(brand ? { brand } : {})} {...(onRenderDiagnostic ? { onDiagnostic: onRenderDiagnostic } : {})}>
+                  <ParergonProvider registry={everything} theme={theme} actions={actions} {...(brand ? { brand } : {})} {...(onRenderDiagnostic ? { onDiagnostic: onRenderDiagnostic } : {})}>
                     <ParergonMessage
                       key={scenario.messageId}
                       store={store}

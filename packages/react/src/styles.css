@@ -1068,17 +1068,17 @@
   max-width: none;
 }
 /* Where the figures come from, in the host's words. */
-.prg-source {
+.prg-from {
   margin: 10px 0 0;
   padding-inline: var(--prg-pad);
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
   line-height: 1.45;
 }
-.prg-stack > .prg-node > .prg-source {
+.prg-stack > .prg-node > .prg-from {
   margin-top: -6px;
 }
-:is(.prg-card, .prg-form) .prg-source {
+:is(.prg-card, .prg-form) .prg-from {
   margin: 0;
   padding: 0;
 }

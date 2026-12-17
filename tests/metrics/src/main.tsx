@@ -2,6 +2,7 @@
 import "@parergon/react/styles.css";
 import "@parergon/react/extras.css";
 import "@parergon/react/packs.css";
+import "@parergon/react/agents.css";
 import { replay, type JsonValue, type NormalizedMessageInput, type StreamEvent } from "@parergon/core";
 import { createEngineStore, ParergonMessage, ParergonProvider, registryFromCatalog, type Catalog, type CatalogEntry, type ComponentRenderProps, type EngineStore, type HostAction, type ParergonMessageProps } from "@parergon/react";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";

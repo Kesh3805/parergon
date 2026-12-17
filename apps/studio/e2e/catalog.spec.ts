@@ -8,7 +8,7 @@ test.describe("catalog", () => {
       test.setTimeout(360_000);
       await page.goto("/#c=Kpi");
       const items = page.getByRole("navigation", { name: "Components" }).locator("section").getByRole("listitem");
-      await expect(items).toHaveCount(99);
+      await expect(items).toHaveCount(114);
       const names = await items.locator("b").allTextContents();
       await page.getByRole("button", { name: theme, exact: true }).click();
       // The whole page once; after that only what a choice changes. The list is the same each time.

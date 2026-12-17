@@ -40,7 +40,7 @@ test.describe("flagship experiences (PRD §4)", () => {
     await expect(chart).toHaveAttribute("aria-label", /from Jan to Mar/);
     await expect(total).toHaveText("$1,265,000");
     await expect(sentence).toContainText("The first quarter brought in $1,265,000, a change of 3.3%");
-    await expect(r.locator(".prg-source")).toHaveText("Source: Sample sales data, as of Jun 30, 2026");
+    await expect(r.locator(".prg-from")).toHaveText("Source: Sample sales data, as of Jun 30, 2026");
     await expect(r.locator(".prg-ranking-name").first()).toHaveText("North");
   });
 
@@ -68,7 +68,7 @@ test.describe("flagship experiences (PRD §4)", () => {
     await page.keyboard.press("ArrowRight");
     await expect(r.locator(".prg-kpi-value")).toHaveText("$5,743");
     await expect(r.locator(".prg-kpi-change")).toContainText("$2,943");
-    await expect(r.locator(".prg-source")).toHaveText("Source: Calculated by this page from the rate and the years");
+    await expect(r.locator(".prg-from")).toHaveText("Source: Calculated by this page from the rate and the years");
     await expect(r.getByRole("img", { name: /^Line chart/ })).toHaveAttribute("aria-label", /to \$5,743/);
     await r.getByLabel("About 7 years").check();
     await expect(r.getByRole("status").filter({ hasText: "Not quite." })).toBeVisible();

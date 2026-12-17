@@ -66,6 +66,14 @@
       "types": "./dist/packs/examples.d.ts",
       "default": "./dist/packs/examples.js"
     },
+    "./agents": {
+      "types": "./dist/agents/index.d.ts",
+      "default": "./dist/agents/index.js"
+    },
+    "./agents/examples": {
+      "types": "./dist/agents/examples.d.ts",
+      "default": "./dist/agents/examples.js"
+    },
     "./prompt": {
       "types": "./dist/prompt.d.ts",
       "default": "./dist/prompt.js"
@@ -73,6 +81,7 @@
     "./styles.css": "./dist/styles.css",
     "./extras.css": "./dist/extras.css",
     "./packs.css": "./dist/packs.css",
+    "./agents.css": "./dist/agents.css",
     "./package.json": "./package.json"
   },
   "scripts": {

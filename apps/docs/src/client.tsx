@@ -3,6 +3,7 @@ import "@fontsource-variable/familjen-grotesk";
 import "@parergon/react/styles.css";
 import "@parergon/react/extras.css";
 import "@parergon/react/packs.css";
+import "@parergon/react/agents.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";

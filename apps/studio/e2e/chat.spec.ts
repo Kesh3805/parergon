@@ -162,3 +162,24 @@ test.describe("chat", () => {
     await expect.poll(() => log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(48);
   });
 });
+
+test("an agent asks before it acts, and the card says no more than that the answer was sent", async ({ page }) => {
+  await page.goto("/#s=agent");
+  const answer = page.getByRole("article", { name: /parcel Ana never got/ });
+  await expect(answer).toContainText("3 of 4 steps done", { timeout: 20_000 });
+  const approve = answer.getByRole("button", { name: "Approve" });
+  await expect(page.getByRole("status").filter({ hasText: "Answer complete" })).toBeAttached();
+  expect(await axe(page)).toEqual([]);
+  const decline = answer.getByRole("button", { name: "Decline" });
+  // Measured from each other: the page may scroll to what was pressed.
+  const apart = async () => {
+    const [a, d] = [await approve.boundingBox(), await decline.boundingBox()];
+    return [d!.x - a!.x, d!.y - a!.y];
+  };
+  const before = await apart();
+  await approve.click();
+  await expect(answer).toContainText("Your approval was sent");
+  expect(await apart()).toEqual(before);
+  await expect(decline).toHaveAttribute("aria-disabled", "true");
+  await expect(answer).toContainText("Needs an answer");
+});

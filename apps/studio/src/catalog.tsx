@@ -6,6 +6,7 @@ import type { Diagnostic } from "@parergon/core";
 import { ParergonMessage, ParergonProvider, type HostAction, type Theme } from "@parergon/react";
 import { everything, GROUPS } from "./everything.js";
 import { extraCatalog } from "@parergon/react/extras";
+import { agentCatalog, agentPacks } from "@parergon/react/agents";
 import { businessCatalog, packs } from "@parergon/react/packs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrandPicker, brandOf, type BrandId } from "./brand.js";
@@ -186,6 +187,7 @@ function ComponentPage({ type, theme, brand, onBrand }: { type: string; theme: T
         </div>
         {Object.hasOwn(extraCatalog, type) ? <p className="catalog-note">An extra, outside the default catalog: add extraCatalog from @parergon/react/extras to use it.</p> : null}
         {Object.hasOwn(businessCatalog, type) ? <p className="catalog-note">A business card, from @parergon/react/packs. In the {PACKS.filter(([, p]) => p.own.includes(type)).map(([id]) => id).join(" and ")} pack.</p> : null}
+        {Object.hasOwn(agentCatalog, type) ? <p className="catalog-note">A card for agents, from @parergon/react/agents. In the {Object.entries(agentPacks).find(([, p]) => p.own.includes(type))![0]} pack.</p> : null}
         {type === "Design" ? <p className="catalog-note">For a model able to design: add designCatalog from @parergon/react/packs beside a pack.</p> : null}
         {fixture?.note ? <p className="catalog-note">{fixture.note}</p> : null}
         {called ? (

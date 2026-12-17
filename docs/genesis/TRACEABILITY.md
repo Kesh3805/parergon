@@ -3,7 +3,17 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the second reader (ADR-037).
+**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the cards for agents (ADR-038).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 361 tests, React 709 and one marked as a known limit, trials 41, fixed questions 81, Worker 17, React 18 smoke 6, first load 44.99 KB of 45 KB |
+| `pnpm consumer` | passed, under React 18 and 19 |
+| Playwright in Edge | passed: docs 11, showcase 18, landing 13, Studio 76. Firefox and WebKit run in CI |
+| Independent review | an agent that had not written the cards proved 93 cases wrong. 92 were fixed and are kept as tests. Nobody has read the corrected version again |
+| Real models | not tried with these cards |
+
+**Run before it:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the second reader (ADR-037).
 
 | Check | Result |
 |---|---|

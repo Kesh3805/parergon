@@ -18,7 +18,7 @@ import { isNumber, None, vars, type P } from "../sets/shared.js";
 import { words } from "../statement.js";
 import type { CatalogEntry } from "../types.js";
 
-type Kind = "text" | "number" | "list" | "flag" | "any";
+type Kind = "text" | "number" | "list" | "lines" | "flag" | "any";
 export interface FieldSpec {
   readonly is: Kind;
   /** Other names it goes by. */
@@ -28,12 +28,14 @@ export interface FieldSpec {
   readonly of?: Spec;
 }
 export type Spec = { readonly [name: string]: FieldSpec };
-type Value<F extends FieldSpec> = F["is"] extends "text" ? string : F["is"] extends "number" ? number : F["is"] extends "list" ? readonly unknown[] : F["is"] extends "flag" ? boolean : unknown;
+type Value<F extends FieldSpec> = F["is"] extends "text" ? string : F["is"] extends "number" ? number : F["is"] extends "list" | "lines" ? readonly unknown[] : F["is"] extends "flag" ? boolean : unknown;
 export type Read<S extends Spec> = { readonly [K in keyof S]: Value<S[K]> | undefined };
 
 export const text = (or: readonly string[] = [], needed = false) => ({ is: "text", or, needed }) as const;
 export const num = (or: readonly string[] = [], needed = false) => ({ is: "number", or, needed }) as const;
 export const list = (or: readonly string[] = [], needed = false, of: Spec = {}) => ({ is: "list", or, needed, of }) as const;
+/** A list of texts. One text alone is a list of one. */
+export const lines = (or: readonly string[] = []) => ({ is: "lines", or }) as const;
 export const flag = (or: readonly string[] = [], needed = false) => ({ is: "flag", or, needed }) as const;
 export const any = (or: readonly string[] = [], needed = false) => ({ is: "any", or, needed }) as const;
 
@@ -45,6 +47,7 @@ const DECIMAL = /^-?(0|[1-9]\d{0,14})(\.\d{1,12})?$/;
 function as(kind: Kind, v: unknown): unknown {
   if (kind === "number") return isNumber(v) ? v : typeof v === "string" && DECIMAL.test(v) ? Number(v) : undefined;
   if (kind === "list") return Array.isArray(v) ? v : undefined;
+  if (kind === "lines") return Array.isArray(v) ? v : typeof v === "string" && v.trim() !== "" ? [v] : undefined;
   if (kind === "flag") return /^(true|yes|1)$/i.test(String(v)) ? true : /^(false|no|0)$/i.test(String(v)) ? false : undefined;
   if (kind === "text") return (typeof v === "string" && v !== "") || isNumber(v) ? String(v) : undefined;
   return v ?? undefined;
@@ -94,6 +97,18 @@ export function read<S extends Spec>(record: unknown, spec: S, fields?: Record<s
 /** Whether a field is there but could not be read, or was held back: a sum without it would be wrong. */
 export const unread = (r: object, ...names: string[]) => names.some((n) => ((r as { [UNREAD]?: string[] })[UNREAD] ?? []).includes(n));
 
+const CURRENCY = { currency: text(["ccy", "currencyCode"]) };
+/** What a record holds beside the fields a card found: nothing in it may go unsaid where a person has to agree. */
+export function restOf(record: Record<string, unknown>, spec: Spec): [name: string, value: unknown][] {
+  const used = new Set([...locate(record, spec), ...locate(record, CURRENCY)].map(([, key]) => key));
+  return Object.entries(record).filter(([k, v]) => !used.has(k) && v !== null && v !== undefined && v !== "");
+}
+/** Whether a field, under any of its names, holds something that could not be read as what it should be. */
+export const unclear = (record: Record<string, unknown>, spec: Spec, name: string) => {
+  const names = new Set([name, ...(spec[name]!.or ?? [])].map(plain));
+  return Object.entries(record).some(([k, v]) => names.has(plain(k)) && v !== null && v !== undefined && v !== "" && as(spec[name]!.is, v) === undefined);
+};
+
 /** Names that say nothing about what kind of thing a record is. */
 const COMMON = new Set(["name", "title", "label", "value", "amount", "total", "count", "date", "time", "at", "id", "type", "status", "state", "description", "category", "code", "items", "unit", "last", "min", "max", "low", "high", "from", "to", "events", "history", "updates", "steps"]);
 /** Whether any field found is one that tells this kind of record from others. */
@@ -127,7 +142,23 @@ export interface Meta {
   readonly currency: (record: unknown) => string | null | undefined;
   /** Whether the host withheld any of these or is still loading it, here or in a list inside. A figure worked out without it would be wrong. */
   readonly hides: (names: readonly string[], of?: Spec) => boolean;
+  /** Whether anything was held back in or under these: "input" when only its amount was. */
+  readonly within: (names: readonly string[], of?: Spec) => boolean;
+  /** Whether anything was held back outside all of the card's fields. */
+  readonly beyond: boolean;
+  /** The record as your app gave it. For a card of many, the first. */
+  readonly raw: Record<string, unknown>;
+  /** Something a card keeps for as long as it is on the page, whatever its data does meanwhile. */
+  readonly kept: { current: unknown };
   readonly id: string;
+  /** One of the card's own actions, when the plan gives it, and what it would send. */
+  readonly act: (name: string) => Act | undefined;
+}
+export interface Act {
+  /** The action of the app's that it names. */
+  readonly name: string;
+  readonly action: ReturnType<P<unknown>["action"]>;
+  readonly payload: Readonly<Record<string, unknown>> | undefined;
 }
 interface CardProps {
   readonly data: unknown;
@@ -165,7 +196,7 @@ export const checked = (base: StandardSchemaV1, look: (value: Loose, say: (messa
   },
 });
 export const currencyOf = (record: unknown, gone?: ReadonlySet<string>) => {
-  const r = read(record, { currency: text(["ccy", "currencyCode"]) }, undefined, gone);
+  const r = read(record, CURRENCY, undefined, gone);
   const c = r.currency;
   return unread(r, "currency") ? null : c && /^[a-z]{3}$/i.test(c) ? c.toUpperCase() : c;
 };
@@ -186,13 +217,16 @@ function Foot({ action, label }: { readonly action: ReturnType<P<CardProps>["act
   );
 }
 
-function make(type: string, about: string, spec: Spec, many: boolean, body: (found: never, meta: Meta) => ReactNode, role: "data" | "interactive" | "planning"): CatalogEntry<never> {
+type Role = "data" | "interactive" | "planning";
+function make(type: string, about: string, spec: Spec, many: boolean, body: (found: never, meta: Meta) => ReactNode, role: Role, acts: readonly string[] | null | undefined): CatalogEntry<never> {
   const needed = Object.keys(spec).filter((k) => spec[k]!.needed);
   const rest = Object.keys(spec).filter((k) => !spec[k]!.needed);
   const Body = body as unknown as (found: unknown, meta: Meta) => ReactNode;
-  function Card({ props, node, action, idPrefix }: P<CardProps>) {
+  function Card({ props: given, node, action, idPrefix }: P<CardProps>) {
+    const props: CardProps = acts ? { data: given.data } : given;
     const press = action("onPress");
-    const foot = props.onPress ? <Foot action={press} label={props.pressLabel ?? "Continue"} /> : null;
+    const kept = useRef<unknown>(undefined);
+    const foot = props.onPress && acts !== null ? <Foot action={press} label={props.pressLabel ?? "Continue"} /> : null;
     const records = many ? (Array.isArray(props.data) ? props.data : []) : [props.data];
     const fields = isRecord(props.fields) ? props.fields : {};
     const units = new Map<object, string | undefined>();
@@ -213,6 +247,13 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
     const all = [...new Set(units.values())];
     const mixed = unsure ? "A currency here is not known, so nothing is added up." : all.length > 1 ? "These are in different currencies, so they are not added up." : undefined;
     const hides = (names: readonly string[], of: Spec = spec) => gone.some((g) => g === "" || names.some((n) => [n, ...(of[n]?.or ?? []), ...(of === spec && typeof fields[n] === "string" ? [fields[n]] : [])].some((x) => plain(x) === g)));
+    const known = (names: readonly string[], of: Spec = spec) => new Set(names.flatMap((n) => [n, ...(of[n]?.or ?? []), ...(of === spec && typeof fields[n] === "string" ? [fields[n]] : [])]).map(plain));
+    const within = (names: readonly string[], of?: Spec) => ways.some((w) => w.length === 0 || w.some((t) => known(names, of).has(t)));
+    const beyond = ways.some((w) => w.length > 0 && !known([...Object.keys(spec), "currency", "ccy", "currencyCode"]).has(w[0]!));
+    const act = (name: string): Act | undefined => {
+      const ref = (given as unknown as Record<string, unknown>)[name];
+      return isRecord(ref) ? { name: String(ref["action"]), action: action(name), payload: isRecord(ref["payload"]) ? ref["payload"] : undefined } : undefined;
+    };
     const state = stateOf(node, "/data");
     if (found.length === 0) {
       const lacks = needed.filter((k) => !records.some((r) => read(r, spec, fields, here)[k] !== undefined));
@@ -225,7 +266,7 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
     const left = many ? records.length - found.length : 0;
     return (
       <section className={`prg-x prg-o prg-${type.toLowerCase()}`} aria-labelledby={`${idPrefix}-h`}>
-        <Draw body={Body} found={many ? found : found[0]} meta={{ title: props.title, unit: all[0], unitOf: (r) => units.get(r), mixed, whole: left === 0, read: (r, of) => read(r, of, undefined, inside), currency: (r) => currencyOf(r, inside), hides, id: idPrefix }} />
+        <Draw body={Body} found={many ? found : found[0]} meta={{ title: props.title, unit: all[0], unitOf: (r) => units.get(r), mixed, whole: left === 0, read: (r, of) => read(r, of, undefined, inside), currency: (r) => currencyOf(r, inside), hides, within, beyond, raw: isRecord(records[0]) ? records[0] : {}, kept, id: idPrefix, act }} />
         {left > 0 ? <p className="prg-x-note">{left === 1 ? "1 row is left out: it has" : `${left} rows are left out: they have`} no {named(needed)} that can be read.</p> : null}
         {foot}
       </section>
@@ -236,7 +277,8 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
       type,
       role,
       description: `${about} data: ${many ? "a list of records" : "a record"} with ${needed.join(", ")}${rest.length ? `, and if known ${rest.join(", ")}` : ""}.`,
-      props: checked(s.object({ data: s.any().optional(), title: s.string().optional(), unit: s.string().optional(), fields: s.any().optional(), onPress: actionRef().optional(), pressLabel: s.string().optional() }), ({ fields }, say) => {
+      // A card that asks for an answer takes nothing from the plan but the record: no other name for a field, which could hide a risk, and no currency.
+      props: checked(s.object({ data: s.any().optional(), ...(acts ? Object.fromEntries(acts.map((name) => [name, actionRef().optional()])) : { title: s.string().optional(), unit: s.string().optional(), fields: s.any().optional(), ...(acts === null ? {} : { onPress: actionRef().optional(), pressLabel: s.string().optional() }) }) }), ({ fields }: { fields?: unknown }, say) => {
         if (fields === undefined || fields === null) return;
         if (!isRecord(fields)) return say("expected { the card's name for a field: your name for it }", "fields");
         for (const [k, v] of Object.entries(fields)) {
@@ -246,7 +288,8 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
       }) as never,
       bindable: ["data"],
       requiresBinding: ["data"],
-      actionProps: ["onPress"],
+      // With null it takes no action at all: a button with any label could send an approval.
+      actionProps: acts ?? (acts === null ? [] : ["onPress"]),
     },
     component: Card as never,
   };
@@ -263,8 +306,8 @@ function make(type: string, about: string, spec: Spec, many: boolean, body: (fou
 /** A component of its own, so that a card's hooks run only when there is something to draw. */
 const Draw = ({ body, found, meta }: { readonly body: (found: unknown, meta: Meta) => ReactNode; readonly found: unknown; readonly meta: Meta }) => body(found, meta);
 
-export const one = <const S extends Spec>(type: string, about: string, spec: S, body: (r: Read<S>, meta: Meta) => ReactNode, role: "data" | "interactive" | "planning" = "data") => make(type, about, spec, false, body as never, role);
-export const many = <const S extends Spec>(type: string, about: string, spec: S, body: (rows: readonly Read<S>[], meta: Meta) => ReactNode, role: "data" | "interactive" | "planning" = "data") => make(type, about, spec, true, body as never, role);
+export const one = <const S extends Spec>(type: string, about: string, spec: S, body: (r: Read<S>, meta: Meta) => ReactNode, role: Role = "data", acts?: readonly string[] | null) => make(type, about, spec, false, body as never, role, acts);
+export const many = <const S extends Spec>(type: string, about: string, spec: S, body: (rows: readonly Read<S>[], meta: Meta) => ReactNode, role: Role = "data", acts?: readonly string[] | null) => make(type, about, spec, true, body as never, role, acts);
 
 /* What the cards are made of ---------------------------------------------------------------------- */
 
@@ -417,6 +460,7 @@ export function moment(value: string | undefined, year?: string) {
     year: day?.slice(0, 4),
     clock,
     utc,
+    /** When it was, to the minute, for a time that says its zone. */
     at: day && clock && zone ? Date.parse(`${day}T${clock}${zone.toUpperCase()}`) : undefined,
     // "24:00" and "25:10" are written as they came: the day alone would hide that there was a time.
     text: (hour !== undefined && !clock ? undefined : [formatDate(day, day?.slice(0, 4) !== year), [clock, utc].filter(Boolean).join(" ")].filter(Boolean).join(", ")) || value,
