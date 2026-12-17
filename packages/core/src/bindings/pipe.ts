@@ -108,7 +108,8 @@ export function applyPipe(input: unknown, pipe: readonly PipeOp[], state: { read
       const gte = operand(f.gte);
       const lte = operand(f.lte);
       current = rows.filter((row) => {
-        const v = field(row, f.field);
+        // Not there and null are both no value, so `ne: null` leaves the rows that have one.
+        const v = field(row, f.field) ?? null;
         if (eq.set && v !== eq.value) return false;
         if (ne.set && v === ne.value) return false;
         // A value that is not there is neither more nor less than anything.

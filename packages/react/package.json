@@ -1,8 +1,8 @@
 {
   "name": "@parergon/react",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "React renderer and component catalog for Parergon.",
+  "description": "Show AI answers as charts, tables and forms in React. The model picks the components, and your app supplies every figure.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {
@@ -21,8 +21,13 @@
     "markdown",
     "charts",
     "a2ui",
-    "ai-sdk"
+    "ai-sdk",
+    "ag-ui"
   ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

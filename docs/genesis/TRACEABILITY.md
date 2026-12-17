@@ -3,7 +3,17 @@
 Verification levels: `—` not started · `impl` implemented · `unit` unit tested · `integ` integration tested · `browser` browser verified · `bench` benchmarked · `review` independently reviewed.
 A level is only recorded after the corresponding test **passed** in this repository.
 
-**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the business cards and took the card out of the showcase's left column.
+**Last run:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the coverage checks, the fixed questions, the AG-UI adapter and the installable packages (ADR-035).
+
+| Check | Result |
+|---|---|
+| `pnpm verify` | passed: core 361 tests, React 508, fixed questions 63, Worker 13, React 18 smoke 6, first load 45.00 KB of 45 KB |
+| `pnpm consumer` | passed: both packages packed, installed with npm outside the repository and type-checked, loaded, drawn and built under React 18.3.1 and 19.3.1. The AI SDK example ran from the packed copies against a stand-in model |
+| Playwright in Edge | passed: landing 13, Studio 60, showcase 18, docs 10 |
+| Real models | 24 questions each, see [prompt-trial.md](../prompt-trial.md) |
+| Firefox and WebKit | not run here, only in CI |
+
+**Run before it:** 17 Dec 2026, Node 24.19.0, Windows 11, on the change that added the business cards and took the card out of the showcase's left column.
 
 | Check | Result |
 |---|---|
@@ -11,7 +21,7 @@ A level is only recorded after the corresponding test **passed** in this reposit
 | Playwright in Edge | docs 10 of 10, showcase 18 of 18, Studio 31 of 32. The one failure was the test itself, which followed a link to a component that does not exist. Corrected, it passed three times alone; the whole Studio suite was not run again |
 | Firefox and WebKit | not run here, only in CI |
 
-Two hostile reviews by agents found the faults the cards were corrected for. No person outside the project has reviewed them, and no real model has been measured choosing them.
+Two hostile reviews by agents found the faults the cards were corrected for. No person outside the project has reviewed them, and no real model had been measured choosing them at the time.
 
 **Run before it:** 16 Dec 2026, Node 24.19.0, Windows 11, on faster updates and cheaper card shadows (ADR-024).
 
@@ -103,7 +113,7 @@ Two hostile reviews by agents found the faults the cards were corrected for. No 
 
 | ID | Requirement | Implementation unit | Acceptance tests | Status |
 |---|---|---|---|---|
-| P14 | Protocol adapters: A2UI v1.0 subset, AG-UI events, compatibility fixtures | `core/adapters/a2ui*.ts` (ADR-020) | `core/test/a2ui.test.ts`; `react/test/a2ui.test.tsx` (the 43 official A2UI 1.0 examples, unmodified) | **partial**: A2UI **unit** and **integ**. The examples were looked at in Edge, on a light theme only. AG-UI is not started |
+| P14 | Protocol adapters: A2UI v1.0 subset, AG-UI events, compatibility fixtures | `core/adapters/a2ui*.ts` (ADR-020) | `core/test/a2ui.test.ts`; `react/test/a2ui.test.tsx` (the 43 official A2UI 1.0 examples, unmodified) | **partial**: A2UI **unit** and **integ**. The examples were looked at in Edge, on a light theme only. AG-UI: `core/adapters/ag-ui.ts`, **unit** only (`core/test/ag-ui.test.ts`, 135 tests whose events are checked against the schemas of `@ag-ui/core` 1.0.5). Not tried against a running agent |
 
 ## Flagship experiences (PRD §4) → showcase
 

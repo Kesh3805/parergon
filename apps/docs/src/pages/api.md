@@ -118,7 +118,7 @@ From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fi
 | `questionFor({ question, data, today, words, notes, suggestions })` | The question, with the data described by name and kind |
 | `shapeOf(data)` | That description alone |
 | `readPlan(reply, surfaceId)` | `{ ok: true, text, surface }`, or `{ ok: false, problem }` |
-| `checkPlan(surface, catalog, { data, annotations, policy })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
+| `checkPlan(surface, catalog, { data, annotations, policy, words, notes })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
 | `retryFor(problems)` | Asks the model to put them right |
 
 ## Units
@@ -149,4 +149,4 @@ These docs are drawn that way: each example is in the HTML before any script run
 
 ## Adapters
 
-From `@parergon/core/adapters`: `fromUIMessage` for the AI SDK, and `fromA2UI` and `createA2UISession` for A2UI. They are separate, so apps that do not use them do not load them.
+From `@parergon/core/adapters`: `fromUIMessage` for the AI SDK, `fromA2UI` and `createA2UISession` for A2UI, and `fromAGUI` and `createAGUISession` for AG-UI. They are separate, so apps that do not use them do not load them.

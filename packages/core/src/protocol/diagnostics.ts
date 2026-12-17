@@ -58,6 +58,10 @@ export type DiagnosticCode =
   | "a2ui.unsupported"
   | "a2ui.adapted"
   | "a2ui.untrusted"
+  // AG-UI adapter: refused input, events and features not honoured, data the host did not trust
+  | "agui.invalid"
+  | "agui.unsupported"
+  | "agui.untrusted"
   // rendering (renderers)
   | "render.error"
   | "action.failed"

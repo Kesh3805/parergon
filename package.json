@@ -13,6 +13,7 @@
     "test": "pnpm -r run test",
     "size": "pnpm -r run size",
     "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm smoke && pnpm size",
+    "consumer": "node scripts/consumer.mjs",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
     "e2e": "pnpm --filter @parergon/landing --filter @parergon/studio --filter @parergon/showcase --filter @parergon/docs --workspace-concurrency=1 run e2e",
     "metrics": "pnpm --filter @parergon/metrics run metrics",

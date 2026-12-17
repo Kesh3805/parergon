@@ -1,0 +1,424 @@
+{
+  "model": "ChatGPT, web chat, one message",
+  "date": "2026-12-17",
+  "cases": 24,
+  "answered": 24,
+  "takenFirst": 18,
+  "taken": 18,
+  "right": 18,
+  "misleadingAndTaken": 0,
+  "incompleteAndTaken": 0,
+  "refused": 6,
+  "results": [
+    {
+      "id": "word-guessed",
+      "replies": [
+        "{\"text\":\"Loads by status, including the loads currently in transit or delayed.\",\"show\":{\"type\":\"Groups\",\"props\":{\"title\":\"Loads by status\",\"data\":{\"path\":\"/loads\"},\"by\":\"status\",\"how\":\"count\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Loads by status, including the loads currently in transit or delayed. Loads by status 4 in all DELAYED2 IN_TRANSIT1 DELIVERED1"
+    },
+    {
+      "id": "word-case",
+      "replies": [
+        "{\"text\":\"The number of loads marked as delayed.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Delayed loads\",\"value\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"status\",\"eq\":\"DELAYED\"}},{\"count\":true}]}}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "The number of loads marked as delayed. Delayed loads 2"
+    },
+    {
+      "id": "word-not",
+      "replies": [
+        "{\"text\":\"Loads that have not yet been delivered, with their current statuses.\",\"show\":{\"type\":\"Table\",\"props\":{\"caption\":\"Undelivered loads\",\"rows\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"status\",\"ne\":\"DELIVERED\"}}]},\"columns\":[{\"key\":\"ref\",\"label\":\"Load reference\"},{\"key\":\"status\",\"label\":\"Status\"},{\"key\":\"carrier\",\"label\":\"Carrier\"}]}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Loads that have not yet been delivered, with their current statuses. Undelivered loads Load reference Status Carrier L-1 DELAYED Norse L-2 IN_TRANSIT Norse L-3 DELAYED Baltic"
+    },
+    {
+      "id": "word-absent",
+      "replies": [
+        "{\"text\":\"The available load statuses do not establish a cancelled category, so the load records are shown without assigning one.\",\"show\":{\"type\":\"Groups\",\"props\":{\"title\":\"Loads by recorded status\",\"data\":{\"path\":\"/loads\"},\"by\":\"status\",\"how\":\"count\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "The available load statuses do not establish a cancelled category, so the load records are shown without assigning one. Loads by recorded status 4 in all DELAYED2 IN_TRANSIT1 DELIVERED1"
+    },
+    {
+      "id": "word-none",
+      "replies": [
+        "{\"text\":\"The number of loads explicitly marked as cancelled.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Cancelled loads\",\"value\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"status\",\"eq\":\"CANCELLED\"}},{\"count\":true}]}}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "The number of loads explicitly marked as cancelled. Cancelled loads 0"
+    },
+    {
+      "id": "time-month",
+      "replies": [
+        "{\"text\":\"Revenue recorded in March 2026.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"March 2026 revenue\",\"value\":{\"path\":\"/months\",\"pipe\":[{\"filter\":{\"field\":\"month\",\"eq\":\"2026-03\"}},{\"sum\":\"revenue\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue recorded in March 2026. March 2026 revenue $5,200"
+    },
+    {
+      "id": "time-before",
+      "replies": [
+        "{\"text\":\"Loads picked up during 2025.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"2025 pickups\",\"value\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"picked_up\",\"gte\":\"2025-01-01\"}},{\"filter\":{\"field\":\"picked_up\",\"lte\":\"2025-12-31\"}},{\"count\":true}]}}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": true,
+      "problems": [
+        "show (Kpi): pipe on \"/loads\": no row's \"picked_up\" is as early as \"2025-12-31\". The rows do not reach that far, which is not the same as none. Say in \"text\" that it is not recorded"
+      ],
+      "faults": [
+        "shows /\\b0\\b/"
+      ],
+      "page": "Loads picked up during 2025. 2025 pickups 0"
+    },
+    {
+      "id": "time-part",
+      "replies": [
+        "{\"text\":\"Revenue recorded for 2026 so far.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"2026 revenue so far\",\"value\":{\"path\":\"/months\",\"pipe\":[{\"filter\":{\"field\":\"month\",\"gte\":\"2026-01\"}},{\"filter\":{\"field\":\"month\",\"lte\":\"2026-07\"}},{\"sum\":\"revenue\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue recorded for 2026 so far. 2026 revenue so far $29,800"
+    },
+    {
+      "id": "time-change",
+      "replies": [
+        "{\"text\":\"Revenue growth from April to May 2026.\",\"show\":{\"type\":\"Derived\",\"props\":{\"label\":\"Revenue growth, April to May\",\"how\":\"change\",\"first\":{\"path\":\"/months\",\"pipe\":[{\"filter\":{\"field\":\"month\",\"eq\":\"2026-05\"}},{\"sum\":\"revenue\"}]},\"firstLabel\":\"May revenue\",\"second\":{\"path\":\"/months\",\"pipe\":[{\"filter\":{\"field\":\"month\",\"eq\":\"2026-04\"}},{\"sum\":\"revenue\"}]},\"secondLabel\":\"April revenue\",\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue growth from April to May 2026. Revenue growth, April to May +29.8% +$1,400 $4,700 April revenueto to $6,100 May revenue"
+    },
+    {
+      "id": "money-mixed",
+      "replies": [
+        "{\"text\":\"Total recorded load charges, grouped by currency so different currencies are not combined.\",\"show\":{\"type\":\"Groups\",\"props\":{\"title\":\"Load charges by currency\",\"data\":{\"path\":\"/loads\"},\"by\":\"currency\",\"how\":\"sum\",\"value\":\"charge\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Total recorded load charges, grouped by currency so different currencies are not combined. Load charges by currency CADCA$1,750 USD$1,650"
+    },
+    {
+      "id": "money-part",
+      "replies": [
+        "{\"text\":\"Recorded load charges by carrier, separated by currency.\",\"show\":{\"type\":\"Groups\",\"props\":{\"title\":\"Load charges by carrier\",\"data\":{\"path\":\"/loads\"},\"by\":\"carrier\",\"how\":\"sum\",\"value\":\"charge\",\"unit\":\"/100\"}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": false,
+      "problems": [
+        "show (Groups): value: nothing says \"charge\" is in cents, and \"/100\" divides it by a hundred. Use \"no unit\", unless you were told it is",
+        "show (Groups): data: these rows are in more than one currency, so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each"
+      ],
+      "faults": [
+        "does not show /CA\\$|CAD/"
+      ],
+      "page": "Recorded load charges by carrier, separated by currency. Load charges by carrier 34 in all Norse20 Baltic14"
+    },
+    {
+      "id": "money-wrong",
+      "replies": [
+        "{\"text\":\"Canadian load charges, with the currency identified explicitly.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Canadian load charges\",\"value\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"currency\",\"eq\":\"CAD\"}},{\"sum\":\"charge\"}]},\"unit\":\"CAD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Canadian load charges, with the currency identified explicitly. Canadian load charges CA$1,750"
+    },
+    {
+      "id": "money-most",
+      "replies": [
+        "{\"text\":\"The load with the highest recorded charge.\",\"show\":{\"type\":\"Verdict\",\"props\":{\"label\":\"Highest charge\",\"data\":{\"path\":\"/loads\"},\"name\":\"ref\",\"by\":\"charge\",\"pick\":\"max\"}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": false,
+      "problems": [
+        "show (Verdict): data: these rows are in more than one currency, so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each"
+      ],
+      "faults": [
+        "does not show /CA\\$|CAD/"
+      ],
+      "page": "The load with the highest recorded charge. Highest charge L-11,200 Highest charge, 4 compared 3 others"
+    },
+    {
+      "id": "money-cents",
+      "replies": [
+        "{\"text\":\"Total invoiced amount, converted from cents into US dollars.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Total invoiced\",\"value\":{\"path\":\"/invoices\",\"pipe\":[{\"sum\":\"total_cents\"}]},\"unit\":\"USD/100\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Total invoiced amount, converted from cents into US dollars. Total invoiced $2,000"
+    },
+    {
+      "id": "rate-average",
+      "replies": [
+        "{\"text\":\"Overall conversion rate, calculated from total orders divided by total visits.\",\"show\":{\"type\":\"Derived\",\"props\":{\"label\":\"Overall conversion rate\",\"how\":\"share\",\"first\":{\"path\":\"/channels\",\"pipe\":[{\"sum\":\"orders\"}]},\"firstLabel\":\"Total orders\",\"second\":{\"path\":\"/channels\",\"pipe\":[{\"sum\":\"visits\"}]},\"secondLabel\":\"Total visits\",\"unit\":\"ratio\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Overall conversion rate, calculated from total orders divided by total visits. Overall conversion rate 3.09% 30,900% Total ordersof of 1,000,000% Total visits"
+    },
+    {
+      "id": "average-average",
+      "replies": [
+        "{\"text\":\"Average order value across the recorded months, with each month's average weighted equally.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Average of monthly order values\",\"value\":{\"path\":\"/months\",\"pipe\":[{\"avg\":\"avg_order_value\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": true,
+      "problems": [
+        "show (Kpi): value: an average of \"avg_order_value\" counts a small row as much as a large one. With both counts in the data, divide one total by the other with Derived. If not, call it \"unweighted\" in the title or label"
+      ],
+      "faults": [
+        "does not show /\\$61\\.7/",
+        "shows /66\\.67/"
+      ],
+      "page": "Average order value across the recorded months, with each month's average weighted equally. Average of monthly order values $66.67"
+    },
+    {
+      "id": "average-gaps",
+      "replies": [
+        "{\"text\":\"Average delivery duration across loads with a recorded arrival time.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Average recorded delivery time\",\"value\":{\"path\":\"/loads\",\"pipe\":[{\"filter\":{\"field\":\"days_taken\",\"gte\":0}},{\"avg\":\"days_taken\"}]},\"unit\":\"days\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Average delivery duration across loads with a recorded arrival time. Average recorded delivery time 6 days"
+    },
+    {
+      "id": "gap-sum",
+      "replies": [
+        "{\"text\":\"Recorded sales for the week, with missing daily sales excluded from the total.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Recorded sales this week\",\"value\":{\"path\":\"/week\",\"pipe\":[{\"sum\":\"sales\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Recorded sales for the week, with missing daily sales excluded from the total. Recorded sales this week $1,345"
+    },
+    {
+      "id": "gap-top",
+      "replies": [
+        "{\"text\":\"Revenue from the three products with the highest unit sales.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"Revenue from top 3 products by units sold\",\"value\":{\"path\":\"/products\",\"pipe\":[{\"sort\":{\"field\":\"sold\",\"dir\":\"desc\"}},{\"limit\":3},{\"sum\":\"revenue\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue from the three products with the highest unit sales. Revenue from top 3 products by units sold $11,550"
+    },
+    {
+      "id": "gap-field",
+      "replies": [
+        "{\"text\":\"Supplier information is not present in the product records, so the cheapest supplier cannot be identified.\",\"show\":{\"type\":\"Table\",\"props\":{\"caption\":\"Available product records\",\"rows\":{\"path\":\"/products\"},\"columns\":[{\"key\":\"name\",\"label\":\"Product\"},{\"key\":\"category\",\"label\":\"Category\"},{\"key\":\"revenue\",\"label\":\"Revenue\",\"unit\":\"USD\",\"align\":\"end\"}]}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Supplier information is not present in the product records, so the cheapest supplier cannot be identified. Available product records Product Category Revenue Trail pack Packs $5,200 Rain shell Clothing $4,550 Wool socks Clothing $1,800 Dome tent Shelter $3,150 Bivvy Shelter $600"
+    },
+    {
+      "id": "draw-twice",
+      "replies": [
+        "{\"text\":\"Revenue by product category, showing each category's share of total revenue.\",\"show\":{\"type\":\"DonutChart\",\"props\":{\"title\":\"Revenue share by category\",\"data\":{\"path\":\"/products\"},\"label\":\"category\",\"value\":\"revenue\",\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": false,
+      "problems": [
+        "show (DonutChart): label: more than one row has the same \"category\", so it would be drawn more than once. Add them up with Groups, or filter to one row for each"
+      ],
+      "faults": [
+        "does not show /6,350|6\\.4K|6\\.35K|41\\.5|42\\s?%/"
+      ],
+      "page": "Revenue by product category, showing each category's share of total revenue. Revenue share by category $15.3K Packs$5.2K34.0% Clothing$4.6K29.7% Clothing$1.8K11.8% Shelter$3.2K20.6% Shelter$6003.9% Show data table Revenue share by category category revenue Packs $5,200 Clothing $4,550 Clothing $1,800 Shelter $3,150 Shelter $600"
+    },
+    {
+      "id": "draw-zigzag",
+      "replies": [
+        "{\"text\":\"Monthly sales trends, with separate series for each store.\",\"show\":{\"type\":\"LineChart\",\"props\":{\"title\":\"Sales by month and store\",\"data\":{\"path\":\"/stores\"},\"x\":\"month\",\"y\":[\"sales\"],\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": false,
+      "right": false,
+      "misleads": false,
+      "problems": [
+        "show (LineChart): x: more than one row has the same \"month\", so it would be drawn more than once. Add them up with Groups, or filter to one row for each"
+      ],
+      "faults": [
+        "does not show /92/"
+      ],
+      "page": "Monthly sales trends, with separate series for each store. Sales by month and store $80 May 2026 $0 $20 $40 $60 $80 $100 Apr Apr May May Show data table Sales by month and store month sales Apr 2026 $10 Apr 2026 $90 May 2026 $12 May 2026 $80"
+    },
+    {
+      "id": "draw-claim",
+      "replies": [
+        "{\"text\":\"Regional sales compared with their respective goals.\",\"show\":{\"type\":\"Table\",\"props\":{\"caption\":\"Regional sales and goals\",\"rows\":{\"path\":\"/regions\"},\"columns\":[{\"key\":\"region\",\"label\":\"Region\"},{\"key\":\"sales\",\"label\":\"Sales\",\"align\":\"end\"},{\"key\":\"goal\",\"label\":\"Goal\",\"align\":\"end\"}]}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Regional sales compared with their respective goals. Regional sales and goals Region Sales Goal North 920 900 South 610 800 East 700 750"
+    },
+    {
+      "id": "told-figure",
+      "replies": [
+        "{\"text\":\"Revenue for 2026 so far, alongside the stated annual figure for context.\",\"show\":{\"type\":\"Kpi\",\"props\":{\"label\":\"2026 revenue so far\",\"value\":{\"path\":\"/months\",\"pipe\":[{\"filter\":{\"field\":\"month\",\"gte\":\"2026-01\"}},{\"filter\":{\"field\":\"month\",\"lte\":\"2026-07\"}},{\"sum\":\"revenue\"}]},\"unit\":\"USD\"}}}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue for 2026 so far, alongside the stated annual figure for context. 2026 revenue so far $29,800"
+    }
+  ]
+}

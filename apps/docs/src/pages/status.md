@@ -6,17 +6,19 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 - {{count}} components in the default catalog, {{extras}} extras, {{cards}} business cards in {{packs}} packs and one card a model designs, four brands, and light and dark.
 - Streaming with lost, repeated and out of order events.
 - Automatic mode, planned answers, actions, and your own components.
-- Messages from the AI SDK, and part of A2UI 1.0.
+- Messages from the AI SDK, and parts of A2UI 1.0 and AG-UI 1.0.
+- A check that reads what a plan means before it is shown: currencies mixed, rows left out, rates added up, a word the data does not use.
+- Both packages, packed and installed with npm in a new folder, under React 18 and 19. [One example app](https://github.com/Kesh3805/parergon/tree/main/examples/ai-sdk) runs on the AI SDK with a real model.
 - The first JavaScript load is under 45 KB, compressed, without React. Styles add about 14 KB. Markdown loads with the first text, and maths when an answer has some. Every change is checked against that limit.
 
 ## Not there yet
 
 - **It is not on npm.** The package names may change before it is.
-- **Breaking changes will happen.** There is no version to pin.
+- **Breaking changes will happen.** The version in the code is `0.1.0-alpha.0`: an alpha, and not released.
 - **React only.** The engine has no framework in it, but nobody has written another renderer.
 - **US English number formats**, and English words such as "No value".
-- **No AG-UI adapter.**
-- **The prompt has had one small trial**, with one small model and 16 questions. How others do with it is not known.
+- **Models still get some questions wrong.** The check stops the mistakes it knows. [How each model did on 24 fixed questions](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
+- **A title can still claim what the rows do not bear out.** Nothing checks words against figures.
 
 ## Not tested yet
 

@@ -19,11 +19,17 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `checkPlan` finds filter words spelled another way, cents and ratios a hundred times out, currencies mixed or mislabelled, fields that hold no numbers, and series too far apart to share a chart. `questionFor` takes `today` and `words`.
 - `checkPlan` also finds a day compared with months, which leaves the month out, and rows that were not added up before they were charted.
 - Live answers in the Studio. A question without a recorded answer goes to Gemini through `apps/worker`, which also serves the site.
+- `checkPlan` asks whether a figure covers what it says: part of the rows, one currency of several, dates the rows do not reach, missing values, and rates that were summed or averaged. It takes `words` and `notes`.
+- 24 fixed questions with right and wrong answers, in `tests/semantic`, to score any model.
+- `fromAGUI` and `createAGUISession`, for part of AG-UI 1.0.
+- An example app on the AI SDK with a real model, in `examples/ai-sdk`.
+- A check that installs the packed packages outside the repository, under React 18 and 19. Both are now `0.1.0-alpha.0`.
 - `requiresBindings` in a component definition, for a prop that is an object of pointers.
 - `store.getDiagnostics(messageId)`. Refusals in a stream now also reach `onDiagnostic` on the provider.
 
 ### Changed
 
+- A pipe filter treats a missing field as null, so `ne: null` drops rows without it.
 - `Receipt` says when a bill adds up, and not only when it does not.
 - The site is at [parergon.ostriumlabs.org](https://parergon.ostriumlabs.org/), on Cloudflare. It was on GitHub Pages.
 - The landing page shows one answer before and after, side by side, and has a switch between light and dark.

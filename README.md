@@ -27,7 +27,7 @@
   <a href="https://parergon.ostriumlabs.org/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
 </p>
 
-The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.
+Parergon is the layer between an AI model and an interface people can trust. The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.
 
 ```tsx
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
@@ -229,7 +229,7 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, there is no AG-UI adapter, and the prompt it writes has had only [one small trial](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
 
 ## Develop
 

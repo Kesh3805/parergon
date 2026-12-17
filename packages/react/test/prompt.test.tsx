@@ -100,7 +100,7 @@ describe("shapeOf", () => {
   it("says where things are and what kind they are", () => {
     expect(shapeOf({ ...data, when: "2026-05-02T10:00", tags: ["new"], nested: { "a/b": { on: true } } })).toBe(
       `"/currency": text
-"/orders": 2 to 12 rows of { id: text, placed: date over a week or less, total: number, status: text, note?: text }
+"/orders": 2 to 12 rows of { id: text, placed: date written YYYY-MM-DD over a week or less, total: number, status: text, note?: text }
 "/when": date and time
 "/tags": a list of text
 "/nested": a record
@@ -157,10 +157,10 @@ describe("questionFor", () => {
 
   it("says how long dates run for, and that a number is a share, without giving either", () => {
     const days = (n: number) => ({ days: Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), rate: 0.5 + i / 1000 })) });
-    expect(shapeOf(days(6))).toContain("day: date over a week or less, rate: number from 0 to 1");
+    expect(shapeOf(days(6))).toContain("day: date written YYYY-MM-DD over a week or less, rate: number from 0 to 1");
     expect(shapeOf(days(31))).toContain("over a month or less");
     expect(shapeOf(days(60))).toContain("over a year or less");
-    expect(shapeOf({ days: [{ day: "2026-01-01", on: 1 }, { day: "2026-01-01", on: 0 }] })).toContain("day: date over one day, on: number }");
+    expect(shapeOf({ days: [{ day: "2026-01-01", on: 1 }, { day: "2026-01-01", on: 0 }] })).toContain("day: date written YYYY-MM-DD over one day, on: number }");
     expect(shapeOf(days(6))).not.toMatch(/2026|0\.5/);
   });
 });
@@ -272,19 +272,78 @@ describe("checkPlan", () => {
   });
 
   const problemsWith = (given: unknown, show: object) => checkPlan(surfaceOf({ show }), everything, { data: given });
-  it("finds a filter word the data spells another way, and lets a word it does not have be none", () => {
+  it("finds a filter word the data spells another way, and takes a word it does not have for none only when the app says it could be", () => {
     const loads = { loads: [{ status: "DELAYED" }, { status: "IN_TRANSIT" }] };
     const count = (filter: object) => problemsWith(loads, { type: "Kpi", props: { label: "Late", value: { path: "/loads", pipe: [{ filter: { field: "status", ...filter } }, { count: true }] } } });
     expect(count({ eq: "delayed" })).toEqual([expect.stringContaining(`no "status" is "delayed". It is spelled "DELAYED"`)]);
     expect(count({ ne: "in transit" })).toHaveLength(1);
     expect(count({ in: ["DELAYED", "in-transit"] })).toHaveLength(1);
     expect(count({ eq: "DELAYED" })).toEqual([]);
-    expect(count({ eq: "cancelled" })).toEqual([]);
+    expect(count({ eq: "cancelled" })).toEqual([expect.stringContaining(`no "status" is "cancelled", and nothing says it could be`)]);
+    const vouched = (word: string) => checkPlan(surfaceOf({ show: { type: "Kpi", props: { label: "Late", value: { path: "/loads", pipe: [{ filter: { field: "status", eq: word } }, { count: true }] } } } }), everything, { data: loads, words: { "/loads/status": ["DELAYED", "IN_TRANSIT", "CANCELLED"] } });
+    expect(vouched("CANCELLED")).toEqual([]);
+    expect(vouched("LOST")).toEqual([expect.stringContaining(`"status" is never "LOST"`)]);
+  });
+
+  describe("a figure that leaves something out has to say so", () => {
+    const kpi = (given: unknown, label: string, path: string, pipe: object[], unit?: string) => problemsWith(given, { type: "Kpi", props: { label, value: { path, pipe }, ...(unit ? { unit } : {}) } });
+    const days = { days: [{ day: "2026-01-04", sales: 5, visits: 10, rate: 0.5 }, { day: "2026-02-03", sales: null, visits: 900, rate: 0.1 }, { day: "2026-03-02", visits: 90, rate: 0.2 }] };
+
+    it("a sum over rows with no value", () => {
+      expect(kpi(days, "Sales", "/days", [{ sum: "sales" }])).toEqual([expect.stringMatching(/some of these rows have no "sales".*Total/)]);
+      expect(kpi(days, "Recorded sales", "/days", [{ sum: "sales" }])).toEqual([]);
+      expect(kpi(days, "Sales", "/days", [{ avg: "sales" }])).toEqual([expect.stringContaining(`"ne": null`)]);
+      // A value that is null and one that is not there are both no value.
+      expect(kpi(days, "Average sales", "/days", [{ filter: { field: "sales", ne: null } }, { avg: "sales" }])).toEqual([]);
+      expect(kpi(days, "Visits", "/days", [{ sum: "visits" }])).toEqual([]);
+    });
+
+    it("an average of rates", () => {
+      expect(kpi(days, "Conversion", "/days", [{ avg: "rate" }], "ratio")).toEqual([expect.stringMatching(/counts a small row as much as a large one.*Derived/)]);
+      expect(kpi(days, "Average of the daily rates", "/days", [{ avg: "rate" }], "ratio")).toEqual([]);
+      expect(kpi(days, "Conversion in March", "/days", [{ filter: { field: "day", gte: "2026-03" } }, { avg: "rate" }], "ratio")).toEqual([]);
+      expect(kpi(days, "Average visits", "/days", [{ avg: "visits" }])).toEqual([]);
+      // An average of averages is the same fault under another name.
+      const months = { months: [{ avg_order: 50, orders: 90 }, { avg_order: 100, orders: 3 }] };
+      expect(kpi(months, "Average order", "/months", [{ avg: "avg_order" }])).toHaveLength(1);
+      expect(kpi(months, "Average of the daily rates", "/months", [{ avg: "avg_order" }])).toHaveLength(1);
+      expect(kpi(months, "Average order, unweighted", "/months", [{ avg: "avg_order" }])).toEqual([]);
+      expect(problemsWith(days, { type: "Groups", props: { title: "By month", data: { path: "/days" }, by: "day", every: "month", how: "avg", value: "rate", unit: "ratio" } })).toHaveLength(1);
+    });
+
+    it("a time the rows do not cover", () => {
+      const in2026 = { filter: { field: "day", gte: "2026-01-01", lte: "2026-12-31" } };
+      expect(kpi(days, "Visits in 2026", "/days", [in2026, { sum: "visits" }])).toEqual([expect.stringContaining("do not cover all of the time")]);
+      expect(kpi(days, "Visits in 2026 so far", "/days", [in2026, { sum: "visits" }])).toEqual([]);
+      expect(kpi(days, "2026 visits", "/days", [{ sum: "visits" }])[0]).toContain("do not cover all of the time");
+      expect(kpi(days, "Visits, June 2026", "/days", [{ sum: "visits" }])).toEqual([]);
+      expect(kpi(days, "Visits", "/days", [{ filter: { field: "day", gte: "2026-01-01", lte: "2026-03-31" } }, { sum: "visits" }])).toEqual([]);
+      expect(kpi(days, "Visits in May", "/days", [{ filter: { field: "day", gte: "2026-05-01", lte: "2026-05-31" } }, { count: true }])).toEqual(expect.arrayContaining([expect.stringContaining("do not reach that far")]));
+      expect(kpi({ years: [{ year: 2025 }] }, "2024", "/years", [{ filter: { field: "year", eq: 2024 } }, { count: true }])).toEqual([expect.stringContaining("not the same as none")]);
+    });
+
+    it("some of the rows, and one of several currencies", () => {
+      expect(kpi(days, "Visits", "/days", [{ limit: 2 }, { sum: "visits" }])).toEqual([expect.stringContaining("only 2 of the rows")]);
+      expect(kpi(days, "Visits, first two days", "/days", [{ limit: 2 }, { sum: "visits" }])).toEqual([]);
+      expect(kpi(days, "Latest visits", "/days", [{ sort: { field: "day", dir: "desc" } }, { limit: 1 }, { sum: "visits" }])).toEqual([]);
+      const bills = { bills: [{ total: 5, currency: "CAD" }, { total: 7, currency: "USD" }] };
+      const owed = (label: string, code: string) => ({ type: "Kpi", props: { label, unit: code, value: { path: "/bills", pipe: [{ filter: { field: "currency", eq: code } }, { sum: "total" }] } } });
+      expect(problemsWith(bills, owed("Owed", "USD"))).toEqual([expect.stringContaining("only the rows in USD")]);
+      expect(problemsWith(bills, owed("Owed in USD", "USD"))).toEqual([]);
+      expect(problemsWith(bills, { type: "Stack", children: [owed("Owed", "USD"), owed("Owed", "CAD")] })).toEqual([]);
+      expect(problemsWith(bills, { type: "Card", props: { title: "US bills (USD)" }, children: [owed("Owed", "USD")] })).toEqual([]);
+    });
+
+    it("a value of another kind than the field holds", () => {
+      expect(kpi(days, "A", "/days", [{ filter: { field: "visits", lte: "rate" } }, { count: true }])).toEqual([expect.stringContaining("cannot compare one field with another")]);
+      expect(kpi(days, "A", "/days", [{ filter: { field: "visits", gte: 50 } }, { select: ["visits"] }])[0]).toContain("still a list");
+      expect(kpi(days, "A", "/days", [{ filter: { field: "visits", eq: "10" } }, { count: true }])).toEqual([expect.stringContaining("does not hold text")]);
+    });
   });
 
   it("finds cents and ratios that would be drawn a hundred times out", () => {
     const data = { total_cents: 1250, days: [{ day: "2026-05-01", revenue_cents: 1250, on_time_ratio: 0.9, fee: 0.9 }, { day: "2026-05-02", revenue_cents: 990, on_time_ratio: 0.8, fee: 0.4 }] };
-    const kpi = (value: object, unit?: string) => problemsWith(data, { type: "Kpi", props: { label: "A", value, ...(unit ? { unit } : {}) } });
+    const kpi = (value: object, unit?: string) => problemsWith(data, { type: "Kpi", props: { label: "Average of the daily rates", value, ...(unit ? { unit } : {}) } });
     const summed = { path: "/days", pipe: [{ sum: "revenue_cents" }] };
     for (const unit of ["USD", "cents", undefined]) expect(kpi(summed, unit), String(unit)).toEqual([expect.stringContaining("is in cents")]);
     expect(kpi(summed, "USD/100")).toEqual([]);
@@ -302,7 +361,7 @@ describe("checkPlan", () => {
 
   it("finds money in the wrong currency, and two currencies added up", () => {
     const bills = { bills: [{ to: "Huron", totalCents: 6120, currency: "CAD", paid: false }, { to: "Erie", totalCents: 4850, currency: "USD", paid: false }, { to: "Maple", totalCents: 310, currency: "CAD", paid: true }] };
-    const sum = (unit: string, ...steps: object[]) => problemsWith(bills, { type: "Kpi", props: { label: "Owed", unit, value: { path: "/bills", pipe: [...steps, { sum: "totalCents" }] } } });
+    const sum = (unit: string, ...steps: object[]) => problemsWith(bills, { type: "Kpi", props: { label: "Owed in CAD", unit, value: { path: "/bills", pipe: [...steps, { sum: "totalCents" }] } } });
     expect(sum("USD/100")).toEqual([expect.stringContaining("more than one currency")]);
     expect(sum("/100")).toHaveLength(1);
     const inCad = { filter: { field: "currency", eq: "CAD" } };

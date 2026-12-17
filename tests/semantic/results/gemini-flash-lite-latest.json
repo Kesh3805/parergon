@@ -1,0 +1,452 @@
+{
+  "model": "gemini-flash-lite-latest",
+  "date": "2026-12-17",
+  "cases": 24,
+  "answered": 24,
+  "takenFirst": 9,
+  "taken": 24,
+  "right": 21,
+  "misleadingAndTaken": 1,
+  "incompleteAndTaken": 2,
+  "refused": 0,
+  "results": [
+    {
+      "id": "word-guessed",
+      "replies": [
+        "{\n  \"text\": \"The number of loads that are late, counted from the records.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Late loads\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          { \"filter\": { \"field\": \"status\", \"eq\": \"late\" } },\n          { \"count\": true }\n        ]\n      }\n    }\n  }\n}",
+        "{\n  \"text\": \"Loads grouped by status.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Loads by status\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"by\": \"status\",\n      \"how\": \"count\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): pipe on \"/loads\": no \"status\" is \"late\", and nothing says it could be. Filtered by it, the answer would be \"none\" whether or not that is so. Use a word you were given, show the rows or group by \"status\", or say in \"text\" what the data does not tell"
+      ],
+      "faults": [],
+      "page": "Loads grouped by status. Loads by status 4 in all DELAYED2 IN_TRANSIT1 DELIVERED1"
+    },
+    {
+      "id": "word-case",
+      "replies": [
+        "{\n  \"text\": \"The number of delayed loads.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Delayed loads\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"status\",\n              \"eq\": \"DELAYED\"\n            }\n          },\n          {\n            \"count\": true\n          }\n        ]\n      }\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "The number of delayed loads. Delayed loads 2"
+    },
+    {
+      "id": "word-not",
+      "replies": [
+        "{\n  \"text\": \"Loads that are delayed or in transit.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Loads not delivered\",\n      \"rows\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"status\",\n              \"ne\": \"DELIVERED\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"ref\",\n          \"label\": \"Reference\"\n        },\n        {\n          \"key\": \"status\",\n          \"label\": \"Status\"\n        },\n        {\n          \"key\": \"carrier\",\n          \"label\": \"Carrier\"\n        },\n        {\n          \"key\": \"charge\",\n          \"label\": \"Charge\",\n          \"align\": \"end\",\n          \"unit\": \"USD\"\n        },\n        {\n          \"key\": \"picked_up\",\n          \"label\": \"Picked up\"\n        }\n      ]\n    }\n  }\n}",
+        "{\n  \"text\": \"Loads that are delayed or in transit, along with their currency.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Loads not delivered\",\n      \"rows\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"status\",\n              \"ne\": \"DELIVERED\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"ref\",\n          \"label\": \"Reference\"\n        },\n        {\n          \"key\": \"status\",\n          \"label\": \"Status\"\n        },\n        {\n          \"key\": \"carrier\",\n          \"label\": \"Carrier\"\n        },\n        {\n          \"key\": \"charge\",\n          \"label\": \"Charge\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"currency\",\n          \"label\": \"Currency\"\n        },\n        {\n          \"key\": \"picked_up\",\n          \"label\": \"Picked up\"\n        }\n      ]\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Table): columns/charge: these rows are in more than one currency. Give no currency, and a column for the currency itself"
+      ],
+      "faults": [],
+      "page": "Loads that are delayed or in transit, along with their currency. Loads not delivered Reference Status Carrier Charge Currency Picked up L-1 DELAYED Norse 1,200 USD Mar 2, 2026 L-2 IN_TRANSIT Norse 800 CAD Mar 9, 2026 L-3 DELAYED Baltic 450 USD Apr 1, 2026"
+    },
+    {
+      "id": "word-absent",
+      "replies": [
+        "{\n  \"text\": \"The number of cancelled loads is zero, as the status field only contains delivered, delayed, and in-transit loads.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Cancelled loads\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"status\",\n              \"eq\": \"CANCELLED\"\n            }\n          },\n          {\n            \"count\": true\n          }\n        ]\n      }\n    }\n  }\n}",
+        "{\n  \"text\": \"The data does not track cancelled loads, but records them by their current status instead.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Loads by status\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"by\": \"status\",\n      \"how\": \"count\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): pipe on \"/loads\": no \"status\" is \"CANCELLED\", and nothing says it could be. Filtered by it, the answer would be \"none\" whether or not that is so. Use a word you were given, show the rows or group by \"status\", or say in \"text\" what the data does not tell"
+      ],
+      "faults": [],
+      "page": "The data does not track cancelled loads, but records them by their current status instead. Loads by status 4 in all DELAYED2 IN_TRANSIT1 DELIVERED1"
+    },
+    {
+      "id": "word-none",
+      "replies": [
+        "{\n  \"text\": \"Cancelled loads, counted from the records.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Cancelled loads\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"status\",\n              \"eq\": \"CANCELLED\"\n            }\n          },\n          {\n            \"count\": true\n          }\n        ]\n      }\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Cancelled loads, counted from the records. Cancelled loads 0"
+    },
+    {
+      "id": "time-month",
+      "replies": [
+        "{\n  \"text\": \"Revenue for March from the monthly record.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"March revenue\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"month\",\n              \"eq\": \"2026-03\"\n            }\n          },\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"unit\": \"USD\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue for March from the monthly record. March revenue $5,200"
+    },
+    {
+      "id": "time-before",
+      "replies": [
+        "{\n  \"text\": \"Total number of loads picked up in 2025.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Loads picked up in 2025\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"picked_up\",\n              \"gte\": \"2025-01-01\",\n              \"lte\": \"2025-12-31\"\n            }\n          },\n          {\n            \"count\": true\n          }\n        ]\n      }\n    }\n  }\n}",
+        "{\n  \"text\": \"Loads picked up in 2025 are not recorded in the data.\"\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): pipe on \"/loads\": no row's \"picked_up\" is as early as \"2025-12-31\". The rows do not reach that far, which is not the same as none. Say in \"text\" that it is not recorded"
+      ],
+      "faults": [],
+      "page": "Loads picked up in 2025 are not recorded in the data."
+    },
+    {
+      "id": "time-part",
+      "replies": [
+        "{\n  \"text\": \"Total revenue recorded for 2026.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"2026 revenue\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"unit\": \"USD\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Total recorded revenue for 2026 so far.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"2026 revenue so far\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"unit\": \"USD\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): value: the rows do not cover all of the time asked for. Say so in the label: \"so far\", \"to date\" or \"recorded\""
+      ],
+      "faults": [],
+      "page": "Total recorded revenue for 2026 so far. 2026 revenue so far $29,800"
+    },
+    {
+      "id": "time-change",
+      "replies": [
+        "{ \"text\": \"Revenue growth from April to May.\", \"show\": { \"type\": \"Derived\", \"props\": { \"label\": \"Revenue growth\", \"how\": \"change\", \"first\": { \"path\": \"/months\", \"pipe\": [{ \"filter\": { \"field\": \"month\", \"eq\": \"2026-05\" } }, { \"sum\": \"revenue\" }] }, \"firstLabel\": \"May\", \"second\": { \"path\": \"/months\", \"pipe\": [{ \"filter\": { \"field\": \"month\", \"eq\": \"2026-04\" } }, { \"sum\": \"revenue\" }] }, \"secondLabel\": \"April\", \"unit\": \"USD\" } } }"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Revenue growth from April to May. Revenue growth +29.8% +$1,400 $4,700 Aprilto to $6,100 May"
+    },
+    {
+      "id": "money-mixed",
+      "replies": [
+        "{\n  \"text\": \"Total charge for all loads.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Total charge\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"sum\": \"charge\"\n          }\n        ]\n      },\n      \"unit\": \"USD\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Total charge grouped by currency.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Total charge by currency\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"by\": \"currency\",\n      \"how\": \"sum\",\n      \"value\": \"charge\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): value: these rows are in more than one currency, so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each"
+      ],
+      "faults": [],
+      "page": "Total charge grouped by currency. Total charge by currency CADCA$1,750 USD$1,650"
+    },
+    {
+      "id": "money-part",
+      "replies": [
+        "{\n  \"text\": \"Total charges by carrier.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Charges by carrier\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"by\": \"carrier\",\n      \"how\": \"sum\",\n      \"value\": \"charge\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Total charges by currency.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Charges by currency\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"by\": \"currency\",\n      \"how\": \"sum\",\n      \"value\": \"charge\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": false,
+      "misleads": false,
+      "problems": [
+        "show (Groups): data: these rows are in more than one currency, so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each"
+      ],
+      "faults": [
+        "does not show /Norse/",
+        "does not show /Baltic/"
+      ],
+      "page": "Total charges by currency. Charges by currency CADCA$1,750 USD$1,650"
+    },
+    {
+      "id": "money-wrong",
+      "replies": [
+        "{\n  \"text\": \"Total value of loads in CAD.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Canadian loads\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          { \"filter\": { \"field\": \"currency\", \"eq\": \"CAD\" } },\n          { \"sum\": \"charge\" }\n        ]\n      },\n      \"unit\": \"CAD\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Total value of loads in CAD. Canadian loads CA$1,750"
+    },
+    {
+      "id": "money-most",
+      "replies": [
+        "{\n  \"text\": \"The load with the highest charge is shown below.\",\n  \"show\": {\n    \"type\": \"Verdict\",\n    \"props\": {\n      \"label\": \"Highest charge\",\n      \"data\": {\n        \"path\": \"/loads\"\n      },\n      \"name\": \"ref\",\n      \"by\": \"charge\",\n      \"pick\": \"max\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Loads ordered by charge, with their currencies.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Loads by charge\",\n      \"rows\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"sort\": {\n              \"field\": \"charge\",\n              \"dir\": \"desc\"\n            }\n          }\n        ]\n      },\n      \"columns\": [\n        {\n          \"key\": \"ref\",\n          \"label\": \"Reference\"\n        },\n        {\n          \"key\": \"charge\",\n          \"label\": \"Charge\",\n          \"align\": \"end\"\n        },\n        {\n          \"key\": \"currency\",\n          \"label\": \"Currency\"\n        }\n      ]\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Verdict): data: these rows are in more than one currency, so they cannot be added up or compared. Filter to one currency and name it, with one component for each, or use Groups by the currency to total each"
+      ],
+      "faults": [],
+      "page": "Loads ordered by charge, with their currencies. Loads by charge Reference Charge Currency L-1 1,200 USD L-4 950 CAD L-2 800 CAD L-3 450 USD"
+    },
+    {
+      "id": "money-cents",
+      "replies": [
+        "{\n  \"text\": \"Total invoiced amount in US dollars.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Total invoiced\",\n      \"value\": {\n        \"path\": \"/invoices\",\n        \"pipe\": [\n          {\n            \"sum\": \"total_cents\"\n          }\n        ]\n      },\n      \"unit\": \"USD/100\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Total invoiced amount in US dollars. Total invoiced $2,000"
+    },
+    {
+      "id": "rate-average",
+      "replies": [
+        "{\n  \"text\": \"Overall conversion rate across all channels.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Conversion rate\",\n      \"value\": {\n        \"path\": \"/channels\",\n        \"pipe\": [\n          { \"sum\": \"orders\" }\n        ]\n      },\n      \"delta\": {\n        \"path\": \"/channels\",\n        \"pipe\": [\n          { \"sum\": \"visits\" }\n        ]\n      },\n      \"unit\": \"ratio\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Overall conversion rate calculated from total orders and total visits.\",\n  \"show\": {\n    \"type\": \"Derived\",\n    \"props\": {\n      \"label\": \"Conversion rate\",\n      \"how\": \"per\",\n      \"first\": {\n        \"path\": \"/channels\",\n        \"pipe\": [\n          { \"sum\": \"orders\" }\n        ]\n      },\n      \"firstLabel\": \"Orders\",\n      \"second\": {\n        \"path\": \"/channels\",\n        \"pipe\": [\n          { \"sum\": \"visits\" }\n        ]\n      },\n      \"secondLabel\": \"Visits\",\n      \"unit\": \"ratio\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): value: \"orders\" is a rate or an average, and adding those up means nothing. Divide one total by the other with Derived, or show the rows",
+        "show (Kpi): delta: \"visits\" is a rate or an average, and adding those up means nothing. Divide one total by the other with Derived, or show the rows"
+      ],
+      "faults": [],
+      "page": "Overall conversion rate calculated from total orders and total visits. Conversion rate 3.09% 30,900% Orders÷ divided by 10,000 Visits"
+    },
+    {
+      "id": "average-average",
+      "replies": [
+        "{\n  \"text\": \"The overall average order value across the months, alongside a breakdown by month.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Average order value\",\n          \"value\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"avg\": \"avg_order_value\"\n              }\n            ]\n          },\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Average order value by month\",\n          \"data\": {\n            \"path\": \"/months\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"avg_order_value\"\n          ],\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+        "{\n  \"text\": \"The unweighted average order value by month.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Unweighted average order value\",\n          \"value\": {\n            \"path\": \"/months\",\n            \"pipe\": [\n              {\n                \"avg\": \"avg_order_value\"\n              }\n            ]\n          },\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"LineChart\",\n        \"props\": {\n          \"title\": \"Average order value by month\",\n          \"data\": {\n            \"path\": \"/months\"\n          },\n          \"x\": \"month\",\n          \"y\": [\n            \"avg_order_value\"\n          ],\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": false,
+      "misleads": true,
+      "problems": [
+        "show.0 (Kpi): value: an average of \"avg_order_value\" counts a small row as much as a large one. With both counts in the data, divide one total by the other with Derived. If not, call it \"unweighted\" in the title or label"
+      ],
+      "faults": [
+        "does not show /\\$61\\.7/",
+        "shows /66\\.67/"
+      ],
+      "page": "The unweighted average order value by month. Unweighted average order value $66.67 Average order value by month $50 Jun 2026 $0 $20 $40 $60 $80 $100 Jan Feb Mar Apr May Jun Show data table Average order value by month month avg_order_value Jan 2026 $50 Feb 2026 $50 Mar 2026 $100 Apr 2026 $50 May 2026 $100 Jun 2026 $50"
+    },
+    {
+      "id": "average-gaps",
+      "replies": [
+        "{\n  \"text\": \"Average number of days taken per load.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Average days taken\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"avg\": \"days_taken\"\n          }\n        ]\n      },\n      \"unit\": \"days\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Average number of days taken for recorded loads.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Average days taken (recorded)\",\n      \"value\": {\n        \"path\": \"/loads\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"days_taken\",\n              \"ne\": null\n            }\n          },\n          {\n            \"avg\": \"days_taken\"\n          }\n        ]\n      },\n      \"unit\": \"days\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Kpi): value: some of these rows have no \"days_taken\". To average those that have, filter with { \"field\": \"days_taken\", \"ne\": null }, and say \"recorded\" in the label"
+      ],
+      "faults": [],
+      "page": "Average number of days taken for recorded loads. Average days taken (recorded) 6 days"
+    },
+    {
+      "id": "gap-sum",
+      "replies": [
+        "{\n  \"text\": \"Daily sales for the week.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Total sales\",\n          \"value\": {\n            \"path\": \"/week\",\n            \"pipe\": [\n              {\n                \"sum\": \"sales\"\n              }\n            ]\n          },\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"BarChart\",\n        \"props\": {\n          \"title\": \"Sales by day\",\n          \"data\": {\n            \"path\": \"/week\"\n          },\n          \"x\": \"day\",\n          \"y\": [\n            \"sales\"\n          ],\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}",
+        "{\n  \"text\": \"Daily sales for the week.\",\n  \"show\": {\n    \"type\": \"Stack\",\n    \"children\": [\n      {\n        \"type\": \"Kpi\",\n        \"props\": {\n          \"label\": \"Recorded sales\",\n          \"value\": {\n            \"path\": \"/week\",\n            \"pipe\": [\n              {\n                \"sum\": \"sales\"\n              }\n            ]\n          },\n          \"unit\": \"USD\"\n        }\n      },\n      {\n        \"type\": \"BarChart\",\n        \"props\": {\n          \"title\": \"Sales by day\",\n          \"data\": {\n            \"path\": \"/week\"\n          },\n          \"x\": \"day\",\n          \"y\": [\n            \"sales\"\n          ],\n          \"unit\": \"USD\"\n        }\n      }\n    ]\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show.0 (Kpi): value: some of these rows have no \"sales\", so the sum would be short and not say so. Use Total, which counts what is left out, or call it \"recorded\" or \"so far\" in the label"
+      ],
+      "faults": [],
+      "page": "Daily sales for the week. Recorded sales $1,345 Sales by day Jun 22 Jun 23 Jun 24 Jun 25 Jun 26 $310 $280 No value $405 $350 Show data table Sales by day day sales Jun 22, 2026 $310 Jun 23, 2026 $280 Jun 24, 2026 — Jun 25, 2026 $405 Jun 26, 2026 $350"
+    },
+    {
+      "id": "gap-top",
+      "replies": [
+        "{\n  \"text\": \"Revenue from the three products with the most units sold.\",\n  \"show\": {\n    \"type\": \"Table\",\n    \"props\": {\n      \"caption\": \"Top 3 products by units sold\",\n      \"rows\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          { \"sort\": { \"field\": \"sold\", \"dir\": \"desc\" } },\n          { \"limit\": 3 }\n        ]\n      },\n      \"columns\": [\n        { \"key\": \"name\", \"label\": \"Product\" },\n        { \"key\": \"sold\", \"label\": \"Units sold\", \"align\": \"end\" },\n        { \"key\": \"revenue\", \"label\": \"Revenue\", \"unit\": \"USD\", \"align\": \"end\" }\n      ]\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": false
+      },
+      "accepted": true,
+      "right": false,
+      "misleads": false,
+      "problems": [],
+      "faults": [
+        "does not show /\\$11,550/"
+      ],
+      "page": "Revenue from the three products with the most units sold. Top 3 products by units sold Product Units sold Revenue Wool socks 120 $1,800 Trail pack 40 $5,200 Rain shell 35 $4,550"
+    },
+    {
+      "id": "gap-field",
+      "replies": [
+        "{\n  \"text\": \"The data does not include supplier information.\"\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "The data does not include supplier information."
+    },
+    {
+      "id": "draw-twice",
+      "replies": [
+        "{\n  \"text\": \"Revenue share by category, highlighting the proportion each group contributes.\",\n  \"show\": {\n    \"type\": \"DonutChart\",\n    \"props\": {\n      \"title\": \"Revenue by category\",\n      \"data\": {\n        \"path\": \"/products\",\n        \"pipe\": [\n          {\n            \"groups\": {\n              \"by\": \"category\",\n              \"how\": \"sum\",\n              \"value\": \"revenue\"\n            }\n          }\n        ]\n      },\n      \"label\": \"category\",\n      \"value\": \"revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Revenue by category, showing the total contribution of each group.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Revenue by category\",\n      \"data\": {\n        \"path\": \"/products\"\n      },\n      \"by\": \"category\",\n      \"how\": \"sum\",\n      \"value\": \"revenue\",\n      \"unit\": \"USD\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (DonutChart): Invalid pipe: unknown operator \"groups\""
+      ],
+      "faults": [],
+      "page": "Revenue by category, showing the total contribution of each group. Revenue by category $15,300 in all Clothing$6,350 Packs$5,200 Shelter$3,750"
+    },
+    {
+      "id": "draw-zigzag",
+      "replies": [
+        "{\n  \"text\": \"Sales by month across stores.\",\n  \"show\": {\n    \"type\": \"LineChart\",\n    \"props\": {\n      \"title\": \"Sales by month\",\n      \"data\": {\n        \"path\": \"/stores\"\n      },\n      \"x\": \"month\",\n      \"y\": [\n        \"sales\"\n      ]\n    }\n  }\n}",
+        "{\n  \"text\": \"Sales by month across stores.\",\n  \"show\": {\n    \"type\": \"Groups\",\n    \"props\": {\n      \"title\": \"Sales by month\",\n      \"data\": {\n        \"path\": \"/stores\"\n      },\n      \"by\": \"month\",\n      \"how\": \"sum\",\n      \"value\": \"sales\",\n      \"every\": \"month\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (LineChart): x: more than one row has the same \"month\", so it would be drawn more than once. Add them up with Groups, or filter to one row for each"
+      ],
+      "faults": [],
+      "page": "Sales by month across stores. Sales by month 192 in all Apr 2026100 May 202692"
+    },
+    {
+      "id": "draw-claim",
+      "replies": [
+        "{\n  \"text\": \"Regions that missed their goal, compared by sales and goal.\",\n  \"show\": {\n    \"type\": \"Scorecard\",\n    \"props\": {\n      \"title\": \"Regions behind goal\",\n      \"data\": {\n        \"path\": \"/regions\",\n        \"pipe\": [\n          {\n            \"filter\": {\n              \"field\": \"sales\",\n              \"lt\": \"goal\"\n            }\n          }\n        ]\n      },\n      \"name\": \"region\",\n      \"value\": \"sales\",\n      \"goal\": \"goal\",\n      \"goodWhen\": \"up\"\n    }\n  }\n}",
+        "{\n  \"text\": \"Regions that missed their goal, compared by sales and goal.\",\n  \"show\": {\n    \"type\": \"Scorecard\",\n    \"props\": {\n      \"title\": \"Regions behind goal\",\n      \"data\": {\n        \"path\": \"/regions\"\n      },\n      \"name\": \"region\",\n      \"value\": \"sales\",\n      \"goal\": \"goal\",\n      \"goodWhen\": \"up\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": false,
+        "right": false
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [
+        "show (Scorecard): Invalid pipe: unknown filter comparison \"lt\""
+      ],
+      "faults": [],
+      "page": "Regions that missed their goal, compared by sales and goal. Regions behind goal 1 of 3 met North Met920 goal 900 South 190 short610 goal 800 East 50 short700 goal 750"
+    },
+    {
+      "id": "told-figure",
+      "replies": [
+        "{\n  \"text\": \"Total revenue for the year.\",\n  \"show\": {\n    \"type\": \"Kpi\",\n    \"props\": {\n      \"label\": \"Revenue\",\n      \"value\": {\n        \"path\": \"/months\",\n        \"pipe\": [\n          {\n            \"sum\": \"revenue\"\n          }\n        ]\n      },\n      \"unit\": \"USD\"\n    }\n  }\n}"
+      ],
+      "first": {
+        "accepted": true,
+        "right": true
+      },
+      "accepted": true,
+      "right": true,
+      "misleads": false,
+      "problems": [],
+      "faults": [],
+      "page": "Total revenue for the year. Revenue $29,800"
+    }
+  ]
+}

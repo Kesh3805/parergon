@@ -26,7 +26,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "business-cards", title: "Business cards", description: "Cards made for one trade, filled from a path, and a card the model designs itself." },
       { path: "hard-cases", title: "Hard cases", description: "Long names, missing figures, a loss, a refusal: one answer with nothing easy in it." },
       { path: "streaming", title: "Streaming", description: "Show an answer while it arrives, and keep it current afterwards." },
-      { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK or an A2UI agent." },
+      { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK, A2UI or AG-UI." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
       { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
       { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },
