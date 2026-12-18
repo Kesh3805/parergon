@@ -205,11 +205,18 @@ article:focus {
 #map {
   flex: 1;
   min-height: 0;
-  margin-inline-end: -8px;
-  padding: 4px 8px 20px 0;
+  /* The scrollbar sits in the rail's margin, so every pill ends where the search box does. */
+  margin-inline-end: -14px;
+  padding: 4px 14px 20px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  mask: linear-gradient(#000, #000) right / 14px 100% no-repeat, linear-gradient(transparent, #000 12px calc(100% - 24px), transparent) left / calc(100% - 14px) 100% no-repeat;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  mask: linear-gradient(#000, #000) right / 14px 100% no-repeat, linear-gradient(transparent, #000 12px calc(100% - 40px), transparent) left / calc(100% - 14px) 100% no-repeat;
+}
+/* It shows only while the list is in use. */
+#map:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
 }
 #map h2 {
   margin: 18px 14px 4px;
@@ -254,15 +261,19 @@ article:focus {
   font-weight: 650;
 }
 
+/* The list ends on a line, so what fades into it reads as more, not as switched off. */
 .foot {
   display: grid;
   gap: 12px;
-  padding: 12px 14px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .foot p {
   display: flex;
-  gap: 18px;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0;
+  padding-inline: 14px;
 }
 .foot a {
   color: var(--ink-2);
@@ -649,6 +660,35 @@ article > :is(p, ul, ol, aside, dl) a,
   overflow-wrap: normal;
   white-space: nowrap;
 }
+/* On a phone each row is read down, with its column's name over each value: no column is out of sight. */
+@media (max-width: 640px) {
+  .scroll thead {
+    display: none;
+  }
+  .scroll :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .scroll tr {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .scroll :is(th, td),
+  .scroll tbody :is(th, td) {
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+  }
+  .scroll td[data-label]:not([data-label=""])::before {
+    display: block;
+    color: var(--ink-2);
+    font-size: 13px;
+    content: attr(data-label) / "";
+  }
+  .scroll code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 
 .rules {
   margin: 0 0 26px;
@@ -696,13 +736,16 @@ article > :is(p, ul, ol, aside, dl) a,
 .peek {
   position: relative;
   display: grid;
-  align-items: safe center;
+  align-items: start;
   height: 220px;
-  padding: 22px;
+  padding: 20px;
   border-radius: 24px;
   background: var(--mat);
   overflow: hidden;
-  transition: box-shadow 200ms var(--ease);
+  transition: box-shadow 200ms var(--ease), translate 200ms var(--ease), scale 120ms var(--ease);
+}
+.hall a:active .peek {
+  scale: 0.985;
 }
 /* A piece taller than its place fades out instead of being cut. */
 .peek::after {
@@ -719,8 +762,10 @@ article > :is(p, ul, ol, aside, dl) a,
   box-shadow: 0 0 0 4px var(--accent);
 }
 @media (hover: hover) {
+  /* A picture, not the live piece: it lifts, and the frame stays for what works. */
   .hall a:hover .peek {
-    box-shadow: 0 0 0 6px var(--frame);
+    box-shadow: var(--lifted);
+    translate: 0 -2px;
   }
 }
 

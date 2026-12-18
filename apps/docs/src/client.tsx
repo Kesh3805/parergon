@@ -165,6 +165,10 @@ const menuButton = rail.querySelector<HTMLElement>(".menu")!;
 const showMenu = (open: boolean) => {
   rail.toggleAttribute("data-open", open);
   menuButton.setAttribute("aria-expanded", String(open));
+  // It opens where the reader is, not at the top of the list.
+  const panel = rail.querySelector<HTMLElement>(".panel");
+  const here = panel?.querySelector<HTMLElement>("#map [aria-current]");
+  if (open && panel && here && panel.scrollHeight > panel.clientHeight) panel.scrollTop += here.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 2;
 };
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !rail.hasAttribute("data-open")) return;

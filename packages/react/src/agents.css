@@ -14,9 +14,23 @@
   text-underline-offset: 3px;
   transition: text-decoration-color 160ms var(--prg-ease);
 }
+/* A title that opens the source is not underlined like a 2005 link: it says it goes away. */
+.prg-o h3 .prg-a-away {
+  text-decoration-color: transparent;
+}
+.prg-o h3 .prg-a-away::after {
+  margin-inline-start: 4px;
+  color: var(--prg-muted);
+  font-weight: 400;
+  content: "\2197" / "";
+}
 @media (hover: hover) and (pointer: fine) {
-  .prg-a-away:hover {
+  .prg-a-away:hover,
+  .prg-o h3 .prg-a-away:hover {
     text-decoration-color: currentcolor;
+  }
+  :is(.prg-a-call, .prg-a-more) > summary:hover {
+    background-color: color-mix(in srgb, var(--prg-text) 6%, transparent);
   }
 }
 
@@ -25,10 +39,11 @@
   display: grid;
   gap: 6px;
 }
+/* A section name is ink and heavier, so it is not read as one more field label. */
 .prg-o .prg-a-lines h4 {
-  color: var(--prg-muted);
+  color: var(--prg-text);
   font-size: var(--prg-size-label);
-  font-weight: 500;
+  font-weight: 600;
 }
 .prg-a-lines > ul {
   display: grid;
@@ -307,6 +322,10 @@
   border-radius: inherit;
   cursor: pointer;
   list-style: none;
+  transition: background-color 120ms ease-out, scale 160ms var(--prg-ease);
+}
+:is(.prg-a-call, .prg-a-more) > summary:active {
+  scale: 0.985;
 }
 .prg-a-call > summary::-webkit-details-marker,
 .prg-a-more > summary::-webkit-details-marker {
@@ -449,8 +468,8 @@
 }
 .prg-a-diff :is(del, ins) {
   max-width: 100%;
-  padding: 1px 9px;
-  border-radius: 8px;
+  padding: 1px 10px;
+  border-radius: 999px;
   text-decoration: none;
 }
 .prg-a-diff del {
@@ -478,24 +497,25 @@
 }
 .prg-a-runs > span:first-child {
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  gap: 5px;
+  padding-block: 4px;
 }
 .prg-a-runs i {
-  max-width: 28px;
-  height: 14px;
-  border-radius: 5px;
+  max-width: 24px;
+  height: 10px;
+  border-radius: 999px;
 }
-/* A failure stands out by its height too. */
+/* A failure stands out by a ring too, not by colour alone. */
 .prg-a-runs i[data-stage="failed"] {
-  height: 26px;
+  box-shadow: 0 0 0 2px var(--prg-surface), 0 0 0 3.5px var(--prg-danger);
 }
 
 .prg-o.prg-eventfeed h4 {
   margin-bottom: 8px;
-  color: var(--prg-muted);
+  color: var(--prg-text);
   font-size: var(--prg-size-label);
-  font-weight: 500;
+  font-weight: 600;
 }
 .prg-a-feed {
   display: grid;
