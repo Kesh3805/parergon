@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const entries = { "@parergon/core": "index.js", "/protocol": "protocol/index.js", "/bindings": "bindings/index.js", "/validate": "validate/index.js", "/stream": "stream/index.js", "/compose": "compose/index.js", "/adapters": "adapters/index.js" };
+const entries = { "@parergon/core": "index.js", "/protocol": "protocol/index.js", "/bindings": "bindings/index.js", "/validate": "validate/index.js", "/stream": "stream/index.js", "/compose": "compose/index.js", "/adapters": "adapters/index.js", "/runs": "runs/index.js", "/viz": "viz/index.js", "/grid": "grid/index.js" };
 const PRD_BUDGET = 45 * 1024;
 const STRETCH_BUDGET = 15 * 1024;
 const rows = [];

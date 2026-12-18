@@ -1,0 +1,187 @@
+/* The analytical workspace (ADR-041): a grid that shows a window of a large table. */
+.prg-dgrid {
+  padding: var(--prg-pad, 18px);
+  border-radius: var(--prg-radius, 22px);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  min-width: 0;
+}
+.prg-dgrid[data-state="refused"] {
+  color: var(--prg-muted);
+  font-size: 0.875rem;
+}
+.prg-dgrid-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.prg-dgrid-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.prg-dgrid-count {
+  flex-shrink: 0;
+  color: var(--prg-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.prg-dgrid-frame {
+  overflow-x: auto;
+  border-radius: var(--prg-inner-radius, 12px);
+  background: color-mix(in srgb, var(--prg-text) 3%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.prg-dgrid-row {
+  display: grid;
+  min-width: fit-content;
+  height: 40px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.prg-dgrid-body .prg-dgrid-row {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.prg-dgrid-row > * {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.prg-dgrid-row > [data-align="end"] {
+  justify-content: flex-end;
+}
+.prg-dgrid-columns {
+  color: var(--prg-muted);
+  box-shadow: inset 0 -1px 0 var(--prg-track);
+}
+.prg-dgrid-columns button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-dgrid-columns button:hover {
+  background: var(--prg-track);
+  color: var(--prg-text);
+}
+.prg-dgrid-columns button:active {
+  scale: 0.97;
+}
+/* A drawn caret: up when ascending, down when descending, hidden when not sorted. */
+.prg-dgrid-sort {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 200ms var(--prg-ease), translate 200ms var(--prg-ease), opacity 160ms var(--prg-ease);
+}
+.prg-dgrid-sort[data-on] {
+  opacity: 1;
+}
+.prg-dgrid-sort[data-on="ascending"] {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.prg-dgrid-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  min-width: fit-content;
+}
+.prg-dgrid-body .prg-dgrid-row {
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--prg-text) 5%, transparent);
+}
+.prg-dgrid-body [role="gridcell"] {
+  cursor: default;
+  outline: none;
+}
+.prg-dgrid-body [role="gridcell"]:focus-visible {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--prg-accent, var(--prg-s1));
+}
+.prg-dgrid-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--prg-accent, var(--prg-s1)) 14%, transparent);
+}
+.prg-dgrid-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+.prg-dgrid-pick > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--prg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.prg-dgrid-pick b {
+  color: var(--prg-text);
+  font-weight: 600;
+}
+.prg-dgrid-ask,
+.prg-viz-ask {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--prg-accent-fill);
+  color: var(--prg-accent-fill-contrast, #fff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: scale 160ms var(--prg-ease), filter 160ms var(--prg-ease);
+}
+.prg-dgrid-ask:hover,
+.prg-viz-ask:hover {
+  filter: brightness(1.08);
+}
+.prg-dgrid-ask:active,
+.prg-viz-ask:active {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prg-dgrid-columns button,
+  .prg-dgrid-sort,
+  .prg-dgrid-ask,
+  .prg-viz-ask {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .prg-dgrid-row[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+/* Scroll bars show only while the grid is pointed at or focused. */
+.prg-dgrid:is(:hover, :focus-within) :is(.prg-dgrid-frame, .prg-dgrid-body) {
+  scrollbar-color: color-mix(in srgb, var(--prg-text) 28%, transparent) transparent;
+}

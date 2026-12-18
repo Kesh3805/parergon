@@ -4,6 +4,9 @@ import "@parergon/react/styles.css";
 import "@parergon/react/extras.css";
 import "@parergon/react/packs.css";
 import "@parergon/react/agents.css";
+import "@parergon/react/runs.css";
+import "@parergon/react/viz.css";
+import "@parergon/react/grid.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
@@ -95,9 +98,24 @@ const choose = (n: number) => {
   if (items[picked]) input.setAttribute("aria-activedescendant", items[picked]!.id);
   else input.removeAttribute("aria-activedescendant");
 };
+/** Puts the text in, with each word that was typed marked. Text only: nothing in it is read as HTML. */
+const marked = (el: HTMLElement, text: string, words: readonly string[]) => {
+  const pattern = words.length ? new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi") : undefined;
+  el.replaceChildren(
+    // Split on a group, so every odd piece is a match.
+    ...(pattern ? text.split(pattern) : [text]).flatMap((part, i): Node[] => {
+      if (!part) return [];
+      if (i % 2 === 0) return [document.createTextNode(part)];
+      const m = document.createElement("mark");
+      m.textContent = part;
+      return [m];
+    }),
+  );
+};
 const list = () => {
   if (!index) return;
   const found = find(input.value);
+  const words = [...new Set(input.value.toLowerCase().split(/\s+/).filter(Boolean))].sort((a, b) => b.length - a.length);
   hits.replaceChildren(
     ...found.map((e, i) => {
       const a = document.createElement("a");
@@ -106,9 +124,9 @@ const list = () => {
       a.href = hrefOf(e.u);
       a.tabIndex = -1;
       const title = document.createElement("b");
-      title.textContent = e.t;
+      marked(title, e.t, words);
       const where = document.createElement("span");
-      where.textContent = e.in ?? e.d;
+      marked(where, e.in ?? e.d, words);
       a.append(title, where);
       a.addEventListener("pointermove", () => i !== picked && choose(i));
       return a;
@@ -201,6 +219,9 @@ document.addEventListener("click", (event) => {
   const menu = at(".menu");
   if (menu) showMenu(!rail.hasAttribute("data-open"));
   else if (!at(".panel")) showMenu(false);
+  // A part chosen from the folded list closes it, so the page under it does not move after the jump.
+  const part = at(".contents a");
+  if (part) part.closest("details")!.open = false;
   const more = at("[data-more]");
   if (more) {
     const figure = more.closest("figure")!;

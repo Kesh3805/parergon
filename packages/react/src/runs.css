@@ -1,0 +1,268 @@
+/* Runs (ADR-039): the work while it runs, a held place for each artifact, and the line that sums it up. */
+
+.prg-run {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The work, while it runs */
+.prg-run-work {
+  padding: 12px 14px;
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+}
+.prg-run-steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prg-run-step {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: var(--prg-size-0);
+}
+.prg-run-step > small {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prg-run-label {
+  overflow-wrap: anywhere;
+}
+
+/* One mark per state, drawn, never a character: a ring that breathes, a ticked disc, a struck one. */
+.prg-run-mark {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--prg-track);
+}
+.prg-run-step[data-status="running"] .prg-run-mark {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--prg-s1);
+  animation: prg-run-breathe 1.4s ease-in-out infinite;
+}
+.prg-run-step:is([data-status="done"], [data-status="recovered"]) .prg-run-mark {
+  background: var(--prg-success);
+}
+.prg-run-step:is([data-status="done"], [data-status="recovered"]) .prg-run-mark::after {
+  position: absolute;
+  top: 3.5px;
+  left: 5.5px;
+  width: 4px;
+  height: 7px;
+  border: solid var(--prg-surface);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  content: "";
+  rotate: 45deg;
+}
+/* It worked, after something failed: the tick, with a ring that says it was not clean. */
+.prg-run-step[data-status="recovered"] .prg-run-mark {
+  box-shadow: 0 0 0 2px var(--prg-surface), 0 0 0 3.5px var(--prg-warning);
+}
+.prg-run-step:is([data-status="failed"], [data-status="unfinished"]) .prg-run-mark {
+  background: var(--prg-danger);
+}
+.prg-run-step:is([data-status="failed"], [data-status="unfinished"]) .prg-run-mark::after {
+  position: absolute;
+  inset: 7px 4px auto;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--prg-surface);
+  content: "";
+}
+@keyframes prg-run-breathe {
+  50% {
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--prg-s1) 55%, transparent);
+  }
+}
+
+/* Done: one line, the steps behind it on request */
+.prg-run-sum > summary {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--prg-target);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 120ms ease-out, scale 160ms var(--prg-ease);
+}
+.prg-run-sum > summary::-webkit-details-marker {
+  display: none;
+}
+.prg-run-sum > summary::after {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 2px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 200ms var(--prg-ease), translate 200ms var(--prg-ease);
+}
+.prg-run-sum[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 1px;
+}
+.prg-run-sum > summary:active {
+  scale: 0.985;
+}
+.prg-run-line {
+  min-width: 0;
+}
+.prg-run-line > span + span {
+  margin-inline-start: 10px;
+}
+.prg-run-note {
+  color: var(--prg-text);
+}
+.prg-run-note[data-tone="bad"] {
+  color: var(--prg-danger);
+}
+.prg-run-sum[open] > .prg-run-steps {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  animation: prg-run-in 220ms var(--prg-ease);
+}
+.prg-run-from {
+  margin: 8px 4px 0;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+
+/* A place held for an artifact, at the size it will have, so nothing below it jumps */
+.prg-run-place {
+  margin: 0;
+  min-width: 0;
+}
+.prg-run-place[data-state="reserved"] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  overflow: hidden;
+}
+/* Light passing over it, slowly: it is coming, not stuck. */
+.prg-run-place[data-state="reserved"]::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--prg-text) 5%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%;
+  content: "";
+  animation: prg-run-sheen 1.8s var(--prg-ease) infinite;
+}
+.prg-run-wait {
+  position: relative;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+@keyframes prg-run-sheen {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+.prg-run-place[data-state="hydrated"] {
+  display: grid;
+  gap: 6px;
+  animation: prg-run-in 320ms var(--prg-ease);
+}
+@keyframes prg-run-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(4px) scale(0.99);
+  }
+}
+.prg-run-place:is([data-state="failed"], [data-state="refused"], [data-state="missing"]) {
+  padding: 12px 16px;
+  border-radius: var(--prg-radius);
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-0);
+}
+
+/* Where the figures came from, under them */
+.prg-run-lineage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-inline: 4px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-run-lineage summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.prg-run-lineage details[open] {
+  flex-basis: 100%;
+}
+.prg-run-lineage pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: max(10px, calc(var(--prg-radius) - 6px));
+  background: var(--prg-track);
+  color: var(--prg-text);
+  font-size: var(--prg-size-label);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prg-run-ended {
+  margin: 0;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prg-run-sum > summary:hover {
+    background: color-mix(in srgb, var(--prg-text) 10%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prg-run-step[data-status="running"] .prg-run-mark,
+  .prg-run-place[data-state="reserved"]::before {
+    animation: none;
+  }
+  .prg-run-place[data-state="hydrated"],
+  .prg-run-sum[open] > .prg-run-steps {
+    animation-duration: 1ms;
+  }
+}
+@media (forced-colors: active) {
+  .prg-run-mark {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
