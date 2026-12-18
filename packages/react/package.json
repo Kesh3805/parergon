@@ -86,6 +86,10 @@
       "types": "./dist/grid/index.d.ts",
       "default": "./dist/grid/index.js"
     },
+    "./experience": {
+      "types": "./dist/experience/index.d.ts",
+      "default": "./dist/experience/index.js"
+    },
     "./prompt": {
       "types": "./dist/prompt.d.ts",
       "default": "./dist/prompt.js"
@@ -96,6 +100,7 @@
     "./agents.css": "./dist/agents.css",
     "./viz.css": "./dist/viz.css",
     "./grid.css": "./dist/grid.css",
+    "./experience.css": "./dist/experience.css",
     "./runs.css": "./dist/runs.css",
     "./package.json": "./package.json"
   },

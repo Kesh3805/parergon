@@ -96,11 +96,11 @@ const STEP_WORD: Record<Step["status"], string> = {
 
 /* Pieces ------------------------------------------------------------------------------------- */
 
-function StepRow({ step }: { step: Step }) {
+function StepRow({ step, index }: { step: Step; index: number }) {
   const last = step.attempts[step.attempts.length - 1]!;
   const tries = step.attempts.length;
   return (
-    <li className="prg-run-step" data-status={step.status}>
+    <li className="prg-run-step" data-status={step.status} style={{ "--prg-i": index } as CSSProperties}>
       <span className="prg-run-mark" aria-hidden="true" />
       <span className="prg-run-label">{step.label}</span>
       <small>
@@ -126,8 +126,8 @@ function Steps({ run }: { run: RunState }) {
   if (steps.length === 0) return null;
   const list = (
     <ol className="prg-run-steps">
-      {steps.map((step) => (
-        <StepRow key={step.id} step={step} />
+      {steps.map((step, index) => (
+        <StepRow key={step.id} step={step} index={index} />
       ))}
     </ol>
   );
@@ -276,6 +276,8 @@ export interface ParergonRunProps {
   readonly text?: string;
   /** While true, a half-written anchor at the end is held back. Default: the run is live. */
   readonly streaming?: boolean;
+  /** True when drawing a run restored from a snapshot: it has already happened, so nothing moves. */
+  readonly history?: boolean;
 }
 
 /**
@@ -286,6 +288,7 @@ export function ParergonRun({
   run,
   text = "",
   streaming,
+  history,
 }: ParergonRunProps): ReactNode {
   useParergon();
   const live = streaming ?? run?.status === "live";
@@ -297,7 +300,7 @@ export function ParergonRun({
   );
   const rest = run.order.filter((id) => !placed.has(id));
   return (
-    <div className="prg-run" data-status={run.status}>
+    <div className="prg-run" data-status={run.status} data-history={history || undefined}>
       <Steps run={run} />
       {segments.map((segment, i) =>
         "text" in segment ? (

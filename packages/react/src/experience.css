@@ -1,0 +1,164 @@
+/*
+ * The experience layer (ADR-042). Only inside a ParergonExperience: without it, every part keeps its
+ * own built-in motion. Each event reads its own duration, easing and stagger from variables the
+ * component sets, and its primitive from an attribute. Nothing here changes a value or a size.
+ */
+.prg-experience {
+  display: contents;
+}
+
+/* Density ------------------------------------------------------------------------------------ */
+.prg-experience[data-prg-density="compact"] .prg-message {
+  --prg-pad: clamp(10px, 2.4cqi, 14px);
+}
+.prg-experience[data-prg-density="spacious"] .prg-message {
+  --prg-pad: clamp(18px, 4.4cqi, 28px);
+}
+
+/* Primitives: transform, opacity and clip only ------------------------------------------------ */
+@keyframes prg-m-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes prg-m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes prg-m-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes prg-m-crossfade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+/* Drawn from the start of the reading direction: it appears, it does not grow. */
+@keyframes prg-m-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes prg-m-wipe-rtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes prg-m-clip {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 12% 0 round var(--prg-radius, 22px));
+  }
+}
+
+/* tool.start: a step joins the list ----------------------------------------------------------- */
+.prg-experience .prg-run-step {
+  animation: prg-m-fade var(--prg-m-tool-start-ms) var(--prg-m-tool-start-ease) both;
+  animation-delay: calc(var(--prg-m-tool-start-stagger) * var(--prg-i, 0));
+}
+.prg-experience[data-prg-m-tool-start="rise"] .prg-run-step {
+  animation-name: prg-m-rise;
+}
+.prg-experience[data-prg-m-tool-start="none"] .prg-run-step {
+  animation: none;
+}
+
+/* tool.complete and tool.recover: the mark changes, the row stays still ----------------------- */
+.prg-experience .prg-run-step:is([data-status="done"], [data-status="failed"]) .prg-run-mark {
+  animation: prg-m-scale var(--prg-m-tool-complete-ms) var(--prg-m-tool-complete-ease);
+}
+.prg-experience .prg-run-step[data-status="recovered"] .prg-run-mark {
+  animation: prg-m-scale var(--prg-m-tool-recover-ms) var(--prg-m-tool-recover-ease);
+}
+.prg-experience[data-prg-m-tool-complete="fade"] .prg-run-step:is([data-status="done"], [data-status="failed"]) .prg-run-mark,
+.prg-experience[data-prg-m-tool-recover="fade"] .prg-run-step[data-status="recovered"] .prg-run-mark {
+  animation-name: prg-m-fade;
+}
+.prg-experience[data-prg-m-tool-complete="none"] .prg-run-step:is([data-status="done"], [data-status="failed"]) .prg-run-mark,
+.prg-experience[data-prg-m-tool-recover="none"] .prg-run-step[data-status="recovered"] .prg-run-mark {
+  animation: none;
+}
+
+/* artifact.hydrate: the same box, the held place giving way to what fills it ----------------- */
+.prg-experience .prg-run-place[data-state="hydrated"] {
+  animation: prg-m-crossfade var(--prg-m-artifact-hydrate-ms) var(--prg-m-artifact-hydrate-ease) both;
+  animation-delay: calc(var(--prg-m-artifact-hydrate-stagger) * var(--prg-i, 0));
+}
+.prg-experience[data-prg-m-artifact-hydrate="fade"] .prg-run-place[data-state="hydrated"] {
+  animation-name: prg-m-fade;
+}
+.prg-experience[data-prg-m-artifact-hydrate="rise"] .prg-run-place[data-state="hydrated"] {
+  animation-name: prg-m-rise;
+}
+.prg-experience[data-prg-m-artifact-hydrate="clip"] .prg-run-place[data-state="hydrated"] {
+  animation-name: prg-m-clip;
+}
+.prg-experience[data-prg-m-artifact-hydrate="none"] .prg-run-place[data-state="hydrated"] {
+  animation: none;
+}
+
+/* citation.expand: sources and details open and close at the speed of the profile -------------- */
+@supports (interpolate-size: allow-keywords) {
+  .prg-experience {
+    interpolate-size: allow-keywords;
+  }
+  .prg-experience :is(.prg-a-more, .prg-a-call, .prg-run-sum)::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition:
+      block-size var(--prg-m-citation-expand-ms) var(--prg-m-citation-expand-ease),
+      opacity var(--prg-m-citation-expand-ms) var(--prg-m-citation-expand-ease),
+      content-visibility var(--prg-m-citation-expand-ms) allow-discrete;
+  }
+  .prg-experience :is(.prg-a-more, .prg-a-call, .prg-run-sum)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  .prg-experience[data-prg-m-citation-expand="none"] :is(.prg-a-more, .prg-a-call, .prg-run-sum)::details-content {
+    transition: none;
+  }
+}
+
+/* chart.reveal: once, when a chart is first drawn; never again on hover or update --------------- */
+.prg-experience[data-prg-m-chart-reveal="stroke"] :is(.prg-viz-svg, .prg-viz-canvas) {
+  animation: prg-m-wipe var(--prg-m-chart-reveal-ms) var(--prg-m-chart-reveal-ease) both;
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] [dir="rtl" i] :is(.prg-viz-svg, .prg-viz-canvas) {
+  animation-name: prg-m-wipe-rtl;
+}
+.prg-experience[data-prg-m-chart-reveal="fade"] :is(.prg-viz-svg, .prg-viz-canvas) {
+  animation: prg-m-fade var(--prg-m-chart-reveal-ms) var(--prg-m-chart-reveal-ease) both;
+}
+.prg-experience .prg-viz-svg g[data-series] {
+  transition-duration: var(--prg-m-chart-highlight-ms);
+}
+
+/* The reader's setting, then the host's: instant, never a fade they did not ask for -------------- */
+.prg-experience[data-prg-reduce] *,
+.prg-experience[data-prg-reduce] *::before,
+.prg-experience[data-prg-reduce] *::after,
+.prg-experience[data-prg-reduce] *::details-content {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prg-experience *,
+  .prg-experience *::before,
+  .prg-experience *::after,
+  .prg-experience *::details-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* A run drawn again from history has already happened: nothing in it moves. */
+.prg-experience .prg-run[data-history] *,
+.prg-run[data-history] * {
+  animation: none !important;
+}
