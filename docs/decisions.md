@@ -237,6 +237,30 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Not built.** The catalogues for teams and for an inbox, and most of the other 65 components. A graph of agents that start others needs its own study: none of our forms draws one well on a phone.
 **Not measured.** Whether a model picks these well: no real model has been asked. Whether people decide better with the approval card: no person has tried it.
 
+## ADR-039 — Runs: places held for artifacts, every attempt kept, snapshots that are checked again · Proposed (18 Dec 2026)
+
+**Context.** A v2 proposal asked for artifact-first streaming, durable sessions, Workers, Arrow, GPU charts and Angular together. A review of it put artifacts and the protocol first, as everything else depends on them (genesis/V2_PROPOSAL.md).
+**Decision.** A run is told by its own events beside the message stream, in its own `seq`, reduced by a pure function like messages are. An artifact is reserved with the size it will have, then hydrated with a surface, host data and lineage. Each revision must be newer than the one before. Prose places artifacts with `[[artifact:<id>]]`. A step keeps every attempt, and success after a failure is `recovered`. A reset forgets the turn it threw away. The end turns a place still waiting into `missing`. A snapshot holds what a reader sees and the last `seq`. It is checked again when it comes back, and resuming from it ends where a full replay ends. Typed artifacts (metric, series, table) compile into ordinary surfaces, so they pass the same checks.
+**Why apart from messages.** Message and run events have different owners. Prose comes from the model; artifacts come from the host's tools. Keeping them apart also keeps the first load where it was: `@parergon/core/runs` and `@parergon/react/runs` load only when used.
+**Not chosen.** Durable Objects, SSE versus WebTransport, Workers: transport and deployment choices, left to the host. A fourth rendering mode: typed artifacts become surfaces instead.
+**Not measured.** CLS over a recorded run in a browser. A real model writing anchors.
+
+## ADR-040 — Charts: one checked description, any painter, a table for every chart · Proposed (18 Dec 2026)
+
+**Context.** P1 of the v2 order (genesis/V2_PROPOSAL.md). The catalog's charts each work out their own scales and labels, and nothing can draw a long series.
+**Decision.** `normalizeChart` checks a `ChartSpec` against its rows and returns one description: x kind, series with stable ids, a domain with round ticks, short labels that stay apart, and every row as a table. Each field declares what it is; nothing is guessed from how a number looks. Two units on one chart are refused, never a second axis, and `splitByUnit` splits them. A line longer than the painter shows is thinned with LTTB, keeping both ends and every gap, and the chart says it is an approximation. A painter implements `ChartAdapter` (mount, update, resize, setHighlight, setFocus, pixelToIndex, getPlotBounds, export, destroy) and takes its geometry from `placer`, so SVG and Canvas draw alike. The React shell owns what is read: title, legend, tooltip, keys row by row, table and note. `VizGroup` highlights series by id across charts and prose.
+**Not chosen.** WebGL and WebGPU painters, a million-point promise, a second axis. ECharts stays rejected (size, canvas without text).
+**Not measured.** Frame times for Canvas on a slow phone. Whether readers prefer the table or the keys.
+**Separate entries.** `@parergon/core/viz` and `@parergon/react/viz`; the first load is unchanged (44.99 KB).
+
+## ADR-041 — The workspace: column tables, a grid that shows a window, and Brush-to-Ask · Proposed (18 Dec 2026)
+
+**Context.** P2 of the v2 order (genesis/V2_PROPOSAL.md). Readers want to scroll and sort a large result, and to point at part of a chart or table and ask about it.
+**Decision.** `columnize` reads rows into columns by declared type: figures into a Float64Array with a mask for empty cells, the rest as text. A value of the wrong kind refuses the table. `sortIndex` and `filterIndex` return row numbers and never copy rows. Sorting is stable, and empty cells go last both ways. `summarize` totals only what adds up: a percentage, a ratio, a rank or a time gets an average, never a sum. `ParergonGrid` keeps only the rows in view in the page and follows the ARIA grid pattern. `askAbout` turns a selection on a grid or a chart into a draft question and context. By default the context carries the selection's shape and no figures; `includeFigures` adds figures the host computed.
+**Why no Arrow.** Typed arrays give the speed that matters here with no dependency. Arrow can come in when a benchmark asks for it.
+**Not built.** The drawer and dock, filters in the header, column resizing, Arrow input.
+**Not measured.** Scrolling on a slow phone. Whether readers find Shift-select.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.

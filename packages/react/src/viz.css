@@ -1,0 +1,236 @@
+/* Charts (ADR-040). The shell around any painter: title, view switch, legend, tooltip, table, note. */
+.prg-viz {
+  margin: 0;
+  padding: var(--prg-pad, 18px);
+  border-radius: var(--prg-radius, 22px);
+  background: var(--prg-surface);
+  color: var(--prg-text);
+  box-shadow: var(--prg-raise);
+  min-width: 0;
+}
+.prg-viz[data-state="refused"] {
+  color: var(--prg-muted);
+  font-size: 0.875rem;
+}
+.prg-viz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.prg-viz-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prg-viz-views {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--prg-track);
+}
+.prg-viz-views button {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--prg-muted);
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-viz-views button[aria-pressed="true"] {
+  background: var(--prg-surface);
+  color: var(--prg-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+.prg-viz-views button:active {
+  scale: 0.97;
+}
+.prg-viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.prg-viz-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--prg-text);
+  cursor: default;
+}
+.prg-viz-legend button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--prg-viz-key);
+}
+.prg-viz-legend button:is(:hover, :focus-visible) {
+  background: var(--prg-track);
+}
+.prg-viz-plot {
+  position: relative;
+  border-radius: calc(var(--prg-radius, 22px) - var(--prg-pad, 18px) + 4px);
+  outline-offset: 4px;
+  touch-action: pan-y;
+}
+.prg-viz-svg,
+.prg-viz-canvas {
+  display: block;
+}
+.prg-viz-svg text {
+  fill: var(--prg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.prg-viz-svg g[data-series] {
+  transition: opacity 200ms var(--prg-ease);
+}
+.prg-viz-tip {
+  position: absolute;
+  top: 6px;
+  /* Beside the crosshair, on the side away from the point, so it never covers what it describes. */
+  left: min(calc(var(--at) + 14px), calc(100% - 180px));
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  max-width: 220px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--prg-surface);
+  box-shadow: var(--prg-lifted, 0 8px 24px rgb(0 0 0 / 14%));
+  font-size: 0.8125rem;
+  pointer-events: none;
+  transition: left 120ms var(--prg-ease);
+}
+.prg-viz-tip[data-side="start"] {
+  left: auto;
+  right: max(calc(100% - var(--at) + 14px), 8px);
+}
+.prg-viz-tip > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prg-viz-tip i {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.prg-viz-num {
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.prg-viz-table {
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+.prg-viz-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.prg-viz-table :is(th, td) {
+  padding: 8px 10px;
+  text-align: end;
+  border-bottom: 1px solid var(--prg-track);
+}
+.prg-viz-table :is(thead th, tbody th) {
+  text-align: start;
+}
+.prg-viz-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--prg-surface);
+  color: var(--prg-muted);
+  font-weight: 500;
+}
+.prg-viz-note {
+  margin: 10px 0 0;
+  color: var(--prg-muted);
+  font-size: 0.8125rem;
+}
+/* Brush-to-Ask: the selected span, and what can be done with it. */
+.prg-viz-band {
+  position: absolute;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--prg-accent) 14%, transparent);
+  pointer-events: none;
+}
+.prg-viz-plot:has(.prg-viz-band) {
+  cursor: col-resize;
+}
+.prg-viz-brush {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+.prg-viz-brush > span {
+  margin-inline-end: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.prg-viz-acts {
+  display: flex;
+  gap: 8px;
+}
+.prg-viz-clear {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--prg-track);
+  color: var(--prg-text);
+  font: inherit;
+  cursor: pointer;
+  transition: scale 160ms var(--prg-ease);
+}
+.prg-viz-clear:active {
+  scale: 0.97;
+}
+/* A phrase in the host's prose that points at a series. */
+.prg-viz-phrase {
+  padding: 1px 5px;
+  margin: 0 -1px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+  color: inherit;
+  cursor: default;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.prg-viz-phrase[data-highlighted] {
+  background: color-mix(in srgb, currentcolor 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prg-viz-tip,
+  .prg-viz-svg g[data-series],
+  .prg-viz-views button {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .prg-viz-views button[aria-pressed="true"] {
+    outline: 2px solid CanvasText;
+  }
+}

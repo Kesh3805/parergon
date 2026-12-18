@@ -444,14 +444,15 @@ article > :is(p, ul, ol, aside, dl) a,
 
 .work {
   margin: 26px 0 14px;
-  padding: 8px;
-  border-radius: 32px;
+  /* The same frame as the Showcase and the Studio: a 10px band, and a mat that follows its curve. */
+  padding: 10px;
+  border-radius: 40px;
   background: var(--frame);
   box-shadow: 0 2px 3px rgb(0 0 0 / 14%), 0 22px 36px -22px rgb(0 0 0 / 50%);
 }
 .mat {
   padding: clamp(18px, 4vw, 32px);
-  border-radius: 24px;
+  border-radius: 30px;
   background: var(--mat);
 }
 .console {
@@ -741,8 +742,24 @@ article > :is(p, ul, ol, aside, dl) a,
   padding: 20px;
   border-radius: 24px;
   background: var(--mat);
+  /* In the dark the mat is close to the sheet, so a faint edge keeps each tile a shape of its own. */
+  box-shadow: var(--edge-ring);
   overflow: hidden;
   transition: box-shadow 200ms var(--ease), translate 200ms var(--ease), scale 120ms var(--ease);
+  --edge-ring: inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 7%));
+}
+.peek-in {
+  display: block;
+  min-width: 0;
+}
+/* A chart drawn at the width of a tile shrinks its labels with it, to about 4px. On the wall they are
+   drawn larger in the chart's own units, so they read at about 9px. */
+.peek :is(.prg-axes text, .prg-bar-label) {
+  font-size: 24px;
+}
+/* A table shows its first rows whole, not a row cut in half. */
+.peek .prg-table tbody tr:nth-child(n + 3) {
+  display: none;
 }
 .hall a:active .peek {
   scale: 0.985;
@@ -759,12 +776,12 @@ article > :is(p, ul, ol, aside, dl) a,
   outline: 0;
 }
 .hall a:focus-visible .peek {
-  box-shadow: 0 0 0 4px var(--accent);
+  box-shadow: var(--edge-ring), 0 0 0 4px var(--accent);
 }
 @media (hover: hover) {
   /* A picture, not the live piece: it lifts, and the frame stays for what works. */
   .hall a:hover .peek {
-    box-shadow: var(--lifted);
+    box-shadow: var(--edge-ring), var(--lifted);
     translate: 0 -2px;
   }
 }
@@ -802,6 +819,76 @@ article > :is(p, ul, ol, aside, dl) a,
 @media (hover: hover) {
   .toc a:hover {
     color: var(--ink);
+  }
+}
+
+/* The same list, folded under the title where the side column has no room. */
+.contents {
+  display: none;
+  max-width: 68ch;
+  margin: -6px 0 30px;
+  border-radius: 20px;
+  background: var(--mat);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.contents summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 20px;
+  color: var(--ink-2);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.contents summary::-webkit-details-marker {
+  display: none;
+}
+.contents summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  border-radius: 0 0 2px;
+  rotate: 45deg;
+  transition: rotate 200ms var(--ease), translate 200ms var(--ease);
+}
+.contents[open] summary::after {
+  rotate: -135deg;
+  translate: 0 4px;
+}
+.contents summary:focus-visible {
+  outline-offset: -2px;
+}
+.contents ul {
+  margin: 0;
+  padding: 0 8px 10px;
+  list-style: none;
+}
+.contents a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.contents [data-level="3"] a {
+  padding-inline-start: 26px;
+  color: var(--ink-2);
+}
+@media (hover: hover) {
+  .contents summary:hover {
+    color: var(--ink);
+  }
+  .contents a:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
 
@@ -907,10 +994,24 @@ article > :is(p, ul, ol, aside, dl) a,
 #hits b {
   font-weight: 600;
 }
+#hits :is(b, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 #hits span {
   color: var(--ink-2);
   font-size: 14.5px;
   line-height: 1.4;
+}
+/* What was typed, found. */
+#hits mark {
+  --soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 4px;
+  background: var(--soft);
+  /* Room around the letters without moving them: the word reads as one. */
+  box-shadow: 0 0 0 2px var(--soft);
+  color: inherit;
 }
 .search .none {
   margin: 0;
@@ -991,6 +1092,9 @@ article > :is(p, ul, ol, aside, dl) a,
   .toc {
     display: none;
   }
+  .contents {
+    display: block;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1014,13 +1118,16 @@ article > :is(p, ul, ol, aside, dl) a,
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
     height: auto;
-    padding: 16px 14px 12px 20px;
+    /* Two edges only: the search box and the sheet start 8px in, and the logo, the search icon and
+       the text all start 28px in. */
+    padding: 16px 8px 12px;
   }
   .brand {
     display: contents;
   }
   .name {
     align-self: center;
+    padding-inline-start: 20px;
     font-size: 24px;
   }
   .menu {
@@ -1035,7 +1142,8 @@ article > :is(p, ul, ol, aside, dl) a,
   .find {
     grid-column: 1 / -1;
     min-height: 46px;
-    margin: 0 0 0 -6px;
+    margin: 0;
+    padding-inline-start: 20px;
   }
   .find kbd {
     display: none;
@@ -1048,8 +1156,8 @@ article > :is(p, ul, ol, aside, dl) a,
   .panel {
     position: absolute;
     top: 68px;
-    right: 12px;
-    left: 12px;
+    right: 8px;
+    left: 8px;
     display: none;
     max-height: calc(100dvh - 84px);
     padding: 10px 12px 16px;
@@ -1078,10 +1186,43 @@ article > :is(p, ul, ol, aside, dl) a,
   }
   .work {
     margin-inline: -8px;
+    padding: 8px;
+    border-radius: 30px;
+  }
+  .mat {
+    border-radius: 22px;
   }
   .rules > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+}
+
+/* A phone sees the wall two by two, so the whole set is a few screens rather than forty. */
+@media (max-width: 560px) {
+  .hall > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 10px;
+  }
+  .peek {
+    height: 148px;
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .peek::after {
+    height: 32px;
+  }
+  .peek-in {
+    width: calc(100% / 0.6);
+    transform: scale(0.6);
+    transform-origin: 0 0;
+  }
+  .hall > ul > li > a > b {
+    margin-top: 9px;
+    font-size: 15px;
+  }
+  .hall > ul > li > a > b + span {
+    display: none;
   }
 }
 
@@ -1159,4 +1300,24 @@ article > :is(p, ul, ol, aside, dl) a,
   :is(.menu, .find, .seg button, .code button, .search button):active {
     scale: 0.97;
   }
+}
+
+/* Several parts in one example. */
+.stack {
+  display: grid;
+  gap: 16px;
+}
+/* What a selection would ask, in the workspace example. */
+.asked {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--mat, color-mix(in srgb, currentcolor 5%, transparent));
+}
+.asked p {
+  margin: 0 0 8px;
+}
+.asked pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.8125rem;
 }

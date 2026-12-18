@@ -6,6 +6,9 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `@parergon/core/runs` and `@parergon/react/runs`: runs beside the message stream. A place held at its final size for each artifact, every attempt at a step kept, `[[artifact:id]]` anchors in prose, reset, and snapshots that are checked again on resume. Typed artifacts compile into ordinary plans (ADR-039).
+- `@parergon/core/grid` and `@parergon/react/grid`: `ParergonGrid`, a table read into typed columns that keeps only the rows in view in the page, sorts from its headers, moves by keys, and totals a selection. A selection on a grid or a chart becomes a question with `onAsk`, with figures only when the host includes them (ADR-041).
+- `@parergon/core/viz` and `@parergon/react/viz`: `ParergonChart`, from one checked description to an SVG or Canvas painter, with declared field types, one unit per chart, LTTB thinning that says so, a table and arrow-key reading for every chart, and highlighting by series id across a `VizGroup` (ADR-040).
 - `@parergon/react/extras`: `Total`, a sum a reader can take apart, `Statement`, a sentence whose figures are bound to data and say where they came from when pressed, and `Verdict`, a label the data has to earn.
 - More extras, in `chartSet`, `compareSet`, `planSet` and `insightSet`. Their styles are in `@parergon/react/extras.css`.
 - `@parergon/react/packs`: 26 cards for 11 kinds of business, each filled from one path. `suggest` picks finished cards from your data, and `compose` puts them on a surface.

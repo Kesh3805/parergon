@@ -74,6 +74,18 @@
       "types": "./dist/agents/examples.d.ts",
       "default": "./dist/agents/examples.js"
     },
+    "./runs": {
+      "types": "./dist/runs/index.d.ts",
+      "default": "./dist/runs/index.js"
+    },
+    "./viz": {
+      "types": "./dist/viz/index.d.ts",
+      "default": "./dist/viz/index.js"
+    },
+    "./grid": {
+      "types": "./dist/grid/index.d.ts",
+      "default": "./dist/grid/index.js"
+    },
     "./prompt": {
       "types": "./dist/prompt.d.ts",
       "default": "./dist/prompt.js"
@@ -82,6 +94,9 @@
     "./extras.css": "./dist/extras.css",
     "./packs.css": "./dist/packs.css",
     "./agents.css": "./dist/agents.css",
+    "./viz.css": "./dist/viz.css",
+    "./grid.css": "./dist/grid.css",
+    "./runs.css": "./dist/runs.css",
     "./package.json": "./package.json"
   },
   "scripts": {
