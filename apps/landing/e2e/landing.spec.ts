@@ -65,6 +65,7 @@ test("dragging June changes the answer and not the plan", async ({ page }) => {
 test("a typed figure is refused by the engine, and the reason is the engine's", async ({ page }) => {
   await page.goto("/");
   const framed = page.locator(".framed");
+  await page.getByRole("button", { name: "It points at your data" }).click();
   await expect(framed.getByText("$1,520,000")).toBeVisible();
   await page.getByRole("button", { name: "It types its own" }).click();
   await expect(framed.getByText("Part of this answer could not be shown.")).toBeVisible();
@@ -123,7 +124,7 @@ test("nothing is cut off from a phone to a wide screen", async ({ page }) => {
 test("it reads without script", async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The model makes the frame. The numbers are yours.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI answers, drawn as cards from your data.");
   await expect(page.locator(".work .prg-kpi-value")).toHaveText("$2,747,000");
   await page.close();
 });

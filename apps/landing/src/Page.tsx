@@ -68,8 +68,8 @@ function Hero() {
         <ThemeSwitch />
       </nav>
       <div className="pitch">
-        <h1>The model makes the frame. The numbers are yours.</h1>
-        <p>Parergon is a React SDK that turns an AI answer into charts, tables and controls. The model chooses the parts and says where your data is. If it types a figure where your data belongs, the whole plan is refused and the reader keeps the text.</p>
+        <h1>AI answers, drawn as cards from your data.</h1>
+        <p>Parergon is a React SDK for chat. The model chooses the charts, tables and controls, and points at your data for every figure. A figure it types itself is refused.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Start with the docs
@@ -77,11 +77,17 @@ function Hero() {
           <a className="quiet" href="studio/">
             Open the Studio
           </a>
-          <small>Open source and early. Not on npm yet.</small>
         </p>
       </div>
       <div className="work">
-        <ParergonMessage message={quarter} data={data} mode="planned" />
+        <p className="ask">How did revenue do in the first half?</p>
+        {/* For a moment the answer is plain text, as it would be without Parergon; then it is drawn. */}
+        <div className="becomes">
+          <p className="was" aria-hidden="true">
+            Revenue from January to June came to $2,747,000. It dipped in February to $398,000, then rose every month to $522,000 in June.
+          </p>
+          <ParergonMessage message={quarter} data={data} mode="planned" />
+        </div>
         <label className="hand">
           <span>
             June, in your database <output>{dollars(june)}</output>
@@ -104,7 +110,7 @@ function Hero() {
             }}
           />
           <small id="hand-note">
-            Drag it. The answer follows, and the model's plan never changes: it only says <code data-lit={moving || undefined}>{POINTER}</code>
+            Drag it. The chart follows; the plan only says <code data-lit={moving || undefined}>{POINTER}</code>
           </small>
         </label>
       </div>
@@ -148,7 +154,7 @@ function Twice() {
 
 /** The check, done in front of the reader by the real engine. */
 function Refusal() {
-  const [pick, setPick] = useState<"points" | "types" | "says">("points");
+  const [pick, setPick] = useState<"points" | "types" | "says">("types");
   const typed = pick === "types";
   const [said, setSaid] = useState<string>();
   const now = { points: honest, types: forged, says: spoken }[pick];

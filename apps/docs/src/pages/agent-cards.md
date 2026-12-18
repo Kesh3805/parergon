@@ -64,13 +64,13 @@ Three things the card cannot do for you:
 | [RunLog](/components/runlog) | The slowest step, when every step has a time | nothing is recorded about what went into a call, and on a fold when something in it failed or waits |
 | [ToolCall](/components/toolcall) | How long it took | part of it is withheld |
 | [BackgroundRun](/components/backgroundrun) | How far it is | it does not say when it last reported, or calls itself done too early |
-| [Approval](/components/approval) | | it is not known whether this can be undone or in which currency the amount is, or something that matters is missing |
+| [Approval](/components/approval) | Nothing | it is not known whether this can be undone or in which currency the amount is, or something that matters is missing |
 | [Changes](/components/changes) | What was changed, added and removed, and by how much | a value is withheld, or what was there before is not given |
 | [Automation](/components/automation) | How the last runs went | a run could not be read, or which was the last is not certain |
 | [EventFeed](/components/eventfeed) | The order across time zones, and what repeats | some times do not say their zone, or cannot be read |
-| [Insight](/components/insight) | | it does not say what it rests on, or part of that is withheld |
-| [Memory](/components/memory) | | it does not say where it was learned |
-| [Artifact](/components/artifact) | | |
+| [Insight](/components/insight) | Nothing | it does not say what it rests on, or part of that is withheld |
+| [Memory](/components/memory) | Nothing | it does not say where it was learned |
+| [Artifact](/components/artifact) | Nothing | Nothing: what it is given is shown as it is |
 
 Evidence counts sources. It does not judge them: two sources can agree and both be wrong.
 

@@ -34,7 +34,7 @@ const draw = (element: ReactElement) => renderToString(element, { identifierPref
 const live = (key: string, element: ReactElement) => `<div class="work"><div class="mat" data-live="${key}">${draw(element)}</div></div>`;
 
 const table = (label: string, head: readonly string[], rows: readonly (readonly string[])[]) =>
-  `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td data-label="${head[i]!.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;")}">${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
 
 const source = (file: string) => {
   const code = sources[`./examples/${file}`];

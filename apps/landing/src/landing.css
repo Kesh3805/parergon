@@ -8,13 +8,15 @@
   --ink-2: light-dark(#454d51, #aab4b8);
   --groove: light-dark(rgb(21 24 26 / 12%), rgb(255 255 255 / 11%));
   --picked: light-dark(#ffffff, #454e52);
-  --frame: light-dark(#7c1023, #94203a);
+  --frame: light-dark(#7c1023, #a3233f);
+  /* The frame is a thing on the wall: lit along its top edge, with a shadow under it. */
+  --hung: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(124 16 35 / 50%), rgb(0 0 0 / 90%));
   --mat: light-dark(#f1f3f3, #15191a);
   --refused: light-dark(#873400, #ff9057);
   --refused-wash: light-dark(#f6e3d8, #3a2216);
   --lit: light-dark(#f3ccd3, #5c1424);
-  --fill: light-dark(#7c1023, #edf0f1);
-  --on-fill: light-dark(#ffffff, #15181a);
+  --fill: light-dark(#7c1023, #a3233f);
+  --on-fill: #ffffff;
   --link: light-dark(#7c1023, #f09aa8);
   --lifted: 0 1px 2px light-dark(rgb(21 24 26 / 14%), rgb(0 0 0 / 40%)), 0 10px 22px -12px light-dark(rgb(21 24 26 / 35%), rgb(0 0 0 / 80%));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -93,7 +95,7 @@ h2 {
   font: 600 1rem/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
-  transition: transform 120ms var(--ease);
+  transition: transform 120ms var(--ease), background-color 160ms, text-decoration-color 160ms;
 }
 
 .button {
@@ -109,6 +111,16 @@ h2 {
 
 :is(.button, .quiet, .theme, .trades button, .switch button):active {
   transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: color-mix(in oklab, var(--fill), #fff 12%);
+  }
+
+  .quiet:hover {
+    text-decoration-color: currentcolor;
+  }
 }
 
 /* First screen ------------------------------------------------------------------- */
@@ -134,11 +146,12 @@ h2 {
 
 .hero nav a {
   padding: 10px 0;
-  text-decoration: none;
+  text-decoration: underline 1.5px transparent;
+  transition: text-decoration-color 160ms;
 }
 
 .hero nav a:hover {
-  text-decoration: underline;
+  text-decoration-color: currentcolor;
 }
 
 .hero .name {
@@ -235,10 +248,57 @@ h2 {
   gap: 8px 18px;
 }
 
-.go small {
-  flex-basis: 100%;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
+/* The question, as a reader would ask it in a chat. */
+.ask {
+  justify-self: end;
+  max-width: 80%;
+  margin: 0 4px;
+  padding: 10px 18px;
+  border-radius: 22px 22px 6px 22px;
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  font-weight: 500;
+}
+
+/* Plain text first, then the answer drawn: once, when the page opens. */
+.becomes {
+  display: grid;
+}
+
+.becomes > * {
+  grid-area: 1 / 1;
+}
+
+.was {
+  align-self: start;
+  padding: 8px 20px;
+  font-size: 1.1875rem;
+  opacity: 0;
+  visibility: hidden;
+  animation: was 520ms var(--ease) 900ms backwards;
+}
+
+.becomes > .prg-message {
+  animation: drawn 560ms var(--ease) 1000ms backwards;
+}
+
+@keyframes was {
+  from {
+    opacity: 1;
+    visibility: visible;
+    filter: none;
+  }
+  to {
+    filter: blur(6px);
+  }
+}
+
+@keyframes drawn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+    filter: blur(4px);
+  }
 }
 
 /* The chart is as tall before the script runs as after it. */
@@ -361,7 +421,9 @@ main > section {
 /* As wide a margin as the frame and its own, so both start on one line; larger, as it has no picture. */
 .as-text {
   padding: 46px;
-  background: var(--groove);
+  border-radius: 46px 46px 46px 12px;
+  background: var(--paper);
+  box-shadow: var(--lifted);
   font-size: clamp(1.1875rem, 1.55vw, 1.4375rem);
 }
 
@@ -371,8 +433,9 @@ main > section {
 }
 
 .as-interface {
-  border: 12px solid var(--frame);
+  border: 10px solid var(--frame);
   background: var(--mat);
+  box-shadow: var(--hung);
 }
 
 .refusal,
@@ -380,7 +443,7 @@ main > section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 48px clamp(40px, 7vw, 110px);
-  align-items: center;
+  align-items: start;
 }
 
 /* A plan that is refused */
@@ -426,6 +489,12 @@ main > section {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 }
 
+/* The plain answer is as long as it is, not as tall as the drawn one. */
+.twice .pair > figure:first-child {
+  grid-template-rows: auto auto;
+  align-content: start;
+}
+
 .pair figure {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -435,8 +504,9 @@ main > section {
 
 .pair > figure > figcaption {
   padding-left: 26px;
-  color: var(--ink-2);
-  font-weight: 500;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .pair pre {
@@ -471,9 +541,10 @@ mark {
 
 .framed,
 .work {
-  border: 12px solid var(--frame);
+  border: 10px solid var(--frame);
   border-radius: 46px;
   background: var(--mat);
+  box-shadow: var(--hung);
 }
 
 .framed {
@@ -495,10 +566,13 @@ mark {
   gap: 40px;
 }
 
-:is(.twice, .refusal) .words {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px clamp(32px, 5vw, 88px);
-  align-items: end;
+/* Every section opens the same way: the heading, and under it what it shows. */
+.words {
+  max-width: 44rem;
+}
+
+main > section:first-child {
+  margin-top: clamp(40px, 5vw, 72px);
 }
 
 .verdict {
@@ -524,7 +598,7 @@ mark {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 36px 0 34px -20px;
+  margin: 36px 0 34px;
 }
 
 .trades button:hover:not([aria-pressed="true"]) {
@@ -593,17 +667,24 @@ footer {
   font-weight: 500;
 }
 
+footer a {
+  text-decoration: underline 1.5px transparent;
+  transition: text-decoration-color 160ms;
+}
+
+footer a:hover {
+  text-decoration-color: currentcolor;
+}
+
 footer span {
-  flex: 1 1 26em;
+  flex: 1 1 100%;
   color: var(--ink-2);
   font-size: 0.9375rem;
   font-weight: 400;
-  text-align: right;
 }
 
 @media (max-width: 1020px) {
   .hero,
-  :is(.twice, .refusal) .words,
   .pair,
   .twice .pair,
   .start {
@@ -619,10 +700,6 @@ footer span {
   .wall,
   .wall[data-count="2"] {
     columns: 2;
-  }
-
-  footer span {
-    text-align: left;
   }
 }
 
@@ -664,7 +741,7 @@ footer span {
 
   .framed,
   .work {
-    border-width: 9px;
+    border-width: 8px;
     border-radius: 36px;
   }
 
@@ -695,11 +772,12 @@ footer span {
 
   .as-text {
     padding: 26px;
+    border-radius: 36px 36px 36px 10px;
     font-size: 1.125rem;
   }
 
   .as-interface {
-    border-width: 9px;
+    border-width: 8px;
   }
 
   .switch {
@@ -712,8 +790,25 @@ footer span {
     padding: 6px 14px;
   }
 
+  /* One row that scrolls sideways, not a cloud of pills. */
   .trades {
-    margin-left: -12px;
+    flex-wrap: nowrap;
+    margin-inline: -22px;
+    padding-inline: 22px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 22px;
+    scrollbar-width: none;
+    mask: linear-gradient(90deg, transparent, #000 22px calc(100% - 40px), transparent);
+  }
+
+  .trades::-webkit-scrollbar {
+    display: none;
+  }
+
+  .trades button {
+    flex: none;
+    scroll-snap-align: start;
   }
 
   pre {

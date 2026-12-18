@@ -38,6 +38,7 @@ export function codeBlock(code: string, language: string, name?: string): string
   return `<figure class="code"${more && " data-long"}><figcaption><span>${label}</span><button type="button" data-copy aria-live="polite">Copy</button></figcaption><pre tabindex="0" aria-label="${label}"><code>${highlight(text, language)}</code></pre>${more}</figure>`;
 }
 
+const label = (html: string) => html.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;");
 const cells = (row: string) =>
   row
     .replace(/^\||\|$/g, "")
@@ -78,7 +79,7 @@ export function markdown(source: string, directive: (name: string, argument: str
     } else if (line.startsWith("|")) {
       const [head = "", , ...rows] = take(/^\|/);
       out.push(
-        `<div class="scroll" tabindex="0" role="region" aria-label="${headings.length ? `${headings[headings.length - 1]!.text}: ` : ""}${cells(head).filter(Boolean).join(", ").replace(/<[^>]+>/g, "")}"><table><thead><tr>${cells(head).map((c) => (c ? `<th scope="col">${c}</th>` : "<td></td>")).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r).map((c, n) => (n === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`,
+        `<div class="scroll" tabindex="0" role="region" aria-label="${headings.length ? `${headings[headings.length - 1]!.text}: ` : ""}${cells(head).filter(Boolean).join(", ").replace(/<[^>]+>/g, "")}"><table><thead><tr>${cells(head).map((c) => (c ? `<th scope="col">${c}</th>` : "<td></td>")).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r).map((c, n) => (n === 0 ? `<th scope="row">${c}</th>` : `<td data-label="${label(cells(head)[n] ?? "")}">${c}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`,
       );
     } else if (line.startsWith("> ")) out.push(`<aside class="note"><p>${inline(take(/^> /).map((l) => l.slice(2)).join(" "))}</p></aside>`);
     else if (/^(- |\d+\. )/.test(line)) {
