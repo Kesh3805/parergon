@@ -20,18 +20,20 @@ const Artifact = one(
   (r, { id, read }) => {
     const ending = /\.([a-z0-9]{1,5})$/i.exec(r.name!)?.[1];
     const versions = (r.versions ?? []).map((v) => read(v, VERSION)).filter((v) => v.version !== undefined);
+    const version = r.version && (/^\d/.test(r.version) ? `Version ${r.version}` : r.version);
     return (
       <>
         <div className="prg-a-file">
           <span className="prg-a-sheet" aria-hidden="true">
             {ending?.toUpperCase()}
           </span>
-          <Head id={id} name={<Away to={r.url}>{r.name}</Away>} under={listed(r.kind, r.bytes !== undefined && r.bytes >= 0 && sizeOf(r.bytes), r.pages !== undefined && plural(r.pages, "page"))} aside={r.version ? <Pill>{/^\d/.test(r.version) ? `Version ${r.version}` : r.version}</Pill> : null} />
+          <Head id={id} name={<Away to={r.url}>{r.name}</Away>} under={listed(r.kind, r.bytes !== undefined && r.bytes >= 0 && sizeOf(r.bytes), r.pages !== undefined && plural(r.pages, "page"))} aside={r.version && versions.length === 0 ? <Pill>{version}</Pill> : null} />
         </div>
         {r.summary ? <p>{r.summary}</p> : null}
         <Facts of={[["By", r.by], ["Changed", r.updated && when(r.updated).text]]} />
         {versions.length > 0 ? (
-          <More says={plural(versions.length, "version")}>
+          // With the history there, which one this is goes on the line that opens it, not in a second pill.
+          <More says={version ? `${version}, ${plural(versions.length, "version")} in all` : plural(versions.length, "version")}>
             <ol className="prg-a-versions">
               {versions.map((v, i) => (
                 <li key={i}>

@@ -70,7 +70,7 @@ export const STATE_LABEL: Record<Exclude<ValueState, "present">, string> = {
   null: "No value",
   missing: "Not available",
   loading: "Loading",
-  suppressed: "Suppressed",
+  suppressed: "Withheld",
   invalid: "Unavailable",
 };
 

@@ -226,6 +226,7 @@ describe("Source, Citations, Evidence, Brief", () => {
   it.each(["contradicting", "refuting", "disputing", "opposed", "does not support", "rejects"])("R04 '2 sources agree' is not said beside one that is %s", (stance) => {
     show("Evidence", [{ claim: "a", evidence: [{ source: "X", stance: "supports" }, { source: "Y", stance: "supports" }, { source: "Z", stance }] }]);
     expect(pills()[0]).not.toBe("2 sources agree");
+    expect(text()).not.toContain("2 sources agree");
   });
   it("R05 one page under two titles is one source", () => {
     show("Evidence", [{ claim: "a", evidence: [{ source: "Price list", url: "https://a.test/p", stance: "supports" }, { source: "Price list, EU", url: "https://a.test/p", stance: "supports" }] }]);

@@ -26,14 +26,14 @@ export function inline(text: string): string {
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${href}">${label}</a>`);
 }
 
-const NAMES: Record<string, string> = { sh: "Terminal", json: "JSON", text: "Text" };
+const NAMES: Record<string, string> = { sh: "Terminal", bash: "Terminal", json: "JSON", text: "Text", ts: "TypeScript", tsx: "TypeScript", js: "JavaScript", jsx: "JavaScript", css: "CSS", html: "HTML" };
 const LONG = 34;
 
 /** A block of code with its name and a copy button. */
 export function codeBlock(code: string, language: string, name?: string): string {
   const text = code.trimEnd();
   const lines = text.split("\n").length;
-  const label = escape(name ?? NAMES[language] ?? "Code");
+  const label = escape(name ?? NAMES[language] ?? (language ? language.toUpperCase() : "Text"));
   const more = lines > LONG ? `<button type="button" class="more" data-more>Show all ${lines} lines</button>` : "";
   return `<figure class="code"${more && " data-long"}><figcaption><span>${label}</span><button type="button" data-copy aria-live="polite">Copy</button></figcaption><pre tabindex="0" aria-label="${label}"><code>${highlight(text, language)}</code></pre>${more}</figure>`;
 }

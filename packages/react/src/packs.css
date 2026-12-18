@@ -49,22 +49,35 @@
   margin: 0 !important;
 }
 .prg-o-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 14px;
 }
+/* What stands beside the name, a status or a total, is at the top right of every card, level with the title line. */
 .prg-o-head > div {
-  flex: 1 1 180px;
-  min-width: 0;
+  display: contents;
+}
+.prg-o-head > div > * {
+  grid-column: 1;
+}
+.prg-o-head > :not(div) {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  max-width: min(16em, 100%);
+  margin-block: calc((1.3 * var(--prg-size-title) - 26px) / 2);
+}
+.prg-o-head:has(> div > :first-child:not(h3)) > :not(div) {
+  grid-row: 2;
 }
 .prg-o-head > strong {
   font-size: var(--prg-size-title);
+  line-height: 26px;
 }
 .prg-o-big {
   /* A figure broken over two lines reads as another one, so a very long one is drawn smaller. */
-  font-size: clamp(1rem, (100cqi - 2 * var(--prg-pad)) / (0.68 * var(--prg-chars, 1)), clamp(1.75rem, 8cqi, 2.25rem));
+  font-size: clamp(1rem, (100cqi - 2 * var(--prg-pad)) / (0.68 * var(--prg-chars, 1)), var(--prg-size-big));
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.03em;
@@ -90,9 +103,9 @@
   color: color-mix(in srgb, var(--prg-danger) 85%, var(--prg-text));
 }
 .prg-o-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px 24px;
 }
 .prg-o-facts > div {
   min-width: 0;
@@ -153,17 +166,19 @@
   box-shadow: inset 0 0 0 2px var(--prg-muted);
 }
 .prg-o-alert {
+  --prg-tone: var(--prg-warning);
   display: flex;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
-  background: color-mix(in srgb, var(--prg-warning) 12%, var(--prg-surface));
-  font-size: var(--prg-size-label);
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--prg-inner-radius);
+  background: var(--prg-tint);
+  font-size: var(--prg-size-0);
+  line-height: 1.5;
 }
 .prg-o-alert svg {
   flex: none;
-  margin-top: 2px;
-  color: var(--prg-warning);
+  margin-top: 0.15em;
+  color: var(--prg-tone);
 }
 .prg-o-bar {
   display: block;

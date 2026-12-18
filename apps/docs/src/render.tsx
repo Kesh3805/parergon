@@ -142,14 +142,14 @@ function shell(page: Page, body: Rendered): string {
   const at = ALL.findIndex((p) => p.path === page.path);
   const [before, after] = at < 0 ? [] : [ALL[at - 1], ALL[at + 1]];
   const wide = page.path === "components";
-  const toc =
-    !wide && body.headings.filter((h) => h.level === 2).length > 1
-      ? `<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul>${body.headings.map((h) => `<li data-level="${h.level}"><a href="#${h.id}">${escape(h.text)}</a></li>`).join("")}</ul></nav>`
-      : "";
+  const parts = !wide && body.headings.filter((h) => h.level === 2).length > 1 ? `<ul>${body.headings.map((h) => `<li data-level="${h.level}"><a href="#${h.id}">${escape(h.text)}</a></li>`).join("")}</ul>` : "";
+  const toc = parts && `<nav class="toc" aria-label="On this page"><h2>On this page</h2>${parts}</nav>`;
+  /* Where the side column has no room for it, the same list folds under the title. */
+  const contents = parts && `<details class="contents"><summary>On this page</summary>${parts}</details>`;
   const turn = (p: Page | undefined, label: string, rel: string) => (p ? `<a href="/${p.path}" rel="${rel}"><span>${label}</span><b>${p.title}</b></a>` : "<span></span>");
   return `<a class="skip" href="#text">Skip to the text</a>
 <div class="site">${rail(page.path)}
-<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Show AI answers as charts, tables and forms" : page.title}</h1><p>${inline(page.description)}</p></header>
+<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Show AI answers as charts, tables and forms" : page.title}</h1><p>${inline(page.description)}</p></header>${contents}
 ${body.html}
 <nav class="turns" aria-label="Next and previous page">${turn(before, "Back", "prev")}${turn(after, "Next", "next")}</nav></article>${toc}</main></div>
 <dialog class="search" aria-label="Search the docs"><form method="dialog">${icon(GLASS)}<input type="search" placeholder="Search the docs" aria-label="Search the docs" role="combobox" aria-expanded="true" aria-controls="hits" aria-autocomplete="list" autocomplete="off" spellcheck="false" /><button>Close</button></form><div id="hits" role="listbox" aria-label="Results"></div><p class="none" role="status"></p></dialog>`;

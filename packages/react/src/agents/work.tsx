@@ -34,7 +34,8 @@ const TaskPlan = one(
               <div>
                 <span className="prg-a-step">
                   <bdi>{x.name}</bdi>
-                  <small>{stoodWord(x.stood)}</small>
+                  {/* The tick and the bar say done already: the word is kept for those who do not see them. */}
+                  <small className={stages[i] === "done" ? "prg-sr" : undefined}>{stoodWord(x.stood)}</small>
                 </span>
                 {x.stood.error ? <Alert>{x.stood.error}</Alert> : null}
                 {x.who || x.note ? <small>{[x.who, x.note].filter(Boolean).join(": ")}</small> : null}

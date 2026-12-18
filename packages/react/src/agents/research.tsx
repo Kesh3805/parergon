@@ -121,7 +121,8 @@ const Evidence = many(
                 <h4>
                   <bdi>{x.claim}</bdi>
                 </h4>
-                {hidden || x.lost > 0 ? null : <Pill tone={x.tone}>{x.says}</Pill>}
+                {/* Two sources that agree are there to read in the rows; a pill is kept for what needs a second look. */}
+                {hidden || x.lost > 0 ? null : x.tone === "good" ? <span className="prg-sr">{x.says}</span> : <Pill tone={x.tone}>{x.says}</Pill>}
               </div>
               {x.proof.length > 0 ? proofs(x.proof.slice(0, FEW)) : null}
               {x.proof.length > FEW ? <More says={listed(`${x.proof.length - FEW} more`, !hidden && x.proof.slice(FEW).some((e) => e.stance === "against") && "some dispute it")}>{proofs(x.proof.slice(FEW))}</More> : null}
@@ -176,13 +177,19 @@ const Brief = one(
         <ol className="prg-a-findings">
           {findings.map((f, i) => (
             <li key={i}>
-              <bdi>{f.text}</bdi>
-              {cited[i]!.filter((n) => n >= 0).map((n) => (
-                <span key={n} className="prg-a-ref">
-                  <span className="prg-sr">{` source ${n + 1}, ${refs[n]!.title}`}</span>
-                  <span aria-hidden="true">{n + 1}</span>
+              {/* The last word goes with the numbers after it, so that one never begins a line alone. */}
+              <bdi>
+                {f.text!.replace(/\S+\s*$/, "")}
+                <span className="prg-a-tail">
+                  {/\S+\s*$/.exec(f.text!)?.[0]}
+                  {cited[i]!.filter((n) => n >= 0).map((n) => (
+                    <span key={n} className="prg-a-ref">
+                      <span className="prg-sr">{` source ${n + 1}, ${refs[n]!.title}`}</span>
+                      <span aria-hidden="true">{n + 1}</span>
+                    </span>
+                  ))}
                 </span>
-              ))}
+              </bdi>
               {!hidden && cited[i]!.length === 0 ? <em>No source</em> : null}
             </li>
           ))}

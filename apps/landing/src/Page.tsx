@@ -63,8 +63,12 @@ function Hero() {
         </a>
         <a href="docs/">Docs</a>
         <a href="showcase/">Showcase</a>
-        <a href="studio/">Studio</a>
-        <a href={REPO}>GitHub</a>
+        <a className="mid" href="studio/">
+          Studio
+        </a>
+        <a className="far" href={REPO}>
+          GitHub
+        </a>
         <ThemeSwitch />
       </nav>
       <div className="pitch">
@@ -235,7 +239,8 @@ function Cards() {
           </button>
         ))}
       </div>
-      <div className="wall" key={name} data-count={own.length}>
+      {/* On a phone the cards are one row that scrolls sideways, so it can be reached by keyboard there. */}
+      <div className="wall" key={name} data-count={own.length} role="region" aria-label={`Cards for ${packs[name].label}`} tabIndex={0}>
         {own.map((type, i) => (
           <div key={type} style={{ "--i": i } as CSSProperties}>
             <ParergonMessage message={MESSAGES[type]!} data={dataFor(type)} mode="planned" />
@@ -269,6 +274,26 @@ export const Answer = () => (
   </ParergonProvider>
 );`;
 
+/** Light colour for the example: strings, keys, JSX tags and a few words. Built as elements, so nothing is parsed as HTML. */
+const TOKEN = /("[^"\n]*")|(<\/?[A-Z]\w*|(?<!=)\/?>)|\b(import|from|const|export)\b|(\w+)(?=:\s)|(\w+)(?==\{)/g;
+const KINDS = ["str", "tag", "word", "key", "key"] as const;
+function coloured(code: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of code.matchAll(TOKEN)) {
+    const i = m.slice(1).findIndex((g) => g !== undefined);
+    if (m.index > at) out.push(code.slice(at, m.index));
+    out.push(
+      <span key={m.index} className={`t-${KINDS[i]}`}>
+        {m[0]}
+      </span>,
+    );
+    at = m.index + m[0].length;
+  }
+  out.push(code.slice(at));
+  return out;
+}
+
 function Start() {
   return (
     <Section
@@ -289,20 +314,29 @@ function Start() {
         </>
       }
     >
-      <div className="sample">
-        <pre tabIndex={0} role="region" aria-label="Example code">
-          <code>{CODE}</code>
-        </pre>
-        <div className="made" role="group" aria-label="What the example shows">
-          <ParergonMessage message={first.text} data={first.result} descriptors={first.descriptors} />
-        </div>
+      <div className="pair sample">
+        <figure>
+          <figcaption>The code</figcaption>
+          <pre tabIndex={0} role="region" aria-label="Example code">
+            <code>{coloured(CODE)}</code>
+          </pre>
+        </figure>
+        <figure>
+          <figcaption>What it draws</figcaption>
+          <div className="live made">
+            <ParergonMessage message={first.text} data={first.result} descriptors={first.descriptors} />
+          </div>
+        </figure>
       </div>
       <footer>
-        <a href="docs/">Docs</a>
-        <a href="showcase/">Showcase</a>
-        <a href="studio/">Studio</a>
-        <a href={REPO}>GitHub</a>
-        <span>A parergon is the frame around a work. Every company and figure here is made up, and this page calls no model.</span>
+        <p className="motto">A parergon is the frame around a work.</p>
+        <nav aria-label="Elsewhere">
+          <a href="docs/">Docs</a>
+          <a href="showcase/">Showcase</a>
+          <a href="studio/">Studio</a>
+          <a href={REPO}>GitHub</a>
+        </nav>
+        <span>Every company and figure here is made up, and this page calls no model.</span>
       </footer>
     </Section>
   );
