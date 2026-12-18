@@ -6,7 +6,7 @@
  * A painter only paints. Titles, the legend, the tooltip and the table are the shell's (index.tsx),
  * so they are text a screen reader can read and they never clip at a canvas edge.
  */
-import { formatValue, morphPlan, placer, type Frame, type NormalizedChart } from "@parergon/core/viz";
+import { formatValue, morphPlan, placer, updatePlan, type Frame, type MorphPlan, type NormalizedChart } from "@parergon/core/viz";
 
 export interface VizTheme {
   readonly series: readonly string[];
@@ -48,8 +48,12 @@ export interface ChartAdapter {
 
 /** How to go from one chart to the next. Chosen by the experience policy, never by a model. */
 export interface ChartTransition {
-  /** A morph where the two charts allow one (core `morphPlan`), otherwise a crossfade. */
-  readonly kind: "morph" | "crossfade";
+  /**
+   * morph: a change of mark, bars into a line (core `morphPlan`), otherwise a crossfade.
+   * move: new values for the same chart, each mark to its new place (core `updatePlan`), otherwise
+   * drawn at once. crossfade: the old picture gives way to the new.
+   */
+  readonly kind: "morph" | "move" | "crossfade";
   readonly durationMs: number;
   /** A CSS cubic-bezier() or "linear". */
   readonly easing: string;
@@ -114,6 +118,8 @@ interface Box {
   readonly w: number;
   readonly h: number;
   readonly r: number;
+  /** Which way the bar stands from its baseline, for a reveal that grows it from there. */
+  readonly grow?: "up" | "down" | "right" | "left";
 }
 
 const faded = (state: State, id: string) => state.highlight.length > 0 && !state.highlight.includes(id);
@@ -165,12 +171,12 @@ export function svgPainter(): ChartAdapter {
         const v = at.value(p.y);
         const [a, b] = v < zero ? [v, zero] : [zero, v];
         const r = Math.min(4, w / 2, (b - a) / 2);
-        out.set(`${s.id}\u0000${p.i}`, horizontal ? { x: a, y: mid - w / 2, w: Math.max(1, b - a), h: w, r } : { x: mid - w / 2, y: a, w, h: Math.max(1, b - a), r });
+        out.set(`${s.id}\u0000${p.i}`, horizontal ? { x: a, y: mid - w / 2, w: Math.max(1, b - a), h: w, r, grow: v < zero ? "left" : "right" } : { x: mid - w / 2, y: a, w, h: Math.max(1, b - a), r, grow: v < zero ? "up" : "down" });
       }
     });
     return out;
   };
-  const rect = (b: Box, fill: string, parent: Element, opacity = 1) => el("rect", { x: b.x, y: b.y, width: Math.max(0, b.w), height: Math.max(0, b.h), rx: Math.max(0, b.r), fill, ...(opacity < 1 ? { opacity } : {}) }, parent);
+  const rect = (b: Box, fill: string, parent: Element, opacity = 1) => el("rect", { x: b.x, y: b.y, width: Math.max(0, b.w), height: Math.max(0, b.h), rx: Math.max(0, b.r), fill, ...(opacity < 1 ? { opacity } : {}), ...(b.grow ? { "data-grow": b.grow } : {}) }, parent);
   /** Bars, or lines and areas, for every series. */
   const marks = (chart: NormalizedChart, theme: VizTheme, at: ReturnType<typeof placer>, parent: Element, opacity = 1) => {
     const zero = at.value(Math.max(chart.domain.min, Math.min(0, chart.domain.max)));
@@ -222,6 +228,8 @@ export function svgPainter(): ChartAdapter {
     const horizontal = chart.orientation === "horizontal";
     axes(chart, theme, at, plot, svg);
     marks(chart, theme, at, svg);
+    // The first picture may be revealed (chart.reveal, experience.css); after that it is simply there.
+    if (svg.hasAttribute("data-first") && !firstTimer) firstTimer = setTimeout(() => svg?.removeAttribute("data-first"), 1200);
     if (state.focus !== null && state.focus < chart.x.values.length) {
       const f = el("g", { class: "prg-viz-focus" }, svg);
       const p = at.along(state.focus);
@@ -242,6 +250,7 @@ export function svgPainter(): ChartAdapter {
    * jumps to the chart already committed, then moves from there.
    */
   let raf = 0;
+  let firstTimer: ReturnType<typeof setTimeout> | undefined;
   const stopMotion = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
@@ -261,7 +270,68 @@ export function svgPainter(): ChartAdapter {
     };
     raf = requestAnimationFrame(tick);
   };
+  /** New values, the same observations: each mark slides to its new place; numbers never count. */
+  const move = (from: NormalizedChart, to: NormalizedChart, theme: VizTheme, transition: ChartTransition, plan: MorphPlan & { ok: true }) => {
+    const fFrame = frameFor(from, state.width, state.height);
+    const tFrame = frameFor(to, state.width, state.height);
+    const fa = placer(from, fFrame);
+    const ta = placer(to, tFrame);
+    const sameAxes = from.domain.ticks.join() === to.domain.ticks.join() && fFrame.plot.left === tFrame.plot.left;
+    const lerp = (a: number, b: number, e: number) => a + (b - a) * e;
+    const fromOf = new Map(plan.keep.map((p) => [`${p.series}\u0000${p.to}`, p.from]));
+    const fBox = to.mark === "bar" ? bars(from, fa) : undefined;
+    const tBox = to.mark === "bar" ? bars(to, ta) : undefined;
+    play((e) => {
+      begin();
+      if (sameAxes) axes(to, theme, ta, tFrame.plot, svg!);
+      else if (e < 0.5) axes(from, theme, fa, fFrame.plot, svg!).setAttribute("opacity", String(1 - 2 * e));
+      else axes(to, theme, ta, tFrame.plot, svg!).setAttribute("opacity", String(2 * e - 1));
+      to.series.forEach((s, k) => {
+        const colour = colourOf(theme, k);
+        const g = el("g", { "data-series": s.id, opacity: faded(state, s.id) ? 0.25 : 1 }, svg!);
+        if (tBox && fBox) {
+          for (const p of s.points) {
+            const b = tBox.get(`${s.id}\u0000${p.i}`);
+            if (!b) continue;
+            const i = fromOf.get(`${s.id}\u0000${p.i}`);
+            const a = i === undefined ? undefined : fBox.get(`${s.id}\u0000${i}`);
+            if (a) rect({ x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), w: lerp(a.w, b.w, e), h: lerp(a.h, b.h, e), r: lerp(a.r, b.r, e) }, colour, g);
+            else rect(b, colour, g, e);
+          }
+          for (const p of plan.leave) if (p.series === s.id) rect(fBox.get(`${s.id}\u0000${p.from}`)!, colour, g, 1 - e);
+          return;
+        }
+        // A line keeps the topology of the chart it becomes: the same gaps, each vertex sliding.
+        const fromSeries = from.series.find((f) => f.id === s.id)!;
+        let d = "";
+        let open = false;
+        for (const p of s.points) {
+          if (p.y === null) {
+            open = false;
+            continue;
+          }
+          const i = fromOf.get(`${s.id}\u0000${p.i}`)!;
+          const y0 = fromSeries.points.find((q) => q.i === i)!.y!;
+          d += `${open ? "L" : "M"}${lerp(fa.along(i), ta.along(p.i), e).toFixed(1)},${lerp(fa.value(y0), ta.value(p.y), e).toFixed(1)}`;
+          open = true;
+        }
+        el("path", { d, fill: "none", stroke: colour, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, g);
+      });
+    }, transition, "move");
+  };
+  let lastChange = -Infinity;
   const transit = (from: NormalizedChart, to: NormalizedChart, theme: VizTheme, transition: ChartTransition) => {
+    if (transition.kind === "move") {
+      // Values arriving as a stream are drawn as they are: a moving mark would read as a trend.
+      const now = typeof performance === "undefined" ? Date.now() : performance.now();
+      const streaming = now - lastChange < transition.durationMs * 2;
+      lastChange = now;
+      const plan = updatePlan(from, to);
+      // Lines move only when the same observations are drawn; a gap that opens or closes is drawn at once.
+      const lineChanged = plan.ok && to.mark !== "bar" && (plan.enter.length > 0 || plan.leave.length > 0);
+      if (streaming || !plan.ok || lineChanged || to.mark === "area") return draw();
+      return move(from, to, theme, transition, plan);
+    }
     const plan = transition.kind === "morph" ? morphPlan(from, to) : undefined;
     const fa = placer(from, frameFor(from, state.width, state.height));
     const ta = placer(to, frameFor(to, state.width, state.height));
@@ -310,6 +380,7 @@ export function svgPainter(): ChartAdapter {
       svg = document.createElementNS(NS, "svg");
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("class", "prg-viz-svg");
+      svg.setAttribute("data-first", "");
       host.appendChild(svg);
       Object.assign(state, { host, chart, theme });
       draw();
@@ -348,6 +419,7 @@ export function svgPainter(): ChartAdapter {
     },
     destroy() {
       stopMotion();
+      clearTimeout(firstTimer);
       svg?.remove();
       svg = undefined;
     },

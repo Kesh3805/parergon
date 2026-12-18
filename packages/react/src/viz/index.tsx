@@ -144,15 +144,20 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
       adapter.current = null;
     };
   }, [make, view, height, chart === undefined]);
-  // A change of mark is the one change that moves (chart.morph): bars into a line and back. New data
-  // for the same mark is drawn as it is; nothing counts up.
+  // A change of mark morphs (chart.morph): bars into a line and back. New values for the same mark may
+  // move each mark to its new place (chart.update); numbers never count, and a stream of values is
+  // drawn as it comes. The painter refuses either where identity or meaning would not hold.
   const morph = useMotion("chart.morph");
+  const update = useMotion("chart.update");
   const shownMark = useRef(chart?.mark);
   useIsoLayout(() => {
     if (!chart || !host.current) return;
-    const changed = shownMark.current !== undefined && shownMark.current !== chart.mark;
+    const first = shownMark.current === undefined;
+    const changed = !first && shownMark.current !== chart.mark;
     shownMark.current = chart.mark;
-    const transition = changed && morph.animate ? { kind: morph.recipe.primitive === "morph" ? ("morph" as const) : ("crossfade" as const), durationMs: morph.durationMs, easing: morph.easing } : undefined;
+    const m = changed ? morph : update;
+    const kind = m.recipe.primitive === "morph" ? (changed ? ("morph" as const) : ("move" as const)) : m.recipe.primitive === "crossfade" ? ("crossfade" as const) : undefined;
+    const transition = !first && m.animate && kind ? { kind, durationMs: m.durationMs, easing: m.easing } : undefined;
     adapter.current?.update(chart, themeOf(host.current), transition);
   }, [chart]);
   useIsoLayout(() => adapter.current?.setHighlight(highlight), [highlight]);
