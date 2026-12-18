@@ -70,11 +70,43 @@
   }
 }
 
-/* chart.reveal: once, when a chart is first drawn; never again on hover or update --------------- */
-.prg-experience[data-prg-m-chart-reveal="stroke"] :is(.prg-viz-svg, .prg-viz-canvas) {
+/*
+ * chart.reveal: once, when a chart is first drawn; never again on hover or update. A line is drawn from
+ * the start of the reading direction. Bars grow from their own baseline, up or down, as the catalog's
+ * bars do: the interval each one encodes appears, it is not wiped across.
+ */
+.prg-experience[data-prg-m-chart-reveal="stroke"] .prg-viz-svg[data-first] rect[data-grow] {
+  transform-box: fill-box;
+  animation: prg-m-grow-y var(--prg-m-chart-reveal-ms) var(--prg-m-chart-reveal-ease) both;
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] .prg-viz-svg[data-first] rect[data-grow="up"] {
+  transform-origin: 50% 100%;
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] .prg-viz-svg[data-first] rect[data-grow="down"] {
+  transform-origin: 50% 0;
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] .prg-viz-svg[data-first] rect[data-grow="right"] {
+  transform-origin: 0 50%;
+  animation-name: prg-m-grow-x;
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] .prg-viz-svg[data-first] rect[data-grow="left"] {
+  transform-origin: 100% 50%;
+  animation-name: prg-m-grow-x;
+}
+@keyframes prg-m-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes prg-m-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.prg-experience[data-prg-m-chart-reveal="stroke"] :is(.prg-viz-svg:not(:has(rect[data-grow])), .prg-viz-canvas) {
   animation: prg-m-wipe var(--prg-m-chart-reveal-ms) var(--prg-m-chart-reveal-ease) both;
 }
-.prg-experience[data-prg-m-chart-reveal="stroke"] [dir="rtl" i] :is(.prg-viz-svg, .prg-viz-canvas) {
+.prg-experience[data-prg-m-chart-reveal="stroke"] [dir="rtl" i] :is(.prg-viz-svg:not(:has(rect[data-grow])), .prg-viz-canvas) {
   animation-name: prg-m-wipe-rtl;
 }
 .prg-experience[data-prg-m-chart-reveal="fade"] :is(.prg-viz-svg, .prg-viz-canvas) {

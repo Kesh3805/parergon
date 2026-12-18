@@ -176,3 +176,21 @@ test("with reduced motion the chart switches at once", async ({ page }) => {
   await expect(svg.locator("rect")).toHaveCount(0);
   expect(await svg.getAttribute("data-transition")).toBeNull();
 });
+
+test("new values move each bar to its new height, and the chart ends on the real values", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("charts/");
+  const live = page.locator('[data-live="morph"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  const svg = live.locator(".prg-viz-svg");
+  await expect(svg.locator("rect")).toHaveCount(6);
+  await expect(svg).not.toHaveAttribute("data-first", "", { timeout: 3000 });
+  await live.getByRole("button", { name: "Last year", exact: true }).click();
+  await expect(svg).toHaveAttribute("data-transition", "move");
+  await expect(svg).not.toHaveAttribute("data-transition");
+  await expect(svg.locator("rect")).toHaveCount(6);
+  // The table already says what the bars now show.
+  await live.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(live.getByRole("cell", { name: "1,020" })).toBeVisible();
+});

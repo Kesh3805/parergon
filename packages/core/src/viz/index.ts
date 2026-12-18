@@ -400,32 +400,28 @@ export interface MorphPair {
   readonly series: string;
   readonly datum: string;
 }
-/** Why two charts crossfade instead of morphing: stable codes for tests and devtools. */
-export type MorphRefusal = "missing-datum-identity" | "duplicate-datum-identity" | "incompatible-x-dimension" | "unsupported-mark-topology" | "incompatible-grouping";
+/** Why two charts crossfade instead of moving their marks: stable codes for tests and devtools. */
+export type MorphRefusal = "missing-datum-identity" | "duplicate-datum-identity" | "incompatible-x-dimension" | "unsupported-mark-topology" | "incompatible-grouping" | "incompatible-units";
 export type MorphPlan =
   | { readonly ok: true; readonly keep: readonly (MorphPair & { readonly from: number; readonly to: number })[]; readonly enter: readonly (MorphPair & { readonly to: number })[]; readonly leave: readonly (MorphPair & { readonly from: number })[] }
   | { readonly ok: false; readonly code: MorphRefusal; readonly reason: string };
 
+const refuse = (code: MorphRefusal, reason: string): MorphPlan => ({ ok: false, code, reason });
+
 /**
- * Whether one chart can become another by moving its marks, and which mark becomes which. A morph
- * keeps observations, so it needs more than matching ids: a bar chart and a line chart (one bar per
- * observation, no groups), both upright, the same x dimension and the same series, and every kept
- * observation at the same place along the axis. Anything else crossfades, which never suggests that
- * one mark turned into another.
+ * The one identity check every chart transition uses (ADR-042): which observation in one chart is
+ * which in the other, or why there is no such correspondence. Both charts must name their
+ * observations, share the x dimension and the series, and keep every shared observation at the same
+ * place along the axis. A transition that animates marks may only do so on top of this.
  */
-export function morphPlan(from: NormalizedChart, to: NormalizedChart): MorphPlan {
-  const no = (code: MorphRefusal, reason: string): MorphPlan => ({ ok: false, code, reason });
+export function correspond(from: NormalizedChart, to: NormalizedChart): MorphPlan {
   if (!from.datums || !to.datums) {
     const why = from.identity ?? to.identity;
-    return no(why?.includes("more than one row") ? "duplicate-datum-identity" : "missing-datum-identity", why ?? "The charts do not name their observations (datum)");
+    return refuse(why?.includes("more than one row") ? "duplicate-datum-identity" : "missing-datum-identity", why ?? "The charts do not name their observations (datum)");
   }
-  const marks = new Set([from.mark, to.mark]);
-  if (!(marks.has("bar") && marks.has("line"))) return no("unsupported-mark-topology", "Only a bar chart and a line chart morph into each other");
-  if (from.orientation !== "vertical" || to.orientation !== "vertical") return no("unsupported-mark-topology", "Sideways bars do not become a line");
-  if ((from.mark === "bar" ? from : to).series.length > 1) return no("unsupported-mark-topology", "Grouped bars are not one bar per observation");
-  if (from.x.kind !== to.x.kind || from.x.semantic !== to.x.semantic || from.x.label !== to.x.label) return no("incompatible-x-dimension", "The charts are along different axes");
+  if (from.x.kind !== to.x.kind || from.x.semantic !== to.x.semantic || from.x.label !== to.x.label) return refuse("incompatible-x-dimension", "The charts are along different axes");
   const ids = (c: NormalizedChart) => c.series.map((s) => s.id).sort().join("\u0000");
-  if (ids(from) !== ids(to)) return no("incompatible-grouping", "The charts show different series");
+  if (ids(from) !== ids(to)) return refuse("incompatible-grouping", "The charts show different series");
   const index = (c: NormalizedChart) => {
     const m = new Map<string, number>();
     for (const s of c.series) for (const p of s.points) if (p.y !== null) m.set(`${s.id}\u0000${c.datums![p.i]}`, p.i);
@@ -440,13 +436,38 @@ export function morphPlan(from: NormalizedChart, to: NormalizedChart): MorphPlan
   const keep = [...b].filter(([k]) => a.has(k)).map(([k, j]) => ({ ...split(k), from: a.get(k)!, to: j }));
   // The same observation somewhere else along the axis has changed what it means, not just where it is.
   const moved = keep.find((p) => from.x.values[p.from] !== to.x.values[p.to]);
-  if (moved) return no("incompatible-x-dimension", `Datum "${moved.datum}" is at a different place along the axis`);
+  if (moved) return refuse("incompatible-x-dimension", `Datum "${moved.datum}" is at a different place along the axis`);
   return {
     ok: true,
     keep,
     enter: [...b].filter(([k]) => !a.has(k)).map(([k, j]) => ({ ...split(k), to: j })),
     leave: [...a].filter(([k]) => !b.has(k)).map(([k, i]) => ({ ...split(k), from: i })),
   };
+}
+
+/**
+ * Whether a bar chart can become a line chart of the same observations, or back. One bar per
+ * observation (no groups), both upright, on top of `correspond`. Anything else crossfades, which never
+ * suggests that one mark turned into another.
+ */
+export function morphPlan(from: NormalizedChart, to: NormalizedChart): MorphPlan {
+  const marks = new Set([from.mark, to.mark]);
+  if (!(marks.has("bar") && marks.has("line"))) return refuse("unsupported-mark-topology", "Only a bar chart and a line chart morph into each other");
+  if (from.orientation !== "vertical" || to.orientation !== "vertical") return refuse("unsupported-mark-topology", "Sideways bars do not become a line");
+  if ((from.mark === "bar" ? from : to).series.length > 1) return refuse("unsupported-mark-topology", "Grouped bars are not one bar per observation");
+  return correspond(from, to);
+}
+
+/**
+ * Whether new values for the same chart may move its marks to their new places (chart.update): the
+ * same mark, direction and unit, on top of `correspond`. A move shows the same observation somewhere
+ * new; numbers are never counted through in-between values, and the tooltip and table show the new
+ * ones at once.
+ */
+export function updatePlan(from: NormalizedChart, to: NormalizedChart): MorphPlan {
+  if (from.mark !== to.mark || from.orientation !== to.orientation) return refuse("unsupported-mark-topology", "The charts draw different marks");
+  if (from.semantic !== to.semantic || from.unit !== to.unit) return refuse("incompatible-units", "The charts are in different units");
+  return correspond(from, to);
 }
 
 /** One chart per unit, for series a single scale cannot hold. */
