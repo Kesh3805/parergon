@@ -165,7 +165,7 @@ it("gives the reason a figure is absent from a sentence, and never another field
   expect(container.textContent).not.toContain("71");
   const plain = { type: "Statement", props: { text: "Revenue {a}.", values: { a: { path: "/a" } } } };
   rerender(drawn(plain, { a: 5 }, { annotations: { "/a": "suppressed" } }));
-  expect(container.textContent).toBe("Revenue Suppressed.");
+  expect(container.textContent).toBe("Revenue Withheld.");
   rerender(drawn(plain, { a: 5 }, { annotations: { "/a": "loading" } }));
   expect(container.textContent).not.toContain("{");
 });

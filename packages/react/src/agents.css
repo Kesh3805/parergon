@@ -78,7 +78,7 @@
 .prg-a-quote {
   margin: 0;
   padding: 12px 16px;
-  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  border-radius: var(--prg-inner-radius);
   background: var(--prg-track);
   line-height: 1.5;
 }
@@ -119,6 +119,18 @@
   margin-inline-start: 5px;
   white-space: nowrap;
 }
+/* A number in the line is no taller than the line, so the lines keep their spacing. */
+.prg-a-ref > [aria-hidden] {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.6875rem;
+  vertical-align: 0.08em;
+}
+/* The last word goes with its sources, so a number never starts a line alone. */
+.prg-a-tail {
+  white-space: nowrap;
+}
 .prg-a-answer {
   font-size: var(--prg-size-1);
   line-height: 1.5;
@@ -143,7 +155,7 @@
   display: grid;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  border-radius: var(--prg-inner-radius);
   background: color-mix(in srgb, var(--prg-track) 60%, transparent);
 }
 .prg-a-claims > li > div {
@@ -162,15 +174,31 @@
   gap: 8px;
 }
 .prg-a-claims ul > li {
-  display: grid;
-  grid-template-columns: 5.2em minmax(0, 1fr);
-  gap: 10px;
   font-size: var(--prg-size-0);
 }
+/* Where a source stands is a dot and a small word before it, so its name has the whole line. The word says it without the colour. */
 .prg-a-claims ul > li > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: 8px;
   color: var(--prg-muted);
-  font-size: var(--prg-size-label);
-  font-weight: 500;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 0.05em;
+}
+.prg-a-claims ul > li > span:first-child:empty {
+  display: none;
+}
+.prg-a-claims ul > li > span:first-child::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px currentcolor;
+  content: "";
+}
+.prg-a-claims :is([data-stance="for"], [data-stance="against"]) > span:first-child::before {
+  background: currentcolor;
 }
 .prg-a-claims [data-stance="for"] > span:first-child {
   color: color-mix(in srgb, var(--prg-success) 82%, var(--prg-text));
@@ -248,8 +276,9 @@
   height: 13px;
 }
 .prg-a-mark[data-stage="done"] {
-  background: var(--prg-success);
+  background: var(--prg-success-fill);
   box-shadow: none;
+  color: #fff;
 }
 .prg-a-mark[data-stage="failed"] {
   background: var(--prg-danger);
@@ -309,7 +338,7 @@
 
 /* A call, and what went through it */
 .prg-a-call {
-  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
+  border-radius: var(--prg-inner-radius);
   background: color-mix(in srgb, var(--prg-track) 60%, transparent);
 }
 .prg-a-call > summary,
@@ -397,7 +426,7 @@
   margin: 0;
   overflow: auto;
   padding: 12px 14px;
-  border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
+  border-radius: var(--prg-inner-radius);
   background: var(--prg-track);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -411,9 +440,20 @@
 
 /* Asking */
 .prg-a-amount {
-  font-size: clamp(1.5rem, 7cqi, 1.875rem);
+  font-size: var(--prg-size-big);
   letter-spacing: -0.03em;
   line-height: 1.15;
+}
+/* An approval reads in groups: what and how much, why; what follows; when and the answer. Space parts the groups, and a pair stays close. */
+.prg-o.prg-approval {
+  gap: 20px;
+}
+.prg-approval > div:has(> .prg-a-amount) + p,
+.prg-approval > :is(.prg-a-lines, .prg-o-facts, .prg-a-raw) + .prg-o-alert,
+.prg-approval > .prg-o-alert + :is(.prg-o-alert, .prg-o-quiet),
+.prg-approval > :is(.prg-o-facts, .prg-o-quiet, .prg-o-alert) + .prg-a-answering,
+.prg-approval > .prg-a-lines + .prg-a-lines {
+  margin-top: -8px;
 }
 .prg-a-answers {
   display: flex;
@@ -554,7 +594,7 @@
   display: grid;
   gap: 2px;
   padding: 12px 16px;
-  border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
+  border-radius: var(--prg-inner-radius);
   background: color-mix(in srgb, var(--prg-s1) 9%, var(--prg-surface));
 }
 .prg-a-file {

@@ -301,7 +301,7 @@ it("Derived says why when it has no figure, and works nothing out from one that 
   expect(text(".prg-value-state")).toBe("Orders: Not available");
   cleanup();
   show("Derived", props("less"), { a: 5, b: 4173 }, { annotations: { "/b": "suppressed" } });
-  expect(text(".prg-value-state")).toBe("Orders: Suppressed");
+  expect(text(".prg-value-state")).toBe("Orders: Withheld");
   expect(document.body.textContent).not.toMatch(/4,?173|4,?168/);
   await clean();
 });

@@ -348,7 +348,7 @@ export function Composer({ onSend, suggestions, busy, live }: { onSend: (text: s
           id="composer"
           rows={1}
           value={text}
-          placeholder={live ? "Ask about sales, products or deploys" : "Ask about revenue or deploys"}
+          placeholder={live ? "Ask about sales, products or deploys" : "Ask a question"}
           maxLength={live ? 300 : undefined}
           aria-label="Message"
           onChange={(e) => setText(e.target.value)}

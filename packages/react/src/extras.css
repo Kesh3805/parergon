@@ -385,6 +385,12 @@
 .prg-x :is(strong, .prg-mix-share) {
   unicode-bidi: plaintext;
 }
+/* A card with nothing to show but why: a quiet note in its place, not an empty panel. */
+:where(.prg-x):has(> .prg-value-state:only-child) {
+  padding-block: 12px;
+  background: color-mix(in srgb, var(--prg-text) 4%, transparent);
+  box-shadow: none;
+}
 :is(.prg-card, .prg-form, .prg-callout) .prg-x {
   padding: 2px 0 4px;
   border-radius: 0;

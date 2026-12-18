@@ -85,7 +85,7 @@ test("a stream cannot replace host data or lift a suppression", () => {
   st.dispatch({ v: 1, messageId: "m", streamId: "a", seq: 0, type: "surface.snapshot", surface: surf(kpiNodes, "k") });
   const data = { v: 10 }, ann = { "/v": "suppressed" } as any;
   const r = render(<W><ParergonMessage store={st} messageId="m" data={data} annotations={ann} /></W>);
-  expect(r.container.textContent).toContain("Suppressed");
+  expect(r.container.textContent).toContain("Withheld");
   act(() => void st.dispatch({ v: 1, messageId: "m", streamId: "a", seq: 1, type: "message.start", annotations: {} }));
   act(() => void st.dispatch({ v: 1, messageId: "m", streamId: "a", seq: 2, type: "data.patch", ops: [{ op: "replace", path: "/v", value: 999 }] }));
   expect(r.container.textContent).not.toContain("999");

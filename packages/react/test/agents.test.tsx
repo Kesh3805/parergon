@@ -195,7 +195,9 @@ it("weighs claims by their sources: two lines from one source are one", () => {
     { claim: "e", evidence: [e("X", "does not support")] },
   ]);
   const pills = [...document.querySelectorAll(".prg-o-pill")].map((x) => x.textContent);
-  expect(pills).toEqual(["One source", "2 sources agree", "Disputed", "No evidence", "Unclear"]);
+  // Two that agree are said, out of sight: the rows show them. What needs a second look is a pill.
+  expect(pills).toEqual(["One source", "Disputed", "No evidence", "Unclear"]);
+  expect(document.querySelectorAll(".prg-a-claims .prg-sr")[0]!.textContent).toBe("2 sources agree");
   expect(text()).toContain("4 of 5 claims are disputed or have fewer than two sources behind them");
   cleanup();
   show("Evidence", [{ claim: "a", evidence: [e("X", "supports"), e("Y", "disputes")] }], {}, { "/it/0/evidence/1/stance": "suppressed" });

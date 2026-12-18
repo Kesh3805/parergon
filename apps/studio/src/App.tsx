@@ -581,8 +581,14 @@ export function App() {
     <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved} data-pane={compact ? pane : undefined}>
       <header className="top">
         <h1 className="brand">
-          <svg viewBox="0 0 20 20" aria-hidden="true" className="logo">
-            <path fillRule="evenodd" d="M6 0h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6zM6.5 4.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z" />
+          {/* The frame, and the figures it holds: the same mark as the docs and the showcase. */}
+          <svg viewBox="0 0 64 64" aria-hidden="true" className="logo">
+            <rect width="64" height="64" rx="18" fill="#7c1023" />
+            <rect x="11" y="11" width="42" height="42" rx="9" fill="#fff" />
+            <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7" />
+            <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f" />
+            <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023" />
+            <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a" />
           </svg>
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>

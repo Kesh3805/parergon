@@ -47,7 +47,7 @@ Zero and "we do not know" are different, so they are shown differently. In a KPI
 | null | Your data says `null` | No value |
 | missing | Nothing is there | Not available |
 | loading | You marked it `loading` | A placeholder with its label |
-| suppressed | You marked it `suppressed` | Suppressed |
+| suppressed | You marked it `suppressed` | Withheld |
 | invalid | The value or a step does not fit | Its label, and "This could not be shown." |
 
 While an answer is still streaming, missing reads as "Loading".

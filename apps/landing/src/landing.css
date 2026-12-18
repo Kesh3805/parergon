@@ -3,7 +3,7 @@
   --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
   --wall: light-dark(#dfe3e4, #0c0f10);
-  --paper: light-dark(#ffffff, #1b2022);
+  --paper: light-dark(#ffffff, #181c1e);
   --ink: light-dark(#15181a, #edf0f1);
   --ink-2: light-dark(#454d51, #aab4b8);
   --groove: light-dark(rgb(21 24 26 / 12%), rgb(255 255 255 / 11%));
@@ -20,6 +20,10 @@
   --link: light-dark(#7c1023, #f09aa8);
   --lifted: 0 1px 2px light-dark(rgb(21 24 26 / 14%), rgb(0 0 0 / 40%)), 0 10px 22px -12px light-dark(rgb(21 24 26 / 35%), rgb(0 0 0 / 80%));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The example's colours: quiet, and readable on the paper in both themes. */
+  --t-str: light-dark(#2b6a3c, #8fd19e);
+  --t-tag: light-dark(#7c1023, #f09aa8);
+  --t-key: light-dark(#33557c, #9ec3ea);
   color-scheme: light dark;
 }
 
@@ -438,13 +442,6 @@ main > section {
   box-shadow: var(--hung);
 }
 
-.refusal,
-.start {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 48px clamp(40px, 7vw, 110px);
-  align-items: start;
-}
 
 /* A plan that is refused */
 .try {
@@ -540,6 +537,7 @@ mark {
 }
 
 .framed,
+.live,
 .work {
   border: 10px solid var(--frame);
   border-radius: 46px;
@@ -547,7 +545,8 @@ mark {
   box-shadow: var(--hung);
 }
 
-.framed {
+.framed,
+.live {
   display: grid;
   align-items: center;
   min-height: 300px;
@@ -560,7 +559,8 @@ mark {
 }
 
 .twice,
-.refusal {
+.refusal,
+.start {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 40px;
@@ -605,19 +605,28 @@ main > section:first-child {
   background: var(--groove);
 }
 
+/* Rows with their tops in line; a short last row shares the width, so no card stands alone. */
 .wall {
-  columns: 3;
-  column-gap: 22px;
-}
-
-.wall[data-count="2"] {
-  columns: 2;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+  gap: 26px;
+  border-radius: 24px;
 }
 
 .wall > div {
-  break-inside: avoid;
-  padding-bottom: 22px;
+  grid-column: span 2;
   animation: hang 420ms var(--ease) calc(var(--i) * 55ms) backwards;
+}
+
+.wall:is([data-count="2"], [data-count="4"]) > div,
+.wall[data-count="5"] > div:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+/* Each card hangs on the wall like the rest of the page's paper. */
+.wall .prg-surface > .prg-node > * {
+  box-shadow: var(--lifted);
 }
 
 @keyframes hang {
@@ -627,15 +636,31 @@ main > section:first-child {
   }
 }
 
-/* The way in */
-.sample {
-  display: grid;
-  gap: 26px;
-  min-width: 0;
+/* The way in: the code, and beside it, in the live frame, what it draws. */
+.sample pre {
+  align-content: start;
+  font-size: 0.8125rem;
 }
 
 .made {
-  padding: 0 36px;
+  font-size: 1.25rem;
+}
+
+.t-str {
+  color: var(--t-str);
+}
+
+.t-tag {
+  color: var(--t-tag);
+}
+
+.t-key {
+  color: var(--t-key);
+}
+
+.t-word {
+  color: var(--ink-2);
+  font-weight: 600;
 }
 
 pre {
@@ -652,19 +677,34 @@ pre code {
   font: inherit;
 }
 
+.wall:focus-visible,
 pre:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 3px;
 }
 
 footer {
-  grid-column: 1 / -1;
+  display: grid;
+  gap: 18px;
+  padding: 120px 0 48px;
+  font-weight: 500;
+}
+
+/* The line to remember, as large as a heading. */
+.motto {
+  max-width: 14em;
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+footer nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
   gap: 10px 28px;
-  padding: 90px 0 48px;
-  font-weight: 500;
+  margin-top: 12px;
 }
 
 footer a {
@@ -677,7 +717,6 @@ footer a:hover {
 }
 
 footer span {
-  flex: 1 1 100%;
   color: var(--ink-2);
   font-size: 0.9375rem;
   font-weight: 400;
@@ -697,9 +736,9 @@ footer span {
     align-content: start;
   }
 
-  .wall,
-  .wall[data-count="2"] {
-    columns: 2;
+  .wall > div,
+  .wall:is([data-count]) > div {
+    grid-column: span 3;
   }
 }
 
@@ -709,20 +748,35 @@ footer span {
     gap: 34px;
   }
 
+  /* One row: GitHub waits in the footer, and on the narrowest phones the Studio does too. */
   .hero nav {
-    flex-wrap: wrap;
-    gap: 0 18px;
+    gap: 14px;
+    font-size: 0.9375rem;
   }
 
-  /* The switch is beside the name, and the links are under both. */
   .hero .name {
-    order: -2;
-    flex: 1 0 calc(100% - 80px);
+    gap: 8px;
+    font-size: 1.25rem;
+  }
+
+  .name svg {
+    width: 21px;
+  }
+
+  .hero nav .far {
+    display: none;
   }
 
   .theme {
-    order: -1;
-    margin: 0 -10px 0 0;
+    margin: 0 -10px 0 -6px;
+  }
+
+  main > section {
+    margin-top: 80px;
+  }
+
+  footer {
+    padding: 80px 0 36px;
   }
 
   .hand,
@@ -730,9 +784,29 @@ footer span {
     padding: 0 4px;
   }
 
+  /* The cards are one row that scrolls sideways, not a tower of them. */
   .wall,
   .wall[data-count="2"] {
-    columns: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-inline: -22px;
+    padding: 6px 22px 30px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 22px;
+    scrollbar-width: none;
+    border-radius: 0;
+  }
+
+  .wall::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wall > div {
+    flex: none;
+    width: min(84%, 340px);
+    scroll-snap-align: start;
   }
 
   .work .prg-plot > svg {
@@ -740,6 +814,7 @@ footer span {
   }
 
   .framed,
+  .live,
   .work {
     border-width: 8px;
     border-radius: 36px;
@@ -749,7 +824,8 @@ footer span {
     padding: 14px 12px 20px;
   }
 
-  .framed {
+  .framed,
+  .live {
     min-height: 0;
     padding: 22px 18px;
     font-size: 1.0625rem;
@@ -760,8 +836,12 @@ footer span {
     font-size: 0.8125rem;
   }
 
-  .made {
-    padding: 0 8px;
+  /* The example wraps rather than scrolls sideways. */
+  .sample pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    line-height: 1.7;
   }
 
   .as-text,
@@ -814,6 +894,12 @@ footer span {
   pre {
     padding: 26px 24px;
     border-radius: 26px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero nav .mid {
+    display: none;
   }
 }
 

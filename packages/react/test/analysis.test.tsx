@@ -273,7 +273,7 @@ it("keeps the place of a row that was withheld, and says only true things about 
   expect(screen.getAllByRole("button")).toHaveLength(30);
   expect(document.querySelector("path.prg-field-line")!.getAttribute("d")!.match(/M/g)).toHaveLength(2);
   show("BreakEven", { fixed: at("/f"), price: at("/p"), cost: at("/c"), now: at("/n") }, { f: 100, p: 5, c: 3, n: 9 }, { "/n": "suppressed" });
-  expect(notes()).toContain("How many are sold today: suppressed");
+  expect(notes()).toContain("How many are sold today: withheld");
 });
 
 it("Pareto claims no share of a total that is not whole", () => {

@@ -145,6 +145,7 @@ export function App() {
   const narrow = useNarrow();
   // On a phone the conversations are a strip: keep the open one in view.
   const strip = useRef<HTMLOListElement>(null);
+  const more = useMore(strip);
   useEffect(() => {
     const el = strip.current;
     const pill = el?.querySelector<HTMLElement>("[aria-current]");
@@ -175,7 +176,7 @@ export function App() {
             <p className="mark-sub"><span>AI answers as real interface.</span> <span>An SDK for React.</span></p>
           </div>
           <nav aria-label="Conversations">
-            <ol className="convos" ref={strip}>
+            <ol className="convos" ref={strip} data-more-start={more.start || undefined} data-more-end={more.end || undefined}>
               {CONVERSATIONS.map((c) => (
                 <li key={c.id}>
                   <button type="button" className="convo" aria-current={c.id === active ? "page" : undefined} onClick={() => open(c.id)}>
@@ -196,7 +197,7 @@ export function App() {
               <a href={STUDIO}>Studio</a>
               <a href="https://github.com/Kesh3805/parergon">GitHub</a>
             </nav>
-            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => setPrefs((p) => ({ ...p, theme })))} />
+            <Segmented label="Theme" quiet value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => setPrefs((p) => ({ ...p, theme })))} />
           </div>
         </aside>
 
@@ -244,6 +245,29 @@ function reveal(from: Element, change: () => void) {
     () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
     () => {}, // Skipped: the next one is on its way.
   );
+}
+
+/** Whether a strip has more to see on either side, so only that side fades. */
+function useMore(strip: RefObject<HTMLElement | null>) {
+  const [more, setMore] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return undefined;
+    const check = () => {
+      const start = el.scrollLeft > 2;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      setMore((was) => (was.start === start && was.end === end ? was : { start, end }));
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, [strip]);
+  return more;
 }
 
 /** Below this width the rail becomes a header. Matches showcase.css. */
