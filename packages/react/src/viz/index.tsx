@@ -8,10 +8,11 @@ import { askAbout, type AskContext } from "@parergon/core/grid";
 import { formatValue, normalizeChart, placer, type ChartSpec, type NormalizedChart, type NormalizeOptions } from "@parergon/core/viz";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useParergon } from "../provider.js";
+import { useMotion } from "../experience/index.js";
 import { canvasPainter, frameFor, svgPainter, type ChartAdapter, type VizTheme } from "./painters.js";
 
 export * from "@parergon/core/viz";
-export { canvasPainter, frameFor, svgPainter, type ChartAdapter, type PlotBounds, type VizTheme } from "./painters.js";
+export { canvasPainter, easingOf, frameFor, svgPainter, type ChartAdapter, type ChartTransition, type PlotBounds, type VizTheme } from "./painters.js";
 
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -143,8 +144,16 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
       adapter.current = null;
     };
   }, [make, view, height, chart === undefined]);
+  // A change of mark is the one change that moves (chart.morph): bars into a line and back. New data
+  // for the same mark is drawn as it is; nothing counts up.
+  const morph = useMotion("chart.morph");
+  const shownMark = useRef(chart?.mark);
   useIsoLayout(() => {
-    if (chart && host.current) adapter.current?.update(chart, themeOf(host.current));
+    if (!chart || !host.current) return;
+    const changed = shownMark.current !== undefined && shownMark.current !== chart.mark;
+    shownMark.current = chart.mark;
+    const transition = changed && morph.animate ? { kind: morph.recipe.primitive === "morph" ? ("morph" as const) : ("crossfade" as const), durationMs: morph.durationMs, easing: morph.easing } : undefined;
+    adapter.current?.update(chart, themeOf(host.current), transition);
   }, [chart]);
   useIsoLayout(() => adapter.current?.setHighlight(highlight), [highlight]);
   useIsoLayout(() => adapter.current?.setFocus(focus), [focus]);

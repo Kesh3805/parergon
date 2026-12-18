@@ -18,7 +18,10 @@
  * `<ParergonExperience>` may be nested; the nearest one wins for what it sets, and the reader's
  * setting always wins over all of them. Its styles are in `@parergon/react/experience.css`.
  */
-import { createContext, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createMotionCoordinator, EASINGS, type MotionCoordinator } from "./coordinator.js";
+
+export { createMotionCoordinator, keyframesFor, MAX_MOVING, planMotion, systemClock, type CoordinatorOptions, type InstantReason, type MotionClock, type MotionCoordinator, type MotionPlan, type MotionRequest, type Planned, type PlanInput } from "./coordinator.js";
 
 export type MotionEvent =
   | "message.stream"
@@ -30,21 +33,16 @@ export type MotionEvent =
   | "artifact.expand"
   | "chart.reveal"
   | "chart.update"
+  | "chart.morph"
   | "chart.highlight";
 
-export const MOTION_EVENTS: readonly MotionEvent[] = ["message.stream", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.highlight"];
+export const MOTION_EVENTS: readonly MotionEvent[] = ["message.stream", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.morph", "chart.highlight"];
 
 /** What a transition may do. Each is drawn with transform, opacity, clip-path or a stroke only. */
-export type MotionPrimitive = "none" | "fade" | "rise" | "scale" | "clip" | "stroke" | "crossfade";
-const PRIMITIVES: readonly MotionPrimitive[] = ["none", "fade", "rise", "scale", "clip", "stroke", "crossfade"];
+export type MotionPrimitive = "none" | "fade" | "rise" | "scale" | "clip" | "stroke" | "crossfade" | "morph";
+const PRIMITIVES: readonly MotionPrimitive[] = ["none", "fade", "rise", "scale", "clip", "stroke", "crossfade", "morph"];
 
-export type Easing = "standard" | "enter" | "exit" | "linear";
-const EASINGS: Record<Easing, string> = {
-  standard: "cubic-bezier(0.16, 1, 0.3, 1)",
-  enter: "cubic-bezier(0.23, 1, 0.32, 1)",
-  exit: "cubic-bezier(0.4, 0, 1, 1)",
-  linear: "linear",
-};
+export type Easing = keyof typeof EASINGS;
 
 export interface Recipe {
   readonly primitive: MotionPrimitive;
@@ -82,6 +80,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "artifact.expand": { primitive: "fade", durationMs: 180 },
     "chart.reveal": { primitive: "fade", durationMs: 200 },
     "chart.update": { primitive: "crossfade", durationMs: 160 },
+    "chart.morph": { primitive: "crossfade", durationMs: 180 },
     "chart.highlight": { primitive: "fade", durationMs: 120 },
   },
   balanced: {
@@ -94,6 +93,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "artifact.expand": { primitive: "scale", durationMs: 260 },
     "chart.reveal": { primitive: "stroke", durationMs: 520 },
     "chart.update": { primitive: "crossfade", durationMs: 220 },
+    "chart.morph": { primitive: "morph", durationMs: 420 },
     "chart.highlight": { primitive: "fade", durationMs: 160 },
   },
   expressive: {
@@ -106,6 +106,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "artifact.expand": { primitive: "scale", durationMs: 340 },
     "chart.reveal": { primitive: "stroke", durationMs: 780, easing: "enter" },
     "chart.update": { primitive: "crossfade", durationMs: 280 },
+    "chart.morph": { primitive: "morph", durationMs: 560, easing: "enter" },
     "chart.highlight": { primitive: "fade", durationMs: 200 },
   },
 };
@@ -169,6 +170,12 @@ function strictest(a: Experience["reducedMotion"], b: Experience["reducedMotion"
 }
 
 const ExperienceContext = createContext<Experience>(DEFAULT_EXPERIENCE);
+const CoordinatorContext = createContext<MotionCoordinator | undefined>(undefined);
+
+/** The nearest boundary's coordinator, or none outside a ParergonExperience. */
+export function useMotionCoordinator(): MotionCoordinator | undefined {
+  return useContext(CoordinatorContext);
+}
 
 const query = "(prefers-reduced-motion: reduce)";
 const subscribe = (fn: () => void) => {
@@ -180,12 +187,12 @@ const subscribe = (fn: () => void) => {
 const prefersReduced = () => typeof matchMedia !== "undefined" && matchMedia(query).matches;
 
 /** Whether things should move here, now: the reader, then the host. */
-export function useMotion(event: MotionEvent): { readonly animate: boolean; readonly recipe: Recipe; readonly durationMs: number } {
+export function useMotion(event: MotionEvent): { readonly animate: boolean; readonly recipe: Recipe; readonly durationMs: number; readonly easing: string } {
   const x = useContext(ExperienceContext);
   const reader = useSyncExternalStore(subscribe, prefersReduced, () => false);
   const recipe = x.recipes[event];
   const animate = x.enabled && recipe.primitive !== "none" && x.reducedMotion !== "none" && x.reducedMotion !== "reduce" && !reader;
-  return { animate, recipe, durationMs: animate ? Math.round(recipe.durationMs * x.durationScale) : 0 };
+  return { animate, recipe, durationMs: animate ? Math.round(recipe.durationMs * x.durationScale) : 0, easing: EASINGS[recipe.easing ?? "standard"] };
 }
 
 export function useExperience(): Experience {
@@ -216,10 +223,16 @@ export function ParergonExperience({ children, className, ...config }: ParergonE
   const key = JSON.stringify(config);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const x = useMemo(() => resolveExperience(outer, config), [outer, key]);
+  // One coordinator per boundary; it reads the policy as it is when a batch is planned.
+  const live = useRef(x);
+  live.current = x;
+  const coordinator = useMemo(() => createMotionCoordinator({ experience: () => live.current, readerReduces: prefersReduced }), []);
+  useEffect(() => () => coordinator.dispose(), [coordinator]);
   const attrs: Record<string, string> = {};
   for (const event of MOTION_EVENTS) attrs[`data-prg-m-${event.replace(".", "-")}`] = x.recipes[event].primitive;
   return (
     <ExperienceContext.Provider value={x}>
+      <CoordinatorContext.Provider value={coordinator}>
       <div
         className={className ? `prg-experience ${className}` : "prg-experience"}
         data-prg-profile={x.profile}
@@ -230,6 +243,7 @@ export function ParergonExperience({ children, className, ...config }: ParergonE
       >
         {children}
       </div>
+      </CoordinatorContext.Provider>
     </ExperienceContext.Provider>
   );
 }

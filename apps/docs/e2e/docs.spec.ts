@@ -138,3 +138,41 @@ test("a phone: the menu opens, and no page scrolls sideways @responsive", async 
   await page.getByRole("link", { name: "Theming" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Theming");
 });
+
+test("bars become the line they stand for, and the line ends whole with its gaps", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("charts/");
+  const live = page.locator('[data-live="morph"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  const svg = live.locator(".prg-viz-svg");
+  await expect(svg.locator("rect")).toHaveCount(6);
+  const before = await svg.locator("rect").evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("height"))));
+  await live.getByRole("button", { name: "Line", exact: true }).click();
+  await expect(svg).toHaveAttribute("data-transition", "morph");
+  // Midway the bars are shorter than they were, and still there.
+  await page.waitForTimeout(180);
+  const middle = await svg.locator("rect").evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("height"))));
+  expect(middle).toHaveLength(6);
+  expect(middle.some((h, i) => h < before[i]! && h > 0)).toBe(true);
+  await expect(svg).not.toHaveAttribute("data-transition");
+  await expect(svg.locator("rect")).toHaveCount(0);
+  await expect(svg.locator("g[data-series] path")).toHaveCount(1);
+  await page.screenshot({ path: "test-results/morph-line.png" });
+  await live.getByRole("button", { name: "Bars", exact: true }).click();
+  await expect(svg).not.toHaveAttribute("data-transition");
+  await expect(svg.locator("rect")).toHaveCount(6);
+  expect(await svg.locator("rect").evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("height"))))).toEqual(before);
+});
+
+test("with reduced motion the chart switches at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("charts/");
+  const live = page.locator('[data-live="morph"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  await live.getByRole("button", { name: "Line", exact: true }).click();
+  const svg = live.locator(".prg-viz-svg");
+  await expect(svg.locator("rect")).toHaveCount(0);
+  expect(await svg.getAttribute("data-transition")).toBeNull();
+});
