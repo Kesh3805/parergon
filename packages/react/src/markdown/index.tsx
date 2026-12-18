@@ -152,7 +152,9 @@ export function Markdown({ text, streaming }: { readonly text: string; readonly 
     return undefined;
   }, [hasMath, katexReady]);
   return (
-    <div className="prg-markdown">
+    // Streaming to settled (ADR-042): finished blocks are memoized and keep their nodes; styles.css
+    // fades a block in only when it is inserted under data-streaming, so settling animates nothing.
+    <div className="prg-markdown" data-streaming={streaming || undefined}>
       {blocks.map((block, i) => (
         <Block key={i} text={block.text} katex={block.math && katexReady} components={components} />
       ))}

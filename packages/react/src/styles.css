@@ -2615,6 +2615,61 @@ svg:has(.prg-bar) .prg-cursor {
   }
 }
 
+/*
+ * Streaming prose. The caret sits after the last word and takes no width (its margins cancel its
+ * width), so when the answer settles and it goes, no line rewraps. Only text blocks carry it: after a
+ * list, a table or code it would need a line of its own.
+ */
+.prg-markdown[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.prg-markdown[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: 0.2em -0.7em;
+  border-radius: 999px;
+  background: currentcolor;
+  opacity: 0.55;
+  vertical-align: 0.05em;
+  content: "";
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prg-markdown[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+  .prg-markdown[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after {
+    animation: prg-caret 1.1s ease-in-out infinite;
+  }
+  /*
+   * A block inserted while the answer streams fades in once. @starting-style applies only when an
+   * element is first styled, so a block that grows, a message from history, and the moment of
+   * settling (when data-streaming goes) never animate.
+   */
+  .prg-markdown[data-streaming] > * {
+    transition:
+      opacity var(--prg-m-message-stream-ms, 160ms) var(--prg-m-message-stream-ease, var(--prg-ease)),
+      translate var(--prg-m-message-stream-ms, 160ms) var(--prg-m-message-stream-ease, var(--prg-ease));
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--prg-m-message-stream-rise, 0);
+    }
+  }
+}
+@keyframes prg-caret {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes prg-m-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .prg-markdown[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+  .prg-markdown[data-streaming] > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol)))::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 /* <ParergonProvider motion="none">: nothing moves, whatever the reader's own setting. */
 .prg-message[data-prg-motion="none"] *,
 .prg-message[data-prg-motion="none"] *::before,
