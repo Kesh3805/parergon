@@ -50,7 +50,8 @@
 }
 .prg-o-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The status never takes more than about half the line, so a long one cannot crush the title. */
+  grid-template-columns: minmax(0, 1fr) fit-content(min(16em, 55%));
   align-items: start;
   column-gap: 14px;
 }
@@ -747,7 +748,13 @@
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
 }
+/* Each label keeps its words together; the key wraps between them, never inside one. */
+.prg-uptime-key bdi {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .prg-uptime-key i {
+  flex-shrink: 0;
   width: 8px;
   height: 14px;
   border-radius: 3px;

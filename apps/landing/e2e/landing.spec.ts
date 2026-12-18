@@ -37,7 +37,7 @@ for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
     expect(await look()).toEqual(after);
     // Back to what the system has: nothing is kept, and it follows the system again.
     await button.click();
-    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => localStorage.length)).toBe(0);
     await page.emulateMedia({ colorScheme: other });
     await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
     expect(await look()).toEqual(after);
