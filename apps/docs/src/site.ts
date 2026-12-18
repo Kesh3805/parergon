@@ -33,6 +33,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK, A2UI or AG-UI." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
       { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
+      { path: "experience", title: "Motion and feel", description: "Choose how quietly or expressively answers move, per part of your app, with the reader's setting always first." },
       { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },
       { path: "troubleshooting", title: "Troubleshooting", description: "What to check when part of an answer is missing." },
     ],

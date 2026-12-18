@@ -54,3 +54,7 @@ We adopt the review's order. It also agrees with the genesis brief, which says n
 **React:** a held place at its final size. The work shows while it runs, then folds into one line ("1 source, 6 rows, 1.2 s") that keeps any retry. Each artifact appears where the prose anchors it, with its lineage under it. A part that never arrived, failed or was refused says so in words.
 
 **Not measured yet:** CLS across a real reserved-to-hydrated sequence in a browser, and behaviour with a real model and a real backend.
+
+## Afterwards: how it feels
+
+A later discussion asked how the same SDK suits both a plain chatbot and an expressive workspace. The answer adopted: Parergon owns what a transition means, and the host owns how it feels (ADR-042, PC-18). Quiet is the default and must still look designed. Reduced motion means instant. Morphs wait for stable datum ids. The first transitions are the ones every chat has: tool steps, a held place filling in, and sources opening.

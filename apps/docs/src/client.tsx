@@ -7,6 +7,7 @@ import "@parergon/react/agents.css";
 import "@parergon/react/runs.css";
 import "@parergon/react/viz.css";
 import "@parergon/react/grid.css";
+import "@parergon/react/experience.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";

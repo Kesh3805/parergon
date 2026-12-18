@@ -261,6 +261,14 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Not built.** The drawer and dock, filters in the header, column resizing, Arrow input.
 **Not measured.** Scrolling on a slow phone. Whether readers find Shift-select.
 
+## ADR-042 — The experience layer: the host sets the feel, Parergon keeps the meaning · Proposed (18 Dec 2026)
+
+**Context.** The same answer can sit in a plain support chat or in an analytics workspace, and should not move the same way in both. Reviewed with a second model before building (V2_PROPOSAL.md).
+**Decision.** `<ParergonExperience>` sets a profile (`quiet`, the default; `balanced`; `expressive`), a density and a motion policy for everything inside it, and may be nested. Components name events (`tool.start`, `tool.complete`, `tool.recover`, `artifact.hydrate`, `citation.expand`, `chart.reveal`, …), never animations. A recipe maps an event to a primitive (fade, rise, scale, clip, stroke, crossfade, none), a duration of at most 900 ms, an easing and a stagger of at most 120 ms. Hosts adjust recipes as data. `checkRecipe` refuses anything else and falls back to the profile's recipe. A model chooses none of it.
+**Invariants.** Animation never delays, changes or decides state. Every animated experience has an immediate one: the reader's reduced-motion setting makes changes instant rather than faded, and no profile overrides it. A nested boundary can turn motion down, never back on. Nothing grows in a way that reads as a measurement: a chart is revealed from the start of its line. A run restored from a snapshot does not move.
+**Not chosen yet.** Morphs between chart types: they need a stable datum id, not a row index, and a crossfade is honest meanwhile. A coordinator for which motions may overlap. A settle for streaming prose.
+**Not measured.** Frame times on a slow phone; whether readers prefer one profile to another.
+
 ## Technology decision matrix
 
 Scores: + good, 0 neutral, − poor, for this project's constraints.
