@@ -35,6 +35,11 @@ export interface ChartSpec {
   readonly mark: "line" | "bar" | "area";
   readonly x: FieldSpec;
   readonly series: readonly SeriesSpec[];
+  /**
+   * Which field names each row as an observation, stable across sorting, filtering and updates.
+   * Optional; needed only for a morph. Never made from a row's position.
+   */
+  readonly datum?: { readonly key: string };
 }
 
 export interface NormalizeOptions {
@@ -73,6 +78,10 @@ export interface NormalizedChart {
   readonly approximate?: { readonly shown: number; readonly total: number };
   /** Every row, as given: the chart's text alternative. */
   readonly table: { readonly columns: readonly FieldSpec[]; readonly rows: readonly (readonly (number | string | null)[])[] };
+  /** Each row's datum id, by row index, when the spec names a datum field and every row has a good one. */
+  readonly datums?: readonly string[];
+  /** Why the chart has no datum ids although its spec asked for them. It still draws; it does not morph. */
+  readonly identity?: string;
 }
 
 export type NormalizeResult = { readonly ok: true; readonly chart: NormalizedChart } | { readonly ok: false; readonly reason: string };
@@ -340,6 +349,7 @@ export function normalizeChart(spec: ChartSpec, data: unknown, options: Normaliz
   const labels = shortenLabels(raw, orientation === "horizontal" ? 22 : 12);
 
   const first = spec.series[0]!;
+  const identity = spec.datum ? datumIds(rows as Record<string, unknown>[], spec.datum.key) : undefined;
   return {
     ok: true,
     chart: {
@@ -353,11 +363,89 @@ export function normalizeChart(spec: ChartSpec, data: unknown, options: Normaliz
       domain,
       orientation,
       ...(approximate ? { approximate } : {}),
+      ...(identity ? (typeof identity === "string" ? { identity } : { datums: identity }) : {}),
       table: {
         columns: [spec.x, ...spec.series],
         rows: rows.map((_, i) => [kind === "time" ? timeName(xs[i] as number, span, locale, daily) : raw[i]!, ...series.map((s) => measure((rows[i] as Record<string, unknown>)[spec.series.find((f) => f.id === s.id)!.key], s.semantic) ?? null)]),
       },
     },
+  };
+}
+
+const DATUM = /^[\w.:-]{1,64}$/;
+
+/**
+ * Every row's datum id, or why there cannot be one. Ids are unique across the chart's rows (one row is
+ * one observation; a point is its series id with its datum id). Text and numbers are never mixed, so
+ * 1 and "1" cannot be taken for the same observation.
+ */
+function datumIds(rows: readonly Record<string, unknown>[], key: string): string[] | string {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  let kind: string | undefined;
+  for (let i = 0; i < rows.length; i++) {
+    const v = rows[i]![key];
+    const id = typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : undefined;
+    if (id === undefined || !DATUM.test(id)) return `Row ${i} has no plain datum id`;
+    if (kind !== undefined && kind !== typeof v) return "The datum ids mix numbers and text";
+    kind = typeof v;
+    if (seen.has(id)) return `Datum id "${id}" is used by more than one row`;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+export interface MorphPair {
+  readonly series: string;
+  readonly datum: string;
+}
+/** Why two charts crossfade instead of morphing: stable codes for tests and devtools. */
+export type MorphRefusal = "missing-datum-identity" | "duplicate-datum-identity" | "incompatible-x-dimension" | "unsupported-mark-topology" | "incompatible-grouping";
+export type MorphPlan =
+  | { readonly ok: true; readonly keep: readonly (MorphPair & { readonly from: number; readonly to: number })[]; readonly enter: readonly (MorphPair & { readonly to: number })[]; readonly leave: readonly (MorphPair & { readonly from: number })[] }
+  | { readonly ok: false; readonly code: MorphRefusal; readonly reason: string };
+
+/**
+ * Whether one chart can become another by moving its marks, and which mark becomes which. A morph
+ * keeps observations, so it needs more than matching ids: a bar chart and a line chart (one bar per
+ * observation, no groups), both upright, the same x dimension and the same series, and every kept
+ * observation at the same place along the axis. Anything else crossfades, which never suggests that
+ * one mark turned into another.
+ */
+export function morphPlan(from: NormalizedChart, to: NormalizedChart): MorphPlan {
+  const no = (code: MorphRefusal, reason: string): MorphPlan => ({ ok: false, code, reason });
+  if (!from.datums || !to.datums) {
+    const why = from.identity ?? to.identity;
+    return no(why?.includes("more than one row") ? "duplicate-datum-identity" : "missing-datum-identity", why ?? "The charts do not name their observations (datum)");
+  }
+  const marks = new Set([from.mark, to.mark]);
+  if (!(marks.has("bar") && marks.has("line"))) return no("unsupported-mark-topology", "Only a bar chart and a line chart morph into each other");
+  if (from.orientation !== "vertical" || to.orientation !== "vertical") return no("unsupported-mark-topology", "Sideways bars do not become a line");
+  if ((from.mark === "bar" ? from : to).series.length > 1) return no("unsupported-mark-topology", "Grouped bars are not one bar per observation");
+  if (from.x.kind !== to.x.kind || from.x.semantic !== to.x.semantic || from.x.label !== to.x.label) return no("incompatible-x-dimension", "The charts are along different axes");
+  const ids = (c: NormalizedChart) => c.series.map((s) => s.id).sort().join("\u0000");
+  if (ids(from) !== ids(to)) return no("incompatible-grouping", "The charts show different series");
+  const index = (c: NormalizedChart) => {
+    const m = new Map<string, number>();
+    for (const s of c.series) for (const p of s.points) if (p.y !== null) m.set(`${s.id}\u0000${c.datums![p.i]}`, p.i);
+    return m;
+  };
+  const a = index(from);
+  const b = index(to);
+  const split = (k: string) => {
+    const [series, datum] = k.split("\u0000") as [string, string];
+    return { series, datum };
+  };
+  const keep = [...b].filter(([k]) => a.has(k)).map(([k, j]) => ({ ...split(k), from: a.get(k)!, to: j }));
+  // The same observation somewhere else along the axis has changed what it means, not just where it is.
+  const moved = keep.find((p) => from.x.values[p.from] !== to.x.values[p.to]);
+  if (moved) return no("incompatible-x-dimension", `Datum "${moved.datum}" is at a different place along the axis`);
+  return {
+    ok: true,
+    keep,
+    enter: [...b].filter(([k]) => !a.has(k)).map(([k, j]) => ({ ...split(k), to: j })),
+    leave: [...a].filter(([k]) => !b.has(k)).map(([k, i]) => ({ ...split(k), from: i })),
   };
 }
 

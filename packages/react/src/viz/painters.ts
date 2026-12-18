@@ -6,7 +6,7 @@
  * A painter only paints. Titles, the legend, the tooltip and the table are the shell's (index.tsx),
  * so they are text a screen reader can read and they never clip at a canvas edge.
  */
-import { formatValue, placer, type Frame, type NormalizedChart } from "@parergon/core/viz";
+import { formatValue, morphPlan, placer, type Frame, type NormalizedChart } from "@parergon/core/viz";
 
 export interface VizTheme {
   readonly series: readonly string[];
@@ -27,8 +27,11 @@ export interface PlotBounds {
 
 export interface ChartAdapter {
   mount(host: HTMLElement, chart: NormalizedChart, theme: VizTheme): void;
-  /** New data or a new chart, drawn without throwing the painter away. */
-  update(chart: NormalizedChart, theme: VizTheme): void;
+  /**
+   * New data or a new chart, drawn without throwing the painter away. With a transition, a painter
+   * that can may move from the chart it showed to this one; one that cannot simply draws it.
+   */
+  update(chart: NormalizedChart, theme: VizTheme, transition?: ChartTransition): void;
   resize(width: number, height: number): void;
   /** Series ids to bring forward; the rest step back. Empty: none. */
   setHighlight(ids: readonly string[]): void;
@@ -41,6 +44,33 @@ export interface ChartAdapter {
   /** A picture of the plot at `scale` times its size, or nothing where the painter cannot. */
   export(scale: number): Promise<Blob | null>;
   destroy(): void;
+}
+
+/** How to go from one chart to the next. Chosen by the experience policy, never by a model. */
+export interface ChartTransition {
+  /** A morph where the two charts allow one (core `morphPlan`), otherwise a crossfade. */
+  readonly kind: "morph" | "crossfade";
+  readonly durationMs: number;
+  /** A CSS cubic-bezier() or "linear". */
+  readonly easing: string;
+}
+
+/** A CSS cubic-bezier as a function of time, for transitions drawn frame by frame. */
+export function easingOf(css: string): (t: number) => number {
+  const m = /cubic-bezier\(([^)]+)\)/.exec(css);
+  if (!m) return (t) => t;
+  const [x1, y1, x2, y2] = m[1]!.split(",").map(Number) as [number, number, number, number];
+  const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+  return (t) => {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 20; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(x1, x2, mid) < t) lo = mid;
+      else hi = mid;
+    }
+    return at(y1, y2, (lo + hi) / 2);
+  };
 }
 
 /** Room for the axes, worked out from the labels themselves. */
@@ -78,6 +108,14 @@ function colourOf(theme: VizTheme, i: number) {
   return theme.series[i % theme.series.length]!;
 }
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly r: number;
+}
+
 const faded = (state: State, id: string) => state.highlight.length > 0 && !state.highlight.includes(id);
 
 /* SVG ---------------------------------------------------------------------------------------- */
@@ -93,18 +131,10 @@ export function svgPainter(): ChartAdapter {
     parent.appendChild(node);
     return node;
   };
-  const draw = () => {
-    const { chart, theme } = state;
-    if (!svg || !chart || !theme || state.width < 20) return;
-    svg.replaceChildren();
-    svg.setAttribute("viewBox", `0 0 ${state.width} ${state.height}`);
-    svg.setAttribute("width", String(state.width));
-    svg.setAttribute("height", String(state.height));
-    const frame = frameFor(chart, state.width, state.height);
-    const at = placer(chart, frame);
-    const { plot } = frame;
+  /** The grid, the tick labels and the x labels. */
+  const axes = (chart: NormalizedChart, theme: VizTheme, at: ReturnType<typeof placer>, plot: Frame["plot"], parent: Element) => {
     const horizontal = chart.orientation === "horizontal";
-    const grid = el("g", { class: "prg-viz-grid" }, svg);
+    const grid = el("g", { class: "prg-viz-grid" }, parent);
     for (const t of chart.domain.ticks) {
       const v = at.value(t);
       if (horizontal) el("line", { x1: v, x2: v, y1: plot.top, y2: plot.top + plot.height, stroke: theme.grid }, grid);
@@ -119,20 +149,39 @@ export function svgPainter(): ChartAdapter {
       const label = el("text", horizontal ? { x: plot.left - 8, y: p + 4, "text-anchor": "end" } : { x: p, y: plot.top + plot.height + 18, "text-anchor": "middle" }, grid);
       label.textContent = text;
     });
+    return grid;
+  };
+  /** Where each bar stands: by series and row. */
+  const bars = (chart: NormalizedChart, at: ReturnType<typeof placer>) => {
+    const horizontal = chart.orientation === "horizontal";
     const zero = at.value(Math.max(chart.domain.min, Math.min(0, chart.domain.max)));
+    const n = chart.series.length;
+    const w = Math.max(2, (at.band * 0.72) / n - 2);
+    const out = new Map<string, Box>();
+    chart.series.forEach((s, k) => {
+      for (const p of s.points) {
+        if (p.y === null) continue;
+        const mid = at.along(p.i) - (at.band * 0.72) / 2 + (k + 0.5) * (w + 2);
+        const v = at.value(p.y);
+        const [a, b] = v < zero ? [v, zero] : [zero, v];
+        const r = Math.min(4, w / 2, (b - a) / 2);
+        out.set(`${s.id}\u0000${p.i}`, horizontal ? { x: a, y: mid - w / 2, w: Math.max(1, b - a), h: w, r } : { x: mid - w / 2, y: a, w, h: Math.max(1, b - a), r });
+      }
+    });
+    return out;
+  };
+  const rect = (b: Box, fill: string, parent: Element, opacity = 1) => el("rect", { x: b.x, y: b.y, width: Math.max(0, b.w), height: Math.max(0, b.h), rx: Math.max(0, b.r), fill, ...(opacity < 1 ? { opacity } : {}) }, parent);
+  /** Bars, or lines and areas, for every series. */
+  const marks = (chart: NormalizedChart, theme: VizTheme, at: ReturnType<typeof placer>, parent: Element, opacity = 1) => {
+    const zero = at.value(Math.max(chart.domain.min, Math.min(0, chart.domain.max)));
+    const boxes = chart.mark === "bar" ? bars(chart, at) : undefined;
     chart.series.forEach((s, k) => {
       const colour = colourOf(theme, k);
-      const g = el("g", { "data-series": s.id, opacity: faded(state, s.id) ? 0.25 : 1 }, svg!);
-      if (chart.mark === "bar") {
-        const n = chart.series.length;
-        const w = Math.max(2, (at.band * 0.72) / n - 2);
+      const g = el("g", { "data-series": s.id, opacity: (faded(state, s.id) ? 0.25 : 1) * opacity }, parent);
+      if (boxes) {
         for (const p of s.points) {
-          if (p.y === null) continue;
-          const mid = at.along(p.i) - (at.band * 0.72) / 2 + (k + 0.5) * (w + 2);
-          const v = at.value(p.y);
-          const [a, b] = v < zero ? [v, zero] : [zero, v];
-          const r = Math.min(4, w / 2, (b - a) / 2);
-          el("rect", horizontal ? { x: a, y: mid - w / 2, width: Math.max(1, b - a), height: w, rx: r, fill: colour } : { x: mid - w / 2, y: a, width: w, height: Math.max(1, b - a), rx: r, fill: colour }, g);
+          const b = boxes.get(`${s.id}\u0000${p.i}`);
+          if (b) rect(b, colour, g);
         }
         return;
       }
@@ -154,6 +203,25 @@ export function svgPainter(): ChartAdapter {
       }
       el("path", { d, fill: "none", stroke: colour, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, g);
     });
+  };
+  const begin = () => {
+    if (!svg) return;
+    svg.replaceChildren();
+    svg.setAttribute("viewBox", `0 0 ${state.width} ${state.height}`);
+    svg.setAttribute("width", String(state.width));
+    svg.setAttribute("height", String(state.height));
+  };
+  const draw = () => {
+    const { chart, theme } = state;
+    if (!svg || !chart || !theme || state.width < 20) return;
+    stopMotion();
+    begin();
+    const frame = frameFor(chart, state.width, state.height);
+    const at = placer(chart, frame);
+    const { plot } = frame;
+    const horizontal = chart.orientation === "horizontal";
+    axes(chart, theme, at, plot, svg);
+    marks(chart, theme, at, svg);
     if (state.focus !== null && state.focus < chart.x.values.length) {
       const f = el("g", { class: "prg-viz-focus" }, svg);
       const p = at.along(state.focus);
@@ -165,6 +233,78 @@ export function svgPainter(): ChartAdapter {
       });
     }
   };
+
+  /*
+   * Transitions. A morph keeps observations (core morphPlan): a bar contracts to the point its value
+   * has on the line, as the line appears; the reverse grows it back. The line is drawn whole at its own
+   * positions with its own gaps, never through an interpolated path, and the axes switch at the
+   * midpoint, never showing interpolated ticks. Any other change crossfades. Something new mid-motion
+   * jumps to the chart already committed, then moves from there.
+   */
+  let raf = 0;
+  const stopMotion = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    svg?.removeAttribute("data-transition");
+  };
+  const play = (paint: (e: number) => void, transition: ChartTransition, label: string) => {
+    const ease = easingOf(transition.easing);
+    let start: number | undefined;
+    svg!.setAttribute("data-transition", label);
+    paint(0);
+    const tick = (now: number) => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / Math.max(1, transition.durationMs));
+      if (t >= 1) return draw();
+      paint(ease(t));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  };
+  const transit = (from: NormalizedChart, to: NormalizedChart, theme: VizTheme, transition: ChartTransition) => {
+    const plan = transition.kind === "morph" ? morphPlan(from, to) : undefined;
+    const fa = placer(from, frameFor(from, state.width, state.height));
+    const ta = placer(to, frameFor(to, state.width, state.height));
+    const fPlot = frameFor(from, state.width, state.height).plot;
+    const tPlot = frameFor(to, state.width, state.height).plot;
+    if (!plan?.ok) {
+      play((e) => {
+        begin();
+        axes(from, theme, fa, fPlot, svg!).setAttribute("opacity", String(1 - e));
+        marks(from, theme, fa, svg!, 1 - e);
+        axes(to, theme, ta, tPlot, svg!).setAttribute("opacity", String(e));
+        marks(to, theme, ta, svg!, e);
+      }, transition, plan ? `crossfade:${plan.code}` : "crossfade");
+      return;
+    }
+    const toBars = to.mark === "bar";
+    const barChart = toBars ? to : from;
+    const box = bars(barChart, toBars ? ta : fa);
+    const vertex = (c: NormalizedChart, a: ReturnType<typeof placer>, series: string, i: number): Box => {
+      const y = c.series.find((s) => s.id === series)!.points.find((p) => p.i === i)!.y!;
+      return { x: a.along(i), y: a.value(y), w: 0, h: 0, r: 0 };
+    };
+    const colour = colourOf(theme, 0);
+    play((e) => {
+      begin();
+      // The axes switch at the midpoint: one scale on screen at a time.
+      if (e < 0.5) axes(from, theme, fa, fPlot, svg!).setAttribute("opacity", String(1 - 2 * e));
+      else axes(to, theme, ta, tPlot, svg!).setAttribute("opacity", String(2 * e - 1));
+      // The line is there while the bars are points, and gone while they are bars.
+      const line = toBars ? from : to;
+      const lineOpacity = toBars ? Math.max(0, 1 - 2 * e) : Math.max(0, 2 * e - 1);
+      if (lineOpacity > 0) marks(line, theme, toBars ? fa : ta, svg!, lineOpacity);
+      const g = el("g", { "data-series": barChart.series[0]!.id, opacity: faded(state, barChart.series[0]!.id) ? 0.25 : 1 }, svg!);
+      for (const p of plan.keep) {
+        const a = toBars ? vertex(from, fa, p.series, p.from) : box.get(`${p.series}\u0000${p.from}`)!;
+        const b = toBars ? box.get(`${p.series}\u0000${p.to}`)! : vertex(to, ta, p.series, p.to);
+        rect({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, w: a.w + (b.w - a.w) * e, h: a.h + (b.h - a.h) * e, r: a.r + (b.r - a.r) * e }, colour, g);
+      }
+      // Observations only one chart has fade where they stand.
+      if (toBars) for (const p of plan.enter) rect(box.get(`${p.series}\u0000${p.to}`)!, colour, g, e);
+      else for (const p of plan.leave) rect(box.get(`${p.series}\u0000${p.from}`)!, colour, g, 1 - e);
+    }, transition, "morph");
+  };
   const self: ChartAdapter = {
     mount(host, chart, theme) {
       svg = document.createElementNS(NS, "svg");
@@ -174,9 +314,13 @@ export function svgPainter(): ChartAdapter {
       Object.assign(state, { host, chart, theme });
       draw();
     },
-    update(chart, theme) {
+    update(chart, theme, transition) {
+      const from = state.chart;
       Object.assign(state, { chart, theme });
-      draw();
+      // Whatever was moving ends now, at the chart already committed; then the next one moves from it.
+      if (!transition || !from || from === chart || !svg || state.width < 20 || typeof requestAnimationFrame !== "function") return draw();
+      stopMotion();
+      transit(from, chart, theme, transition);
     },
     resize(width, height) {
       Object.assign(state, { width, height });
@@ -189,7 +333,7 @@ export function svgPainter(): ChartAdapter {
     setFocus(index) {
       if (index === state.focus) return;
       state.focus = index;
-      draw();
+      if (!raf) draw();
     },
     getCapabilities: () => ({ name: "svg", maxPoints: 1500 }),
     getPlotBounds: () => (state.chart ? frameFor(state.chart, state.width, state.height).plot : { left: 0, top: 0, width: 0, height: 0 }),
@@ -203,6 +347,7 @@ export function svgPainter(): ChartAdapter {
       return new Blob([new XMLSerializer().serializeToString(svg).replace("<svg", `<svg data-scale="${scale}"`)], { type: "image/svg+xml" });
     },
     destroy() {
+      stopMotion();
       svg?.remove();
       svg = undefined;
     },

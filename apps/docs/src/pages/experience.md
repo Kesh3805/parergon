@@ -50,4 +50,25 @@ Each event has a recipe: a primitive (`fade`, `rise`, `scale`, `clip`, `stroke`,
 
 Settling is a commit, not an entrance. Finished paragraphs keep their place on the page and are never drawn again; only a block that first appears during the stream fades in, once. The caret after the last word takes no width, so when it goes no line rewraps. When the last block turns out to be a different kind of block (an unfinished list or code fence completing), that correction is immediate, never animated. Keeping the reader at the bottom of a growing answer is the host's scroll container's job: follow the stream only if they were already at the bottom.
 
-Not built yet: morphs between chart types, and a coordinator that decides which motions may overlap.
+## When many things happen at once
+
+A run can start four steps, settle two and fill an artifact in the same moment. Each boundary has a coordinator that decides what moves, in two halves.
+
+The planner, `planMotion`, is a pure function: the requests of one commit, the policy and what is already moving go in; a schedule of what animates, in what order and with which stagger slot, comes out. Its rules, in order:
+
+- A later request for the same thing replaces an earlier one.
+- Something asked to move while it is still moving finishes at once, then moves again.
+- Motion turned down by the reader or the host is instant, whatever a recipe says.
+- A run from history, or something out of view, is instant.
+- At most six things move at once; the rest are simply there.
+
+The executor plays that schedule with the Web Animations API, so any motion can be finished mid-flight, and its clock can be replaced, which makes it testable. Run steps, their marks and artifacts go through it inside a `ParergonExperience`; outside one they keep their built-in motion.
+
+```ts
+import { planMotion } from "@parergon/react/experience";
+
+planMotion({ requests, experience, readerReduces: false, running: new Set() });
+// { steps: [{ id, play: "animate", recipe, slot } | { id, play: "instant", reason }], superseded, interrupt }
+```
+
+Not built yet: morphs between chart types, which need stable ids for every data point.

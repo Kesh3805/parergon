@@ -15,11 +15,18 @@ import {
   type Step,
 } from "@parergon/core/runs";
 import {
+  createContext,
+  useContext,
+  useEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { useBeforePaint } from "../arrival.js";
+import { useMotionCoordinator, type MotionEvent } from "../experience/index.js";
 import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
 
@@ -96,12 +103,30 @@ const STEP_WORD: Record<Step["status"], string> = {
 
 /* Pieces ------------------------------------------------------------------------------------- */
 
-function StepRow({ step, index }: { step: Step; index: number }) {
+/** True once the run's first commit is on the page, and never for a run drawn from history. */
+const LiveRun = createContext<{ current: boolean }>({ current: false });
+
+/** Asks the nearest experience boundary's coordinator for a motion when `key` changes. */
+function useCoordinated(ref: RefObject<Element | null>, event: MotionEvent | undefined, target: string, key: string): void {
+  const coordinator = useMotionCoordinator();
+  const live = useContext(LiveRun);
+  useBeforePaint(() => {
+    if (coordinator && live.current && event && ref.current) coordinator.request({ id: `${target}#${key}`, event, target }, ref.current);
+  }, [coordinator, event, target, key]);
+}
+
+const SETTLE_EVENT: Partial<Record<Step["status"], MotionEvent>> = { done: "tool.complete", failed: "tool.complete", recovered: "tool.recover" };
+
+function StepRow({ step }: { step: Step }) {
+  const row = useRef<HTMLLIElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+  useCoordinated(row, "tool.start", `step:${step.id}`, "start");
+  useCoordinated(mark, SETTLE_EVENT[step.status], `mark:${step.id}`, step.status);
   const last = step.attempts[step.attempts.length - 1]!;
   const tries = step.attempts.length;
   return (
-    <li className="prg-run-step" data-status={step.status} style={{ "--prg-i": index } as CSSProperties}>
-      <span className="prg-run-mark" aria-hidden="true" />
+    <li ref={row} className="prg-run-step" data-status={step.status}>
+      <span ref={mark} className="prg-run-mark" aria-hidden="true" />
       <span className="prg-run-label">{step.label}</span>
       <small>
         <span className="prg-sr">{STEP_WORD[step.status]}. </span>
@@ -126,8 +151,8 @@ function Steps({ run }: { run: RunState }) {
   if (steps.length === 0) return null;
   const list = (
     <ol className="prg-run-steps">
-      {steps.map((step, index) => (
-        <StepRow key={step.id} step={step} index={index} />
+      {steps.map((step) => (
+        <StepRow key={step.id} step={step} />
       ))}
     </ol>
   );
@@ -188,6 +213,8 @@ const NOT_SHOWN: Record<"failed" | "refused" | "missing", string> = {
 };
 
 function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
+  const figure = useRef<HTMLElement>(null);
+  useCoordinated(figure, artifact.state === "hydrated" ? "artifact.hydrate" : undefined, `artifact:${artifact.id}`, `${artifact.state}:${artifact.revision ?? 0}`);
   const kind = artifact.kind ?? "part";
   const name = artifact.title ? `${kind} “${artifact.title}”` : `The ${kind}`;
   const style = {
@@ -223,6 +250,7 @@ function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
   const lineage = artifact.lineage;
   return (
     <figure
+      ref={figure}
       className="prg-run-place"
       data-state="hydrated"
       style={{ minHeight: artifact.layout?.minHeight }}
@@ -291,6 +319,11 @@ export function ParergonRun({
   history,
 }: ParergonRunProps): ReactNode {
   useParergon();
+  // Nothing on the page at the first commit arrived while anyone watched: it is simply there.
+  const watched = useRef({ current: false }).current;
+  useEffect(() => {
+    watched.current = !history;
+  });
   const live = streaming ?? run?.status === "live";
   const segments = useMemo(() => splitProse(text, live), [text, live]);
   if (!run)
@@ -300,6 +333,7 @@ export function ParergonRun({
   );
   const rest = run.order.filter((id) => !placed.has(id));
   return (
+    <LiveRun.Provider value={watched}>
     <div className="prg-run" data-status={run.status} data-history={history || undefined}>
       <Steps run={run} />
       {segments.map((segment, i) =>
@@ -342,5 +376,6 @@ export function ParergonRun({
         </p>
       ) : null}
     </div>
+    </LiveRun.Provider>
   );
 }
