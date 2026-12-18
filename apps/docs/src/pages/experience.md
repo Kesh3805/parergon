@@ -32,6 +32,7 @@ Components say what happened, never how it should move:
 
 | Event | When |
 |---|---|
+| `message.stream` | A paragraph, heading or list first appears while the answer streams |
 | `tool.start`, `tool.complete`, `tool.recover` | A step begins, finishes, or works after a failure |
 | `artifact.hydrate` | A held place receives its artifact |
 | `citation.expand` | Sources or details open |
@@ -45,4 +46,8 @@ Each event has a recipe: a primitive (`fade`, `rise`, `scale`, `clip`, `stroke`,
 - It never changes a figure. A chart is revealed from the start of the line; bars do not grow, so nothing looks like a measurement rising.
 - A run restored from a snapshot (`<ParergonRun history>`) does not move at all: it has already happened.
 
-Not built yet: a settle for streaming prose, morphs between chart types, and a coordinator that decides which motions may overlap.
+## When an answer settles
+
+Settling is a commit, not an entrance. Finished paragraphs keep their place on the page and are never drawn again; only a block that first appears during the stream fades in, once. The caret after the last word takes no width, so when it goes no line rewraps. When the last block turns out to be a different kind of block (an unfinished list or code fence completing), that correction is immediate, never animated. Keeping the reader at the bottom of a growing answer is the host's scroll container's job: follow the stream only if they were already at the bottom.
+
+Not built yet: morphs between chart types, and a coordinator that decides which motions may overlap.

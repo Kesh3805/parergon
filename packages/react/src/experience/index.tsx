@@ -21,7 +21,7 @@
 import { createContext, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 export type MotionEvent =
-  | "message.settle"
+  | "message.stream"
   | "tool.start"
   | "tool.complete"
   | "tool.recover"
@@ -32,7 +32,7 @@ export type MotionEvent =
   | "chart.update"
   | "chart.highlight";
 
-export const MOTION_EVENTS: readonly MotionEvent[] = ["message.settle", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.highlight"];
+export const MOTION_EVENTS: readonly MotionEvent[] = ["message.stream", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.highlight"];
 
 /** What a transition may do. Each is drawn with transform, opacity, clip-path or a stroke only. */
 export type MotionPrimitive = "none" | "fade" | "rise" | "scale" | "clip" | "stroke" | "crossfade";
@@ -73,7 +73,7 @@ export interface ExperienceConfig {
 /** What a transition is in each profile. Quiet is designed, not bare: it is short and still. */
 export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Recipe>>>> = {
   quiet: {
-    "message.settle": { primitive: "fade", durationMs: 160 },
+    "message.stream": { primitive: "fade", durationMs: 160 },
     "tool.start": { primitive: "fade", durationMs: 140 },
     "tool.complete": { primitive: "scale", durationMs: 180 },
     "tool.recover": { primitive: "scale", durationMs: 200 },
@@ -85,7 +85,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "chart.highlight": { primitive: "fade", durationMs: 120 },
   },
   balanced: {
-    "message.settle": { primitive: "fade", durationMs: 220 },
+    "message.stream": { primitive: "fade", durationMs: 200 },
     "tool.start": { primitive: "rise", durationMs: 220, staggerMs: 40 },
     "tool.complete": { primitive: "scale", durationMs: 260 },
     "tool.recover": { primitive: "scale", durationMs: 300 },
@@ -97,7 +97,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "chart.highlight": { primitive: "fade", durationMs: 160 },
   },
   expressive: {
-    "message.settle": { primitive: "rise", durationMs: 280 },
+    "message.stream": { primitive: "rise", durationMs: 240 },
     "tool.start": { primitive: "rise", durationMs: 280, staggerMs: 60 },
     "tool.complete": { primitive: "scale", durationMs: 340, easing: "enter" },
     "tool.recover": { primitive: "scale", durationMs: 380, easing: "enter" },

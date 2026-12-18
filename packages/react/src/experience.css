@@ -57,6 +57,14 @@
   }
 }
 
+/* message.stream: a block that appears while the answer streams; settling itself never animates -- */
+.prg-experience[data-prg-m-message-stream="rise"] {
+  --prg-m-message-stream-rise: 6px;
+}
+.prg-experience[data-prg-m-message-stream="none"] .prg-markdown > * {
+  transition: none;
+}
+
 /* tool.start: a step joins the list ----------------------------------------------------------- */
 .prg-experience .prg-run-step {
   animation: prg-m-fade var(--prg-m-tool-start-ms) var(--prg-m-tool-start-ease) both;
