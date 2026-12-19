@@ -121,6 +121,38 @@ test("nothing is cut off from a phone to a wide screen", async ({ page }) => {
   }
 });
 
+// On a phone, a row that scrolls sideways must not make the page wider: the page would then zoom out, or move sideways under a finger.
+test("on a phone, the page never grows wider than the screen, whichever cards are shown @responsive", async ({ page }) => {
+  await page.goto("/");
+  const width = page.viewportSize()!.width;
+  const measure = () =>
+    page.evaluate((width) => {
+      const wide: string[] = [];
+      for (const el of document.querySelectorAll("body *")) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.right <= width + 0.5) continue;
+        // Anything inside a box that clips it sideways is fine; only what reaches the page counts.
+        let clipped = false;
+        for (let up = (el as HTMLElement).offsetParent ?? el.parentElement; up && up !== document.body; up = up.parentElement) {
+          if (getComputedStyle(up).overflowX !== "visible") clipped = true;
+        }
+        const style = getComputedStyle(el);
+        if (!clipped || style.position === "absolute" || style.position === "fixed") wide.push(`${el.tagName.toLowerCase()}.${String(el.className).trim().replace(/\s+/g, ".")} ${style.position} right ${Math.round(box.right)} in ${(el as HTMLElement).offsetParent?.className ?? "page"}`);
+      }
+      return { scroll: document.documentElement.scrollWidth, inner: innerWidth, scale: visualViewport?.scale ?? 1, wide: wide.slice(0, 12) };
+    }, width);
+  const trades = page.getByRole("group", { name: "Business" }).getByRole("button");
+  for (const trade of await trades.all()) {
+    await trade.click();
+    const wall = page.locator(".wall");
+    await wall.scrollIntoViewIfNeeded();
+    await wall.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const seen = await measure();
+    expect({ scroll: seen.scroll, inner: seen.inner, scale: seen.scale }, `${await trade.textContent()}: ${seen.wide.join("; ")}`).toEqual({ scroll: width, inner: width, scale: 1 });
+  }
+});
+
 test("it reads without script", async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto("/");
