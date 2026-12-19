@@ -148,6 +148,14 @@ test("on a phone, the page never grows wider than the screen, whichever cards ar
     await wall.scrollIntoViewIfNeeded();
     await wall.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    // Whatever is placed against something inside a row that scrolls sideways stays inside that row.
+    const loose = await page.evaluate(() =>
+      [...document.querySelectorAll(".wall *, .trades *")]
+        .filter((el) => ["absolute", "fixed"].includes(getComputedStyle(el).position))
+        .filter((el) => !el.closest(".wall, .trades")!.contains((el as HTMLElement).offsetParent))
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className)}`),
+    );
+    expect(loose, await trade.textContent() ?? "").toEqual([]);
     const seen = await measure();
     expect({ scroll: seen.scroll, inner: seen.inner, scale: seen.scale }, `${await trade.textContent()}: ${seen.wide.join("; ")}`).toEqual({ scroll: width, inner: width, scale: 1 });
   }
