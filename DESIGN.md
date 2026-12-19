@@ -341,7 +341,7 @@ Headings use `text-wrap: balance`, and paragraphs `text-wrap: pretty`. Figures t
 - **Inside groups:** 22px to 28px between items.
 - **Answers:** the SDK spaces its own parts on a 4px scale (4, 8, 12, 16, 24).
 
-At 720px and below, rows of cards and rows of toggles become one strip that scrolls sideways with snap points, rather than a tall stack.
+At 720px and below, rows of cards and rows of toggles become one strip that scrolls sideways with snap points, rather than a tall stack. The page itself never scrolls sideways (`html { overflow-x: clip }`), and each strip is `position: relative`, so nothing inside it can widen the page and let a phone zoom out.
 
 ## Shape and depth
 

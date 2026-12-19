@@ -157,6 +157,8 @@ test("on a phone, the page never grows wider than the screen, whichever cards ar
     );
     expect(loose, await trade.textContent() ?? "").toEqual([]);
     const seen = await measure();
+    // And a finger cannot move the page itself sideways.
+    expect(await page.evaluate(() => (scrollBy(400, 0), scrollX))).toBe(0);
     expect({ scroll: seen.scroll, inner: seen.inner, scale: seen.scale }, `${await trade.textContent()}: ${seen.wide.join("; ")}`).toEqual({ scroll: width, inner: width, scale: 1 });
   }
 });

@@ -44,6 +44,14 @@
   box-sizing: border-box;
 }
 
+/* The page never moves sideways: a row of cards scrolls inside itself, and nothing in one may widen the page, which on a phone would let it zoom out. */
+html {
+  overflow-x: clip;
+  /* A phone keeps the sizes set here, rather than enlarging text it thinks is too small. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: var(--wall);
@@ -794,8 +802,10 @@ footer span {
   }
 
   /* The cards are one row that scrolls sideways, not a tower of them. */
+  /* Each row that scrolls sideways is what anything placed inside it is placed against, so nothing in a card off to the side reaches the page. */
   .wall,
   .wall[data-count="2"] {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 16px;
@@ -881,6 +891,7 @@ footer span {
 
   /* One row that scrolls sideways, not a cloud of pills. */
   .trades {
+    position: relative;
     flex-wrap: nowrap;
     margin-inline: -22px;
     padding-inline: 22px;
