@@ -56,6 +56,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- On the landing page at night, the filled part of the June slider was too faint to read against the frame's mat (2.4:1). Fills now use the lighter oxblood the showcase and the docs use, and a button under the pointer darkens rather than fading towards its white text.
+- On the landing page, hover styles no longer stay on a link or button after it is tapped, and the primary buttons keep an outline in forced-colours mode.
 - A pipe could not sort, filter or add up a field with a space or an accent in its name.
 - On the site, a page opened while a deploy was going out could stay without its styles for good: the browser was told to keep the missing file for a year.
 - On a touch screen, the reading of a chart went away as the finger left it.
