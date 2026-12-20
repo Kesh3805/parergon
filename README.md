@@ -256,7 +256,7 @@ For `pnpm e2e`, set `PW_CHANNEL=msedge` or `chrome` to use an installed browser,
 - Decisions: [docs/decisions.md](docs/decisions.md)
 - Traceability (each requirement and its test): [docs/genesis/TRACEABILITY.md](docs/genesis/TRACEABILITY.md)
 - Threat model: [docs/genesis/THREAT_MODEL.md](docs/genesis/THREAT_MODEL.md)
-- Design notes: [Studio](docs/studio/DESIGN.md), [showcase](docs/showcase/DESIGN.md), [docs site](apps/docs/DESIGN.md)
+- Design notes: [the shared look](DESIGN.md), [landing page](docs/landing/DESIGN.md), [Studio](docs/studio/DESIGN.md), [showcase](docs/showcase/DESIGN.md), [docs site](apps/docs/DESIGN.md)
 
 ## Contributing
 

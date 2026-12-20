@@ -8,14 +8,17 @@
   --ink-2: light-dark(#454d51, #aab4b8);
   --groove: light-dark(rgb(21 24 26 / 12%), rgb(255 255 255 / 11%));
   --picked: light-dark(#ffffff, #454e52);
-  --frame: light-dark(#7c1023, #a3233f);
+  /* The same oxblood as the showcase and the docs. At night the frame stays deep and a fill is lighter, so a slider or a button stays readable on the dark mat. */
+  --frame: light-dark(#7c1023, #94203a);
   /* The frame is a thing on the wall: lit along its top edge, with a shadow under it. */
   --hung: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(124 16 35 / 50%), rgb(0 0 0 / 90%));
   --mat: light-dark(#f1f3f3, #15191a);
   --refused: light-dark(#873400, #ff9057);
   --refused-wash: light-dark(#f6e3d8, #3a2216);
   --lit: light-dark(#f3ccd3, #5c1424);
-  --fill: light-dark(#7c1023, #a3233f);
+  --fill: light-dark(#7c1023, #cc415c);
+  /* Hover moves a fill away from white text, never towards it: lighter by day, darker at night. */
+  --fill-hover: light-dark(#8c2d3d, #b43951);
   --on-fill: #ffffff;
   --link: light-dark(#7c1023, #f09aa8);
   --lifted: 0 1px 2px light-dark(rgb(21 24 26 / 14%), rgb(0 0 0 / 40%)), 0 10px 22px -12px light-dark(rgb(21 24 26 / 35%), rgb(0 0 0 / 80%));
@@ -39,6 +42,14 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* The page never moves sideways: a row of cards scrolls inside itself, and nothing in one may widen the page, which on a phone would let it zoom out. */
+html {
+  overflow-x: clip;
+  /* A phone keeps the sizes set here, rather than enlarging text it thinks is too small. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -119,7 +130,7 @@ h2 {
 
 @media (hover: hover) {
   .button:hover {
-    background: color-mix(in oklab, var(--fill), #fff 12%);
+    background: var(--fill-hover);
   }
 
   .quiet:hover {
@@ -154,8 +165,10 @@ h2 {
   transition: text-decoration-color 160ms;
 }
 
-.hero nav a:hover {
-  text-decoration-color: currentcolor;
+@media (hover: hover) {
+  .hero nav a:hover {
+    text-decoration-color: currentcolor;
+  }
 }
 
 .hero .name {
@@ -369,13 +382,13 @@ h2 {
 .hand input::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--frame) var(--at), var(--groove) var(--at));
+  background: linear-gradient(to right, var(--fill) var(--at), var(--groove) var(--at));
 }
 
 .hand input::-moz-range-track {
   height: 10px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--frame) var(--at), var(--groove) var(--at));
+  background: linear-gradient(to right, var(--fill) var(--at), var(--groove) var(--at));
 }
 
 .hand input::-webkit-slider-thumb {
@@ -601,8 +614,10 @@ main > section:first-child {
   margin: 36px 0 34px;
 }
 
-.trades button:hover:not([aria-pressed="true"]) {
-  background: var(--groove);
+@media (hover: hover) {
+  .trades button:hover:not([aria-pressed="true"]) {
+    background: var(--groove);
+  }
 }
 
 /* Rows with their tops in line; a short last row shares the width, so no card stands alone. */
@@ -712,8 +727,10 @@ footer a {
   transition: text-decoration-color 160ms;
 }
 
-footer a:hover {
-  text-decoration-color: currentcolor;
+@media (hover: hover) {
+  footer a:hover {
+    text-decoration-color: currentcolor;
+  }
 }
 
 footer span {
@@ -785,8 +802,10 @@ footer span {
   }
 
   /* The cards are one row that scrolls sideways, not a tower of them. */
+  /* Each row that scrolls sideways is what anything placed inside it is placed against, so nothing in a card off to the side reaches the page. */
   .wall,
   .wall[data-count="2"] {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 16px;
@@ -872,6 +891,7 @@ footer span {
 
   /* One row that scrolls sideways, not a cloud of pills. */
   .trades {
+    position: relative;
     flex-wrap: nowrap;
     margin-inline: -22px;
     padding-inline: 22px;
@@ -951,5 +971,10 @@ footer span {
 @media (forced-colors: active) {
   :is(.switch, .trades) button[aria-pressed="true"] {
     outline: 2px solid Highlight;
+  }
+
+  /* A fill is dropped in these modes, so a button keeps its shape with a line. */
+  .button {
+    outline: 1px solid ButtonText;
   }
 }
