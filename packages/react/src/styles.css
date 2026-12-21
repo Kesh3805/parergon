@@ -617,6 +617,41 @@
     background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   }
 }
+/* The row chosen in a shared selection: a soft wash of the accent, rounded at its two ends. */
+.prg-table tbody tr[data-picked] :is(th, td) {
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--prg-accent) 10%, transparent);
+}
+.prg-table tbody tr[data-picked] > :first-child {
+  border-start-start-radius: var(--prg-cell-radius);
+  border-end-start-radius: var(--prg-cell-radius);
+}
+.prg-table tbody tr[data-picked] > :last-child {
+  border-start-end-radius: var(--prg-cell-radius);
+  border-end-end-radius: var(--prg-cell-radius);
+}
+/* A name that can be chosen still reads as the name: no box, only a hint under the pointer and a ring for the keyboard. */
+.prg-pick {
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .prg-pick:hover {
+    background: color-mix(in srgb, var(--prg-text) 6%, transparent);
+  }
+}
+.prg-pick[aria-pressed="true"] {
+  color: var(--prg-accent);
+  font-weight: 600;
+}
 
 /* Layout */
 .prg-stack {
@@ -994,6 +1029,81 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+/* Calculation: the result large, the working written out under it. Drawn the same by every renderer. */
+.prg-calculation {
+  min-width: 0;
+  padding: 14px var(--prg-pad) var(--prg-space-4);
+  border-radius: var(--prg-radius);
+  background: var(--prg-cell);
+  box-shadow: var(--prg-raise);
+  overflow-wrap: break-word;
+}
+:is(.prg-card, .prg-form, .prg-callout) .prg-calculation {
+  padding: 2px 0 4px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.prg-calculation .prg-x-head {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  margin: 0;
+}
+.prg-calculation .prg-section-title {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-calculation p {
+  margin: 0;
+}
+.prg-calculation-said {
+  margin-top: 2px !important;
+  font-family: var(--prg-font-display);
+  font-size: var(--prg-size-big);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.028em;
+  line-height: 1.2;
+}
+.prg-calculation-said strong {
+  font-weight: 600;
+}
+.prg-calculation > .prg-value-state {
+  margin-top: 4px !important;
+}
+.prg-calculation-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0.4em;
+  /* The working sits right under the figure it explains: nothing comes between them. */
+  margin-top: 4px !important;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  line-height: 1.6;
+}
+.prg-calculation-from b {
+  color: var(--prg-text);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.prg-calculation-from i {
+  font-style: normal;
+}
+/* A list of terms is set like one: the comma sits against the word before it. */
+.prg-calculation-of ~ i {
+  margin-inline-start: -0.4em;
+}
+.prg-calculation-of ~ i:last-of-type {
+  margin-inline-start: 0;
+}
+.prg-calculation .prg-x-note {
+  margin-top: 6px !important;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
 /* In place of a whole part, the reason is a quiet note, not a line of body text. */
 p.prg-value-state {
   margin: 0;
@@ -1361,6 +1471,18 @@ p.prg-value-state {
 .prg-bar-label[data-none] {
   fill: var(--prg-muted);
   font-weight: 400;
+}
+/* What is chosen stays; the rest steps back, a little further than under the pointer. */
+.prg-chart[data-picking] :is(.prg-line, .prg-bar, .prg-slice):not([data-picked]),
+.prg-chart[data-picking] li:not([data-picked]) :is(.prg-swatch, .prg-ranking-track) {
+  opacity: 0.35;
+}
+/* Words stay readable: what is not chosen only goes quiet. */
+.prg-chart[data-picking] li:not([data-picked]) {
+  color: var(--prg-muted);
+}
+.prg-chart[data-picking] .prg-parts li[data-picked] .prg-part-name {
+  font-weight: 600;
 }
 /* What is pointed at stays; the rest steps back. */
 svg[data-pointed] .prg-bar:not([data-on]),
@@ -2506,6 +2628,18 @@ svg:has(.prg-bar) .prg-cursor {
   transition: opacity 120ms ease-out;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .prg-line,
+  .prg-chart[data-picking] :is(.prg-bar, .prg-slice),
+  :is(.prg-parts, .prg-ranking) li,
+  :is(.prg-parts, .prg-ranking) li :is(.prg-swatch, .prg-ranking-track) {
+    transition: opacity 160ms ease-out, color 160ms ease-out;
+  }
+  .prg-pick {
+    transition: background-color 160ms ease-out, color 160ms ease-out;
+  }
+  .prg-table tbody :is(th, td) {
+    transition: background-color 160ms ease-out;
+  }
   .prg-pending {
     animation: prg-pulse 1.6s ease-in-out infinite;
   }

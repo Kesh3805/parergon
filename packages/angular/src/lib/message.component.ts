@@ -1,13 +1,22 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from "@angular/core";
-import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type Message, type Registry, type UrlPolicy } from "@parergon/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal } from "@angular/core";
+import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Registry, type UrlPolicy } from "@parergon/core";
 import { standardDefinitions } from "@parergon/core/catalog";
 import { PrgMarkdown } from "./markdown.component.js";
 import { DRAWN, PrgNode } from "./node.component.js";
+import { PRG_LOCAL_STATE, type PrgLocalState } from "./state.js";
 
 /** The components this package draws, checked by the same definitions React uses. Nothing it cannot draw is accepted. */
 export const standardRegistry: Registry = createRegistry(Object.values(standardDefinitions).filter((d) => DRAWN.has(d.type)));
 
 export type ParergonTheme = "system" | "light" | "dark";
+
+const NO_STATE: { readonly [key: string]: unknown } = Object.freeze({});
+
+/** Each surface's local state, kept for one message: a new message starts from its defaults. */
+interface Local {
+  readonly owner: string | undefined;
+  readonly surfaces: { readonly [surfaceId: string]: { readonly values: { readonly [key: string]: unknown }; readonly version: number } };
+}
 
 interface Shown {
   readonly message: Message | undefined;
@@ -25,6 +34,7 @@ interface Shown {
 @Component({
   selector: "parergon-message",
   imports: [PrgNode, PrgMarkdown],
+  providers: [{ provide: PRG_LOCAL_STATE, useExisting: forwardRef(() => ParergonMessage) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A custom element is inline, and an inline box cannot be a size container: every container query in
   // the stylesheet would quietly stop answering. React's message is a div; this host is a block like it.
@@ -63,7 +73,7 @@ interface Shown {
     }
   `,
 })
-export class ParergonMessage {
+export class ParergonMessage implements PrgLocalState {
   /** A finished message, or plain text. Ignored when `store` is given. */
   readonly message = input<unknown>();
   /** Your data, which bound props read. The model never supplies a figure. */
@@ -81,6 +91,9 @@ export class ParergonMessage {
   readonly diagnostic = output<Diagnostic>();
 
   private readonly version = signal(0);
+  private readonly local = signal<Local>({ owner: undefined, surfaces: {} });
+  /** Each surface's last frame, so a node that shows the same thing keeps its identity. */
+  private readonly previous = new Map<string, Frame>();
 
   protected readonly snapshot = computed<Shown>(() => {
     if (this.store()) return { message: undefined, diagnostics: [], fallback: "" };
@@ -107,12 +120,20 @@ export class ParergonMessage {
     const m = this.current();
     const store = this.store();
     this.version();
+    const local = this.local();
+    const surfaces = local.owner === m?.id ? local.surfaces : {};
     const frames = new Map<string, Frame>();
     if (!m) return frames;
     for (const part of m.parts) {
       if (part.type !== "surface") continue;
-      const frame = store ? store.getFrame(m.id, part.id) : computeFrame(m, part.surface, { registry: this.registry(), limits: DEFAULT_LIMITS });
-      if (frame) frames.set(part.id, frame);
+      const own = surfaces[part.id];
+      const before = this.previous.get(part.id);
+      const frame = store
+        ? store.getFrame(m.id, part.id)
+        : computeFrame(m, part.surface, { registry: this.registry(), limits: DEFAULT_LIMITS, state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 }, before?.messageId === m.id ? before : undefined);
+      if (!frame) continue;
+      frames.set(part.id, frame);
+      if (!store) this.previous.set(part.id, frame);
     }
     return frames;
   });
@@ -126,6 +147,22 @@ export class ParergonMessage {
   protected readonly lastText = computed(() => this.current()?.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1) ?? -1);
 
 
+
+  /** Sets one value of a surface's local state: a store keeps it for a stream, this message for a finished answer. */
+  setState(surfaceId: string, key: string, value: unknown): void {
+    const m = this.current();
+    if (!m) return;
+    const store = this.store();
+    if (store) {
+      store.setLocalState(m.id, surfaceId, key, value as JsonValue | undefined);
+      return;
+    }
+    this.local.update((prev) => {
+      const surfaces = prev.owner === m.id ? prev.surfaces : {};
+      const own = surfaces[surfaceId];
+      return { owner: m.id, surfaces: { ...surfaces, [surfaceId]: { values: { ...own?.values, [key]: value }, version: (own?.version ?? 0) + 1 } } };
+    });
+  }
 
   constructor() {
     const destroy = inject(DestroyRef);

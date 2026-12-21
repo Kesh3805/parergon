@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { UNAVAILABLE } from "../actions.js";
 import { formatCell, formatDate, formatPoint, rowsOf, stateOf, STATE_LABEL } from "../catalog/format.js";
-import { ActionFeedback, busy } from "../catalog/interactive.js";
+import { ActionFeedback, busy } from "../catalog/action-feedback.js";
 import { actionRef, s } from "../catalog/schema.js";
 import { words } from "../statement.js";
 import type { Catalog } from "../types.js";

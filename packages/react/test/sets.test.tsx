@@ -50,7 +50,7 @@ const NEEDS: Record<string, object> = {
 it("has six sets, with no name in two of them or in the default catalog", () => {
   const names = [insightSet, workSet, chartSet, compareSet, planSet, analysisSet].flatMap((set) => Object.keys(set));
   expect(names).toHaveLength(34);
-  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(72);
+  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(73);
   expect(Object.keys(extraCatalog).sort()).toEqual([...names].sort());
 });
 

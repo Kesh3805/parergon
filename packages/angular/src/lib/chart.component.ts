@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild } from "@angular/core";
-import { barChart, CHART_WIDTH, donutChart, lineChart, sparkline, type ChartShape, type ChartTable } from "@parergon/core/catalog";
+import { barChart, CHART_WIDTH, donutChart, lineChart, rowsOf, sparkline, type ChartShape, type ChartTable } from "@parergon/core/catalog";
 import { ICONS } from "./view.js";
 
 /** The data behind a chart, or a table that stands for it, saying why. */
@@ -46,7 +46,7 @@ export class PrgChartTable {
     @if (c.kind === "table") {
       <figure class="prg-chart"><prg-chart-table [table]="c.table" /></figure>
     } @else {
-      <figure class="prg-chart" [attr.data-parts]="c.parts ? '' : null" [attr.aria-labelledby]="uid() + '-t'">
+      <figure class="prg-chart" [attr.data-parts]="c.parts ? '' : null" [attr.data-picking]="picked() !== undefined ? '' : null" [attr.aria-labelledby]="uid() + '-t'">
         <figcaption class="prg-chart-title" [id]="uid() + '-t'">{{ c.title }}</figcaption>
         @if (c.readout && !c.readout.labelled) {
           @let i = active() ?? c.readout.at.length - 1;
@@ -82,19 +82,19 @@ export class PrgChartTable {
                 </g>
               }
               @for (line of c.lines ?? []; track line.series) {
-                <g class="prg-line">
+                <g class="prg-line" [attr.data-picked]="marks().series.has(line.series) || null">
                   <path [attr.d]="line.d" class="prg-series" [attr.data-series]="line.series" fill="none" />
                   @for (d of line.dots; track d.key) { <circle class="prg-dot" [attr.data-series]="line.series" [attr.cx]="d.x" [attr.cy]="d.y" /> }
                 </g>
               }
               @for (b of c.bars ?? []; track b.key) {
-                <rect class="prg-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [attr.data-series]="b.series" [attr.data-on]="b.index === active() || null" [attr.data-negative]="b.negative || null" [style.--prg-at]="b.at" />
+                <rect class="prg-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [attr.data-series]="b.series" [attr.data-on]="b.index === active() || null" [attr.data-picked]="marks().rows.has(b.index) || null" [attr.data-negative]="b.negative || null" [style.--prg-at]="b.at" />
               }
               @for (l of c.barLabels ?? []; track $index) {
                 <text class="prg-bar-label" [attr.data-none]="l.none || null" [style.transform]="'translate(' + l.x + 'px, ' + l.y + 'px)'" text-anchor="middle" aria-hidden="true">{{ l.text }}</text>
               }
               @if (c.slices) {
-                <g class="prg-ring">@for (s of c.slices; track s.series) { <path [attr.d]="s.d" class="prg-slice" [attr.data-series]="s.series" /> }</g>
+                <g class="prg-ring">@for (s of c.slices; track s.series) { <path [attr.d]="s.d" class="prg-slice" [attr.data-series]="s.series" [attr.data-picked]="marks().rows.has(s.series) || null" /> }</g>
               }
               @if (c.total; as t) {
                 <text [attr.x]="t.x" [attr.y]="t.y" text-anchor="middle" dominant-baseline="middle" class="prg-donut-total" [attr.font-size]="t.size" aria-hidden="true">{{ t.text }}</text>
@@ -109,7 +109,7 @@ export class PrgChartTable {
           @if (c.parts) {
             <ul class="prg-parts" aria-label="Legend">
               @for (p of c.parts; track $index; let i = $index) {
-                <li><span class="prg-swatch" [attr.data-series]="i" aria-hidden="true"></span><span class="prg-part-name">{{ p.name }}</span><span class="prg-part-value">{{ p.value }}</span><span class="prg-legend-value">{{ p.share }}</span></li>
+                <li [attr.data-picked]="marks().rows.has(i) || null"><span class="prg-swatch" [attr.data-series]="i" aria-hidden="true"></span><span class="prg-part-name">{{ p.name }}</span><span class="prg-part-value">{{ p.value }}</span><span class="prg-legend-value">{{ p.share }}</span></li>
               }
             </ul>
           }
@@ -129,6 +129,8 @@ export class PrgChart {
   readonly type = input.required<"LineChart" | "BarChart" | "DonutChart">();
   readonly props = input.required<Record<string, unknown>>();
   readonly uid = input.required<string>();
+  /** What a shared selection has picked: a chart only follows it, and marks what matches. */
+  readonly picked = input<string | undefined>(undefined);
 
   protected readonly icons = ICONS;
   protected readonly width = signal(CHART_WIDTH);
@@ -142,6 +144,25 @@ export class PrgChart {
     const w = this.width();
     const type = this.type();
     return type === "LineChart" ? lineChart(p, w) : type === "BarChart" ? barChart(p, w) : donutChart(p, w);
+  });
+
+  /** The rows (bars, slices) and series (lines) that match the pick. */
+  protected readonly marks = computed(() => {
+    const picked = this.picked();
+    const rows = new Set<number>();
+    const series = new Set<number>();
+    if (picked === undefined) return { rows, series };
+    const p = this.props();
+    if (this.type() === "LineChart") {
+      (Array.isArray(p["y"]) ? (p["y"] as unknown[]) : []).forEach((key, i) => key === picked && series.add(i));
+    } else {
+      const field = this.type() === "BarChart" ? p["x"] : p["label"];
+      rowsOf(p["data"]).forEach((r, i) => {
+        const v = typeof field === "string" ? r[field] : undefined;
+        if ((typeof v === "string" || typeof v === "number") && String(v) === picked) rows.add(i);
+      });
+    }
+    return { rows, series };
   });
 
   constructor() {

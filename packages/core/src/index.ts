@@ -1,5 +1,6 @@
 export * from "./protocol/index.js";
 export * from "./bindings/index.js";
+export * from "./calc/index.js";
 export * from "./registry/index.js";
 export * from "./validate/index.js";
 export * from "./stream/index.js";

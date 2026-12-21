@@ -13,6 +13,7 @@ import type { ComponentNode, Surface } from "../protocol/types.js";
 import { isBindableProp, type Registry } from "../registry/registry.js";
 import { checkSchema } from "../registry/standard-schema.js";
 import { checkUrl } from "./url.js";
+import { CALC_OPS, CALCULATION, isTerm, MAX_TERMS } from "../calc/index.js";
 
 export interface ValidationContext {
   readonly limits: Limits;
@@ -103,11 +104,23 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
         if (problem) bad("binding.invalid-pointer", `Invalid pipe: ${problem}`, prop);
       }
     }
-    if (prop === "stateKey" && !isValidId(value, ctx.limits)) {
-      bad("props.invalid", "stateKey must be a valid id", prop);
+    if ((prop === "stateKey" || prop === "selectKey") && !isValidId(value, ctx.limits)) {
+      bad("props.invalid", `${prop} must be a valid id`, prop);
     }
     if (definition && pointers.length > 0 && !isBindableProp(definition, prop) && !(definition.actionProps ?? []).includes(prop)) {
       bad("binding.not-permitted", `Prop "${prop}" may not be bound. ${node.type} can bind: ${String(definition.bindable ?? "").replaceAll(",", ", ") || "nothing"}`, prop);
+    }
+  }
+
+  if (node.type === CALCULATION) {
+    // Every figure in it comes from the host's data or from the reader: the model writes the sum, never a number in it.
+    const terms = node.props["terms"];
+    const list = Array.isArray(terms) ? terms : [];
+    if (!(CALC_OPS as readonly unknown[]).includes(node.props["how"])) bad("props.invalid", `how must be one of ${CALC_OPS.join(", ")}`, "how");
+    else if (list.length < 2 || list.length > MAX_TERMS) bad("props.invalid", `A calculation takes 2 to ${MAX_TERMS} terms`, "terms");
+    else if (!list.every((t) => isPlainObject(t) && isTerm(t["value"]))) bad("binding.required", "Every term must be bound to data or to state", "terms");
+    else if (["add", "subtract", "min", "max"].includes(node.props["how"] as string) && new Set(list.map((t) => (t as Record<string, unknown>)["unit"] ?? node.props["unit"])).size > 1) {
+      bad("props.invalid", "Terms that are added, taken away or compared must share a unit", "terms");
     }
   }
 

@@ -40,6 +40,9 @@ export type DiagnosticCode =
   | "binding.invalid-pointer"
   | "binding.not-permitted"
   | "binding.required"
+  // linked calculations
+  | "calc.cycle"
+  | "calc.duplicate-key"
   | "url.unsafe"
   | "url.bound-not-permitted"
   | "action.unknown"

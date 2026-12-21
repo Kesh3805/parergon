@@ -47,6 +47,18 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 }
 
 const isValue = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** The id a shared selection holds, as text; undefined while nothing is chosen. */
+export const pickedOf = (state: ComponentRenderProps["state"], key: string | undefined) => {
+  const v = key ? state.get(key) : undefined;
+  return v === null || v === undefined || v === "" ? undefined : String(v);
+};
+/** A row's name made a toggle: pressed, it is the one chosen wherever the selection is shared. */
+export const Pick = ({ on, set, text }: { readonly on: boolean; readonly set: () => void; readonly text: string }) => (
+  <button type="button" className="prg-pick" aria-pressed={on} onClick={set}>
+    {text}
+  </button>
+);
 const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): number[] => rows.flatMap((r) => keys.map((k) => r[k]).filter(isValue));
 
 /** `unit` is one for every figure, or one for each column. */
@@ -159,9 +171,11 @@ interface ChartFrameProps {
   /** "latest" shows the last reading at rest, "hover" only under the pointer. */
   readonly rest?: "latest" | "hover";
   readonly draw: (width: number, height: number, active: number | undefined) => { readonly body: ReactNode; readonly readout?: Readout };
+  /** One of its marks is the one chosen in a shared selection, and the rest step back. */
+  readonly picking?: boolean;
 }
 
-function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: ChartFrameProps) {
+function ChartFrame({ title, summary, table, parts, rest = "hover", draw, picking }: ChartFrameProps) {
   const id = useId();
   const plot = useRef<HTMLDivElement>(null);
   const width = useWidth(plot);
@@ -191,7 +205,7 @@ function ChartFrame({ title, summary, table, parts, rest = "hover", draw }: Char
   const at = readout && active !== undefined ? readout.xs[active] : undefined;
   const items = at === undefined ? [] : readout!.items(active!);
   return (
-    <figure className="prg-chart" data-parts={parts ? "" : undefined} aria-labelledby={`${id}-t`}>
+    <figure className="prg-chart" data-parts={parts ? "" : undefined} data-picking={picking || undefined} aria-labelledby={`${id}-t`}>
       <figcaption id={`${id}-t`} className="prg-chart-title">
         {title}
       </figcaption>
@@ -283,6 +297,7 @@ interface XYProps {
   readonly labels?: readonly string[];
   /** Display name for the x field in the data table. Default: the field name. */
   readonly xLabel?: string;
+  readonly selectKey?: string;
 }
 
 const seriesNames = (p: XYProps) => p.y.map((k, i) => p.labels?.[i] ?? k);
@@ -346,8 +361,9 @@ function useTicks(lo: number, hi: number): readonly number[] {
   return ticks;
 }
 
-export function LineChart({ props }: ComponentRenderProps<XYProps>) {
+export function LineChart({ props, state }: ComponentRenderProps<XYProps>) {
   const rows = rowsOf(props.data);
+  const picked = pickedOf(state, props.selectKey);
   const vals = numbers(rows, props.y);
   // Colours are assigned in fixed order and never cycled: more series than colours → table.
   const why = tooMuch(props, rows) ?? (rows.length < 2 ? "a line needs two points" : vals.length === 0 ? "there are no values to draw" : undefined);
@@ -365,6 +381,7 @@ export function LineChart({ props }: ComponentRenderProps<XYProps>) {
       summary={summarize("Line chart", rows, props.x, props.y, props.unit, seriesNames(props))}
       table={table}
       rest="latest"
+      picking={props.y.includes(picked!)}
       draw={(width, height) => {
         const s = scales(width, height, ticks, props.unit);
         const inset = 6;
@@ -394,7 +411,7 @@ export function LineChart({ props }: ComponentRenderProps<XYProps>) {
               const tail = d.slice(Math.max(d.lastIndexOf("L"), d.lastIndexOf("M")) + 1);
               if (tail) d += `L${tail}`.repeat(POINTS - (drawn % POINTS));
               return (
-                <g key={key} className="prg-line">
+                <g key={key} className="prg-line" data-picked={key === picked || undefined}>
                   <path d={d} className="prg-series" data-series={si} fill="none" />
                   {dots}
                 </g>
@@ -408,8 +425,10 @@ export function LineChart({ props }: ComponentRenderProps<XYProps>) {
   );
 }
 
-export function BarChart({ props }: ComponentRenderProps<XYProps>) {
+export function BarChart({ props, state }: ComponentRenderProps<XYProps>) {
   const rows = rowsOf(props.data);
+  const picked = pickedOf(state, props.selectKey);
+  const on = rows.map((r) => String(r[props.x]) === picked);
   const why = tooMuch(props, rows) ?? (rows.length === 0 ? "there is nothing to draw" : undefined);
   const table = xyTable(props, rows, why);
   const vals = why ? [] : numbers(rows, props.y);
@@ -421,6 +440,7 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
       title={props.title}
       summary={summarize("Bar chart", rows, props.x, props.y, props.unit, seriesNames(props))}
       table={table}
+      picking={on.includes(true)}
       draw={(width, height, active) => {
         const only = props.y.length === 1 && rows.length <= MAX_LABELLED ? rows.map((r) => r[props.y[0]!]) : [];
         // In full if every one fits over its bar, else shortened, else not at all.
@@ -446,7 +466,7 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
               props.y.map((key, si) => {
                 const v = r[key];
                 if (!isValue(v)) return null;
-                return <rect key={`${i}-${key}`} x={xs[i]! - group / 2 + (bar + gap) * si} y={s.y(Math.max(0, v))} width={bar} height={Math.max(Math.abs(s.y(v) - s.y(0)), 0.5)} className="prg-bar" data-series={si} data-on={i === active || undefined} data-negative={v < 0 || undefined} style={{ "--prg-at": rows.length > 1 ? i / (rows.length - 1) : 0 } as CSSProperties} />;
+                return <rect key={`${i}-${key}`} x={xs[i]! - group / 2 + (bar + gap) * si} y={s.y(Math.max(0, v))} width={bar} height={Math.max(Math.abs(s.y(v) - s.y(0)), 0.5)} className="prg-bar" data-series={si} data-on={i === active || undefined} data-picked={on[i] || undefined} data-negative={v < 0 || undefined} style={{ "--prg-at": rows.length > 1 ? i / (rows.length - 1) : 0 } as CSSProperties} />;
               }),
             )}
             {labelled
@@ -467,8 +487,10 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
   );
 }
 
-export function DonutChart({ props }: ComponentRenderProps<{ title: string; data: unknown; label: string; value: string; unit?: string }>) {
+export function DonutChart({ props, state }: ComponentRenderProps<{ title: string; data: unknown; label: string; value: string; unit?: string; selectKey?: string }>) {
   const rows = rowsOf(props.data);
+  const picked = pickedOf(state, props.selectKey);
+  const on = rows.map((r) => String(r[props.label]) === picked);
   const vals = rows.map((r) => r[props.value]);
   const valid = vals.every((v) => isValue(v) && v >= 0) && rows.length > 0 && rows.length <= SERIES;
   const total = valid ? (vals as number[]).reduce((a, b) => a + b, 0) : 0;
@@ -485,10 +507,11 @@ export function DonutChart({ props }: ComponentRenderProps<{ title: string; data
       title={props.title}
       summary={`Donut chart, total ${formatNumber(total, props.unit)}: ${names.map((n, i) => `${n} ${shares[i]}`).join(", ")}.`}
       table={table}
+      picking={on.includes(true)}
       parts={
         <ul className="prg-parts" aria-label="Legend">
           {names.map((name, i) => (
-            <li key={i}>
+            <li key={i} data-picked={on[i] || undefined}>
               <span className="prg-swatch" data-series={i} aria-hidden="true" />
               <span className="prg-part-name">{name}</span>
               <span className="prg-part-value">{formatNumber((vals as number[])[i]!, props.unit, true)}</span>
@@ -518,7 +541,7 @@ export function DonutChart({ props }: ComponentRenderProps<{ title: string; data
               const trim = Math.min(air, (end - start) / 4);
               const from = start + trim;
               const to = end - trim;
-              return <path key={i} d={`M${p(from, r)}${arc(from, to, r, 1)}L${p(to, inner)}${arc(to, from, inner, 0)}Z`} className="prg-slice" data-series={i} />;
+              return <path key={i} d={`M${p(from, r)}${arc(from, to, r, 1)}L${p(to, inner)}${arc(to, from, inner, 0)}Z`} className="prg-slice" data-series={i} data-picked={on[i] || undefined} />;
             })}
             </g>
             <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className="prg-donut-total" fontSize={Math.round(width * 0.15)} aria-hidden="true">

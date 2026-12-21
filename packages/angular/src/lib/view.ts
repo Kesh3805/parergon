@@ -63,6 +63,8 @@ export function table(node: FrameNode) {
     head: p.columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
     rows: rows.map((r, i) => ({
       key: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : String(i),
+      // What picking this row puts in shared state: its key, when it has one.
+      pick: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : undefined,
       cells: p.columns.map((c) => ({
         key: c.key,
         align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"),

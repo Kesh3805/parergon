@@ -53,11 +53,12 @@ describe("React 18 smoke (P12)", () => {
     expect(version).toMatch(/^18\./);
   });
 
-  it("renders a planned surface with bound data and keeps local state", () => {
+  // Controls are drawn by a part the provider loads as it mounts, so they appear a moment after the first render.
+  it("renders a planned surface with bound data and keeps local state", async () => {
     const { container } = wrap(<ParergonMessage message={dashboard as never} data={{ monthly } as JsonValue} mode="planned" />);
     expect(kpi(container)).toContain("200");
     // Option values are indexes; "1" is South.
-    fireEvent.change(screen.getByLabelText("Region"), { target: { value: "1" } });
+    fireEvent.change(await screen.findByLabelText("Region"), { target: { value: "1" } });
     expect(kpi(container)).toContain("50");
   });
 
@@ -106,7 +107,7 @@ describe("React 18 smoke (P12)", () => {
     const handler = vi.fn(() => Promise.resolve());
     const msg = { id: "m", status: "complete", parts: [{ type: "surface", id: "s", surface: { id: "s", revision: 0, rootId: "r", nodes: { r: { id: "r", type: "Button", props: { label: "Export", onPress: { action: "export", payload: { format: "csv" } } } } } } }] };
     wrap(<ParergonMessage message={msg as never} mode="planned" />, { actions: { export: { handler } } });
-    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
     await waitFor(() => expect(handler).toHaveBeenCalledTimes(1));
     expect(handler.mock.calls[0]).toBeDefined();
   });

@@ -7,7 +7,7 @@ import { checkUrl, DEFAULT_LIMITS, structuralEqual } from "@parergon/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { UNAVAILABLE } from "../actions.js";
 import { defaultCatalog } from "../catalog/index.js";
-import { ActionFeedback, busy } from "../catalog/interactive.js";
+import { ActionFeedback, busy } from "../catalog/action-feedback.js";
 import { Icon } from "../icons.js";
 import { any, flag, isRecord, lasting, many as manyOf, moment, one as oneOf, Pill, unread, type Act, type Meta, type Read, type Spec } from "../packs/card.js";
 import { useParergon } from "../provider.js";

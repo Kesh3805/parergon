@@ -6,13 +6,14 @@ import { lookUp, resolveProps, type BoundValue } from "../bindings/resolve.js";
 import type { Diagnostic } from "../protocol/diagnostics.js";
 import { diag } from "../protocol/diagnostics.js";
 import { structuralEqual } from "../json/equal.js";
-import { hasOwn, isBinding } from "../protocol/guards.js";
+import { isBinding } from "../protocol/guards.js";
 import { put } from "../json/put.js";
 import { DEFAULT_LIMITS, type Limits, type Policy } from "../protocol/limits.js";
 import type { ComponentNode, Message, Surface } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
 import { checkSchema } from "../registry/standard-schema.js";
 import { checkUrl } from "../validate/url.js";
+import { deriveState } from "../calc/index.js";
 
 export type NodeStatus = "ok" | "pending" | "degraded";
 
@@ -126,18 +127,20 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, {
 }
 
 /**
- * Collects state defaults declared by controls: a node with a string `stateKey` prop and an optional
- * `defaultValue` (a literal or a data binding). Visited in sorted id order, first declaration wins.
+ * Collects state defaults: a control's `stateKey` with its optional `defaultValue`, and a shared
+ * selection's `selectKey` with its optional `defaultSelected` (each a literal or a data binding).
+ * Visited in sorted id order; the first declaration with a value wins.
  */
 export function stateDefaults(message: Message, surface: Surface): { [key: string]: unknown } {
   const defaults: { [key: string]: unknown } = {};
-  const controls = Object.keys(surface.nodes).filter((id) => typeof surface.nodes[id]!.props["stateKey"] === "string");
-  for (const id of controls.sort()) {
+  for (const id of Object.keys(surface.nodes).sort()) {
     const props = surface.nodes[id]!.props;
-    const key = props["stateKey"] as string;
-    if (hasOwn(defaults, key)) continue;
-    const resolved = resolveProps({ d: props["defaultValue"] }, message.data, message.annotations).props["d"];
-    put(defaults, key, resolved);
+    for (const [keyProp, valueProp] of [["stateKey", "defaultValue"], ["selectKey", "defaultSelected"]] as const) {
+      const key = props[keyProp];
+      if (typeof key !== "string" || defaults[key] !== undefined) continue;
+      // One that gives no value does not claim the key: a later one may start it.
+      put(defaults, key, resolveProps({ d: props[valueProp] }, message.data, message.annotations).props["d"]);
+    }
   }
   return defaults;
 }
@@ -154,6 +157,8 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
   const prior = previous?.messageId === message.id && previous.surfaceId === surface.id ? previous : undefined;
   const from = prior && inputs.get(prior);
   const nextState = { ...stateDefaults(message, surface), ...context.state };
+  // Calculations are worked out here, once, before anything reads them: a change moves them all together.
+  const derived = deriveState(surface, message.data, message.annotations, nextState);
   const state = prior && structuralEqual(prior.state, nextState) ? prior.state : nextState;
   const sameRules = !!from && from.context.registry === context.registry && from.context.policy === context.policy;
   const sameRest = !!from && from.annotations === message.annotations && prior!.state === state;
@@ -168,7 +173,8 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
     let frameNode = unchanged;
     // Compared without taking withheld values out, which costs more than it would save.
     if (!unchanged || !sameRules || (sameRest ? unchanged.bindings.some((b) => !b.dataPointer.startsWith("state:") && !structuralEqual(lookUp(from!.data, b.dataPointer), lookUp(message.data, b.dataPointer))) : unchanged.bindings.length > 0)) {
-      const next = resolveNode(node, message, surface.id, context, children, state);
+      const resolvedNode = resolveNode(node, message, surface.id, context, children, state);
+    const next: FrameNode = derived.blank.has(id) ? { ...resolvedNode, status: "degraded", diagnostics: [...resolvedNode.diagnostics, ...derived.diagnostics.filter((d) => d.nodeId === id).map((d) => ({ ...d, messageId: message.id }))] } : resolvedNode;
       const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics];
       if (!unchanged || !structuralEqual(shows(unchanged), shows(next))) frameNode = next;
     }

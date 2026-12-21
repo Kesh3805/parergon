@@ -321,7 +321,7 @@ describe("Accessibility (PRD §14)", () => {
       rev: 42,
     };
     const nodes: Record<string, unknown> = {
-      root: { id: "root", type: "Stack", props: {}, children: ["h", "t", "md", "call", "cite", "code", "row", "card", "sec", "tabs", "acc", "div", "kv", "prog", "line", "bar", "donut", "spark", "form", "img", "check", "time", "btn", "rank", "gauge", "steps"] },
+      root: { id: "root", type: "Stack", props: {}, children: ["h", "t", "md", "call", "cite", "code", "row", "card", "sec", "tabs", "acc", "div", "kv", "prog", "line", "bar", "donut", "spark", "form", "img", "check", "time", "btn", "rank", "gauge", "steps", "calc"] },
       h: { id: "h", type: "Heading", props: { text: "Report", level: 2 } },
       t: { id: "t", type: "Text", props: { text: "Body" } },
       md: { id: "md", type: "Markdown", props: { text: "Some *markdown*" } },
@@ -354,6 +354,7 @@ describe("Accessibility (PRD §14)", () => {
       rank: { id: "rank", type: "Ranking", props: { title: "Ranked", data: { path: "/parts" }, label: "label", value: "value" } },
       gauge: { id: "gauge", type: "Gauge", props: { label: "Done", value: { path: "/rev" } } },
       steps: { id: "steps", type: "Steps", props: { title: "Process", items: { path: "/tasks" }, labelKey: "title", statusKey: "status" } },
+      calc: { id: "calc", type: "Calculation", props: { label: "Per seat", stateKey: "perSeat", how: "divide", unit: "USD", terms: [{ label: "Revenue", value: { path: "/rev" }, unit: "USD" }, { label: "Seats", value: { state: "seats" } }] } },
       sel: { id: "sel", type: "Select", props: { label: "Plan", stateKey: "plan", options: ["Free", "Pro"] } },
       sl: { id: "sl", type: "Slider", props: { label: "Seats", min: 1, max: 50, stateKey: "seats" } },
       cb: { id: "cb", type: "Checkbox", props: { label: "Annual", stateKey: "annual" } },
@@ -367,7 +368,8 @@ describe("Accessibility (PRD §14)", () => {
     const { container } = wrap(<ParergonMessage message={plannedMessage(nodes, "root", data)} onDiagnostic={(d) => diagnostics.push(d as never)} />, { actions: { save: { handler: () => "ok" } } });
     expect(diagnostics.filter((d) => (d as unknown as { severity: string }).severity === "error")).toEqual([]);
     expect(container.querySelectorAll(".prg-fallback")).toHaveLength(0);
-    expect(Object.keys(defaultCatalog)).toHaveLength(38);
+    expect(Object.keys(defaultCatalog)).toHaveLength(39);
+    await screen.findByRole("region", { name: "Per seat" });
     await expectNoSeriousA11yViolations(container);
   });
 

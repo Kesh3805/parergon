@@ -1,4 +1,5 @@
 import { createRegistry, type Diagnostic, type Policy, type Registry, type UrlPolicy } from "@parergon/core";
+import { loadDynamicParts } from "./catalog/later.js";
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { defaultCatalog } from "./catalog/index.js";
 import { PlainText } from "./plain-text.js";
@@ -65,6 +66,8 @@ export function ParergonProvider({ children, theme = "system", registry, actions
   useEffect(() => {
     latest.current = { actions, onDiagnostic };
   });
+  // The parts of the catalog that load on demand are asked for now, before any answer needs them.
+  useEffect(() => void loadDynamicParts().catch(() => undefined), []);
   const stableActions = useMemo(() => {
     const entry = (name: string): HostAction => ({
       get handler() {

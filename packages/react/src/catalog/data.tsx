@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { BarChart, DataTable, DonutChart, LineChart, Sparkline } from "../charts/index.js";
+import { later } from "./later.js";
+import { BarChart, DataTable, DonutChart, LineChart, Pick, pickedOf, Sparkline } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
@@ -44,8 +45,10 @@ interface Column {
   align?: "start" | "end";
 }
 
-function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string }>) {
+function Table({ props, node, state: local }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string; selectKey?: string }>) {
   const rows = rowsOf(props.rows);
+  const { rowKey, selectKey } = props;
+  const picked = pickedOf(local, selectKey);
   const state = stateOf(node, "/rows");
   const body = useRef<HTMLTableSectionElement>(null);
   const keys = rows.map((r, i) => (props.rowKey && (typeof r[props.rowKey] === "string" || typeof r[props.rowKey] === "number") ? String(r[props.rowKey]) : String(i)));
@@ -72,13 +75,17 @@ function Table({ props, node }: P<{ caption: string; rows: unknown; columns: Col
             </tr>
           ) : (
             rows.map((r, i) => {
+              // A row that can be chosen is named by its key, which every part sharing the selection knows it by.
+              const id = rowKey && selectKey ? String(r[rowKey]) : undefined;
+              const on = id !== undefined && id === picked;
               return (
-                <tr key={keys[i]}>
+                <tr key={keys[i]} data-picked={on || undefined}>
                   {props.columns.map((c, j) => {
                     const Cell = j === 0 ? "th" : "td"; // So that reading down a column says whose figure it is.
+                    const text = c.key === rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit);
                     return (
                     <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
-                      {c.key === props.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit)}
+                      {j === 0 && id !== undefined ? <Pick on={on} set={() => local.set(selectKey!, on ? null : id)} text={text} /> : text}
                     </Cell>
                     );
                   })}
@@ -126,7 +133,13 @@ function Progress({ props, node }: P<{ label: string; value?: number | null; max
   );
 }
 
-const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional() });
+/** Drawn by a part loaded on demand, with the other rarely needed components. */
+const Calculation = later("Calculation");
+
+/** A shared selection: the state key that holds the chosen id, and the id chosen at first. */
+const pick = { selectKey: s.string().optional(), defaultSelected: s.any().optional() };
+const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional(), ...pick });
+const chart = { bindable: ["data", "defaultSelected"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } } as const;
 
 export const dataEntries: Record<string, CatalogEntry<never>> = {
   Kpi: {
@@ -145,8 +158,8 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: {
       type: "Table",
       role: "data",
-      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional() }),
-      bindable: ["rows"],
+      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), ...pick }),
+      bindable: ["rows", "defaultSelected"],
       requiresBinding: ["rows"],
       a11y: { nameProp: "caption" },
     },
@@ -160,16 +173,28 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: { type: "Progress", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"] },
     component: Progress as never,
   },
+  Calculation: {
+    definition: {
+      type: "Calculation",
+      role: "data",
+      description:
+        "A figure worked out in the open. how: add, subtract, multiply, divide (first by the rest), min, max. terms: 2-8 { label, value, unit? }; value is a binding or { state } (a control's or another Calculation's). A switch is 1 or 0. stateKey: where the result goes. unit: the result's.",
+      props: s.object({ label: s.string(), stateKey: s.string(), how: s.literal("add", "subtract", "multiply", "divide", "min", "max"), terms: s.array(s.object({ label: s.string(), value: s.any().optional(), unit: s.string().optional() })), unit: s.string().optional(), note: s.string().optional() }),
+      bindable: ["terms"],
+      a11y: { nameProp: "label" },
+    },
+    component: Calculation as never,
+  },
   LineChart: {
-    definition: { type: "LineChart", role: "data", props: xy, bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
+    definition: { type: "LineChart", role: "data", props: xy, ...chart },
     component: LineChart as never,
   },
   BarChart: {
-    definition: { type: "BarChart", role: "data", props: xy, bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
+    definition: { type: "BarChart", role: "data", props: xy, ...chart },
     component: BarChart as never,
   },
   DonutChart: {
-    definition: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } },
+    definition: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional(), ...pick }), ...chart },
     component: DonutChart as never,
   },
   Sparkline: {

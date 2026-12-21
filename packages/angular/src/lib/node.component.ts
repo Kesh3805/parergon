@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, forwardRef, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input } from "@angular/core";
 import type { Frame } from "@parergon/core";
+import { PrgCalculation } from "./calculation.component.js";
 import { PrgChart, PrgSparkline } from "./chart.component.js";
+import { PRG_LOCAL_STATE } from "./state.js";
 import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
 
 /**
@@ -11,7 +13,7 @@ import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
 @Component({
   selector: "prg-node",
   // It draws its own children; said outright, so every compiler finds it.
-  imports: [forwardRef(() => PrgNode), PrgChart, PrgSparkline],
+  imports: [forwardRef(() => PrgNode), PrgCalculation, PrgChart, PrgSparkline],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "prg-node", "[attr.data-prg-node]": "id()", "[attr.data-prg-type]": "node()?.type" },
   template: `
@@ -104,9 +106,14 @@ import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
                 <thead><tr>@for (h of t.head; track h.key) { <th scope="col" [attr.data-align]="h.align">{{ h.label }}</th> }</tr></thead>
                 <tbody>
                   @for (r of t.rows; track r.key) {
-                    <tr>
+                    @let on = r.pick !== undefined && r.pick === picked();
+                    <tr [attr.data-picked]="on ? '' : null">
                       @for (c of r.cells; track c.key; let first = $first) {
-                        @if (first) { <th scope="row" [attr.data-align]="c.align">{{ c.text }}</th> } @else { <td [attr.data-align]="c.align">{{ c.text }}</td> }
+                        @if (first) {
+                          <th scope="row" [attr.data-align]="c.align">
+                            @if (r.pick !== undefined && selectKey()) { <button type="button" class="prg-pick" [attr.aria-pressed]="on" (click)="pick(on ? null : r.pick!)">{{ c.text }}</button> } @else { {{ c.text }} }
+                          </th>
+                        } @else { <td [attr.data-align]="c.align">{{ c.text }}</td> }
                       }
                     </tr>
                   } @empty {
@@ -125,9 +132,10 @@ import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
               </dl>
             </section>
           }
-          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" /> }
-          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" /> }
-          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" /> }
+          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
+          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
+          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
+          @case ("Calculation") { <prg-calculation [node]="n" [uid]="uid()" /> }
           @case ("Sparkline") { <prg-sparkline [props]="n.props" /> }
           @case ("Progress") {
             @let pr = progressView()!;
@@ -157,6 +165,7 @@ export class PrgNode {
   readonly streaming = input(false);
 
   protected readonly icons: Readonly<Record<string, string>> = ICONS;
+  private readonly local = inject(PRG_LOCAL_STATE, { optional: true });
   protected readonly drawn = DRAWN;
   protected readonly node = computed(() => this.frame().nodes[this.id()]);
   protected readonly uid = computed(() => `prg-${this.frame().messageId}-${this.frame().surfaceId}-${this.id()}`.replace(/[^\w-]/g, "-"));
@@ -169,8 +178,22 @@ export class PrgNode {
   protected readonly tableView = computed(() => (this.node()?.type === "Table" ? table(this.node()!) : undefined));
   protected readonly keyValueView = computed(() => (this.node()?.type === "KeyValue" ? keyValue(this.node()!) : undefined));
   protected readonly progressView = computed(() => (this.node()?.type === "Progress" ? progress(this.node()!, this.streaming()) : undefined));
+  /** The key a shared selection lives under, and what is picked there now: a table picks, charts follow. */
+  protected readonly selectKey = computed(() => {
+    const k = this.node()?.props["selectKey"];
+    return typeof k === "string" && k ? k : undefined;
+  });
+  protected readonly picked = computed(() => {
+    const k = this.selectKey();
+    const v = k === undefined ? undefined : this.frame().state[k];
+    return typeof v === "string" || typeof v === "number" ? String(v) : undefined;
+  });
+  protected pick(value: string | null): void {
+    const k = this.selectKey();
+    if (k) this.local?.setState(this.frame().surfaceId, k, value);
+  }
   protected readonly gridColumns = computed(() => (this.node() ? columns(this.node()!) : 0));
 }
 
 /** The types this renderer draws; the rest show their words until they are built. */
-export const DRAWN: ReadonlySet<string> = new Set(["Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Section", "Divider", "Kpi", "Table", "KeyValue", "Progress", "LineChart", "BarChart", "DonutChart", "Sparkline"]);
+export const DRAWN: ReadonlySet<string> = new Set(["Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Section", "Divider", "Kpi", "Table", "KeyValue", "Progress", "LineChart", "BarChart", "DonutChart", "Sparkline", "Calculation"]);
