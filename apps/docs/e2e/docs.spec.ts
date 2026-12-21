@@ -148,14 +148,22 @@ test("bars become the line they stand for, and the line ends whole with its gaps
   const svg = live.locator(".prg-viz-svg");
   await expect(svg.locator("rect")).toHaveCount(6);
   const before = await svg.locator("rect").evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("height"))));
+  // Every frame of the move is recorded in the page, so a busy machine cannot make the check miss it.
+  await svg.evaluate((el) => {
+    const w = window as unknown as { frames: { kind: string | null; heights: number[] }[] };
+    w.frames = [];
+    const tick = () => {
+      w.frames.push({ kind: el.getAttribute("data-transition"), heights: [...el.querySelectorAll("rect")].map((r) => Number(r.getAttribute("height"))) });
+      if (w.frames.length < 600) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await live.getByRole("button", { name: "Line", exact: true }).click();
-  await expect(svg).toHaveAttribute("data-transition", "morph");
-  // Midway the bars are shorter than they were, and still there.
-  await page.waitForTimeout(180);
-  const middle = await svg.locator("rect").evaluateAll((rs) => rs.map((r) => Number(r.getAttribute("height"))));
-  expect(middle).toHaveLength(6);
-  expect(middle.some((h, i) => h < before[i]! && h > 0)).toBe(true);
   await expect(svg).not.toHaveAttribute("data-transition");
+  const frames = await page.evaluate(() => (window as unknown as { frames: { kind: string | null; heights: number[] }[] }).frames.filter((f) => f.kind === "morph"));
+  expect(frames.length).toBeGreaterThan(0);
+  // On the way the bars are shorter than they were, and all still there.
+  expect(frames.some((f) => f.heights.length === 6 && f.heights.some((h, i) => h < before[i]! && h > 0))).toBe(true);
   await expect(svg.locator("rect")).toHaveCount(0);
   await expect(svg.locator("g[data-series] path")).toHaveCount(1);
   await page.screenshot({ path: "test-results/morph-line.png" });
@@ -186,11 +194,42 @@ test("new values move each bar to its new height, and the chart ends on the real
   const svg = live.locator(".prg-viz-svg");
   await expect(svg.locator("rect")).toHaveCount(6);
   await expect(svg).not.toHaveAttribute("data-first", "", { timeout: 3000 });
+  await svg.evaluate((el) => {
+    new MutationObserver(() => {
+      if (el.getAttribute("data-transition")) (window as unknown as { moved: string }).moved = el.getAttribute("data-transition")!;
+    }).observe(el, { attributes: true });
+  });
   await live.getByRole("button", { name: "Last year", exact: true }).click();
-  await expect(svg).toHaveAttribute("data-transition", "move");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { moved?: string }).moved)).toBe("move");
   await expect(svg).not.toHaveAttribute("data-transition");
   await expect(svg.locator("rect")).toHaveCount(6);
   // The table already says what the bars now show.
   await live.getByRole("button", { name: "Table", exact: true }).click();
   await expect(live.getByRole("cell", { name: "1,020" })).toBeVisible();
+});
+
+test("the row read in the chart is the row the table is on, and the new view fades in", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("charts/");
+  const live = page.locator('[data-live="morph"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  const plot = live.getByRole("group", { name: /Arrow keys/ });
+  await plot.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(live.getByRole("status")).toContainText("Feb");
+  // Record the transition as it happens rather than racing a 200 ms attribute.
+  await live.locator(".prg-viz-view").evaluate((el) => {
+    new MutationObserver(() => {
+      if (el.getAttribute("data-view-transition")) (window as unknown as { saw: string }).saw = el.getAttribute("data-view-transition")!;
+    }).observe(el, { attributes: true });
+  });
+  await live.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(live.locator('tr[aria-current="true"]')).toHaveAttribute("data-datum", "feb");
+  expect(await page.evaluate(() => (window as unknown as { saw?: string }).saw)).toBe("crossfade");
+  await expect(live.locator(".prg-viz-view")).not.toHaveAttribute("data-view-transition");
+  await live.locator('tr[data-datum="apr"]').click();
+  await live.getByRole("button", { name: "Chart", exact: true }).click();
+  await expect(live.getByRole("status")).toContainText("Apr");
 });

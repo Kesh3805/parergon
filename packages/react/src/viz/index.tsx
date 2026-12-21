@@ -5,7 +5,7 @@
  * only paints. Highlighting follows series ids, never labels, across every chart in a `VizGroup`.
  */
 import { askAbout, type AskContext } from "@parergon/core/grid";
-import { formatValue, normalizeChart, placer, type ChartSpec, type NormalizedChart, type NormalizeOptions } from "@parergon/core/viz";
+import { carryRows, formatValue, normalizeChart, placer, type ChartSpec, type NormalizedChart, type NormalizeOptions } from "@parergon/core/viz";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useParergon } from "../provider.js";
 import { useMotion } from "../experience/index.js";
@@ -72,11 +72,32 @@ function themeOf(el: HTMLElement): VizTheme {
 
 const TABLE_ROWS = 500;
 
-function DataTable({ chart }: { chart: NormalizedChart }) {
+interface TableProps {
+  readonly chart: NormalizedChart;
+  /** The row the reader is on, shared with the chart. */
+  readonly focus: number | null;
+  readonly brush: { from: number; to: number } | null;
+  readonly onPick: (i: number, extend: boolean) => void;
+  readonly onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void;
+}
+
+/**
+ * The same observations as the chart, one row each: the row the reader is on and the span they
+ * picked are the same rows here, by datum id where the chart names them.
+ */
+function DataTable({ chart, focus, brush, onPick, onKeyDown }: TableProps) {
   const { columns, rows } = chart.table;
   const shown = rows.slice(0, TABLE_ROWS);
+  const body = useRef<HTMLTableSectionElement>(null);
+  // The reader's row is in view when the table appears and as they move; at once, never a scroll show.
+  useIsoLayout(() => {
+    if (focus === null) return;
+    const row = body.current?.children[focus] as HTMLElement | undefined;
+    row?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [focus]);
+  const hidden = (focus !== null && focus >= TABLE_ROWS) || (brush !== null && brush.to >= TABLE_ROWS);
   return (
-    <div className="prg-viz-table" tabIndex={0} role="region" aria-label={`${chart.title}, as a table`}>
+    <div className="prg-viz-table" tabIndex={0} role="region" aria-label={`${chart.title}, as a table. Arrow keys move between rows.`} onKeyDown={onKeyDown}>
       <table>
         <caption className="prg-sr">{chart.title}</caption>
         <thead>
@@ -88,9 +109,17 @@ function DataTable({ chart }: { chart: NormalizedChart }) {
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {shown.map((row, i) => (
-            <tr key={i}>
+            <tr
+              key={chart.datums ? String(chart.datums[i]) : i}
+              data-datum={chart.datums ? String(chart.datums[i]) : undefined}
+              data-selected={brush && i >= brush.from && i <= brush.to ? "" : undefined}
+              aria-current={i === focus ? "true" : undefined}
+              // Shift picks a span of rows, as in a list; it does not start a text selection.
+              onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+              onClick={(e) => onPick(i, e.shiftKey)}
+            >
               <th scope="row">{row[0]}</th>
               {row.slice(1).map((v, k) => (
                 <td key={k}>{formatValue(v as number | null, chart.series[k]!.semantic, chart.series[k]!.unit)}</td>
@@ -101,7 +130,7 @@ function DataTable({ chart }: { chart: NormalizedChart }) {
       </table>
       {rows.length > TABLE_ROWS ? (
         <p className="prg-viz-note">
-          Showing the first {TABLE_ROWS.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} rows.
+          Showing the first {TABLE_ROWS.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} rows.{hidden ? " What you picked runs past them; it is kept." : ""}
         </p>
       ) : null}
     </div>
@@ -161,7 +190,45 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
     adapter.current?.update(chart, themeOf(host.current), transition);
   }, [chart]);
   useIsoLayout(() => adapter.current?.setHighlight(highlight), [highlight]);
-  useIsoLayout(() => adapter.current?.setFocus(focus), [focus]);
+  useIsoLayout(() => adapter.current?.setFocus(focus), [focus, view]);
+
+  // New data keeps the rows the reader picked by their datum ids (core carryRows); rows that are gone
+  // let go of the place or the span, never shift it onto a neighbour.
+  const shownChart = useRef(chart);
+  useIsoLayout(() => {
+    const before = shownChart.current;
+    shownChart.current = chart;
+    if (!before || !chart || before === chart) return;
+    const [f] = carryRows(before, chart, place.current === null ? [] : [place.current]);
+    place.current = f ?? null;
+    setFocus((v) => (v === null ? null : (carryRows(before, chart, [v])[0] ?? null)));
+    setBrush((b) => {
+      if (!b) return null;
+      const [from, to] = carryRows(before, chart, [b.from, b.to]);
+      return from === undefined || to === undefined || from > to ? null : { from, to };
+    });
+  }, [chart]);
+
+  // The reader's place survives the switch between chart and table: the row last read in one is the
+  // row they are on in the other. The new view fades in (chart.view); it never slides or grows.
+  const place = useRef<number | null>(null);
+  if (focus !== null) place.current = focus;
+  const viewMotion = useMotion("chart.view");
+  const viewBox = useRef<HTMLDivElement>(null);
+  const shownView = useRef(view);
+  useIsoLayout(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    setFocus(place.current);
+    const el = viewBox.current;
+    if (!el || !viewMotion.animate || viewMotion.recipe.primitive === "none" || typeof el.animate !== "function") return;
+    el.setAttribute("data-view-transition", "crossfade");
+    const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: viewMotion.durationMs, easing: viewMotion.easing });
+    const done = () => el.removeAttribute("data-view-transition");
+    a.onfinish = done;
+    a.oncancel = done;
+    return () => a.finish();
+  }, [view]);
 
   // The chart carries the provider's theme and brand, and works without a provider too.
   const scope = (body: ReactNode) => (
@@ -200,6 +267,11 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
   const up = () => {
     drag.current = null;
   };
+  const pick = (i: number, extend: boolean) => {
+    if (extend && onAsk && focus !== null) span(focus, i);
+    else setBrush(null);
+    setFocus(i);
+  };
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (e.key === "Home" || e.key === "End") setFocus(e.key === "Home" ? 0 : n - 1);
@@ -211,6 +283,7 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
       else if (!e.shiftKey) setBrush(null);
       setFocus(next);
     } else if (e.key === "Escape") {
+      place.current = null;
       setFocus(null);
       setBrush(null);
     } else return;
@@ -242,7 +315,7 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
   const band = brush ? { left: geometry.along(brush.from) - geometry.band / 2, right: geometry.along(brush.to) + geometry.band / 2 } : undefined;
 
   return scope(
-    <figure className="prg-viz" aria-labelledby={`${id}-t`}>
+    <figure className="prg-viz" aria-labelledby={`${id}-t`} data-view={view}>
       <figcaption className="prg-viz-head">
         <span id={`${id}-t`} className="prg-viz-title">
           {chart.title}
@@ -266,8 +339,9 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
           ))}
         </ul>
       ) : null}
+      <div ref={viewBox} className="prg-viz-view">
       {view === "table" ? (
-        <DataTable chart={chart} />
+        <DataTable chart={chart} focus={focus} brush={brush} onPick={pick} onKeyDown={keys} />
       ) : (
         <div
           ref={host}
@@ -300,7 +374,8 @@ export function ParergonChart({ spec, data, painter = "auto", height = 260, opti
           ) : null}
         </div>
       )}
-      {brush && onAsk && view === "chart" ? (
+      </div>
+      {brush && onAsk ? (
         <div className="prg-viz-brush" aria-live="polite">
           <span>
             {chart.table.rows[brush.from]![0]} to {chart.table.rows[brush.to]![0]}

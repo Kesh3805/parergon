@@ -153,7 +153,7 @@
   text-align: end;
   border-bottom: 1px solid var(--prg-track);
 }
-.prg-viz-table :is(thead th, tbody th) {
+.prg-viz-table :is(thead th:first-child, tbody th) {
   text-align: start;
 }
 .prg-viz-table thead th {
@@ -162,6 +162,34 @@
   background: var(--prg-surface);
   color: var(--prg-muted);
   font-weight: 500;
+}
+/* The reader's row and the span they picked, the same rows the chart shows them on. */
+.prg-viz-table tbody tr {
+  cursor: default;
+}
+.prg-viz-table tbody tr > * {
+  transition: background-color 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .prg-viz-table tbody tr:hover > * {
+    background: color-mix(in srgb, var(--prg-text) 4%, transparent);
+  }
+}
+.prg-viz-table tbody tr[data-selected] > * {
+  background: color-mix(in srgb, var(--prg-accent) 12%, transparent);
+}
+.prg-viz-table tbody tr[aria-current="true"] > * {
+  background: color-mix(in srgb, var(--prg-accent) 20%, transparent);
+}
+.prg-viz-table tbody tr[aria-current="true"] > :first-child,
+.prg-viz-table tbody tr[data-selected] > :first-child {
+  border-start-start-radius: 10px;
+  border-end-start-radius: 10px;
+}
+.prg-viz-table tbody tr[aria-current="true"] > :last-child,
+.prg-viz-table tbody tr[data-selected] > :last-child {
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
 }
 .prg-viz-note {
   margin: 10px 0 0;

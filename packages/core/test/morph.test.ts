@@ -1,6 +1,6 @@
 /** Datum identity and which charts may morph (ADR-042). */
 import { describe, expect, it } from "vitest";
-import { morphPlan, normalizeChart, type ChartSpec } from "../src/viz/index.js";
+import { carryRows, morphPlan, normalizeChart, type ChartSpec } from "../src/viz/index.js";
 
 const spec = (mark: ChartSpec["mark"], more: Partial<ChartSpec> = {}): ChartSpec => ({
   id: "c",
@@ -63,5 +63,20 @@ describe("morphPlan", () => {
     // Same id, another month: the observation now means something else.
     expect(code(bar, chart(spec("line"), [{ ...rows[0], month: "Feb" }, { ...rows[1], month: "Jan" }]))).toBe("incompatible-x-dimension");
     expect(code(bar, chart(spec("line", { series: [{ ...spec("bar").series[0]!, id: "income" }] })))).toBe("incompatible-grouping");
+  });
+});
+
+describe("carryRows", () => {
+  const chart = (ids: string[] | undefined, months = ["Jan", "Feb", "Mar"]) => {
+    const r = normalizeChart({ id: "c", title: "C", mark: "bar", x: { key: "m", label: "Month", semantic: "category" }, series: [{ id: "v", key: "v", label: "V", semantic: "count" }], ...(ids ? { datum: { key: "id" } } : {}) }, months.map((m, i) => ({ m, v: i, ...(ids ? { id: ids[i] } : {}) })));
+    if (!r.ok) throw new Error(r.reason);
+    return r.chart;
+  };
+  it("follows a row by its id, and gives back nothing for a row that is gone", () => {
+    expect(carryRows(chart(["a", "b", "c"]), chart(["b", "c"], ["Feb", "Mar"]), [1, 0])).toEqual([0, undefined]);
+  });
+  it("without ids keeps rows only while the x values are unchanged", () => {
+    expect(carryRows(chart(undefined), chart(undefined), [2])).toEqual([2]);
+    expect(carryRows(chart(undefined), chart(undefined, ["Feb", "Mar", "Apr"]), [2])).toEqual([undefined]);
   });
 });

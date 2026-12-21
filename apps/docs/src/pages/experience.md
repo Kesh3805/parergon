@@ -37,13 +37,15 @@ Components say what happened, never how it should move:
 | `artifact.hydrate` | A held place receives its artifact |
 | `citation.expand` | Sources or details open |
 | `chart.reveal`, `chart.highlight` | A chart is first drawn; a series is picked out |
+| `chart.update`, `chart.morph` | New values for the same chart; bars become a line, or back |
+| `chart.view` | The reader switches between the chart and its table |
 
 Each event has a recipe: a primitive (`fade`, `rise`, `scale`, `clip`, `stroke`, `crossfade` or `none`), a duration up to 900 ms, an easing and a stagger up to 120 ms. Recipes are data. One with anything else in it, or out of bounds, is refused and the profile's own is used. A model cannot choose any of this.
 
 ## What motion never does
 
 - It never waits for or decides anything: what is true is drawn first, then it moves.
-- It never changes a figure. A chart is revealed from the start of the line; bars do not grow, so nothing looks like a measurement rising.
+- It never changes a figure. A line is revealed from the start of the reading direction; bars grow from their own baseline, once, on the first picture. Numbers never count through values in between, so nothing looks like a measurement rising.
 - A run restored from a snapshot (`<ParergonRun history>`) does not move at all: it has already happened.
 
 ## When an answer settles

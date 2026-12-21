@@ -446,6 +446,23 @@ export function correspond(from: NormalizedChart, to: NormalizedChart): MorphPla
 }
 
 /**
+ * Where the rows a reader picked (their place, or a span) are once the chart changes, by the same
+ * identity every transition uses: a row is its datum id. Without ids a row is only kept while the
+ * x values are unchanged. Rows that are gone come back as undefined, never a neighbour's.
+ */
+export function carryRows(from: NormalizedChart, to: NormalizedChart, rows: readonly number[]): (number | undefined)[] {
+  if (from.datums && to.datums) {
+    const at = new Map(to.datums.map((d, i) => [String(d), i]));
+    return rows.map((i) => {
+      const d = from.datums![i];
+      return d === undefined ? undefined : at.get(String(d));
+    });
+  }
+  const same = !from.datums && !to.datums && from.x.values.length === to.x.values.length && from.x.values.every((v, i) => v === to.x.values[i]);
+  return rows.map((i) => (same && i < to.x.values.length ? i : undefined));
+}
+
+/**
  * Whether a bar chart can become a line chart of the same observations, or back. One bar per
  * observation (no groups), both upright, on top of `correspond`. Anything else crossfades, which never
  * suggests that one mark turned into another.

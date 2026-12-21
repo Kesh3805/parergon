@@ -34,9 +34,10 @@ export type MotionEvent =
   | "chart.reveal"
   | "chart.update"
   | "chart.morph"
-  | "chart.highlight";
+  | "chart.highlight"
+  | "chart.view";
 
-export const MOTION_EVENTS: readonly MotionEvent[] = ["message.stream", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.morph", "chart.highlight"];
+export const MOTION_EVENTS: readonly MotionEvent[] = ["message.stream", "tool.start", "tool.complete", "tool.recover", "citation.expand", "artifact.hydrate", "artifact.expand", "chart.reveal", "chart.update", "chart.morph", "chart.highlight", "chart.view"];
 
 /** What a transition may do. Each is drawn with transform, opacity, clip-path or a stroke only. */
 export type MotionPrimitive = "none" | "fade" | "rise" | "scale" | "clip" | "stroke" | "crossfade" | "morph";
@@ -82,6 +83,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "chart.update": { primitive: "none", durationMs: 0 },
     "chart.morph": { primitive: "crossfade", durationMs: 180 },
     "chart.highlight": { primitive: "fade", durationMs: 120 },
+    "chart.view": { primitive: "none", durationMs: 0 },
   },
   balanced: {
     "message.stream": { primitive: "fade", durationMs: 200 },
@@ -95,6 +97,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "chart.update": { primitive: "morph", durationMs: 220 },
     "chart.morph": { primitive: "morph", durationMs: 420 },
     "chart.highlight": { primitive: "fade", durationMs: 160 },
+    "chart.view": { primitive: "crossfade", durationMs: 200 },
   },
   expressive: {
     "message.stream": { primitive: "rise", durationMs: 240 },
@@ -108,6 +111,7 @@ export const PROFILES: Readonly<Record<Profile, Readonly<Record<MotionEvent, Rec
     "chart.update": { primitive: "morph", durationMs: 280 },
     "chart.morph": { primitive: "morph", durationMs: 560, easing: "enter" },
     "chart.highlight": { primitive: "fade", durationMs: 200 },
+    "chart.view": { primitive: "crossfade", durationMs: 260, easing: "enter" },
   },
 };
 
