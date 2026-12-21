@@ -26,7 +26,7 @@ export default defineConfig({
   ],
   webServer: {
     // Measures what is in the working tree: packages are built first and no running server is reused.
-    command: `pnpm --filter @parergon/core --filter @parergon/react run build && pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm --filter @parergon/react... run build && pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,

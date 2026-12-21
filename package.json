@@ -18,6 +18,6 @@
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
     "e2e": "pnpm --filter @parergon/landing --filter @parergon/studio --filter @parergon/showcase --filter @parergon/docs --workspace-concurrency=1 run e2e",
     "metrics": "pnpm --filter @parergon/metrics run metrics",
-    "site": "pnpm --filter @parergon/core --filter @parergon/react --filter @parergon/trials run build && node scripts/site.mjs"
+    "site": "pnpm --filter @parergon/react... --filter @parergon/trials run build && node scripts/site.mjs"
   }
 }
