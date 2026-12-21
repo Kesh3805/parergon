@@ -21,7 +21,7 @@ export function CodeFrame({ title, language, labelId, children }: { readonly tit
     <figure className="prg-codeblock">
       <figcaption className="prg-code-head">
         <span id={labelId}>{title ?? language ?? "Code"}</span>
-        <button type="button" className="prg-code-copy" onClick={copy}>
+        <button type="button" className="prg-code-copy" onClick={copy} data-copied={copied}>
           <span aria-live="polite">{copied === "yes" ? "Copied" : copied === "no" ? "Copy failed" : "Copy"}</span>
         </button>
       </figcaption>

@@ -6,6 +6,11 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- Copying code now answers in place: the copy icon gives way to a check that draws itself in, the word changes under a short blur, and a soft pill takes the success colour (or the danger colour, with a small shake, if copying failed). The pill is drawn 26px tall inside the same 36px (44px on touch) target. React and Angular share it through one `data-copied` attribute.
+
+- `@parergon/angular` draws text as Markdown, from `@parergon/markdown`: GFM, code with a copy button, footnotes, MathML maths, links by `urlPolicy`, images only from allowed origins. Built element by element from the sanitized tree, never with `innerHTML`; loaded on first use; only a changed block is parsed while streaming, and a growing paragraph stays the same element. Ten samples are drawn by React and Angular and compared with one set of files.
+- `attributesOf` in `@parergon/markdown`, for a renderer that builds elements from the tree itself.
+
 - `@parergon/angular` draws LineChart, BarChart, DonutChart and Sparkline, from chart geometry now in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`, `niceTicks`). A test holds React's charts to the same paths, bars, labels and summaries.
 
 ### Fixed
