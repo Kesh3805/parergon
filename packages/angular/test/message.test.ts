@@ -79,7 +79,7 @@ it("shows the words of a type it does not draw yet, never a blank", async () => 
 
 it("plain text is shown as it is", async () => {
   const f = await show({ message: "Just words." });
-  expect(text(f.nativeElement, ".prg-plain p")).toEqual(["Just words."]);
+  expect(text(f.nativeElement, ".prg-markdown p")).toEqual(["Just words."]);
 });
 
 it("follows a stream from a store", async () => {
@@ -96,10 +96,10 @@ it("follows a stream from a store", async () => {
   store.dispatch(ev(1, "text.delta", { partId: "t1", delta: "Count" }));
   await f.whenStable();
   expect(f.nativeElement.querySelector(".prg-message").getAttribute("data-status")).toBe("streaming");
-  expect(text(f.nativeElement, ".prg-plain p")).toEqual(["Count"]);
+  expect(text(f.nativeElement, ".prg-markdown p")).toEqual(["Count"]);
   store.dispatch(ev(2, "text.delta", { partId: "t1", delta: "ing done." }));
   store.dispatch(ev(3, "message.end"));
   await f.whenStable();
-  expect(text(f.nativeElement, ".prg-plain p")).toEqual(["Counting done."]);
+  expect(text(f.nativeElement, ".prg-markdown p")).toEqual(["Counting done."]);
   expect(f.nativeElement.querySelector(".prg-message").getAttribute("data-status")).toBe("complete");
 });

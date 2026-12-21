@@ -52,14 +52,41 @@ const data = {
   ],
 };
 
-const words = "Streaming works the same way: the store takes events as they arrive, and the message follows it. ".split(/(?<= )/);
+const fence = "```";
+const streamedAnswer = String.raw`## Why the North led
+
+Three things moved revenue in the **North** region this quarter:
+
+1. Two enterprise renewals closed early, worth *$240,000* between them.
+2. Partner sales rose for the third month running.
+3. Churn on the Starter plan fell to 3.8%.
+
+| Region | Revenue | Change |
+| --- | ---: | ---: |
+| North | $1,920,000 | +9.4% |
+| South | $1,410,000 | +2.1% |
+
+The quarter's growth rate is $g = \frac{r_{Q3} - r_{Q2}}{r_{Q2}}$, about 8.6%. To fetch the same figures:
+
+${fence}ts
+const q3 = await revenue({ quarter: "2026-Q3", by: "region" });
+${fence}
+
+- [x] September invoices sent
+- [ ] Audit closes on the 5th
+
+See the [revenue guide](https://parergon.ostriumlabs.org/docs/) for how these are counted.
+`;
+const words = streamedAnswer.split(/(?<=[ \n])/);
 
 @Component({
   selector: "app-root",
   imports: [ParergonMessage],
   template: `
-    <h1>Parergon in Angular</h1>
-    <p class="note">The model chose the components; every figure comes from the app's data. NPS has no value, and says so.</p>
+    <header>
+      <h1>Parergon in Angular</h1>
+      <p class="note">The model chose the components; every figure comes from the app's data. NPS has no value, and says so.</p>
+    </header>
     <parergon-message [message]="answer" [data]="data" theme="light" />
     <button type="button" (click)="stream()">Stream an answer</button>
     @if (streamed()) { <parergon-message [store]="store" messageId="live" theme="light" /> }
@@ -78,8 +105,8 @@ class App {
     const ev = (type: string, rest: object = {}) => ({ v: 1, messageId: "live", streamId: "s", seq: this.seq++, type, ...rest });
     this.store.dispatch(ev("message.start"));
     this.streamed.set(true);
-    words.forEach((w, i) => setTimeout(() => this.store.dispatch(ev("text.delta", { partId: "t", delta: w })), 60 * (i + 1)));
-    setTimeout(() => this.store.dispatch(ev("message.end")), 60 * (words.length + 1));
+    words.forEach((w, i) => setTimeout(() => this.store.dispatch(ev("text.delta", { partId: "t", delta: w })), 24 * (i + 1)));
+    setTimeout(() => this.store.dispatch(ev("message.end")), 24 * (words.length + 1));
   }
 }
 

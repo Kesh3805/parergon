@@ -5,7 +5,8 @@
  * Maths (KaTeX, MathML output) loads only when a block holds some.
  */
 import { displayableText } from "@parergon/core";
-import type { Root } from "hast";
+import type { Element, Root } from "hast";
+import { find, html } from "property-information";
 import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -107,3 +108,18 @@ export const languageOf = (className: unknown): string | undefined => {
   const list = Array.isArray(className) ? className.join(" ") : typeof className === "string" ? className : "";
   return /language-([\w+-]+)/.exec(list)?.[1];
 };
+
+/**
+ * An element's attributes as the DOM spells them ("className" is "class", "ariaHidden" is
+ * "aria-hidden"), for a renderer that builds elements itself. False and missing values are left out;
+ * true is the empty string.
+ */
+export function attributesOf(element: Element): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [key, value] of Object.entries(element.properties)) {
+    if (value === undefined || value === null || value === false) continue;
+    const info = find(html, key);
+    out.push([info.attribute, value === true ? "" : Array.isArray(value) ? value.join(info.commaSeparated ? ", " : " ") : String(value)]);
+  }
+  return out;
+}

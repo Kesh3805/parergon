@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { languageOf, markdownBlocks, parseBlock, readDollars, splitBlocks, type Element, type Root } from "../src/index.js";
+import { attributesOf, languageOf, markdownBlocks, parseBlock, readDollars, splitBlocks, type Element, type Root } from "../src/index.js";
 
 const tags = (root: Root): string[] => {
   const out: string[] = [];
@@ -49,4 +49,9 @@ describe("parsing", () => {
     expect(languageOf((pre.children[0] as Element).properties["className"])).toBe("ts");
     expect(text(parseBlock({ text: "```ts\nconst a = 1;\n```", math: false }))).toContain("const a = 1;");
   });
+});
+
+it("spells attributes as the DOM does", () => {
+  const el: Element = { type: "element", tagName: "input", properties: { className: ["a", "b"], ariaHidden: "true", checked: true, disabled: false, dataFootnoteRef: true }, children: [] };
+  expect(attributesOf(el)).toEqual([["class", "a b"], ["aria-hidden", "true"], ["checked", ""], ["data-footnote-ref", ""]]);
 });

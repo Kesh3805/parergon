@@ -11,7 +11,9 @@ It is new, and smaller than the React package. What it draws today:
 
 Charts are drawn from geometry in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`): ticks, paths, bars, slices, labels and the sentence a screen reader hears. A test in the React package holds React's charts to the same numbers, so a chart reads the same in both. As in React, a chart redraws at the width it is given, pointing at it reads the values out where a legend would be, every chart keeps its data table, and a chart that would mislead (parts that are not a whole, more series than can be told apart, one point for a line) is replaced by its table, saying why.
 
-The rest of the catalog is not drawn yet: the chart workspace (`@parergon/react/viz`), Markdown, forms and controls, actions, the grid, runs and the workspace. Text shows as plain paragraphs. A component this package does not know shows its words, never a blank, and its definitions refuse it, so a model told about these types cannot use the others.
+Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React uses: GFM tables and task lists, code with a copy button, footnotes, and maths drawn as MathML. Raw HTML is dropped, and the page is built element by element from the sanitized tree; nothing is set with `innerHTML`. Links follow `urlPolicy` (by default https, http and mailto), and images load only from origins it allows. The parser loads on first use, with the text shown as its paragraphs until then, and KaTeX only when a block holds maths. While an answer streams, only the block that changed is parsed, and a paragraph that grows stays the same element. Ten samples are drawn by both renderers and compared with one set of files, so the two produce the same DOM.
+
+The rest of the catalog is not drawn yet: the chart workspace (`@parergon/react/viz`), forms and controls, actions, the grid, runs and the workspace. A component this package does not know shows its words, never a blank, and its definitions refuse it, so a model told about these types cannot use the others.
 
 ## Install
 

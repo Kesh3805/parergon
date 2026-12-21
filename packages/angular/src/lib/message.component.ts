@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from "@angular/core";
-import { computeFrame, createRegistry, DEFAULT_LIMITS, displayableText, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type Message, type Registry } from "@parergon/core";
+import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type Message, type Registry, type UrlPolicy } from "@parergon/core";
 import { standardDefinitions } from "@parergon/core/catalog";
+import { PrgMarkdown } from "./markdown.component.js";
 import { DRAWN, PrgNode } from "./node.component.js";
 
 /** The components this package draws, checked by the same definitions React uses. Nothing it cannot draw is accepted. */
@@ -23,7 +24,7 @@ interface Shown {
  */
 @Component({
   selector: "parergon-message",
-  imports: [PrgNode],
+  imports: [PrgNode, PrgMarkdown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A custom element is inline, and an inline box cannot be a size container: every container query in
   // the stylesheet would quietly stop answering. React's message is a div; this host is a block like it.
@@ -40,9 +41,7 @@ interface Shown {
         @if (gaps().has(i)) { <p class="prg-omitted">Part of this answer could not be shown.</p> }
         @switch (part.type) {
           @case ("text") {
-            <div class="prg-plain">
-              @for (p of paragraphs(part.text, streaming() && i === lastText()); track $index) { <p>{{ p }}</p> }
-            </div>
+            <prg-markdown [text]="part.text" [streaming]="streaming() && i === lastText()" [urlPolicy]="urlPolicy()" />
           }
           @case ("tool") {
             @if (part.state !== "complete") {
@@ -76,6 +75,8 @@ export class ParergonMessage {
   readonly theme = input<ParergonTheme>("system");
   /** The definitions to check surfaces against. Default: the standard set this package draws. */
   readonly registry = input<Registry>(standardRegistry);
+  /** Which links and images in the text may be followed. Default: https, http and mailto links; no images. */
+  readonly urlPolicy = input<UrlPolicy>();
   /** Everything refused or corrected, once each. */
   readonly diagnostic = output<Diagnostic>();
 
@@ -124,10 +125,7 @@ export class ParergonMessage {
 
   protected readonly lastText = computed(() => this.current()?.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1) ?? -1);
 
-  /** Text shows as paragraphs. Markdown is not drawn by this package yet. */
-  protected paragraphs(text: string, streaming: boolean): string[] {
-    return displayableText(text, streaming).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-  }
+
 
   constructor() {
     const destroy = inject(DestroyRef);

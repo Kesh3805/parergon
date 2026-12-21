@@ -11,13 +11,33 @@
     "directory": "packages/markdown"
   },
   "bugs": "https://github.com/Kesh3805/parergon/issues",
-  "keywords": ["markdown", "ai", "streaming", "sanitize", "hast"],
-  "publishConfig": { "access": "public", "tag": "alpha" },
+  "keywords": [
+    "markdown",
+    "ai",
+    "streaming",
+    "sanitize",
+    "hast"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
   "type": "module",
   "sideEffects": false,
-  "files": ["dist", "src", "NOTICE"],
+  "files": [
+    "dist",
+    "src",
+    "NOTICE"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./samples": {
+      "types": "./dist/samples.d.ts",
+      "default": "./dist/samples.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -27,6 +47,7 @@
   "dependencies": {
     "@parergon/core": "workspace:*",
     "@types/hast": "3.0.5",
+    "property-information": "7.2.0",
     "rehype-katex": "7.0.1",
     "rehype-sanitize": "6.0.0",
     "remark-gfm": "4.0.1",
