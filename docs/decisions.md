@@ -307,3 +307,15 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 | Turborepo | + | n/a | 0 | + | + | 0 | 0 | Defer |
 | Rust/WASM | ? | − (wasm blob) | − | + | 0 | − | 0 | Defer (ADR-014) |
 | Apache Arrow | + (large data) | − | 0 | + | 0 | − | 0 | Defer |
+
+## ADR-044 — Angular: a second renderer on shared definitions · Proposed (21 Dec 2026)
+
+**Context.** The v2 requirements ask for Angular beside React, with a tested version policy. A second renderer that kept its own copy of the component definitions would drift from React: a model told one set of rules would be checked by another.
+
+**Decision.** The definitions (prop schemas, which props must be bound, accessible names), the schema builder and number formatting move to `@parergon/core/catalog`, with no framework in them. Angular takes its definitions from there. React keeps its definitions written beside its components and a test requires every shared definition to equal core's, field by field and schema by schema, so a drift fails CI. `@parergon/angular` is a standalone-component package on signals: `<parergon-message>` takes a finished message or a core store, builds frames with core, and draws each node in markup identical to React's, so one stylesheet serves both (it is copied from the React package at build time). It is compiled in Angular's partial format with ng-packagr and strict templates. Tests run in Vitest through the Analog Vite plugin with TestBed, zoneless. An example app is built ahead of time against the built package in `pnpm verify`.
+
+**Version policy.** Angular 22 only, the version it is built and tested with. Angular's compiler needs TypeScript 6.0, so the Angular packages carry their own TypeScript while the rest of the repository stays on 7. The Analog plugin imports TypeScript without declaring it; `packageExtensions` declares it so each Angular package gets its own.
+
+**Not built.** Charts, Markdown, forms and controls, actions, the grid, runs, the workspace, brands and motion profiles. A type it does not draw shows its words, and the registry it ships refuses the rest, so nothing is silently dropped. ng-packagr is deprecated in favour of the CLI's library builder; it still builds, and moving is a change of tool, not of output.
+
+**Failed on the way.** React taking its definitions from core by reference cost 0.2 KB gzip on first load (definitions apart from the components compress worse), which put the React entry over its 45 KB budget (it was at 44.99). A more compact form of the shared definitions compressed worse still. Moving the schema builder and formatting to core cost nothing, so only the definitions stay written twice, held equal by the test. A standalone component that draws itself recursively was not found in its own template under the JIT compiler the tests use; importing itself with `forwardRef` fixes it in both compilers. Strict template checking in the AOT build caught two loose index types that the JIT tests could not.

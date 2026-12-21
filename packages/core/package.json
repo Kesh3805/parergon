@@ -73,6 +73,10 @@
       "types": "./dist/viz/index.d.ts",
       "default": "./dist/viz/index.js"
     },
+    "./catalog": {
+      "types": "./dist/catalog/index.d.ts",
+      "default": "./dist/catalog/index.js"
+    },
     "./runs": {
       "types": "./dist/runs/index.d.ts",
       "default": "./dist/runs/index.js"

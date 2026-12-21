@@ -1,0 +1,90 @@
+/**
+ * What the templates show, worked out in plain functions: number words, row cells, value states.
+ * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
+ */
+import { formatCell, formatLabel, formatNumber, isYearField, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import type { FrameNode } from "@parergon/core";
+
+export const ICONS = {
+  up: "M4.5 11.5l7-7M5.5 4.5h6v6",
+  down: "M4.5 4.5l7 7M11.5 5.5v6h-6",
+  flat: "M3.5 8h9",
+  info: "M8 14A6 6 0 108 2a6 6 0 000 12zM8 7.5v3.5M8 5v.01",
+  success: "M8 14A6 6 0 108 2a6 6 0 000 12zM5.5 8.2l1.8 1.8 3.2-3.8",
+  warning: "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.01",
+  danger: "M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.8v3.8M8 11v.01",
+} as const;
+
+/** A figure, or the words for why there is none: "No value" is not "Not available". */
+export interface Shown {
+  readonly state: string;
+  readonly number?: string;
+  readonly unit?: string;
+  readonly label?: string;
+}
+
+export function shown(value: unknown, node: FrameNode, pointer: string, unit: string | undefined, streaming: boolean): Shown {
+  const state = stateOf(node, pointer);
+  if (state !== "present" || typeof value !== "number") {
+    const label = state === "present" ? STATE_LABEL.null : STATE_LABEL[state === "missing" && streaming ? "loading" : state];
+    return { state, label };
+  }
+  const [number = "", ...rest] = formatNumber(value, unit).split(" ");
+  return rest.length ? { state, number, unit: rest.join(" ") } : { state, number };
+}
+
+export function kpi(node: FrameNode, streaming: boolean) {
+  const p = node.props as { label: string; value?: number | null; unit?: string; delta?: number | null; deltaLabel?: string; goodWhen?: "up" | "down" };
+  const delta = typeof p.delta === "number" && stateOf(node, "/delta") === "present" ? p.delta : undefined;
+  const direction = delta === undefined || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
+  // Up is not always good: without goodWhen the change is shown, and not judged.
+  const tone = direction === "flat" || !p.goodWhen ? undefined : direction === p.goodWhen ? "good" : "bad";
+  return {
+    label: p.label,
+    value: shown(p.value, node, "/value", p.unit, streaming),
+    delta: delta === undefined ? undefined : { direction, tone, text: formatNumber(Math.abs(delta), p.unit), said: direction === "up" ? " increase" : direction === "down" ? " decrease" : " no change", context: p.deltaLabel },
+  };
+}
+
+interface Column {
+  readonly key: string;
+  readonly label: string;
+  readonly unit?: string;
+  readonly align?: "start" | "end";
+}
+
+export function table(node: FrameNode) {
+  const p = node.props as { caption: string; rows?: unknown; columns: Column[]; rowKey?: string };
+  const rows = rowsOf(p.rows);
+  const state = stateOf(node, "/rows");
+  return {
+    caption: p.caption,
+    head: p.columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
+    rows: rows.map((r, i) => ({
+      key: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : String(i),
+      cells: p.columns.map((c) => ({
+        key: c.key,
+        align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"),
+        text: c.key === p.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit),
+      })),
+    })),
+    empty: state === "present" ? "No rows" : STATE_LABEL[state],
+  };
+}
+
+export function keyValue(node: FrameNode) {
+  const p = node.props as { title?: string; data: unknown; fields?: Column[] };
+  const record = p.data && typeof p.data === "object" && !Array.isArray(p.data) ? (p.data as Record<string, unknown>) : {};
+  const fields = p.fields ?? Object.keys(record).map((key) => ({ key, label: key }) as Column);
+  return { title: p.title, rows: fields.map((f) => ({ key: f.key, label: f.label, text: !f.unit && isYearField(f.key) ? formatLabel(record[f.key]) : formatCell(record[f.key], f.unit) })) };
+}
+
+export function progress(node: FrameNode, streaming: boolean) {
+  const p = node.props as { label: string; value?: number | null; max?: number; unit?: string };
+  const max = maxOf(p.max, node);
+  const value = max && typeof p.value === "number" ? Math.min(Math.max(p.value, 0), max) : undefined;
+  const of = p.max && value !== undefined;
+  return { label: p.label, max, value, shown: shown(p.value, node, "/value", of ? undefined : p.unit, streaming), of: of ? ` of ${formatNumber(p.max!, p.unit)}` : "" };
+}
+
+export const columns = (node: FrameNode): number => Math.min(Math.max(Math.round((node.props["columns"] as number | undefined) ?? 0), 0), 6);

@@ -6,6 +6,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `@parergon/angular` (new, Angular 22): `<parergon-message>` draws Heading, Text, Callout, Stack, Row, Grid, Card, Section, Divider, Kpi, Table, KeyValue and Progress, from a finished message or a streaming store, with signals and `OnPush`. Published in Angular's partial format. Charts, Markdown, controls and actions are not drawn yet (ADR-044).
+- `@parergon/core/catalog`: the schema builder, number formatting and the definitions of the standard components, shared by every renderer. A test holds React's definitions equal to these.
 - `@parergon/core/runs` and `@parergon/react/runs`: runs beside the message stream. A place held at its final size for each artifact, every attempt at a step kept, `[[artifact:id]]` anchors in prose, reset, and snapshots that are checked again on resume. Typed artifacts compile into ordinary plans (ADR-039).
 - `@parergon/react/experience`: `ParergonExperience`, a profile (quiet by default, balanced, expressive), density and motion policy for part of an app. Transitions are named by event, and recipes are checked as data. The reader's reduced-motion setting always wins (ADR-042).
 - `ParergonGrid` has filters in the header (contains, lowest and highest), resizable columns by pointer and keys, and takes column tables such as Apache Arrow tables as they are (no dependency). A question about selected rows says which filters were on.
