@@ -258,7 +258,7 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Context.** P2 of the v2 order (genesis/V2_PROPOSAL.md). Readers want to scroll and sort a large result, and to point at part of a chart or table and ask about it.
 **Decision.** `columnize` reads rows into columns by declared type: figures into a Float64Array with a mask for empty cells, the rest as text. A value of the wrong kind refuses the table. `sortIndex` and `filterIndex` return row numbers and never copy rows. Sorting is stable, and empty cells go last both ways. `summarize` totals only what adds up: a percentage, a ratio, a rank or a time gets an average, never a sum. `ParergonGrid` keeps only the rows in view in the page and follows the ARIA grid pattern. `askAbout` turns a selection on a grid or a chart into a draft question and context. By default the context carries the selection's shape and no figures; `includeFigures` adds figures the host computed.
 **Why no Arrow.** Typed arrays give the speed that matters here with no dependency. Arrow can come in when a benchmark asks for it.
-**Not built.** Filters in the header, column resizing, Arrow input. (The drawer and dock: ADR-043.)
+**Built since.** Filters in the header (typed text and ranges, unparseable figures left out, filters carried into Ask context), column resizing by pointer and keys, and column input read by the shape of an Arrow table (`ColumnSource`), with no Arrow dependency: 64-bit integers only while exact, dates for time columns. The drawer and dock: ADR-043.
 **Not measured.** Scrolling on a slow phone. Whether readers find Shift-select.
 
 ## ADR-043 — The dock and the drawer: artifacts kept beside the conversation · Proposed (21 Dec 2026)

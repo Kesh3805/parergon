@@ -28,12 +28,139 @@
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
-.prg-dgrid-frame {
+/* Filters and the grid scroll sideways together, so a filter stays over its column. */
+.prg-dgrid-scroll {
+  display: grid;
+  gap: 8px;
+  /* Room for a focus ring, which a sideways scroller would otherwise cut off. */
+  margin: -3px;
+  padding: 3px;
   overflow-x: auto;
-  border-radius: var(--prg-inner-radius, 12px);
-  background: color-mix(in srgb, var(--prg-text) 3%, transparent);
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
+}
+.prg-dgrid-scroll:hover {
+  scrollbar-color: var(--prg-track) transparent;
+}
+.prg-dgrid-frame {
+  min-width: fit-content;
+  border-radius: var(--prg-inner-radius, 12px);
+  background: color-mix(in srgb, var(--prg-text) 3%, transparent);
+}
+.prg-dgrid-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+.prg-dgrid-tools .prg-dgrid-count {
+  margin-inline-end: 6px;
+}
+.prg-dgrid-tool {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--prg-muted);
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .prg-dgrid-tool:hover {
+    background: var(--prg-track);
+    color: var(--prg-text);
+  }
+}
+.prg-dgrid-tool[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--prg-accent) 14%, transparent);
+  color: var(--prg-text);
+}
+.prg-dgrid-tool:active {
+  scale: 0.97;
+}
+.prg-dgrid-filters {
+  display: grid;
+  gap: 0;
+  min-width: fit-content;
+}
+.prg-dgrid-filters > * {
+  min-width: 0;
+  margin: 0 4px;
+}
+.prg-dgrid-range {
+  display: flex;
+  gap: 4px;
+}
+.prg-dgrid-filters input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prg-text) 5%, transparent);
+  color: var(--prg-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: background-color 160ms var(--prg-ease), box-shadow 160ms var(--prg-ease);
+  appearance: none;
+}
+.prg-dgrid-filters input::placeholder {
+  color: var(--prg-muted);
+}
+.prg-dgrid-filters input:focus-visible {
+  background: var(--prg-surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--prg-accent) 55%, transparent);
+}
+.prg-dgrid-range input {
+  text-align: end;
+}
+.prg-dgrid-empty {
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: 0.875rem;
+}
+/* A column's edge: drag it, or focus it and use the arrow keys; double-click or Enter gives it back. */
+.prg-dgrid-columns [role="columnheader"] {
+  position: relative;
+  overflow: visible;
+}
+.prg-dgrid-edge {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-end: -5px;
+  z-index: 1;
+  width: 10px;
+  border-radius: 999px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.prg-dgrid-edge::after {
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-start: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: transparent;
+  content: "";
+  transition: background-color 160ms var(--prg-ease), inset 200ms var(--prg-ease);
+}
+.prg-dgrid-columns:hover .prg-dgrid-edge::after {
+  background: var(--prg-track);
+}
+.prg-dgrid-edge:is(:hover, :focus-visible, :active)::after {
+  inset-block: 10%;
+  background: color-mix(in srgb, var(--prg-accent) 55%, transparent);
+}
+.prg-dgrid-edge:focus-visible {
+  outline: none;
 }
 .prg-dgrid-row {
   display: grid;
@@ -184,4 +311,9 @@
 /* Scroll bars show only while the grid is pointed at or focused. */
 .prg-dgrid:is(:hover, :focus-within) :is(.prg-dgrid-frame, .prg-dgrid-body) {
   scrollbar-color: color-mix(in srgb, var(--prg-text) 28%, transparent) transparent;
+}
+
+.prg-dgrid-columns button {
+  min-width: 0;
+  overflow: hidden;
 }

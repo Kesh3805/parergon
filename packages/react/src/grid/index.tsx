@@ -6,9 +6,9 @@
  * Page Up and Down by a screen, a header sorts. Shift with a click or an arrow selects rows; the
  * selection is totalled where it can be, and can be handed to the host as a question.
  */
-import { askAbout, cellText, columnize, sortIndex, summarize, type AskContext, type FieldSpec, type SortKey } from "@parergon/core/grid";
+import { askAbout, cellText, columnize, filterIndex, filterText, sortIndex, summarize, type AskContext, type ColumnSource, type FieldSpec, type Filter, type SortKey } from "@parergon/core/grid";
 import { formatValue } from "@parergon/core/viz";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useParergon } from "../provider.js";
 
 export * from "@parergon/core/grid";
@@ -17,7 +17,8 @@ export interface ParergonGridProps {
   readonly id: string;
   readonly title: string;
   readonly fields: readonly FieldSpec[];
-  readonly data: unknown;
+  /** Rows, or a column table such as an Apache Arrow table (`ColumnSource`), passed as it is. */
+  readonly data: readonly unknown[] | ColumnSource | unknown;
   /** Height of the scrolling area in pixels. Default 360. */
   readonly height?: number;
   /** Called with a question about the selected rows. Without it, there is no Ask button. */
@@ -28,6 +29,30 @@ export interface ParergonGridProps {
 
 const ROW = 40;
 const OVERSCAN = 6;
+const COL_MIN = 72;
+const COL_MAX = 640;
+const COL_AUTO = 120;
+const COL_RANGE = 200;
+
+/** What the reader typed into a column's filter: text for "contains", or a lowest and highest figure. */
+type Typed = { readonly text?: string; readonly min?: string; readonly max?: string };
+
+/** Typed filters become core filters; a figure that is not a number is left out, never guessed at. */
+function toFilters(typed: Readonly<Record<string, Typed>>, kinds: ReadonlyMap<string, "measure" | "text">): Filter[] {
+  const out: Filter[] = [];
+  const num = (s: string | undefined) => {
+    const t = s?.replace(/[,\s$€£%]/g, "");
+    return t && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : undefined;
+  };
+  for (const [key, t] of Object.entries(typed)) {
+    if (kinds.get(key) === "measure") {
+      const min = num(t.min);
+      const max = num(t.max);
+      if (min !== undefined || max !== undefined) out.push({ key, op: "range", ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) });
+    } else if (t.text?.trim()) out.push({ key, op: "contains", text: t.text.trim() });
+  }
+  return out;
+}
 
 export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, includeFigures = false }: ParergonGridProps): ReactNode {
   const { theme, brandStyle, brandName, motion } = useParergon();
@@ -40,7 +65,20 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const body = useRef<HTMLDivElement>(null);
   const label = useId();
   const table = result.ok ? result.table : undefined;
-  const order = useMemo(() => (table ? sortIndex(table, sort ? [sort] : []) : new Uint32Array()), [table, sort]);
+  // Filters in the header: typed at once, applied a moment later, so typing never waits on a big table.
+  const [filtering, setFiltering] = useState(false);
+  const [typed, setTyped] = useState<Record<string, Typed>>({});
+  const deferred = useDeferredValue(typed);
+  const kinds = useMemo(() => new Map((table?.columns ?? []).map((c) => [c.key, c.kind] as const)), [table]);
+  const filters = useMemo(() => toFilters(deferred, kinds), [deferred, kinds]);
+  const order = useMemo(() => {
+    if (!table) return new Uint32Array();
+    const kept = filters.length ? filterIndex(table, filters) : undefined;
+    return sortIndex(table, sort ? [sort] : [], kept);
+  }, [table, sort, filters]);
+  // Column widths the reader set; a column without one shares the room that is left.
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const drag = useRef<{ key: string; x: number; w: number; rtl: boolean } | null>(null);
   const n = order.length;
   const cols = table?.columns.length ?? 0;
 
@@ -115,32 +153,117 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
     if (!picked || !onAsk) return;
     const head = table.columns[0]!;
     const span = picked.length === 1 ? cellText(head, picked[0]!) : `${picked.length.toLocaleString("en-US")} rows, from ${cellText(head, picked[0]!)} to ${cellText(head, picked[picked.length - 1]!)}`;
-    onAsk(askAbout({ sourceId: table.id, title, span, rows: picked.length, fields: measures.map((c) => ({ id: c.key, label: c.label })), figures: totals.map(({ c, s }) => ({ label: c.label, text: words(c, s) })) }, { includeFigures }));
+    onAsk(askAbout({ sourceId: table.id, title, span, rows: picked.length, fields: measures.map((c) => ({ id: c.key, label: c.label })), figures: totals.map(({ c, s }) => ({ label: c.label, text: words(c, s) })), ...(filters.length ? { filters: filters.map((f) => filterText(table, f)) } : {}) }, { includeFigures }));
   };
-  const template = `repeat(${cols}, minmax(120px, 1fr))`;
+  // While filtering, a figure column keeps room for its lowest and highest boxes.
+  const auto = (c: (typeof table.columns)[number]) => (filtering && c.kind === "measure" && c.semantic !== "time" ? COL_RANGE : COL_AUTO);
+  const template = table.columns.map((c) => (widths[c.key] ? `${widths[c.key]}px` : `minmax(${auto(c)}px, 1fr)`)).join(" ");
+  const least = table.columns.reduce((sum, c) => sum + (widths[c.key] ?? auto(c)), 0);
+  const widthOf = (key: string, el: HTMLElement | null) => widths[key] ?? Math.round(el?.closest<HTMLElement>("[role=columnheader]")?.getBoundingClientRect().width ?? COL_AUTO);
+  const setWidth = (key: string, w: number) => setWidths((m) => ({ ...m, [key]: Math.round(Math.min(COL_MAX, Math.max(COL_MIN, w))) }));
+  const resetWidth = (key: string) =>
+    setWidths((m) => {
+      const { [key]: _, ...rest } = m;
+      return rest;
+    });
+  const edgeDown = (key: string) => (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { key, x: e.clientX, w: widthOf(key, e.currentTarget), rtl: getComputedStyle(e.currentTarget).direction === "rtl" };
+  };
+  const edgeMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    setWidth(d.key, d.w + (d.rtl ? -1 : 1) * (e.clientX - d.x));
+  };
+  const edgeUp = () => {
+    drag.current = null;
+  };
+  const edgeKeys = (key: string) => (e: KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const w = widthOf(key, e.currentTarget);
+    const step = e.shiftKey ? 64 : 16;
+    if (e.key === (rtl ? "ArrowLeft" : "ArrowRight")) setWidth(key, w + step);
+    else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) setWidth(key, w - step);
+    else if (e.key === "Home") setWidth(key, COL_MIN);
+    else if (e.key === "End") setWidth(key, COL_MAX);
+    else if (e.key === "Enter" || e.key === "Escape") resetWidth(key);
+    else return;
+    e.preventDefault();
+  };
+  const type = (key: string, part: keyof Typed, value: string) => setTyped((t) => ({ ...t, [key]: { ...t[key], [part]: value } }));
+  const active_ = filters.length > 0;
 
   return (
     <div className="prg-message" data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle}>
       <section className="prg-dgrid" aria-labelledby={label}>
         <header className="prg-dgrid-head">
           <h3 id={label}>{title}</h3>
-          <span className="prg-dgrid-count">{n.toLocaleString("en-US")} {n === 1 ? "row" : "rows"}</span>
+          <span className="prg-dgrid-tools">
+            <span className="prg-dgrid-count" aria-live="polite">
+              {active_ ? `${n.toLocaleString("en-US")} of ${table.rowCount.toLocaleString("en-US")} rows` : `${n.toLocaleString("en-US")} ${n === 1 ? "row" : "rows"}`}
+            </span>
+            {active_ ? (
+              <button type="button" className="prg-dgrid-tool" onClick={() => setTyped({})}>
+                Clear filters
+              </button>
+            ) : null}
+            <button type="button" className="prg-dgrid-tool" aria-pressed={filtering} aria-controls={filtering ? `${label}-filters` : undefined} onClick={() => setFiltering((f) => !f)}>
+              Filter
+            </button>
+          </span>
         </header>
+        <div className="prg-dgrid-scroll">
+        {filtering ? (
+          <div className="prg-dgrid-filters" id={`${label}-filters`} role="group" aria-label={`Filter ${title}`} style={{ gridTemplateColumns: template, minWidth: least }}>
+            {table.columns.map((c) =>
+              c.kind === "measure" && c.semantic !== "time" ? (
+                <span key={c.key} className="prg-dgrid-range">
+                  <input type="text" inputMode="decimal" placeholder="From" aria-label={`${c.label}, lowest`} value={typed[c.key]?.min ?? ""} onChange={(e) => type(c.key, "min", e.target.value)} />
+                  <input type="text" inputMode="decimal" placeholder="To" aria-label={`${c.label}, highest`} value={typed[c.key]?.max ?? ""} onChange={(e) => type(c.key, "max", e.target.value)} />
+                </span>
+              ) : c.kind === "text" ? (
+                <input key={c.key} type="search" placeholder="Contains" aria-label={`${c.label} contains`} value={typed[c.key]?.text ?? ""} onChange={(e) => type(c.key, "text", e.target.value)} />
+              ) : (
+                <span key={c.key} />
+              ),
+            )}
+          </div>
+        ) : null}
         <div className="prg-dgrid-frame" role="grid" aria-labelledby={label} aria-rowcount={n + 1} aria-colcount={cols} aria-multiselectable="true" onKeyDown={keys}>
-          <div className="prg-dgrid-row prg-dgrid-columns" role="row" aria-rowindex={1} style={{ gridTemplateColumns: template }}>
+          <div className="prg-dgrid-row prg-dgrid-columns" role="row" aria-rowindex={1} style={{ gridTemplateColumns: template, minWidth: least }}>
             {table.columns.map((c, k) => {
               const on = sort?.key === c.key ? sort.direction : undefined;
               return (
-                <div key={c.key} role="columnheader" aria-colindex={k + 1} aria-sort={on ?? "none"} data-align={c.kind === "measure" ? "end" : "start"}>
-                  <button type="button" onClick={() => setSort(on === undefined ? { key: c.key, direction: c.kind === "measure" ? "descending" : "ascending" } : on === (c.kind === "measure" ? "descending" : "ascending") ? { key: c.key, direction: on === "ascending" ? "descending" : "ascending" } : null)}>
+                <div key={c.key} role="columnheader" aria-colindex={k + 1} aria-sort={on ?? "none"} aria-labelledby={`${label}-c${k}`} data-align={c.kind === "measure" ? "end" : "start"}>
+                  <button type="button" id={`${label}-c${k}`} onClick={() => setSort(on === undefined ? { key: c.key, direction: c.kind === "measure" ? "descending" : "ascending" } : on === (c.kind === "measure" ? "descending" : "ascending") ? { key: c.key, direction: on === "ascending" ? "descending" : "ascending" } : null)}>
                     {c.label}
                     <span className="prg-dgrid-sort" data-on={on} aria-hidden="true" />
                   </button>
+                  <div
+                    className="prg-dgrid-edge"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={`${c.label} column width`}
+                    aria-valuemin={COL_MIN}
+                    aria-valuemax={COL_MAX}
+                    aria-valuenow={widths[c.key] ?? COL_AUTO}
+                    aria-valuetext={widths[c.key] ? `${widths[c.key]} pixels` : "Shares the room"}
+                    tabIndex={0}
+                    onPointerDown={edgeDown(c.key)}
+                    onPointerMove={edgeMove}
+                    onPointerUp={edgeUp}
+                    onPointerCancel={edgeUp}
+                    onDoubleClick={() => resetWidth(c.key)}
+                    onKeyDown={edgeKeys(c.key)}
+                  />
                 </div>
               );
             })}
           </div>
-          <div ref={body} className="prg-dgrid-body" role="rowgroup" style={{ height }} onScroll={(e) => setTop(e.currentTarget.scrollTop)}>
+          <div ref={body} className="prg-dgrid-body" role="rowgroup" style={{ height: n === 0 ? 0 : height, minWidth: least }} onScroll={(e) => setTop(e.currentTarget.scrollTop)}>
             <div style={{ height: n * ROW, position: "relative" }}>
               {visible.map((r) => {
                 const row = order[r]!;
@@ -165,6 +288,12 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
             </div>
           </div>
         </div>
+        </div>
+        {n === 0 ? (
+          <p className="prg-dgrid-empty" role="note">
+            No rows match these filters.
+          </p>
+        ) : null}
         {picked ? (
           <footer className="prg-dgrid-pick" aria-live="polite">
             <span>

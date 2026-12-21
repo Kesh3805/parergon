@@ -19,6 +19,20 @@ It follows the grid pattern for keyboards and screen readers:
 
 A header sorts: figures from largest, words from A. Empty cells go last whichever way it runs. A selection shows a total for figures that add up and an average for those that do not, such as a margin.
 
+**Filter** opens a row of filters under the headers: words a column contains, or the lowest and highest figure (`$100`, `1,200` and `15%` are read as numbers; anything else is left out, never guessed at). The count says how many rows are left, as "1,204 of 20,000 rows". A question about a selection says which filters the reader had, so the model knows they saw part of the table.
+
+Each column's edge widens or narrows it: drag it, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the narrowest and widest). Double-click it or press Enter to give the column back its share of the room. A table wider than its space scrolls sideways, filters and headers with it.
+
+### Data already in columns
+
+`data` can be rows, or a table held as columns, such as an Apache Arrow table, passed as it is: anything with `numRows` and `getChild(name)` whose vectors have `get(i)`. Parergon reads it by that shape and has no Arrow dependency. A 64-bit integer is taken only while it is exact (up to 2^53); a larger one refuses the table rather than change silently. Dates are taken for time columns.
+
+```tsx
+import { tableFromIPC } from "apache-arrow";
+
+<ParergonGrid id="orders" title="Orders" fields={fields} data={tableFromIPC(bytes)} />
+```
+
 ## Ask about a selection
 
 Pass `onAsk` and a selection gets an Ask button. It gives your app an `AskContext`: a question the reader can edit, and what the model is told. By default that is only the shape of the selection: its span, its size and the names of its series. Figures go too only with `includeFigures`, and then they are the ones your app computed.
@@ -32,7 +46,7 @@ import "@parergon/react/grid.css";
 
 On a chart, drag across the plot, or focus it and use Shift with the arrow keys.
 
-Not built yet: filters in the header, and Arrow tables. Not measured: scrolling speed on a slow phone.
+Not measured: scrolling speed on a slow phone, and whether columns beat rows on speed for your data; that is why Arrow stays optional.
 
 ## Keep an artifact: the dock and the drawer
 

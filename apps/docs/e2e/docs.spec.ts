@@ -263,3 +263,25 @@ test("an artifact pinned to the dock opens in the drawer, and the pin says when 
   await page.waitForTimeout(400);
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dock-phone.png` : "test-results/dock-phone.png" });
 });
+
+test("the grid filters from its header and a column widens from its edge", async ({ page }) => {
+  await page.goto("workspace/");
+  const live = page.locator('[data-live="workspace"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  await live.getByRole("button", { name: "Filter", exact: true }).click();
+  await live.getByRole("searchbox", { name: "Region contains" }).fill("north");
+  await expect(live.locator(".prg-dgrid-count")).toHaveText("4,000 of 20,000 rows");
+  await live.getByRole("textbox", { name: "Revenue, lowest" }).fill("150,000");
+  await expect(live.locator(".prg-dgrid-count")).toContainText("of 20,000 rows");
+  const edge = live.getByRole("separator", { name: "Store column width" });
+  const before = (await live.getByRole("columnheader", { name: "Store" }).boundingBox())!.width;
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  const after = (await live.getByRole("columnheader", { name: "Store" }).boundingBox())!.width;
+  expect(after).toBeGreaterThan(before + 60);
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/grid.png` : "test-results/grid.png" });
+});

@@ -32,31 +32,72 @@ const ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 const MAX_ROWS = 1_000_000;
 const MAX_COLUMNS = 64;
 
-/** Reads rows into columns, each by its declared type. A value of the wrong kind refuses the table. */
+/**
+ * Data already held as columns: anything shaped like an Apache Arrow table (`numRows`, and
+ * `getChild(name)` giving a vector with `get(i)`). Read by its shape, so Parergon has no Arrow
+ * dependency; a host that has an Arrow table passes it as it is.
+ */
+export interface ColumnSource {
+  readonly numRows: number;
+  getChild(name: string): { get(index: number): unknown } | null | undefined;
+}
+
+export const isColumnSource = (data: unknown): data is ColumnSource =>
+  typeof data === "object" && data !== null && !Array.isArray(data) && typeof (data as ColumnSource).numRows === "number" && typeof (data as ColumnSource).getChild === "function";
+
+/** A whole number from a 64-bit column, only while it is exact; past 2^53 it would silently change. */
+function fromBigInt(v: bigint): number | undefined {
+  return v <= BigInt(Number.MAX_SAFE_INTEGER) && v >= BigInt(Number.MIN_SAFE_INTEGER) ? Number(v) : undefined;
+}
+
+/**
+ * Reads rows, or columns (`ColumnSource`), into columns, each by its declared type. A value of the
+ * wrong kind refuses the table; so does a 64-bit integer too large to hold exactly.
+ */
 export function columnize(id: string, fields: readonly FieldSpec[], data: unknown): TableResult {
   const no = (reason: string): TableResult => ({ ok: false, reason });
   if (!ID.test(id)) return no("The table id is not a plain id");
-  if (!Array.isArray(data)) return no("The data is not a list of rows");
-  if (data.length > MAX_ROWS) return no(`More than ${MAX_ROWS.toLocaleString("en-US")} rows`);
+  const source = isColumnSource(data) ? data : undefined;
+  if (!source && !Array.isArray(data)) return no("The data is not a list of rows or a column table");
+  const n = source ? source.numRows : (data as unknown[]).length;
+  if (!Number.isSafeInteger(n) || n < 0) return no("The column table has no row count");
+  if (n > MAX_ROWS) return no(`More than ${MAX_ROWS.toLocaleString("en-US")} rows`);
   if (fields.length === 0 || fields.length > MAX_COLUMNS) return no(`A table needs 1 to ${MAX_COLUMNS} columns`);
   const keys = new Set<string>();
   for (const f of fields) {
     if (keys.has(f.key)) return no(`Column "${f.key}" appears twice`);
     keys.add(f.key);
   }
-  const n = data.length;
-  for (let i = 0; i < n; i++) {
-    const row = data[i];
-    if (typeof row !== "object" || row === null || Array.isArray(row)) return no(`Row ${i} is not a record`);
+  if (!source) {
+    for (let i = 0; i < n; i++) {
+      const row = (data as unknown[])[i];
+      if (typeof row !== "object" || row === null || Array.isArray(row)) return no(`Row ${i} is not a record`);
+    }
   }
+  const reader = (key: string): ((i: number) => unknown) | undefined => {
+    if (!source) return (i) => ((data as unknown[])[i] as Record<string, unknown>)[key];
+    const vector = source.getChild(key);
+    return vector && typeof vector.get === "function" ? (i) => vector.get(i) : undefined;
+  };
   const columns: Column[] = [];
   for (const f of fields) {
+    const read = reader(f.key);
+    if (!read) return no(`The column table has no column "${f.key}"`);
     const base = { key: f.key, label: f.label, semantic: f.semantic, ...(f.unit ? { unit: f.unit } : {}) };
     if (MEASURES.has(f.semantic) || f.semantic === "year" || f.semantic === "time") {
       const values = new Float64Array(n);
       const missing = new Uint8Array(n);
       for (let i = 0; i < n; i++) {
-        const raw = (data[i] as Record<string, unknown>)[f.key];
+        let raw = read(i);
+        if (typeof raw === "bigint") {
+          const exact = fromBigInt(raw);
+          if (exact === undefined) return no(`Row ${i} has a ${f.label} too large to hold exactly`);
+          raw = exact;
+        }
+        if (raw instanceof Date) {
+          if (f.semantic !== "time") return no(`Row ${i} has a ${f.label} that is a date, not a number`);
+          raw = raw.getTime();
+        }
         let v: number | null | undefined;
         if (f.semantic === "time" && typeof raw === "string") {
           const t = /^\d{4}-\d{2}(-\d{2})?/.test(raw) ? Date.parse(raw.length === 7 ? `${raw}-01T00:00:00Z` : raw.length === 10 ? `${raw}T00:00:00Z` : raw) : NaN;
@@ -70,9 +111,9 @@ export function columnize(id: string, fields: readonly FieldSpec[], data: unknow
     } else {
       const values: (string | null)[] = new Array(n);
       for (let i = 0; i < n; i++) {
-        const raw = (data[i] as Record<string, unknown>)[f.key];
+        const raw = read(i);
         if (raw === null || raw === undefined) values[i] = null;
-        else if (typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean") values[i] = String(raw);
+        else if (typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") values[i] = String(raw);
         else return no(`Row ${i} has a ${f.label} that is not text`);
       }
       columns.push({ ...base, kind: "text", values });
@@ -144,6 +185,23 @@ export type Filter =
   | { readonly key: string; readonly op: "in"; readonly values: readonly string[] }
   | { readonly key: string; readonly op: "contains"; readonly text: string }
   | { readonly key: string; readonly op: "present" };
+
+/** A filter in words, as a reader would say it, with figures formatted as the column shows them. */
+export function filterText(table: ColumnTable, f: Filter): string {
+  const c = column(table, f.key);
+  const name = c?.label ?? f.key;
+  const fmt = (v: number) => (c && c.kind === "measure" ? formatValue(v, c.semantic, c.unit) : String(v));
+  switch (f.op) {
+    case "range":
+      return f.min !== undefined && f.max !== undefined ? `${name} is from ${fmt(f.min)} to ${fmt(f.max)}` : f.min !== undefined ? `${name} is at least ${fmt(f.min)}` : f.max !== undefined ? `${name} is at most ${fmt(f.max)}` : `${name} is any value`;
+    case "in":
+      return `${name} is ${f.values.join(" or ")}`;
+    case "contains":
+      return `${name} contains "${f.text}"`;
+    case "present":
+      return `${name} has a value`;
+  }
+}
 
 /** Rows that pass every filter, in table order. A filter on a column that is not there passes nothing. */
 export function filterIndex(table: ColumnTable, filters: readonly Filter[]): Uint32Array {
@@ -221,6 +279,8 @@ export interface AskSelection {
   readonly fields: readonly { readonly id: string; readonly label: string }[];
   /** Host-computed figures, used only with `includeFigures`. */
   readonly figures?: readonly { readonly label: string; readonly text: string }[];
+  /** The filters the reader's view had, in words ("Region contains North"): rows outside them were not seen. */
+  readonly filters?: readonly string[];
 }
 
 export interface AskContext {
@@ -238,6 +298,7 @@ export function askAbout(selection: AskSelection, options: { readonly includeFig
   const list = names.length <= 1 ? (names[0] ?? "the data") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const draft = options.question ?? `What explains ${list} over ${selection.span}?`;
   const lines = [`The reader selected ${selection.span} in "${selection.title}" (${selection.rows.toLocaleString("en-US")} ${selection.rows === 1 ? "row" : "rows"}), about ${list}.`];
+  if (selection.filters?.length) lines.push(`Only rows where ${selection.filters.join(" and ")} were shown; the selection is within those.`);
   const withFigures = options.includeFigures === true && (selection.figures?.length ?? 0) > 0;
   if (withFigures) lines.push(...selection.figures!.map((f) => `${f.label}: ${f.text}`));
   else lines.push("No figures are included; read them from the data you were given.");
