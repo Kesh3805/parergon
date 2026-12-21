@@ -233,3 +233,33 @@ test("the row read in the chart is the row the table is on, and the new view fad
   await live.getByRole("button", { name: "Chart", exact: true }).click();
   await expect(live.getByRole("status")).toContainText("Apr");
 });
+
+test("an artifact pinned to the dock opens in the drawer, and the pin says when a newer revision arrives", async ({ page }) => {
+  await page.goto("workspace/");
+  const live = page.locator('[data-live="dock"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  await live.getByRole("button", { name: "Pin Quarter revenue" }).click();
+  const dock = live.getByRole("navigation", { name: "Pinned" });
+  await expect(dock).toContainText("Current");
+  await live.getByRole("button", { name: "A correction arrives" }).click();
+  await expect(dock).toContainText("Revision 1; 2 is newer");
+  await dock.getByRole("button", { name: /^Quarter revenue/ }).click();
+  const drawer = live.getByRole("complementary", { name: "Quarter revenue" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("heading", { name: "Quarter revenue" })).toBeFocused();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dock-wide.png` : "test-results/dock-wide.png" });
+  await drawer.getByRole("tab", { name: "Data & lineage" }).click();
+  await expect(drawer).toContainText("Finance warehouse");
+  await drawer.getByRole("tab", { name: "Compare" }).click();
+  await expect(drawer).toContainText("revision 2 beside the pinned revision 1");
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dock-compare.png` : "test-results/dock-compare.png" });
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await live.getByRole("button", { name: "Open Revenue by month" }).click();
+  await expect(live.getByRole("complementary", { name: "Revenue by month" })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/dock-phone.png` : "test-results/dock-phone.png" });
+});

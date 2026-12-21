@@ -29,6 +29,9 @@ import { useBeforePaint } from "../arrival.js";
 import { useMotionCoordinator, type MotionEvent } from "../experience/index.js";
 import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
+import { PlaceActions, useWorkspace } from "./workspace.js";
+
+export { ParergonWorkspace, freshnessText, useWorkspace, type ParergonWorkspaceProps } from "./workspace.js";
 
 export * from "@parergon/core/runs";
 
@@ -212,7 +215,7 @@ const NOT_SHOWN: Record<"failed" | "refused" | "missing", string> = {
   missing: "never arrived",
 };
 
-function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
+function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; history?: boolean | undefined }) {
   const figure = useRef<HTMLElement>(null);
   useCoordinated(figure, artifact.state === "hydrated" ? "artifact.hydrate" : undefined, `artifact:${artifact.id}`, `${artifact.state}:${artifact.revision ?? 0}`);
   const kind = artifact.kind ?? "part";
@@ -248,6 +251,7 @@ function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
     );
   }
   const lineage = artifact.lineage;
+  const ws = useWorkspace();
   return (
     <figure
       ref={figure}
@@ -273,9 +277,9 @@ function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
         data={artifact.data as never}
         mode="planned"
       />
-      {lineage ? (
+      {lineage || ws ? (
         <figcaption className="prg-run-lineage">
-          {[
+          {lineage ? <span className="prg-run-source">{[
             lineage.source,
             lineage.asOf ? `as of ${day(lineage.asOf)}` : null,
             lineage.rowCount !== undefined
@@ -283,8 +287,9 @@ function Place({ artifact, run }: { artifact: Artifact; run: RunState }) {
               : null,
           ]
             .filter(Boolean)
-            .join(", ")}
-          {lineage.query ? (
+            .join(", ")}</span> : null}
+          {ws ? <PlaceActions runId={run.runId} artifact={artifact} history={history} /> : null}
+          {lineage?.query ? (
             <details>
               <summary>Query</summary>
               <pre>
@@ -318,7 +323,8 @@ export function ParergonRun({
   streaming,
   history,
 }: ParergonRunProps): ReactNode {
-  useParergon();
+  // The run's own lines (steps, lineage, Pin and Open) wear the provider's theme, as messages do.
+  const { theme, brandStyle, brandName, motion } = useParergon();
   // Nothing on the page at the first commit arrived while anyone watched: it is simply there.
   const watched = useRef({ current: false }).current;
   useEffect(() => {
@@ -334,7 +340,7 @@ export function ParergonRun({
   const rest = run.order.filter((id) => !placed.has(id));
   return (
     <LiveRun.Provider value={watched}>
-    <div className="prg-run" data-status={run.status} data-history={history || undefined}>
+    <div className="prg-message prg-run" data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} data-status={run.status} data-history={history || undefined}>
       <Steps run={run} />
       {segments.map((segment, i) =>
         "text" in segment ? (
@@ -359,12 +365,13 @@ export function ParergonRun({
             key={segment.artifactId}
             artifact={run.artifacts[segment.artifactId]!}
             run={run}
+            history={history}
           />
         ) : // An anchor to nothing the run knows is left out, not shown as brackets.
         null,
       )}
       {rest.map((id) => (
-        <Place key={id} artifact={run.artifacts[id]!} run={run} />
+        <Place key={id} artifact={run.artifacts[id]!} run={run} history={history} />
       ))}
       {run.status === "incomplete" ||
       run.status === "error" ||

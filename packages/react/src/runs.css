@@ -266,3 +266,407 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* The workspace: the conversation, the dock above it, and the drawer beside it (ADR-043) ---------- */
+.prg-ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.prg-ws[data-drawer="open"] {
+  grid-template-columns: minmax(0, 1fr) var(--prg-drawer-w, 440px);
+}
+.prg-ws-main {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Pin and Open on an artifact, quiet until wanted. */
+.prg-run-source {
+  min-width: 0;
+}
+.prg-place-acts {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.prg-place-acts button,
+.prg-ws-acts button,
+.prg-ws-pick button {
+  font: inherit;
+  font-size: var(--prg-size-label);
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--prg-muted);
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.prg-place-acts, .prg-ws-acts, .prg-ws-pick) button:hover {
+    background: var(--prg-track);
+    color: var(--prg-text);
+  }
+}
+:is(.prg-place-acts, .prg-ws-acts, .prg-ws-pick) button[aria-pressed="true"],
+.prg-place-acts button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--prg-accent) 14%, transparent);
+  color: var(--prg-text);
+}
+:is(.prg-place-acts, .prg-ws-acts, .prg-ws-pick, .prg-ws-tabs) button:active,
+.prg-dock button:active {
+  scale: 0.97;
+}
+
+/* The dock: pins as a row of rounded tabs that scrolls sideways, never wraps into a wall. */
+.prg-dock ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.prg-dock li {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  max-width: 260px;
+  border-radius: 16px;
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  scroll-snap-align: start;
+}
+.prg-dock-open {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 4px 8px 14px;
+  border: 0;
+  border-radius: 16px 0 0 16px;
+  background: transparent;
+  color: var(--prg-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: scale 160ms var(--prg-ease);
+}
+.prg-dock-open[aria-current="true"] .prg-dock-title {
+  color: var(--prg-accent);
+}
+.prg-dock-title {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 560;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.prg-dock-fresh, .prg-ws-fresh) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--prg-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+:is(.prg-dock-fresh, .prg-ws-fresh) i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--prg-muted);
+}
+:is(.prg-dock li, .prg-ws-fresh)[data-freshness="current"] i {
+  background: var(--prg-success);
+}
+:is(.prg-dock li, .prg-ws-fresh)[data-freshness="stale"] i {
+  background: var(--prg-warning);
+}
+:is(.prg-dock-unpin, .prg-ws-close) {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--prg-muted);
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+:is(.prg-dock-unpin, .prg-ws-close) svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.prg-dock-unpin, .prg-ws-close):hover {
+    background: var(--prg-track);
+    color: var(--prg-text);
+  }
+}
+
+/* The drawer: beside the conversation, sticky while it scrolls, sized by layout. */
+.prg-ws-drawer {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-height: calc(100dvh - 24px);
+  min-width: 0;
+  border-radius: var(--prg-radius);
+  background: var(--prg-surface);
+  box-shadow: var(--prg-raise);
+  color: var(--prg-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prg-ws-drawer {
+    transition: opacity 260ms var(--prg-ease), translate 320ms var(--prg-ease);
+  }
+  @starting-style {
+    .prg-ws-drawer {
+      opacity: 0;
+      translate: 24px 0;
+    }
+  }
+  [dir="rtl" i] .prg-ws-drawer {
+    @starting-style {
+      translate: -24px 0;
+    }
+  }
+}
+.prg-ws-edge {
+  position: absolute;
+  inset-block: 24px;
+  inset-inline-start: -12px;
+  width: 12px;
+  border-radius: 999px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.prg-ws-edge::after {
+  position: absolute;
+  inset-block: 40%;
+  inset-inline-start: 4px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  content: "";
+  transition: background-color 160ms var(--prg-ease), inset 200ms var(--prg-ease);
+}
+.prg-ws-edge:is(:hover, :focus-visible, :active)::after {
+  inset-block: 30%;
+  background: color-mix(in srgb, var(--prg-accent) 45%, transparent);
+}
+.prg-ws-edge:focus-visible {
+  outline: none;
+}
+.prg-ws-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 12px 10px 20px;
+}
+.prg-ws-name {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.prg-ws-name h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.prg-ws-name h2:focus {
+  outline: none;
+}
+.prg-ws-name p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-ws-kind::first-letter {
+  text-transform: uppercase;
+}
+.prg-ws-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.prg-ws-close {
+  margin-inline-end: 0;
+}
+.prg-ws-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 16px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  justify-self: start;
+}
+.prg-ws-tabs button {
+  font: inherit;
+  font-size: var(--prg-size-label);
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--prg-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-ws-tabs button[aria-selected="true"] {
+  background: var(--prg-surface);
+  color: var(--prg-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+.prg-ws-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 0 0 var(--prg-radius) var(--prg-radius);
+}
+.prg-ws-body:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--prg-accent) 50%, transparent);
+  outline-offset: -4px;
+}
+.prg-ws-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-ws-quiet {
+  margin: 0 0 6px;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+.prg-ws-data {
+  display: grid;
+  gap: 18px;
+}
+.prg-ws-data dl {
+  display: grid;
+  margin: 0;
+}
+.prg-ws-data dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--prg-track);
+  font-size: 0.875rem;
+}
+.prg-ws-data dt {
+  color: var(--prg-muted);
+}
+.prg-ws-data dd {
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.prg-ws-data h3 {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.prg-ws-data pre {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 280px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--prg-track);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.prg-ws-compare {
+  display: grid;
+  gap: 14px;
+}
+.prg-ws-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.prg-ws-notes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px 10px 30px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--prg-warning) 10%, transparent);
+  font-size: var(--prg-size-label);
+}
+.prg-ws-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.prg-ws-pair figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.prg-ws-pair figcaption {
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
+
+/* No room beside the conversation: the drawer is a sheet from the bottom. */
+.prg-ws[data-narrow][data-drawer="open"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.prg-ws[data-narrow] .prg-ws-drawer {
+  position: fixed;
+  inset: auto 8px 8px;
+  width: auto;
+  max-width: 640px;
+  margin-inline: auto;
+  z-index: 40;
+  max-height: min(78dvh, 640px);
+  box-shadow: var(--prg-raise), 0 -20px 60px -20px rgb(0 0 0 / 35%);
+}
+.prg-ws[data-narrow] .prg-ws-edge {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .prg-ws[data-narrow] .prg-ws-drawer {
+      translate: 0 32px;
+    }
+  }
+}
+.prg-experience[data-prg-reduce] .prg-ws-drawer {
+  transition: none;
+}

@@ -604,3 +604,119 @@ export function compileArtifact(id: string, spec: TypedArtifact): Surface {
       return root("Table", { caption: spec.caption, rows: { path: spec.path }, columns: spec.columns });
   }
 }
+
+/* The dock: artifacts kept beside the conversation (ADR-043) ---------------------------------- */
+
+/**
+ * An artifact kept on the dock: a copy of one revision, under the same identity (run and artifact id)
+ * and with the same lineage. Pinning never changes what the artifact is or where it came from.
+ */
+export interface Pin {
+  /** `${runId}/${artifactId}`: the artifact's identity, which pinning keeps. */
+  readonly key: string;
+  readonly runId: string;
+  readonly artifactId: string;
+  readonly revision: number;
+  readonly kind?: string;
+  readonly title?: string;
+  readonly surface: Surface;
+  readonly data: JsonValue;
+  readonly lineage?: Lineage;
+  /** When the reader pinned it, ISO 8601, from the host's clock. */
+  readonly pinnedAt: string;
+}
+
+export interface Dock {
+  readonly pins: readonly Pin[];
+}
+
+/** More than this and the oldest pin makes room: a dock is a shelf, not an archive. */
+export const MAX_PINS = 24;
+
+export const emptyDock = (): Dock => ({ pins: [] });
+export const pinKey = (runId: string, artifactId: string): string => `${runId}/${artifactId}`;
+
+/**
+ * Keeps a hydrated artifact on the dock. Pinning the same artifact again replaces its copy with this
+ * revision and keeps its place; anything not hydrated is not pinned.
+ */
+export function pinArtifact(dock: Dock, runId: string, artifact: Artifact, pinnedAt: string): Dock {
+  if (artifact.state !== "hydrated" || !artifact.surface || artifact.revision === undefined) return dock;
+  const pin: Pin = {
+    key: pinKey(runId, artifact.id),
+    runId,
+    artifactId: artifact.id,
+    revision: artifact.revision,
+    surface: artifact.surface,
+    data: artifact.data ?? null,
+    pinnedAt,
+    ...pick(artifact, "kind", "title", "lineage"),
+  };
+  const at = dock.pins.findIndex((p) => p.key === pin.key);
+  if (at >= 0) return { pins: dock.pins.map((p, i) => (i === at ? pin : p)) };
+  return { pins: [...dock.pins, pin].slice(-MAX_PINS) };
+}
+
+export const unpin = (dock: Dock, key: string): Dock => ({ pins: dock.pins.filter((p) => p.key !== key) });
+
+/**
+ * What a pinned copy is, next to what the conversation now holds:
+ * - current: the run still shows this artifact at this revision.
+ * - stale: the run has a newer revision; the pin is a snapshot of an earlier one.
+ * - historical: no live run shows it (a restored or closed conversation); it is what it was.
+ */
+export type Freshness = { readonly kind: "current" } | { readonly kind: "stale"; readonly latest: number } | { readonly kind: "historical" };
+
+export function freshness(pin: Pin, live: Artifact | undefined): Freshness {
+  if (!live || live.state !== "hydrated" || live.revision === undefined) return { kind: "historical" };
+  if (live.revision > pin.revision) return { kind: "stale", latest: live.revision };
+  return { kind: "current" };
+}
+
+export interface DockSnapshot {
+  readonly v: typeof RUN_PROTOCOL_VERSION;
+  readonly pins: readonly Pin[];
+}
+
+export const serializeDock = (dock: Dock): DockSnapshot => ({ v: RUN_PROTOCOL_VERSION, pins: dock.pins });
+
+/**
+ * Rebuilds a dock that came back from storage, so untrusted, as a run snapshot is (R8): every field is
+ * checked and every surface validated again. A pin that no longer passes is dropped and said so.
+ */
+export function hydrateDock(snapshot: unknown, config: RunConfig = {}): { dock: Dock; diagnostics: Diagnostic[] } {
+  const limits = config.limits ?? DEFAULT_LIMITS;
+  const diagnostics: Diagnostic[] = [];
+  if (!isPlainObject(snapshot) || snapshot.v !== RUN_PROTOCOL_VERSION || !Array.isArray(snapshot.pins) || snapshot.pins.length > MAX_PINS) {
+    return { dock: emptyDock(), diagnostics: [diag("event.invalid", "error", "Dock snapshot refused")] };
+  }
+  const pins: Pin[] = [];
+  for (const raw of snapshot.pins as unknown[]) {
+    const ok =
+      isPlainObject(raw) &&
+      isValidId(raw.runId, limits) &&
+      isValidId(raw.artifactId, limits) &&
+      raw.key === pinKey(raw.runId as string, raw.artifactId as string) &&
+      count(raw.revision) &&
+      typeof raw.pinnedAt === "string" &&
+      !Number.isNaN(Date.parse(raw.pinnedAt)) &&
+      isSurfaceShape(raw.surface) &&
+      hasOwn(raw, "data") &&
+      checkJsonValue(raw.data, limits) === undefined &&
+      optional(raw, "kind", (v) => words(v, 40)) &&
+      optional(raw, "title", (v) => words(v, 300)) &&
+      optional(raw, "lineage", isLineage) &&
+      !pins.some((p) => p.key === raw.key);
+    if (!ok) {
+      diagnostics.push(diag("event.invalid", "error", "A pin in the dock snapshot was dropped"));
+      continue;
+    }
+    const refused = checkSurface(raw.surface as Surface, raw.runId as string, config);
+    if (refused) {
+      diagnostics.push(diag("surface.invalid", "error", `Pinned "${raw.artifactId as string}" was refused`), ...refused);
+      continue;
+    }
+    pins.push({ ...(pick(raw as unknown as Pin, "key", "runId", "artifactId", "revision", "surface", "data", "pinnedAt", "kind", "title", "lineage") as Pin) });
+  }
+  return { dock: { pins }, diagnostics };
+}

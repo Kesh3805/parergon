@@ -32,4 +32,25 @@ import "@parergon/react/grid.css";
 
 On a chart, drag across the plot, or focus it and use Shift with the arrow keys.
 
-Not built yet: a drawer that keeps artifacts beside the chat, filters in the header, and Arrow tables. Not measured: scrolling speed on a slow phone.
+Not built yet: filters in the header, and Arrow tables. Not measured: scrolling speed on a slow phone.
+
+## Keep an artifact: the dock and the drawer
+
+In a chat, a chart scrolls away with the turn that made it. Inside a `ParergonWorkspace`, every artifact that has arrived gets **Pin** and **Open**. Pin it and try the correction:
+
+::example dock
+
+- **The dock** keeps a copy of the revision you pinned, under the same identity (run and artifact id) and with its lineage. Each pin says what it is: **Current** while the conversation still shows that revision, **Revision 1; 2 is newer** once a newer one arrives (Update pin takes it), and **As of** its data's date when it came from a restored conversation (`<ParergonRun history>`), because nothing live stands behind it.
+- **The drawer** opens beside the conversation, which narrows rather than being covered. **Explore** draws the artifact with room. **Data & lineage** says where its figures came from: source, as of, rows, revisions, the query as the host described it (shown, never run), and the data itself. **Compare** sets two pins side by side, or a pinned revision beside the newer one, and says when they come from different sources or times.
+- Escape closes it and puts focus back where you were. Its edge is a separator: drag it, or focus it and use the arrow keys. It is sized by ordinary layout, so charts inside fit with their own ResizeObserver; no transition has to finish first. On a narrow screen it is a sheet from the bottom.
+
+Keep the dock yourself to store it: pass `dock` and `onDockChange`, save `serializeDock(dock)`, and bring it back with `hydrateDock`. A dock that comes back is untrusted: every pin is checked again, like a run snapshot, and one that no longer passes is dropped and reported. A dock holds at most 24 pins; the oldest makes room.
+
+```tsx
+import { ParergonRun, ParergonWorkspace } from "@parergon/react/runs";
+
+<ParergonWorkspace dock={dock} onDockChange={setDock}>
+  <ParergonRun run={run} text={text} />
+</ParergonWorkspace>
+```
+
