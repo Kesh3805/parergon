@@ -73,7 +73,8 @@ it("shows the words of a type it does not draw yet, never a blank", async () => 
   const el: HTMLElement = f.nativeElement;
   expect(el.querySelector("h2.prg-heading")!.textContent).toBe("Summary");
   expect(el.querySelector(".prg-callout")!.getAttribute("role")).toBe("note");
-  expect(standardRegistry.has("LineChart")).toBe(false);
+  expect(standardRegistry.has("LineChart")).toBe(true);
+  expect(standardRegistry.has("Tabs")).toBe(false);
 });
 
 it("plain text is shown as it is", async () => {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, forwardRef, input } from "@angular/core";
 import type { Frame } from "@parergon/core";
+import { PrgChart, PrgSparkline } from "./chart.component.js";
 import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
 
 /**
@@ -10,7 +11,7 @@ import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
 @Component({
   selector: "prg-node",
   // It draws its own children; said outright, so every compiler finds it.
-  imports: [forwardRef(() => PrgNode)],
+  imports: [forwardRef(() => PrgNode), PrgChart, PrgSparkline],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "prg-node", "[attr.data-prg-node]": "id()", "[attr.data-prg-type]": "node()?.type" },
   template: `
@@ -124,6 +125,10 @@ import { columns, ICONS, keyValue, kpi, progress, table } from "./view.js";
               </dl>
             </section>
           }
+          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" /> }
+          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" /> }
+          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" /> }
+          @case ("Sparkline") { <prg-sparkline [props]="n.props" /> }
           @case ("Progress") {
             @let pr = progressView()!;
             <div class="prg-progress">
@@ -168,4 +173,4 @@ export class PrgNode {
 }
 
 /** The types this renderer draws; the rest show their words until they are built. */
-export const DRAWN: ReadonlySet<string> = new Set(["Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Section", "Divider", "Kpi", "Table", "KeyValue", "Progress"]);
+export const DRAWN: ReadonlySet<string> = new Set(["Heading", "Text", "Callout", "Stack", "Row", "Grid", "Card", "Section", "Divider", "Kpi", "Table", "KeyValue", "Progress", "LineChart", "BarChart", "DonutChart", "Sparkline"]);

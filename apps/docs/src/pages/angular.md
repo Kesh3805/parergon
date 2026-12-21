@@ -7,8 +7,11 @@ It is new, and smaller than the React package. What it draws today:
 | Words | Heading, Text, Callout |
 | Layout | Stack, Row, Grid, Card, Section, Divider |
 | Figures | Kpi, Table, KeyValue, Progress |
+| Charts | LineChart, BarChart, DonutChart, Sparkline |
 
-The rest of the catalog is not drawn yet: charts, Markdown, forms and controls, actions, the grid, runs and the workspace. Text shows as plain paragraphs. A component this package does not know shows its words, never a blank, and its definitions refuse it, so a model told about these types cannot use the others.
+Charts are drawn from geometry in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`): ticks, paths, bars, slices, labels and the sentence a screen reader hears. A test in the React package holds React's charts to the same numbers, so a chart reads the same in both. As in React, a chart redraws at the width it is given, pointing at it reads the values out where a legend would be, every chart keeps its data table, and a chart that would mislead (parts that are not a whole, more series than can be told apart, one point for a line) is replaced by its table, saying why.
+
+The rest of the catalog is not drawn yet: the chart workspace (`@parergon/react/viz`), Markdown, forms and controls, actions, the grid, runs and the workspace. Text shows as plain paragraphs. A component this package does not know shows its words, never a blank, and its definitions refuse it, so a model told about these types cannot use the others.
 
 ## Install
 

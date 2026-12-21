@@ -6,6 +6,12 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `@parergon/angular` draws LineChart, BarChart, DonutChart and Sparkline, from chart geometry now in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`, `niceTicks`). A test holds React's charts to the same paths, bars, labels and summaries.
+
+### Fixed
+
+- A donut chart in a narrow card answered to the whole message's width and squeezed its legend into a thin column. It now answers to its own width.
+
 - `@parergon/angular` (new, Angular 22): `<parergon-message>` draws Heading, Text, Callout, Stack, Row, Grid, Card, Section, Divider, Kpi, Table, KeyValue and Progress, from a finished message or a streaming store, with signals and `OnPush`. Published in Angular's partial format. Charts, Markdown, controls and actions are not drawn yet (ADR-044).
 - `@parergon/core/catalog`: the schema builder, number formatting and the definitions of the standard components, shared by every renderer. A test holds React's definitions equal to these.
 - `@parergon/core/runs` and `@parergon/react/runs`: runs beside the message stream. A place held at its final size for each artifact, every attempt at a step kept, `[[artifact:id]]` anchors in prose, reset, and snapshots that are checked again on resume. Typed artifacts compile into ordinary plans (ADR-039).

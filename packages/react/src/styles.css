@@ -1262,6 +1262,19 @@ svg[data-pointed] .prg-bar:not([data-on]),
 svg:has(.prg-bar) .prg-cursor {
   display: none;
 }
+/* A donut answers to its own width, not the message's: in a half-width card its parts go under it. */
+.prg-chart[data-parts] {
+  container: prg-chart / inline-size;
+}
+@container prg-chart (max-width: 359px) {
+  .prg-chart[data-parts] .prg-chart-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prg-chart[data-parts] .prg-plot {
+    width: 132px;
+    margin-inline: auto;
+  }
+}
 .prg-chart[data-parts] .prg-chart-main {
   display: grid;
   grid-template-columns: clamp(104px, 34cqi, 168px) minmax(0, 1fr);

@@ -18,7 +18,11 @@ const answer = {
         revision: 0,
         rootId: "root",
         nodes: {
-          root: { id: "root", type: "Stack", props: {}, children: ["kpis", "table", "note"] },
+          root: { id: "root", type: "Stack", props: {}, children: ["kpis", "trend", "split", "table", "note"] },
+          trend: { id: "trend", type: "LineChart", props: { title: "Revenue by month", data: { path: "/months" }, x: "month", y: ["north", "south"], labels: ["North", "South"], unit: "USD" } },
+          split: { id: "split", type: "Grid", props: { columns: 2 }, children: ["bars", "mix"] },
+          bars: { id: "bars", type: "BarChart", props: { title: "Churn by plan", data: { path: "/plans" }, x: "plan", y: ["churn"], unit: "%" } },
+          mix: { id: "mix", type: "DonutChart", props: { title: "Revenue by channel", data: { path: "/channels" }, label: "channel", value: "revenue", unit: "USD" } },
           kpis: { id: "kpis", type: "Grid", props: { columns: 3 }, children: ["rev", "churn", "nps"] },
           rev: { id: "rev", type: "Kpi", props: { label: "Revenue", value: { path: "/revenue" }, unit: "USD", delta: { path: "/change" }, deltaLabel: "vs Q2", goodWhen: "up" } },
           churn: { id: "churn", type: "Kpi", props: { label: "Churn", value: { path: "/churn" }, unit: "%", delta: { path: "/churnChange" }, goodWhen: "down" } },
@@ -37,6 +41,9 @@ const data = {
   churn: 2.1,
   churnChange: -0.3,
   nps: null,
+  months: ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"].map((month, i) => ({ month, north: 590_000 + i * 21_000 + (i === 3 ? -38_000 : 0), south: 452_000 + i * 6_000 })),
+  plans: [{ plan: "Starter", churn: 3.8 }, { plan: "Team", churn: 2.2 }, { plan: "Business", churn: 1.4 }, { plan: "Enterprise", churn: 0.6 }],
+  channels: [{ channel: "Direct", revenue: 2_610_000 }, { channel: "Partners", revenue: 1_390_000 }, { channel: "Online", revenue: 812_000 }],
   regions: [
     { region: "North", revenue: 1_920_000, share: 39.9 },
     { region: "South", revenue: 1_410_000, share: 29.3 },

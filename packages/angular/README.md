@@ -2,7 +2,7 @@
 
 Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.
 
-It is new and smaller than `@parergon/react`. It draws Heading, Text, Callout, Stack, Row, Grid, Card, Section, Divider, Kpi, Table, KeyValue and Progress. Charts, Markdown, controls, actions, the grid and the workspace are not drawn yet. Messages are checked by the same definitions React uses (`@parergon/core/catalog`).
+It is new and smaller than `@parergon/react`. It draws Heading, Text, Callout, Stack, Row, Grid, Card, Section, Divider, Kpi, Table, KeyValue, Progress, LineChart, BarChart, DonutChart and Sparkline. The chart workspace, Markdown, controls, actions, the grid and the workspace are not drawn yet. Messages are checked by the same definitions React uses (`@parergon/core/catalog`).
 
 ```ts
 import { ParergonMessage } from "@parergon/angular";

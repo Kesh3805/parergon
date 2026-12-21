@@ -8,6 +8,8 @@ import { s } from "./schema.js";
 
 const tone = (...v: string[]) => s.literal(...v).optional();
 const gap = () => s.literal("sm", "md", "lg").optional();
+const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional() });
+const chart = { bindable: ["data"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } } as const;
 const container = (type: string, props: ReturnType<typeof s.object>): ComponentDefinition => ({ type, role: "layout", props, children: "any", bindable: [] });
 
 export const standardDefinitions = {
@@ -40,6 +42,10 @@ export const standardDefinitions = {
   },
   KeyValue: { type: "KeyValue", role: "data", props: s.object({ title: s.string().optional(), data: s.any(), fields: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional() })).optional() }), bindable: ["data"], requiresBinding: ["data"] },
   Progress: { type: "Progress", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"] },
+  LineChart: { type: "LineChart", role: "data", props: xy, ...chart },
+  BarChart: { type: "BarChart", role: "data", props: xy, ...chart },
+  DonutChart: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional() }), ...chart },
+  Sparkline: { type: "Sparkline", role: "data", props: s.object({ label: s.string(), data: s.array(s.any()), y: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"] },
 } as const satisfies Record<string, ComponentDefinition>;
 
 export type StandardType = keyof typeof standardDefinitions;

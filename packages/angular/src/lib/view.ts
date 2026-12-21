@@ -13,6 +13,7 @@ export const ICONS = {
   success: "M8 14A6 6 0 108 2a6 6 0 000 12zM5.5 8.2l1.8 1.8 3.2-3.8",
   warning: "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.01",
   danger: "M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.8v3.8M8 11v.01",
+  table: "M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6",
 } as const;
 
 /** A figure, or the words for why there is none: "No value" is not "Not available". */
