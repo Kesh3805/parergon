@@ -34,10 +34,10 @@ let server;
 
 try {
   console.log("Packing");
-  for (const name of ["core", "react"]) run(`pnpm pack --pack-destination "${work}"`, join(root, "packages", name));
+  for (const name of ["core", "markdown", "react"]) run(`pnpm pack --pack-destination "${work}"`, join(root, "packages", name));
   const tars = readdirSync(work).filter((f) => f.endsWith(".tgz"));
   const tar = (name) => `file:${join(work, tars.find((f) => f.startsWith(`parergon-${name}-`))).replace(/\\/g, "/")}`;
-  const own = { "@parergon/core": tar("core"), "@parergon/react": tar("react") };
+  const own = { "@parergon/core": tar("core"), "@parergon/markdown": tar("markdown"), "@parergon/react": tar("react") };
 
   const entries = ["core", "react"].flatMap((name) => Object.keys(manifest(name).exports).map((path) => `@parergon/${name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
   const modules = entries.filter((p) => !p.endsWith(".css"));
@@ -47,8 +47,8 @@ try {
     const app = join(work, `react-${react}`);
     mkdirSync(join(app, "src"), { recursive: true });
     const write = (path, text) => writeFileSync(join(app, path), text);
-    // React's own package needs @parergon/core by version, and it is on no registry yet.
-    write("package.json", JSON.stringify({ name: "a-stranger", private: true, type: "module", dependencies: { ...own, react, "react-dom": react }, devDependencies: { ...dev, "@types/react": types[0], "@types/react-dom": types[1] }, overrides: { "@parergon/core": own["@parergon/core"] } }, null, 2));
+    // React's own package needs @parergon/core and @parergon/markdown by version, and they are on no registry yet.
+    write("package.json", JSON.stringify({ name: "a-stranger", private: true, type: "module", dependencies: { ...own, react, "react-dom": react }, devDependencies: { ...dev, "@types/react": types[0], "@types/react-dom": types[1] }, overrides: { "@parergon/core": own["@parergon/core"], "@parergon/markdown": own["@parergon/markdown"] } }, null, 2));
     run("npm install --no-audit --no-fund --loglevel=error", app);
     const installed = JSON.parse(readFileSync(join(app, "node_modules/@parergon/react/package.json"), "utf8"));
     check("installs with npm, and asks for a real version of core", installed.dependencies["@parergon/core"] === manifest("core").version, installed.dependencies["@parergon/core"]);
@@ -94,7 +94,7 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
   const example = join(work, "ai-sdk");
   cpSync(join(root, "examples/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
   const pkg = JSON.parse(readFileSync(join(example, "package.json"), "utf8"));
-  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, ...own }, overrides: { "@parergon/core": own["@parergon/core"] } }, null, 2));
+  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, ...own }, overrides: { "@parergon/core": own["@parergon/core"], "@parergon/markdown": own["@parergon/markdown"] } }, null, 2));
   run("npm install --no-audit --no-fund --loglevel=error", example);
   run("npx tsc", example);
   run("npx vite build", example);

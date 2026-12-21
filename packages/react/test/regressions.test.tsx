@@ -10,7 +10,7 @@ import { niceTicks } from "../src/charts/index.js";
 import { checkBrand } from "../src/brand-check.js";
 import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "../src/index.js";
 import { Markdown } from "../src/markdown/index.js";
-import { readDollars } from "../src/markdown/dollars.js";
+import { readDollars } from "@parergon/markdown";
 
 const reg = registryFromCatalog(defaultCatalog);
 const kpiNodes = { k: { id: "k", type: "Kpi", props: { label: "Rev", value: { path: "/v" } } } };
