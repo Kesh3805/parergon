@@ -31,7 +31,7 @@ import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
 import { PlaceActions, useWorkspace } from "./workspace.js";
 
-export { ParergonWorkspace, freshnessText, useWorkspace, type ParergonWorkspaceProps } from "./workspace.js";
+export { ParergonWorkspace, exportArtifact, freshnessText, useWorkspace, type ArtifactRecord, type ParergonWorkspaceProps } from "./workspace.js";
 
 export * from "@parergon/core/runs";
 

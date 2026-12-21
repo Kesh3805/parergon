@@ -1,9 +1,9 @@
 /** The workspace: pin an artifact to the dock, open it in the drawer, and always say how fresh it is. */
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { defaultCatalog, ParergonProvider, registryFromCatalog } from "../src/index.js";
-import { compileArtifact, createRunStore, ParergonRun, ParergonWorkspace, useRun, type RunEvent } from "../src/runs/index.js";
+import { compileArtifact, createRunStore, exportArtifact, ParergonRun, ParergonWorkspace, useRun, type RunEvent } from "../src/runs/index.js";
 
 afterEach(cleanup);
 const registry = registryFromCatalog(defaultCatalog);
@@ -112,4 +112,30 @@ it("a pin from a restored conversation is historical, never current", () => {
   view(story(), true);
   fireEvent.click(screen.getByRole("button", { name: "Pin Revenue" }));
   expect(within(dock()!).getByRole("button", { name: /^Revenue/ }).textContent).toContain("As of Dec 1, 2026");
+});
+
+it("exports an artifact as data with its lineage, and promotes it only when the app says what that means", () => {
+  const onPromote = vi.fn();
+  const store = story();
+  render(
+    <ParergonProvider registry={defaultCatalog}>
+      <ParergonWorkspace onPromote={onPromote} promoteLabel="Add to report">
+        <Live store={store} />
+      </ParergonWorkspace>
+    </ParergonProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Open Revenue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
+  expect(onPromote.mock.calls[0]![0]).toMatchObject({ runId: "r", artifactId: "rev", revision: 1, data: { total: 412000 }, lineage: { source: "Finance warehouse" } });
+  const file = JSON.parse(exportArtifact(onPromote.mock.calls[0]![0]));
+  expect(file).toMatchObject({ parergon: "artifact", v: 1, artifactId: "rev", data: { total: 412000 }, lineage: { asOf: "2026-12-01" } });
+  expect(file.key).toBeUndefined();
+});
+
+it("has no promote button unless the app asks for one", () => {
+  view(story());
+  fireEvent.click(screen.getByRole("button", { name: "Open Revenue" }));
+  expect(screen.queryByRole("button", { name: "Promote" })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Data & lineage" }));
+  expect(screen.getByRole("button", { name: "Download JSON" })).toBeTruthy();
 });

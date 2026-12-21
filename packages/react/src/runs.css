@@ -609,6 +609,26 @@
   overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
+.prg-ws-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prg-ws-export {
+  font: inherit;
+  font-size: var(--prg-size-label);
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--prg-track);
+  color: var(--prg-text);
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-ws-export:active {
+  scale: 0.97;
+}
 .prg-ws-compare {
   display: grid;
   gap: 14px;

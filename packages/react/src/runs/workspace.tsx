@@ -51,7 +51,30 @@ interface Live {
   readonly history: boolean;
 }
 
+/** What the host receives when the reader promotes an artifact: this revision, with its lineage. */
+export interface ArtifactRecord {
+  readonly key: string;
+  readonly runId: string;
+  readonly artifactId: string;
+  readonly revision: number;
+  readonly kind?: string | undefined;
+  readonly title?: string | undefined;
+  readonly surface: NonNullable<Artifact["surface"]>;
+  readonly data: unknown;
+  readonly lineage?: Artifact["lineage"];
+}
+
+/**
+ * The file an export gives the reader: the artifact as data, never a picture of it, so the figures
+ * stay figures and the lineage goes with them.
+ */
+export function exportArtifact(record: ArtifactRecord): string {
+  const { key: _, ...rest } = record;
+  return JSON.stringify({ parergon: "artifact", v: 1, ...rest }, null, 2);
+}
+
 interface WorkspaceValue {
+  readonly promote?: { readonly label: string; readonly run: (record: ArtifactRecord) => void } | undefined;
   readonly dock: Dock;
   readonly live: ReadonlyMap<string, Live>;
   readonly open: string | null;
@@ -78,6 +101,13 @@ export interface ParergonWorkspaceProps {
   readonly drawerWidth?: number;
   /** Shown above the dock's pins; default "Pinned". */
   readonly label?: string;
+  /**
+   * What promoting means in your app (adding to a report, a dashboard, a case). With it, the drawer
+   * has a button named by `promoteLabel` that hands you the artifact; without it, there is none.
+   */
+  readonly onPromote?: (record: ArtifactRecord) => void;
+  /** Default "Promote". Name it for what it does: "Add to report". */
+  readonly promoteLabel?: string;
 }
 
 const MIN_W = 320;
@@ -86,7 +116,7 @@ const MAX_W = 760;
 const MAIN_MIN = 420;
 const clampW = (w: number) => Math.round(Math.min(MAX_W, Math.max(MIN_W, w)));
 
-export function ParergonWorkspace({ children, dock: given, defaultDock, onDockChange, now = () => new Date(), drawerWidth = 440, label = "Pinned" }: ParergonWorkspaceProps): ReactNode {
+export function ParergonWorkspace({ children, dock: given, defaultDock, onDockChange, now = () => new Date(), drawerWidth = 440, label = "Pinned", onPromote, promoteLabel = "Promote" }: ParergonWorkspaceProps): ReactNode {
   const [own, setOwn] = useState<Dock>(defaultDock ?? emptyDock());
   const dock = given ?? own;
   const dockRef = useRef(dock);
@@ -128,6 +158,7 @@ export function ParergonWorkspace({ children, dock: given, defaultDock, onDockCh
       dock,
       live,
       open,
+      promote: onPromote ? { label: promoteLabel, run: onPromote } : undefined,
       see,
       pin: (runId, artifact) => change(pinArtifact(dockRef.current, runId, artifact, clock.current().toISOString())),
       unpin: (key) => change(unpin(dockRef.current, key)),
@@ -136,7 +167,7 @@ export function ParergonWorkspace({ children, dock: given, defaultDock, onDockCh
         setOpen(key);
       },
     }),
-    [dock, live, open, change, see],
+    [dock, live, open, change, see, onPromote, promoteLabel],
   );
 
   const close = useCallback(() => {
@@ -275,6 +306,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 interface Shown {
   readonly key: string;
   readonly runId: string;
+  readonly artifactId: string;
   readonly kind?: string | undefined;
   readonly title?: string | undefined;
   readonly revision: number;
@@ -287,10 +319,10 @@ interface Shown {
 function shownOf(s: Subject): Shown {
   if (s.live) {
     const a = s.live.artifact;
-    return { key: s.key, runId: s.live.runId, kind: a.kind, title: a.title, revision: a.revision ?? 0, surface: a.surface!, data: a.data ?? null, lineage: a.lineage };
+    return { key: s.key, runId: s.live.runId, artifactId: a.id, kind: a.kind, title: a.title, revision: a.revision ?? 0, surface: a.surface!, data: a.data ?? null, lineage: a.lineage };
   }
   const p = s.pin!;
-  return { key: p.key, runId: p.runId, kind: p.kind, title: p.title, revision: p.revision, surface: p.surface, data: p.data, lineage: p.lineage };
+  return { key: p.key, runId: p.runId, artifactId: p.artifactId, kind: p.kind, title: p.title, revision: p.revision, surface: p.surface, data: p.data, lineage: p.lineage };
 }
 
 function Artwork({ shown }: { readonly shown: Shown }) {
@@ -378,6 +410,11 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
           </p>
         </div>
         <div className="prg-ws-acts">
+          {ws.promote ? (
+            <button type="button" onClick={() => ws.promote!.run(shown)}>
+              {ws.promote.label}
+            </button>
+          ) : null}
           {subject.live ? (
             <button type="button" aria-pressed={subject.pin && f?.kind !== "stale" ? true : false} onClick={() => (subject.pin && f?.kind !== "stale" ? ws.unpin(subject.key) : ws.pin(subject.live!.runId, subject.live!.artifact))}>
               {subject.pin ? (f?.kind === "stale" ? "Update pin" : "Pinned") : "Pin"}
@@ -427,6 +464,17 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
 
 const DATA_CHARS = 20_000;
 
+/** Saves the export as a file, from the page, with nothing sent anywhere. */
+function download(shown: Shown) {
+  if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
+  const url = URL.createObjectURL(new Blob([exportArtifact(shown)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(shown.title ?? shown.artifactId).replace(/[^\w.-]+/g, "-").toLowerCase()}-r${shown.revision}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function DataLineage({ shown, pin }: { readonly shown: Shown; readonly pin?: Pin | undefined }) {
   const l = shown.lineage;
   const json = useMemo(() => JSON.stringify(shown.data, null, 2) ?? "null", [shown.data]);
@@ -460,7 +508,12 @@ function DataLineage({ shown, pin }: { readonly shown: Shown; readonly pin?: Pin
         </section>
       ) : null}
       <section>
-        <h3>Data</h3>
+        <div className="prg-ws-row">
+          <h3>Data</h3>
+          <button type="button" className="prg-ws-export" onClick={() => download(shown)}>
+            Download JSON
+          </button>
+        </div>
         <pre className="prg-ws-json">
           <code>{json.length > DATA_CHARS ? `${json.slice(0, DATA_CHARS)}\n…` : json}</code>
         </pre>
@@ -509,7 +562,7 @@ function Compare({ subject, shown }: { readonly subject: Subject; readonly shown
         </figure>
         <figure>
           <figcaption>{titleOf(other)}</figcaption>
-          <Artwork shown={{ key: `${other.key}@${other.revision}`, runId: other.runId, kind: other.kind, title: other.title, revision: other.revision, surface: other.surface, data: other.data, lineage: other.lineage }} />
+          <Artwork shown={{ key: `${other.key}@${other.revision}`, runId: other.runId, artifactId: other.artifactId, kind: other.kind, title: other.title, revision: other.revision, surface: other.surface, data: other.data, lineage: other.lineage }} />
         </figure>
       </div>
     </div>

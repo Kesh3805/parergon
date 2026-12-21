@@ -58,6 +58,8 @@ In a chat, a chart scrolls away with the turn that made it. Inside a `ParergonWo
 - **The drawer** opens beside the conversation, which narrows rather than being covered. **Explore** draws the artifact with room. **Data & lineage** says where its figures came from: source, as of, rows, revisions, the query as the host described it (shown, never run), and the data itself. **Compare** sets two pins side by side, or a pinned revision beside the newer one, and says when they come from different sources or times.
 - Escape closes it and puts focus back where you were. Its edge is a separator: drag it, or focus it and use the arrow keys. It is sized by ordinary layout, so charts inside fit with their own ResizeObserver; no transition has to finish first. On a narrow screen it is a sheet from the bottom.
 
+**Download JSON** (in Data & lineage) saves the artifact as data with its lineage and revision (`exportArtifact`), never as a picture, so the figures stay figures. Pass `onPromote` and the drawer gets a button named by `promoteLabel` ("Add to report") that hands you the same record; what promoting means is your app's to say, so without it there is no button.
+
 Keep the dock yourself to store it: pass `dock` and `onDockChange`, save `serializeDock(dock)`, and bring it back with `hydrateDock`. A dock that comes back is untrusted: every pin is checked again, like a run snapshot, and one that no longer passes is dropped and reported. A dock holds at most 24 pins; the oldest makes room.
 
 ```tsx
