@@ -141,6 +141,95 @@ export const EXAMPLES: readonly Example[] = [
     },
   },
   {
+    id: "briefing",
+    group: "Planned",
+    kind: "message",
+    title: "Market and travel briefing",
+    summary: "One selection shared by a table, a chart and a KPI, and a trip budget worked out from three controls in a chain of calculations. Every figure is the host's data or the reader's choice.",
+    prompt: "Brief me on AMD and NVDA, and budget a trip to Tokyo",
+    keywords: ["amd","nvda","ticker","stock","market","briefing","trip","travel","tokyo","budget","hotel","calculation","selection"],
+    payload: {
+      mode: "planned",
+      data: {
+        stocks: [
+          { ticker: "AMD", price: 142.1, r1y: 18.4 },
+          { ticker: "NVDA", price: 131.6, r1y: 64.2 },
+        ],
+        hotel: { nightly: 18000 },
+        trip: { daily: 12000 },
+      },
+      descriptors: [
+        { path: "/stocks", kind: "table", provenance: { source: "Example data, not real quotes", asOf: "2026-12-19" } },
+        { path: "/hotel", kind: "record", provenance: { source: "Example data" } },
+      ],
+      message: {
+        id: "briefing",
+        status: "complete",
+        parts: [
+          { type: "text", id: "intro", text: "Two tickers side by side, then a budget for the trip. Pick a row and the chart and the figure follow it." },
+          {
+            type: "surface",
+            id: "briefing",
+            surface: {
+              id: "briefing",
+              revision: 0,
+              rootId: "root",
+              nodes: {
+                root: { id: "root", type: "Stack", props: { gap: "md" }, children: ["market", "trip"] },
+                market: { id: "market", type: "Card", props: { title: "Market" }, children: ["sample", "picked", "tickers", "returns"] },
+                sample: { id: "sample", type: "Callout", props: { title: "Example data", text: "These prices and returns are illustrative, not real quotes.", tone: "warning" } },
+                picked: { id: "picked", type: "Kpi", props: { label: "1-year return, picked ticker", unit: "%", value: { path: "/stocks", pipe: [{ filter: { field: "ticker", eq: { state: "pick" } } }, { sum: "r1y" }] } } },
+                tickers: {
+                  id: "tickers",
+                  type: "Table",
+                  props: {
+                    caption: "Tickers",
+                    rows: { path: "/stocks" },
+                    rowKey: "ticker",
+                    selectKey: "pick",
+                    defaultSelected: "AMD",
+                    columns: [
+                      { key: "ticker", label: "Ticker" },
+                      { key: "price", label: "Price", unit: "USD", align: "end" },
+                      { key: "r1y", label: "1Y return", unit: "%", align: "end" },
+                    ],
+                  },
+                },
+                returns: { id: "returns", type: "BarChart", props: { title: "1-year return", unit: "%", x: "ticker", xLabel: "Ticker", y: ["r1y"], labels: ["1Y return"], data: { path: "/stocks" }, selectKey: "pick" } },
+                trip: { id: "trip", type: "Card", props: { title: "Trip to Tokyo" }, children: ["days", "daily", "hotel", "ground", "stay", "total"] },
+                days: { id: "days", type: "Slider", props: { label: "Days", stateKey: "days", min: 1, max: 14, defaultValue: 5, unit: "days" } },
+                daily: { id: "daily", type: "Slider", props: { label: "Daily budget", stateKey: "daily", min: 4000, max: 40000, step: 1000, defaultValue: { path: "/trip/daily" }, unit: "JPY" } },
+                hotel: { id: "hotel", type: "Switch", props: { label: "Include hotel", stateKey: "hotel", defaultValue: true } },
+                ground: {
+                  id: "ground",
+                  type: "Calculation",
+                  props: { label: "On-ground budget", stateKey: "ground", how: "multiply", unit: "JPY", terms: [{ label: "Days", value: { state: "days" }, unit: "days" }, { label: "Daily budget", value: { state: "daily" }, unit: "JPY" }] },
+                },
+                stay: {
+                  id: "stay",
+                  type: "Calculation",
+                  props: {
+                    label: "Hotel",
+                    stateKey: "stay",
+                    how: "multiply",
+                    unit: "JPY",
+                    note: "Nothing when the hotel is left out.",
+                    terms: [{ label: "Include hotel", value: { state: "hotel" } }, { label: "Nights", value: { state: "days" }, unit: "nights" }, { label: "Nightly rate", value: { path: "/hotel/nightly" }, unit: "JPY" }],
+                  },
+                },
+                total: {
+                  id: "total",
+                  type: "Calculation",
+                  props: { label: "Trip total", stateKey: "trip", how: "add", unit: "JPY", terms: [{ label: "On-ground budget", value: { state: "ground" }, unit: "JPY" }, { label: "Hotel", value: { state: "stay" }, unit: "JPY" }] },
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  {
     id: "stream",
     group: "Streaming",
     kind: "stream",

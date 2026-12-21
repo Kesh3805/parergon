@@ -6,6 +6,10 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `Calculation`: a figure worked out in the open from host data and the reader's controls (add, subtract, multiply, divide, min, max; 2 to 8 terms). Every term is a binding or a `{ "state" }` key, never a typed number. The result goes into local state under its `stateKey`, so calculations chain and move together; a loop blanks only the calculations in it (`calc.cycle`), a repeated key degrades the second (`calc.duplicate-key`), and adding or comparing terms in different units is refused. A switch counts as 1 or 0 (ADR-045).
+- Shared selection: `selectKey` and `defaultSelected` on Table, Ranking, LineChart, BarChart and DonutChart. A click on a table or ranking row picks its id; every component with the same key marks it, and any binding can follow it with `{ "filter": { "field": …, "eq": { "state": … } } }`. Charts follow the selection but cannot set it yet (ADR-045).
+- A Studio example, "Market and travel briefing": two tickers sharing one selection across a table, a bar chart and a KPI, and a trip budget chained from two sliders and a switch.
+
 - Copying code now answers in place: the copy icon gives way to a check that draws itself in, the word changes under a short blur, and a soft pill takes the success colour (or the danger colour, with a small shake, if copying failed). The pill is drawn 26px tall inside the same 36px (44px on touch) target. React and Angular share it through one `data-copied` attribute.
 
 - `@parergon/angular` draws text as Markdown, from `@parergon/markdown`: GFM, code with a copy button, footnotes, MathML maths, links by `urlPolicy`, images only from allowed origins. Built element by element from the sanitized tree, never with `innerHTML`; loaded on first use; only a changed block is parsed while streaming, and a growing paragraph stays the same element. Ten samples are drawn by React and Angular and compared with one set of files.

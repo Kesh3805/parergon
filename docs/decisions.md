@@ -326,3 +326,19 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Markdown (since).** Angular draws text from the same sanitized tree as React, through `@parergon/markdown`. No Angular Markdown library was used: each would bring its own parser and sanitizer, and the two renderers would drift. Angular has no runtime JSX, so the tree becomes DOM through one small patcher: it creates elements and text nodes (MathML in its namespace), never parses HTML, and reuses a node when its tag matches. That reuse is what keeps a streaming paragraph from fading in again with every word, since the stylesheet fades a block only when it is inserted. React's choices (links by policy, blocked images, tables in a scroll region, code frames, task-box names) are made tree to tree before the DOM is built. A shared-sample test caught two differences the unit tests had not: React drops whitespace between table rows and writes alignment as a style; Angular now does both. Failed on the way: the example's maths showed as red error text, because `\f` in a JavaScript template literal is a form feed; it now uses `String.raw`.
 
+
+## ADR-045 — Linked calculations and shared selection · Proposed (21 Dec 2026)
+
+**Context.** A ChatGPT teardown on 21 Dec 2026, asked for what Parergon lacks against a hand-built briefing (two tickers and a trip budget), ranked "one selection shared across components" first and "a calculation graph across controls" seventh. Both were possible only by hand: a `Select` could filter several components, but a click on a table row could not, and a figure built from two controls needed a `Derived` per step with nothing able to read its result.
+
+**Decision.** Local state is the one graph. A `Calculation` writes its result to state under its `stateKey`; a selection is a state key too (`selectKey`, first value `defaultSelected`) on Table, Ranking, LineChart, BarChart and DonutChart. So filters, charts, tables, KPIs and other calculations follow both through `{ "state": … }`, the way they already followed a control, with no second store and nothing sent back to the server. The engine works every calculation out in dependency order inside the frame, before anything reads it, so one change moves them all together.
+
+**No literal numbers.** Every term must be a binding or a state key; validation refuses a typed number (`binding.required`). The model can say how a figure is put together, never what it is, so it cannot invent a rate or a price and have it look worked out.
+
+**A closed list, not expressions.** `how` is add, subtract, multiply, divide, min or max, with 2 to 8 terms. An expression language would need a parser, precedence and a sandbox, and a reader could no longer see the working; a longer sum is a chain of named steps, each on show. A switch counts as 1 or 0, which is enough to include a cost or leave it out.
+
+**Loops and keys.** Calculations that read each other in a loop are left blank with `calc.cycle`; the rest of the graph still works. A second calculation with the same key is degraded with `calc.duplicate-key`. Dividing by zero, a missing term or an overflow blanks that calculation and says which term stopped it. Results are rounded to 12 significant digits, so 0.1 + 0.2 reads 0.3.
+
+**Units.** Terms that are added, taken away or compared must share a unit (a term without one takes the result's); multiply and divide may mix them, since days times yen a day is yen.
+
+**Not done yet.** Charts follow a selection but cannot set it in this release; only a table or ranking row click does. Angular draws Calculation and follows and sets a selection from a Table, with the same markup as React. It keeps local state now, but has no controls yet, so there an Angular calculation reads host data and other calculations, not sliders.

@@ -97,6 +97,19 @@ export const FIXTURES: { readonly [type: string]: Fixture } = {
     data: { headphones: [{ model: "Aero", weight: 250 }, { model: "Bass", weight: 310 }, { model: "Calm", weight: 254 }, { model: "Dusk", weight: 289 }] },
     node: { type: "Verdict", props: { label: "Lightest", unit: "g", name: "model", by: "weight", pick: "min", data: bind("/headphones") } },
   },
+  Calculation: {
+    use: "A figure worked out in the open from your data and the reader's controls. Move the nights: the total follows.",
+    data: { hotel: { nightly: 18000 } },
+    note: "Every term is a pointer to your data or a `{ \"state\": … }` key. A number typed into a term is refused, so the model can say how to work a figure out but cannot make one up.",
+    node: {
+      type: "Card",
+      props: {},
+      children: [
+        { type: "Slider", props: { label: "Nights", stateKey: "nights", min: 1, max: 14, defaultValue: 5, unit: "nights" } },
+        { type: "Calculation", props: { label: "Hotel", stateKey: "stay", how: "multiply", unit: "JPY", terms: [{ label: "Nights", value: { state: "nights" }, unit: "nights" }, { label: "Nightly rate", value: bind("/hotel/nightly"), unit: "JPY" }] } },
+      ],
+    },
+  },
   Statement: {
     use: "A sentence whose figures are bound to data. Press one to see how it was made and where it came from.",
     data: { monthly },
