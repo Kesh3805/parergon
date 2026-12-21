@@ -72,3 +72,8 @@ it("a sparkline is the same path, and one value is said in words", async () => {
   f = await draw("Sparkline", props, [{ v: 3 }]);
   expect(f.nativeElement.querySelector(".prg-sparkline").textContent.trim()).toBe("Trend: 3%");
 });
+
+it("is a block, so the stylesheet's container queries answer", async () => {
+  const f = await draw("Sparkline", { label: "Trend", y: "v" }, [{ v: 1 }, { v: 2 }]);
+  expect((f.nativeElement as HTMLElement).style.display).toBe("block");
+});

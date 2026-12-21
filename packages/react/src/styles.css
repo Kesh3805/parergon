@@ -572,6 +572,12 @@
     grid-template-columns: repeat(var(--prg-columns), minmax(0, 1fr));
   }
 }
+/* A chart needs room to be read: charts sit side by side only when each still has a chart's width. */
+@container prg (max-width: 639px) {
+  .prg-grid.prg-grid:has(> .prg-node .prg-chart) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* Controls keep room for a finger: on a phone they stand under each other. */
 @container prg (max-width: 439px) {
   .prg-grid.prg-grid:has(> .prg-node > .prg-field) {
@@ -1108,6 +1114,12 @@ p.prg-value-state {
   position: relative;
   margin: 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Stretched to a taller neighbour in a row, a chart stands on the card's floor, not above an empty band. */
+.prg-chart > .prg-chart-main {
+  margin-top: auto;
 }
 .prg-chart svg {
   direction: ltr;
@@ -1125,6 +1137,7 @@ p.prg-value-state {
 }
 .prg-chart-title {
   padding-inline-end: 68px;
+  overflow-wrap: break-word;
 }
 .prg-read {
   display: flex;
@@ -1262,25 +1275,34 @@ svg[data-pointed] .prg-bar:not([data-on]),
 svg:has(.prg-bar) .prg-cursor {
   display: none;
 }
-/* A donut answers to its own width, not the message's: in a half-width card its parts go under it. */
-.prg-chart[data-parts] {
-  container: prg-chart / inline-size;
-}
-@container prg-chart (max-width: 359px) {
-  .prg-chart[data-parts] .prg-chart-main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .prg-chart[data-parts] .prg-plot {
-    width: 132px;
-    margin-inline: auto;
-  }
-}
+/*
+ * A donut answers to its own width, not the message's. Beside its parts it needs room for the ring and
+ * a row of name, amount and share; in a narrower card the ring sits above its parts, centred. The row
+ * is the container, not the figure, so the card's padding and its Data button keep the message's measure.
+ */
 .prg-chart[data-parts] .prg-chart-main {
-  display: grid;
-  grid-template-columns: clamp(104px, 34cqi, 168px) minmax(0, 1fr);
-  gap: clamp(16px, 5cqi, 32px);
+  container: prg-chart / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--prg-space-3) clamp(16px, 5cqi, 32px);
   align-items: center;
   margin-top: var(--prg-space-3);
+}
+.prg-chart[data-parts] .prg-plot {
+  flex: 0 0 clamp(104px, 34cqi, 168px);
+}
+.prg-chart[data-parts] .prg-parts {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@container prg-chart (max-width: 439px) {
+  .prg-chart[data-parts] .prg-plot {
+    flex-basis: min(148px, 60%);
+    margin-inline: calc((100% - min(148px, 60%)) / 2);
+  }
+  .prg-chart[data-parts] .prg-parts {
+    flex-basis: 100%;
+  }
 }
 .prg-parts {
   font-size: var(--prg-size-0);
@@ -1296,15 +1318,6 @@ svg:has(.prg-bar) .prg-cursor {
 }
 .prg-parts li:first-child {
   border-top: 0;
-}
-@container prg (max-width: 359px) {
-  .prg-chart[data-parts] .prg-chart-main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .prg-chart[data-parts] .prg-plot {
-    width: 132px;
-    margin-inline: auto;
-  }
 }
 /* As wide as its longest word, at least: the figures go under it before a word is broken. */
 .prg-part-name {
@@ -1322,6 +1335,24 @@ svg:has(.prg-bar) .prg-cursor {
 .prg-parts .prg-legend-value {
   flex: 0 0 3.4em;
   text-align: end;
+}
+/* In a narrow card the share stays beside its name, the figure it most needs, and the amount goes under. */
+@container prg-chart (max-width: 259px) {
+  .prg-parts li {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+  .prg-parts .prg-swatch {
+    align-self: center;
+  }
+  .prg-parts .prg-part-name {
+    max-width: none;
+  }
+  .prg-parts .prg-part-value {
+    grid-area: 2 / 2 / 3 / 4;
+    margin: 0;
+  }
 }
 .prg-donut-total {
   fill: var(--prg-text);

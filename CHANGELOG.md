@@ -10,6 +10,11 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- In Angular, `<parergon-message>` rendered inline, and an inline box cannot be a size container, so none of the stylesheet's container queries applied: on a phone, figures kept their desktop layout and charts sat two to a row, breaking titles mid-word. The host is now a block.
+- Charts in a grid sit one to a row until each would still have a chart's width (a message of 640px), in React and Angular.
+- A donut's legend in a narrow card keeps each share beside its name, with the amount underneath; a chart title breaks only between words.
+- Bar and axis names are fitted by the widths of their letters, not their count, so "Business" and "Enterprise" are no longer cut where they fit. The y-axis gutter is measured the same way.
+- A chart stretched to a taller neighbour in a row stands on its card's floor instead of above an empty band.
 - A donut chart in a narrow card answered to the whole message's width and squeezed its legend into a thin column. It now answers to its own width.
 
 - `@parergon/angular` (new, Angular 22): `<parergon-message>` draws Heading, Text, Callout, Stack, Row, Grid, Card, Section, Divider, Kpi, Table, KeyValue and Progress, from a finished message or a streaming store, with signals and `OnPush`. Published in Angular's partial format. Charts, Markdown, controls and actions are not drawn yet (ADR-044).

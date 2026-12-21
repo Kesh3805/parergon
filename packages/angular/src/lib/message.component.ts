@@ -25,8 +25,11 @@ interface Shown {
   selector: "parergon-message",
   imports: [PrgNode],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // A custom element is inline, and an inline box cannot be a size container: every container query in
+  // the stylesheet would quietly stop answering. React's message is a div; this host is a block like it.
   host: {
     class: "prg-message",
+    style: "display: block",
     "[attr.data-parergon-theme]": "theme()",
     "[attr.data-status]": "current()?.status ?? null",
     "[attr.aria-busy]": "streaming() || null",

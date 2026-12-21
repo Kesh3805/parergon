@@ -11,6 +11,11 @@ const SERIES = 6;
 const TICKS = 3;
 const MAX_LABELLED = 8;
 const CHAR = 6.6;
+/** A name shortened to the room it has, measured by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
+/** A label's width, by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
+const wide = (t: string) => [...t].reduce((w, c) => w + (/[ijlfrt.,'| ]/.test(c) ? 4 : /[A-Zmw]/.test(c) ? 8 : 6), 0);
+// One letter shorter at a time, ending in "…". Every caller gives room for at least the ellipsis, so this ends.
+const fit = (t: string, room: number): string => (wide(t) > room ? fit(t.replace(/.…?$/, "…"), room) : t);
 const MAX_COUNTED = 7;
 const POINTS = 64;
 
@@ -114,7 +119,7 @@ export function chartTable(rows: Row[], columns: readonly string[], caption: str
 function scales(width: number, height: number, ticks: readonly number[], unit: string | undefined, bare = false) {
   let text = ticks.map((t) => formatNumber(t, unit, true));
   if (new Set(text).size < text.length) text = ticks.map((t) => formatNumber(t, unit));
-  const left = bare ? 0 : Math.ceil(Math.max(...text.map((t) => t.length)) * CHAR) + 8;
+  const left = bare ? 0 : Math.ceil(Math.max(...text.map(wide))) + 8;
   const right = width - (bare ? 0 : 4);
   const top = bare ? 24 : 8;
   const bottom = height - 26;
@@ -125,9 +130,8 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
 type Scales = ReturnType<typeof scales>;
 
 function axis(ticks: readonly number[], s: Scales, labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[]): Axis {
-  const fits = Math.max(4, Math.floor((s.right - s.left) / CHAR));
-  labels = labels.map((l) => (l.text.length > fits ? { ...l, text: `${l.text.slice(0, fits - 1)}…` } : l));
-  const widest = Math.max(1, ...labels.map((l) => l.text.length)) * CHAR + 14;
+  labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
+  const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
   const room = Math.max(1, Math.floor((s.right - s.left) / widest));
   const step = Math.ceil(labels.length / room);
   const counts = new Set(labels.map((l) => l.count));
@@ -145,7 +149,7 @@ function axis(ticks: readonly number[], s: Scales, labels: readonly { readonly x
     labelY: s.bottom + 19,
     ticks: ticks.flatMap((t, i) => (s.bare && t !== 0 ? [] : [{ y: s.y(t), text: s.bare ? undefined : s.text[i], base: t === 0 }])),
     labels: shown.map((l) => {
-      const half = (l.text.length * CHAR) / 2;
+      const half = wide(l.text) / 2;
       const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 4 ? "end" : "middle";
       return { x: anchor === "end" ? s.right + 4 : l.x, text: l.text, anchor, key: every ? l.text : String(l.x) };
     }),
@@ -258,10 +262,10 @@ export function barChart(p: XYProps, width = CHART_WIDTH, ticks = barTicks(p)): 
   const bar = Math.max(1, Math.min(48, (band * 0.64) / p.y.length - gap));
   const group = (bar + gap) * p.y.length - gap;
   const xs = rows.map((_, i) => s.left + band * (i + 0.5));
-  const fits = Math.floor((band - 14) / CHAR);
+  const room = band - 14;
   const full = rows.map((r) => short(r[p.x]));
   const dated = rows.every((r) => formatDate(r[p.x]) !== undefined || typeof r[p.x] === "number");
-  const names = dated || fits < 4 ? full : full.map((t) => (t.length > fits ? `${t.slice(0, fits - 1).trimEnd()}…` : t));
+  const names = dated || room < 26 ? full : full.map((t) => fit(t, room));
   const cut = names.some((n, i) => n !== full[i]);
   const bars = rows.flatMap((r, i) =>
     p.y.flatMap((key, si) => {

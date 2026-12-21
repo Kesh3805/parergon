@@ -20,6 +20,11 @@ const TICKS = 3;
 const MAX_LABELLED = 8;
 /** Rough width of one 12px character, used to keep labels from colliding. */
 const CHAR = 6.6;
+/** A name shortened to the room it has, measured by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
+/** A label's width, by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
+const wide = (t: string) => [...t].reduce((w, c) => w + (/[ijlfrt.,'| ]/.test(c) ? 4 : /[A-Zmw]/.test(c) ? 8 : 6), 0);
+// One letter shorter at a time, ending in "…". Every caller gives room for at least the ellipsis, so this ends.
+const fit = (t: string, room: number): string => (wide(t) > room ? fit(t.replace(/.…?$/, "…"), room) : t);
 /** More numbered positions than this and only round ones are named. */
 const MAX_COUNTED = 7;
 /** Lines are drawn with a whole multiple of this many points, so one shape can glide into the next. */
@@ -219,7 +224,7 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
   let text = ticks.map((t) => formatNumber(t, unit, true));
   // Short forms that come out the same ("$1.1K" twice) are written in full.
   if (new Set(text).size < text.length) text = ticks.map((t) => formatNumber(t, unit));
-  const left = bare ? 0 : Math.ceil(Math.max(...text.map((t) => t.length)) * CHAR) + 8;
+  const left = bare ? 0 : Math.ceil(Math.max(...text.map(wide))) + 8;
   const right = width - (bare ? 0 : 4);
   const top = bare ? 24 : 8;
   const bottom = height - 26;
@@ -231,9 +236,8 @@ type Scales = ReturnType<typeof scales>;
 
 /** As many x labels as fit without touching: round numbers where positions are counted, otherwise every nth up to the last. One too long for the plot is cut. */
 function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonly s: Scales; readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[] }) {
-  const fits = Math.max(4, Math.floor((s.right - s.left) / CHAR));
-  labels = labels.map((l) => (l.text.length > fits ? { ...l, text: `${l.text.slice(0, fits - 1)}…` } : l));
-  const widest = Math.max(1, ...labels.map((l) => l.text.length)) * CHAR + 14;
+  labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
+  const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
   const room = Math.max(1, Math.floor((s.right - s.left) / widest));
   const step = Math.ceil(labels.length / room);
   const counts = new Set(labels.map((l) => l.count));
@@ -256,7 +260,7 @@ function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonl
         </g>
       ))}
       {shown.map((l) => {
-        const half = (l.text.length * CHAR) / 2;
+        const half = wide(l.text) / 2;
         // Edge labels anchor inward so they are never clipped by the chart's edge.
         const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 4 ? "end" : "middle";
         return (
@@ -430,10 +434,10 @@ export function BarChart({ props }: ComponentRenderProps<XYProps>) {
         const group = (bar + gap) * props.y.length - gap;
         const xs = rows.map((_, i) => s.left + band * (i + 0.5));
         // Every bar keeps its name, cut to its own width if need be: the reading has it in full.
-        const fits = Math.floor((band - 14) / CHAR);
+        const room = band - 14;
         const full = rows.map((r) => short(r[props.x]));
         const dated = rows.every((r) => formatDate(r[props.x]) !== undefined || typeof r[props.x] === "number");
-        const names = dated || fits < 4 ? full : full.map((t) => (t.length > fits ? `${t.slice(0, fits - 1).trimEnd()}…` : t));
+        const names = dated || room < 26 ? full : full.map((t) => fit(t, room));
         const cut = names.some((n, i) => n !== full[i]);
         const body = (
           <>
