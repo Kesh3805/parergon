@@ -63,7 +63,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 | | |
 |---|---|
 | **39 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges, steps and calculations; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
-| **34 extras** | Load only if you import them: a total to take apart, sentences whose figures say where they came from, labels the data has to earn, figures worked out from others, and sets for charts, comparing, planning, insight and analysis |
+| **35 extras** | Load only if you import them: a total to take apart, sentences whose figures say where they came from, labels the data has to earn, figures worked out from others, and sets for charts, comparing, planning, insight, analysis and decisions |
 | **26 business cards** | Boarding passes, receipts, recipes, rotas and more, in 11 packs. A model names the card and says where the record is; the card finds the fields and works out the rest. `suggest` picks cards from your data with no model at all |
 | **15 cards for agents** | Sources and the evidence for a claim, plans, runs and tool calls, approvals, changes before and after, automations, memory and files, in 6 packs. An approval card passes on an answer and never allows anything: your app decides |
 | **The prompt, written for you** | `promptFor` describes your catalog to a model, `questionFor` describes your data without a value in it, and `checkPlan` turns a bad answer into words the model can act on |

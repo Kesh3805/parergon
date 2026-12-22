@@ -258,7 +258,7 @@ The product owner disliked the look of both sites. Three directions were drawn o
 **Context.** P2 of the v2 order (genesis/V2_PROPOSAL.md). Readers want to scroll and sort a large result, and to point at part of a chart or table and ask about it.
 **Decision.** `columnize` reads rows into columns by declared type: figures into a Float64Array with a mask for empty cells, the rest as text. A value of the wrong kind refuses the table. `sortIndex` and `filterIndex` return row numbers and never copy rows. Sorting is stable, and empty cells go last both ways. `summarize` totals only what adds up: a percentage, a ratio, a rank or a time gets an average, never a sum. `ParergonGrid` keeps only the rows in view in the page and follows the ARIA grid pattern. `askAbout` turns a selection on a grid or a chart into a draft question and context. By default the context carries the selection's shape and no figures; `includeFigures` adds figures the host computed.
 **Why no Arrow.** Typed arrays give the speed that matters here with no dependency. Arrow can come in when a benchmark asks for it.
-**Built since.** Filters in the header (typed text and ranges, unparseable figures left out, filters carried into Ask context), column resizing by pointer and keys, and column input read by the shape of an Arrow table (`ColumnSource`), with no Arrow dependency: 64-bit integers only while exact, dates for time columns. The drawer and dock: ADR-043.
+**Built since.** Filters in the header (typed text and ranges, unparseable figures left out, filters carried into Ask context), column resizing by pointer and keys, and column input read by the shape of an Arrow table (`ColumnSource`), with no Arrow dependency: 64-bit integers only while exact, dates for time columns. The drawer and dock: ADR-043. Sorting by several columns: a modifier press adds or cycles a further key, and a Sort button does the same without one. Only the first key carries `aria-sort`; the others are described in words, and a status line announces the whole order.
 **Not measured.** Scrolling on a slow phone. Whether readers find Shift-select.
 
 ## ADR-043 — The dock and the drawer: artifacts kept beside the conversation · Proposed (21 Dec 2026)
@@ -316,7 +316,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Version policy.** Angular 22 only, the version it is built and tested with. Angular's compiler needs TypeScript 6.0, so the Angular packages carry their own TypeScript while the rest of the repository stays on 7. The Analog plugin imports TypeScript without declaring it; `packageExtensions` declares it so each Angular package gets its own.
 
-**Not built.** Charts, Markdown, forms and controls, actions, the grid, runs, the workspace, brands and motion profiles. A type it does not draw shows its words, and the registry it ships refuses the rest, so nothing is silently dropped. ng-packagr is deprecated in favour of the CLI's library builder; it still builds, and moving is a change of tool, not of output.
+**Not built.** CodeBlock, Citation, Image, Checklist and Timeline, the chart workspace, the grid, runs, the workspace, source lines, brands and motion profiles. A type it does not draw shows its words, and the registry it ships refuses the rest, so nothing is silently dropped. ng-packagr is deprecated in favour of the CLI's library builder; it still builds, and moving is a change of tool, not of output.
 
 **Failed on the way.** React taking its definitions from core by reference cost 0.2 KB gzip on first load (definitions apart from the components compress worse), which put the React entry over its 45 KB budget (it was at 44.99). A more compact form of the shared definitions compressed worse still. Moving the schema builder and formatting to core cost nothing, so only the definitions stay written twice, held equal by the test. A standalone component that draws itself recursively was not found in its own template under the JIT compiler the tests use; importing itself with `forwardRef` fixes it in both compilers. Strict template checking in the AOT build caught two loose index types that the JIT tests could not.
 
@@ -326,6 +326,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Markdown (since).** Angular draws text from the same sanitized tree as React, through `@parergon/markdown`. No Angular Markdown library was used: each would bring its own parser and sanitizer, and the two renderers would drift. Angular has no runtime JSX, so the tree becomes DOM through one small patcher: it creates elements and text nodes (MathML in its namespace), never parses HTML, and reuses a node when its tag matches. That reuse is what keeps a streaming paragraph from fading in again with every word, since the stylesheet fades a block only when it is inserted. React's choices (links by policy, blocked images, tables in a scroll region, code frames, task-box names) are made tree to tree before the DOM is built. A shared-sample test caught two differences the unit tests had not: React drops whitespace between table rows and writes alignment as a style; Angular now does both. Failed on the way: the example's maths showed as red error text, because `\f` in a JavaScript template literal is a form feed; it now uses `String.raw`.
 
+**Controls and actions (since, 22 Dec 2026).** Every control of the catalog, Tabs, Accordion, Ranking, Gauge and Steps are drawn, and host actions run with React's rules and words: registered names only, a question first when the app sets one, the payload fixed at the press and checked as it is sent, one press one run. A parity test draws twenty surfaces and the confirm flow in both renderers and compares elements, attributes and text. Motion is ported and off under reduced motion. Slider positions and field values are set after render, so server HTML would lack them; server rendering has not been tried.
 
 ## ADR-045 — Linked calculations and shared selection · Proposed (21 Dec 2026)
 
@@ -343,4 +344,22 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **What loads later (amended 22 Dec 2026).** To make room, this change first moved every control and button into a part that loads as the provider mounts. CI measured what that did: an answer drawn before the part arrived moved 91px, server HTML held only the names, and the first update after arrival rebuilt each control, so a reader typing at that moment lost focus. Now the ordinary controls and the buttons are in the first load, and what moves is what only answers a hand: the slider's glide, rows that change places, the roll of digits. The components that still load later wait in their own shape, drawn with the same classes, and stay one component throughout. A test holds the part back and compares every one at 360 and 1200px. First load: 44.97 KB.
 
-**Not done yet.** Charts follow a selection but cannot set it in this release; only a table or ranking row click does. Angular draws Calculation and follows and sets a selection from a Table, with the same markup as React. It keeps local state now, but has no controls yet, so there an Angular calculation reads host data and other calculations, not sliders.
+**Charts set it too (22 Dec 2026).** A bar picks its row by `x`, a slice its row by `label`, a line its `y` field. Legend names are toggles in the first load. Presses on the marks, and named buttons over bars for the keyboard, are in a part loaded on demand and laid over the plot, so nothing moves. Where a press would be a guess (a shared or missing name, two lines running together) the mark only follows. A bar chart's legend names series, which the key does not hold, so it is not pressable.
+
+**Not done yet.** Charts in Angular follow a selection and cannot set it; a table or ranking row there can.
+
+## ADR-046 — Variance: where a change is, by a method that adds up · Proposed (22 Dec 2026)
+
+**Context.** The v2 proposal put decision components on a track of their own because each needs a contract first. For a variance waterfall that contract is an attribution method that adds up. The existing `Waterfall` draws changes the host has already worked out, and cannot say where they came from.
+
+**Decision.** `@parergon/core/decide` attributes a change to rows: value after less value before. The parts are the whole change by construction, and are checked against it to one part in 10⁹ of the sizes added up. `Variance`, in a new `decisionSet` in the extras, draws the start, the steps by size, the rest held together with its count, and the end.
+
+**Price and volume.** With both at both ends, a row's change is Δp·v₀ + p₀·Δv + Δp·Δv. The last part belongs to neither, and who gets it is a convention. `joint` names it: half each (the default, as the answer is then the same whichever is counted first), all to price, or on its own. The card says which. A row whose value is over half a percent from price times volume is counted and not split.
+
+**Not known is not 0.** One missing or withheld value removes the start, the end and the total, and leaves the known steps. A row is new or gone only when the data says so. A name in two rows, two currencies, or sums past what a number holds are refused in words. A piped list with something withheld is not worked out, as the pipe may have dropped the row.
+
+**Up is not good.** Direction is told by sign and place. Better and worse are coloured only with `goodWhen`.
+
+**The scale.** Where the steps would be slivers the bars are cut, fade in at the cut, and a note says where they start.
+
+**Limits.** It says where a change is, not what caused it, and the card says so. Mix between products is not separated. Component data is one list; hosts with one per period use `attributeBetween`. Not drawn in Angular.

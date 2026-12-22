@@ -6,8 +6,13 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `Variance` (in `decisionSet`, `@parergon/react/extras`): why a total moved between two periods or from plan to actual, by row or by price and volume, with parts that add up exactly and the method in words. The sums are in `@parergon/core/decide`: `attribute`, `attributeBetween`, `partsOf`, `rank` (ADR-046).
+- Charts choose in a shared selection: press a bar, a slice, a line or its legend name, by pointer, touch or keyboard; press again to clear. A mark whose name is shared or missing only follows.
+- `ParergonGrid` sorts by several columns: hold Shift, Ctrl or Cmd and press another header, or use the new Sort button. The order is numbered and announced.
+- `@parergon/angular` draws every control, Tabs, Accordion, Ranking, Gauge and Steps, and runs host actions through a new `actions` input, with confirmation, payload checks and the same words as React.
+
 - `Calculation`: a figure worked out in the open from host data and the reader's controls (add, subtract, multiply, divide, min, max; 2 to 8 terms). Every term is a binding or a `{ "state" }` key, never a typed number. The result goes into local state under its `stateKey`, so calculations chain and move together; a loop blanks only the calculations in it (`calc.cycle`), a repeated key degrades the second (`calc.duplicate-key`), and adding or comparing terms in different units is refused. A switch counts as 1 or 0 (ADR-045).
-- Shared selection: `selectKey` and `defaultSelected` on Table, Ranking, LineChart, BarChart and DonutChart. A click on a table or ranking row picks its id; every component with the same key marks it, and any binding can follow it with `{ "filter": { "field": …, "eq": { "state": … } } }`. Charts follow the selection but cannot set it yet (ADR-045).
+- Shared selection: `selectKey` and `defaultSelected` on Table, Ranking, LineChart, BarChart and DonutChart. A click on a table or ranking row picks its id; every component with the same key marks it, and any binding can follow it with `{ "filter": { "field": …, "eq": { "state": … } } }`. (ADR-045).
 - A Studio example, "Market and travel briefing": two tickers sharing one selection across a table, a bar chart and a KPI, and a trip budget chained from two sliders and a switch.
 
 - Copying code now answers in place: the copy icon gives way to a check that draws itself in, the word changes under a short blur, and a soft pill takes the success colour (or the danger colour, with a small shake, if copying failed). The pill is drawn 26px tall inside the same 36px (44px on touch) target. React and Angular share it through one `data-copied` attribute.
@@ -19,6 +24,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- Choosing a row no longer fades the legend of a chart with several series.
+- One answer drawn twice on a page in Angular no longer shares element ids.
 - Selects, text fields, checkboxes, switches, segmented controls, buttons and forms are in the first load again. For a day they came with a part that loads later, so an answer drawn at once moved by up to 91px when they arrived, and server-rendered answers had only their names.
 - A component that does load later (Slider, Stepper, Choices, Ranking, Gauge, Steps, Calculation) holds its place in its own shape, within a pixel of its final size, and claims no value, choice or status while it waits.
 - Such a component no longer loses its element, and the reader's focus with it, the first time the answer changes after it arrives.
