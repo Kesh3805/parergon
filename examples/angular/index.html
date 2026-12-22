@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Parergon in Angular</title>
     <style>
@@ -11,8 +12,14 @@
       header { display: grid; gap: 6px; }
       h1 { font-size: 1.25rem; margin: 0; }
       .note { color: #5c5c5c; font-size: 0.875rem; margin: 0; }
-      button { font: inherit; padding: 8px 16px; border: 0; border-radius: 999px; background: #1b1b1b; color: white; cursor: pointer; justify-self: start; }
-      button:active { scale: 0.97; }
+      app-root > button { font: inherit; padding: 8px 16px; border: 0; border-radius: 999px; background: #1b1b1b; color: white; cursor: pointer; justify-self: start; }
+      app-root > button:active { scale: 0.97; }
+      h2 { font-size: 1.0625rem; margin: 16px 0 0; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #131312; color: #ececea; }
+        .note { color: #a3a3a0; }
+        app-root > button { background: #ececea; color: #131312; }
+      }
     </style>
   </head>
   <body>

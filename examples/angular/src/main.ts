@@ -1,7 +1,7 @@
 import "@parergon/angular/styles.css";
 import { Component, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { ParergonMessage, standardRegistry } from "@parergon/angular";
+import { ParergonMessage, standardRegistry, type HostActions } from "@parergon/angular";
 import { createEngineStore } from "@parergon/core";
 
 // What the model chose: words, and which figures to show. The figures come from data, below.
@@ -58,6 +58,71 @@ const data = {
   ],
 };
 
+// An answer to work with: the controls write local state, and the table, the chart and the sums follow it.
+const plan = {
+  id: "offsite",
+  status: "complete",
+  parts: [
+    { type: "text", id: "t1", text: "Three places fit the dates. Change the plan and the budget follows." },
+    {
+      type: "surface",
+      id: "s1",
+      surface: {
+        id: "s1",
+        revision: 0,
+        rootId: "root",
+        nodes: {
+          root: { id: "root", type: "Stack", props: {}, children: ["views", "form"] },
+          views: { id: "views", type: "Tabs", props: { labels: ["Plan", "Places", "Progress"] }, children: ["plan", "places", "progress"] },
+          plan: { id: "plan", type: "Stack", props: {}, children: ["place", "sliders", "cover", "stay", "extra", "total"] },
+          place: { id: "place", type: "Choices", props: { label: "Where", stateKey: "rate", options: { path: "/places" }, valueKey: "rate", labelKey: "place", detailKey: "note", amountKey: "rate", unit: "USD", amountLabel: "a night", defaultValue: { path: "/places/0/rate" } } },
+          sliders: { id: "sliders", type: "Grid", props: { columns: 2 }, children: ["nights", "rooms"] },
+          nights: { id: "nights", type: "Slider", props: { label: "Nights", stateKey: "nights", min: 1, max: 10, defaultValue: 3 } },
+          rooms: { id: "rooms", type: "Stepper", props: { label: "Rooms", stateKey: "rooms", min: 1, max: 20, defaultValue: 8 } },
+          cover: { id: "cover", type: "Switch", props: { label: "Add cancellation cover", stateKey: "cover", defaultValue: true } },
+          stay: { id: "stay", type: "Calculation", props: { label: "Rooms and nights", stateKey: "stay", how: "multiply", unit: "USD", terms: [{ label: "Rate", value: { state: "rate" }, unit: "USD" }, { label: "Nights", value: { state: "nights" } }, { label: "Rooms", value: { state: "rooms" } }] } },
+          extra: { id: "extra", type: "Calculation", props: { label: "Cover", stateKey: "extra", how: "multiply", unit: "USD", terms: [{ label: "Cover", value: { state: "cover" } }, { label: "Price", value: { path: "/cover" }, unit: "USD" }] } },
+          total: { id: "total", type: "Calculation", props: { label: "Total", stateKey: "total", how: "add", unit: "USD", terms: [{ label: "Stay", value: { state: "stay" } }, { label: "Cover", value: { state: "extra" } }] } },
+          places: { id: "places", type: "Stack", props: {}, children: ["filters", "rank", "compared"] },
+          filters: { id: "filters", type: "Grid", props: { columns: 2 }, children: ["region", "season"] },
+          region: { id: "region", type: "Select", props: { label: "Region", stateKey: "region", options: ["Coast", "Hills"], defaultValue: "Coast" } },
+          season: { id: "season", type: "Segmented", props: { label: "Season", stateKey: "season", options: ["Spring", "Autumn"], defaultValue: "Autumn" } },
+          rank: { id: "rank", type: "Ranking", props: { title: "Score from past guests", data: { path: "/scores", pipe: [{ filter: { field: "season", eq: { state: "season" } } }, { filter: { field: "region", eq: { state: "region" } } }] }, label: "place", value: "score", change: "change", selectKey: "picked" } },
+          compared: { id: "compared", type: "BarChart", props: { title: "Rooms free", data: { path: "/scores", pipe: [{ filter: { field: "season", eq: { state: "season" } } }, { filter: { field: "region", eq: { state: "region" } } }] }, x: "place", y: ["free"], selectKey: "picked" } },
+          progress: { id: "progress", type: "Stack", props: {}, children: ["ready", "steps", "why"] },
+          ready: { id: "ready", type: "Gauge", props: { label: "Replies in", value: { path: "/replies" }, max: { path: "/invited" } } },
+          steps: { id: "steps", type: "Steps", props: { title: "Booking", items: { path: "/steps" }, labelKey: "step", statusKey: "status", detailKey: "by" } },
+          why: { id: "why", type: "Accordion", props: { title: "Why the deposit waits" }, children: ["because"] },
+          because: { id: "because", type: "Text", props: { text: "The venue holds rooms for five days without one, and replies close on Friday." } },
+          form: { id: "form", type: "Form", props: { title: "Hold these rooms", submitLabel: "Hold rooms", onSubmit: { action: "hold", payload: { nights: { state: "nights" }, rooms: { state: "rooms" }, total: { state: "total" }, from: { state: "from" }, note: { state: "note" }, quiet: { state: "quiet" } } } }, children: ["from", "note", "quiet"] },
+          from: { id: "from", type: "TextField", props: { label: "First night", stateKey: "from", kind: "date", defaultValue: "2026-10-12" } },
+          note: { id: "note", type: "TextField", props: { label: "Note for the venue", stateKey: "note", kind: "multiline", placeholder: "Optional" } },
+          quiet: { id: "quiet", type: "Checkbox", props: { label: "Ask for the quiet wing", stateKey: "quiet" } },
+        },
+      },
+    },
+  ],
+};
+const planData = {
+  places: [{ place: "Harbour House", rate: 180, note: "Two meeting rooms, ten minutes from the station" }, { place: "The Old Mill", rate: 145, note: "One large hall" }, { place: "Ridge Lodge", rate: 160, note: "Above the tree line, so plan the drive" }],
+  cover: 420,
+  scores: [
+    { place: "Harbour House", region: "Coast", season: "Autumn", score: 9.1, change: 0.4, free: 14 },
+    { place: "Dune Hotel", region: "Coast", season: "Autumn", score: 8.6, change: -0.2, free: 22 },
+    { place: "Pier Rooms", region: "Coast", season: "Autumn", score: 7.9, change: 0, free: 9 },
+    { place: "Harbour House", region: "Coast", season: "Spring", score: 8.2, change: 0.1, free: 6 },
+    { place: "Dune Hotel", region: "Coast", season: "Spring", score: 8.8, change: 0.5, free: 18 },
+    { place: "Pier Rooms", region: "Coast", season: "Spring", score: 8.4, change: 0.3, free: 12 },
+    { place: "The Old Mill", region: "Hills", season: "Autumn", score: 8.9, change: 0.2, free: 11 },
+    { place: "Ridge Lodge", region: "Hills", season: "Autumn", score: 9.3, change: 0.1, free: 16 },
+    { place: "The Old Mill", region: "Hills", season: "Spring", score: 9, change: 0.6, free: 8 },
+    { place: "Ridge Lodge", region: "Hills", season: "Spring", score: 8.1, change: -0.4, free: 20 },
+  ],
+  replies: 17,
+  invited: 24,
+  steps: [{ step: "Pick dates", status: "done" }, { step: "Collect replies", status: "active", by: "Closes Friday" }, { step: "Pay the deposit", status: "todo" }],
+};
+
 const fence = "```";
 const streamedAnswer = String.raw`## Why the North led
 
@@ -93,14 +158,30 @@ const words = streamedAnswer.split(/(?<=[ \n])/);
       <h1>Parergon in Angular</h1>
       <p class="note">The model chose the components; every figure comes from the app's data. NPS has no value, and says so.</p>
     </header>
-    <parergon-message [message]="answer" [data]="data" theme="light" />
+    <parergon-message [message]="answer" [data]="data" theme="system" />
+    <h2>An answer to work with</h2>
+    <p class="note">The controls change local state; the app runs the one action it registered.</p>
+    <parergon-message [message]="plan" [data]="planData" [actions]="actions" theme="system" />
     <button type="button" (click)="stream()">Stream an answer</button>
-    @if (streamed()) { <parergon-message [store]="store" messageId="live" theme="light" /> }
+    @if (streamed()) { <parergon-message [store]="store" messageId="live" theme="system" /> }
   `,
 })
 class App {
   answer = answer;
   data = data;
+  plan = plan;
+  planData = planData;
+  actions: HostActions = {
+    hold: {
+      confirm: (p) => `Hold ${p?.["rooms"]} rooms for ${p?.["nights"]} nights?`,
+      handler: async (p) => {
+        // Your server would check who is asking, then do it.
+        await new Promise((r) => setTimeout(r, 900));
+        if (!p?.["from"]) throw new Error("Pick a first night");
+        return { message: "Held for five days" };
+      },
+    },
+  };
   store = createEngineStore({ registry: standardRegistry });
   streamed = signal(false);
   private seq = 0;

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import { calculate, type CalcOp, type FrameNode } from "@parergon/core";
 import { formatNumber, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import { PrgFigure } from "./motion.js";
+import { figure } from "./view.js";
 
 /** What stands between two terms: a sign to see, and the words to hear. */
 const BETWEEN: Record<CalcOp, readonly [sign: string, word: string]> = {
@@ -28,12 +30,10 @@ export function calculation(node: FrameNode) {
   const terms = Array.isArray(p.terms) ? p.terms : [];
   const worked = calculate(p.how, terms.map((t) => t?.value));
   const [sign, word] = BETWEEN[p.how] ?? ["", ""];
-  let result: { readonly number: string; readonly unit?: string; readonly text: string } | undefined;
+  let result: { readonly value: number; readonly number: string; readonly unit?: string; readonly text: string } | undefined;
   let why = "";
   if (worked.ok) {
-    const text = formatNumber(worked.value, p.unit);
-    const [number = "", ...rest] = text.split(" ");
-    result = rest.length ? { number, unit: rest.join(" "), text } : { number, text };
+    result = { ...figure(worked.value, p.unit), text: formatNumber(worked.value, p.unit) };
   } else {
     const t = terms[worked.term];
     const name = t?.label ?? "A term";
@@ -65,6 +65,7 @@ export function calculation(node: FrameNode) {
  */
 @Component({
   selector: "prg-calculation",
+  imports: [PrgFigure],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: "display: contents" },
   template: `
@@ -73,7 +74,7 @@ export function calculation(node: FrameNode) {
       <div class="prg-x-head"><h3 class="prg-section-title" [id]="uid() + '-h'">{{ c.label }}</h3></div>
       @if (c.result; as r) {
         <p class="prg-calculation-said">
-          <strong><span class="prg-figure" [style.--prg-chars]="r.number.length">{{ r.number }}</span>@if (r.unit) {<span class="prg-figure-unit"> {{ r.unit }}</span>}</strong>
+          <strong><span [prgFigure]="r.value" [text]="r.number"></span>@if (r.unit) {<span class="prg-figure-unit"> {{ r.unit }}</span>}</strong>
         </p>
       } @else {
         <p class="prg-value-state">{{ c.why }}</p>

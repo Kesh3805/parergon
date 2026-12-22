@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal } from "@angular/core";
-import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Registry, type UrlPolicy } from "@parergon/core";
+import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Policy, type Registry, type UrlPolicy } from "@parergon/core";
 import { standardDefinitions } from "@parergon/core/catalog";
+import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
 import { PrgMarkdown } from "./markdown.component.js";
 import { DRAWN, PrgNode } from "./node.component.js";
 import { PRG_LOCAL_STATE, type PrgLocalState } from "./state.js";
@@ -34,7 +35,10 @@ interface Shown {
 @Component({
   selector: "parergon-message",
   imports: [PrgNode, PrgMarkdown],
-  providers: [{ provide: PRG_LOCAL_STATE, useExisting: forwardRef(() => ParergonMessage) }],
+  providers: [
+    { provide: PRG_LOCAL_STATE, useExisting: forwardRef(() => ParergonMessage) },
+    { provide: PRG_ACTION_HOST, useExisting: forwardRef(() => ParergonMessage) },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A custom element is inline, and an inline box cannot be a size container: every container query in
   // the stylesheet would quietly stop answering. React's message is a div; this host is a block like it.
@@ -73,7 +77,7 @@ interface Shown {
     }
   `,
 })
-export class ParergonMessage implements PrgLocalState {
+export class ParergonMessage implements PrgLocalState, PrgActionHost {
   /** A finished message, or plain text. Ignored when `store` is given. */
   readonly message = input<unknown>();
   /** Your data, which bound props read. The model never supplies a figure. */
@@ -87,7 +91,12 @@ export class ParergonMessage implements PrgLocalState {
   readonly registry = input<Registry>(standardRegistry);
   /** Which links and images in the text may be followed. Default: https, http and mailto links; no images. */
   readonly urlPolicy = input<UrlPolicy>();
-  /** Everything refused or corrected, once each. */
+  /**
+   * What a Button or a Form may run, by name. An answer that names any other action is refused. A store
+   * checks what it is given itself, so give it the same names: `policy: { actions: Object.keys(actions) }`.
+   */
+  readonly actions = input<HostActions>({});
+  /** Everything refused or corrected, once each; and each action refused or failed, as it happens. */
   readonly diagnostic = output<Diagnostic>();
 
   private readonly version = signal(0);
@@ -95,13 +104,22 @@ export class ParergonMessage implements PrgLocalState {
   /** Each surface's last frame, so a node that shows the same thing keeps its identity. */
   private readonly previous = new Map<string, Frame>();
 
+  readonly hostActions = this.actions;
+  /** By content, so actions or a policy written out in a template do not check the answer again. */
+  private readonly policyKey = computed(() => JSON.stringify([Object.keys(this.actions()).sort(), this.urlPolicy() ?? null]));
+  private readonly policy = computed<Policy>(() => {
+    const [actions, url] = JSON.parse(this.policyKey()) as [string[], UrlPolicy | null];
+    return url ? { actions, url } : { actions };
+  });
+  private gone = false;
+
   protected readonly snapshot = computed<Shown>(() => {
     if (this.store()) return { message: undefined, diagnostics: [], fallback: "" };
     const input = this.message();
     const raw: unknown = typeof input === "string" ? messageFromText(this.id(), input, "complete") : input;
     const data = this.data();
     const withData = raw && typeof raw === "object" && data !== undefined ? { ...(raw as object), data } : raw;
-    const result = normalizeMessage(withData, { limits: DEFAULT_LIMITS, registry: this.registry() });
+    const result = normalizeMessage(withData, { limits: DEFAULT_LIMITS, registry: this.registry(), policy: this.policy() });
     if (!result.ok) return { message: undefined, diagnostics: result.diagnostics, fallback: typeof input === "string" ? input : "" };
     return { message: result.message, diagnostics: result.diagnostics, fallback: "" };
   });
@@ -130,7 +148,7 @@ export class ParergonMessage implements PrgLocalState {
       const before = this.previous.get(part.id);
       const frame = store
         ? store.getFrame(m.id, part.id)
-        : computeFrame(m, part.surface, { registry: this.registry(), limits: DEFAULT_LIMITS, state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 }, before?.messageId === m.id ? before : undefined);
+        : computeFrame(m, part.surface, { registry: this.registry(), policy: this.policy(), limits: DEFAULT_LIMITS, state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 }, before?.messageId === m.id ? before : undefined);
       if (!frame) continue;
       frames.set(part.id, frame);
       if (!store) this.previous.set(part.id, frame);
@@ -147,6 +165,14 @@ export class ParergonMessage implements PrgLocalState {
   protected readonly lastText = computed(() => this.current()?.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1) ?? -1);
 
 
+  /** An action may end after the answer has left the page. */
+  report(diagnostic: Diagnostic): void {
+    if (!this.gone) this.diagnostic.emit(diagnostic);
+  }
+
+  frameNow(surfaceId: string): Frame | undefined {
+    return this.frames().get(surfaceId);
+  }
 
   /** Sets one value of a surface's local state: a store keeps it for a stream, this message for a finished answer. */
   setState(surfaceId: string, key: string, value: unknown): void {
@@ -181,6 +207,9 @@ export class ParergonMessage implements PrgLocalState {
         this.diagnostic.emit(d);
       }
     });
-    destroy.onDestroy(() => said.clear());
+    destroy.onDestroy(() => {
+      this.gone = true;
+      said.clear();
+    });
   }
 }

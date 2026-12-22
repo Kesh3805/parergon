@@ -2,6 +2,7 @@
  * What the templates show, worked out in plain functions: number words, row cells, value states.
  * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
  */
+import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import { formatCell, formatLabel, formatNumber, isYearField, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
 import type { FrameNode } from "@parergon/core";
 
@@ -9,6 +10,9 @@ export const ICONS = {
   up: "M4.5 11.5l7-7M5.5 4.5h6v6",
   down: "M4.5 4.5l7 7M11.5 5.5v6h-6",
   flat: "M3.5 8h9",
+  plus: "M3.5 8h9M8 3.5v9",
+  check: "M4 8.4l2.7 2.7L12 5.4",
+  cross: "M5 5l6 6M11 5l-6 6",
   info: "M8 14A6 6 0 108 2a6 6 0 000 12zM8 7.5v3.5M8 5v.01",
   success: "M8 14A6 6 0 108 2a6 6 0 000 12zM5.5 8.2l1.8 1.8 3.2-3.8",
   warning: "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.01",
@@ -16,9 +20,28 @@ export const ICONS = {
   table: "M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6",
 } as const;
 
+/** One of the marks above, on the svg element itself. Always beside words, never instead of them. */
+@Component({
+  selector: "svg[prgIcon]",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "prg-icon", "[attr.data-icon]": "name()", viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+  template: `<svg:path [attr.d]="d()" />`,
+})
+export class PrgIcon {
+  readonly name = input.required<keyof typeof ICONS>({ alias: "prgIcon" });
+  protected readonly d = computed(() => ICONS[this.name()]);
+}
+
+/** A figure as it is set: the number, and a unit written after it, which is set smaller. */
+export function figure(value: number, unit: string | undefined): { readonly value: number; readonly number: string; readonly unit?: string } {
+  const [number = "", ...rest] = formatNumber(value, unit).split(" ");
+  return rest.length ? { value, number, unit: rest.join(" ") } : { value, number };
+}
+
 /** A figure, or the words for why there is none: "No value" is not "Not available". */
 export interface Shown {
   readonly state: string;
+  readonly value?: number;
   readonly number?: string;
   readonly unit?: string;
   readonly label?: string;
@@ -30,8 +53,7 @@ export function shown(value: unknown, node: FrameNode, pointer: string, unit: st
     const label = state === "present" ? STATE_LABEL.null : STATE_LABEL[state === "missing" && streaming ? "loading" : state];
     return { state, label };
   }
-  const [number = "", ...rest] = formatNumber(value, unit).split(" ");
-  return rest.length ? { state, number, unit: rest.join(" ") } : { state, number };
+  return { state, ...figure(value, unit) };
 }
 
 export function kpi(node: FrameNode, streaming: boolean) {

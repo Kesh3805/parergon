@@ -4,7 +4,7 @@
  * and validate them the same way, because the definitions live here, once.
  */
 import type { ComponentDefinition } from "../registry/index.js";
-import { s } from "./schema.js";
+import { actionRef, s } from "./schema.js";
 
 const tone = (...v: string[]) => s.literal(...v).optional();
 const gap = () => s.literal("sm", "md", "lg").optional();
@@ -12,6 +12,10 @@ const gap = () => s.literal("sm", "md", "lg").optional();
 const pick = { selectKey: s.string().optional(), defaultSelected: s.any().optional() };
 const xy = s.object({ title: s.string(), data: s.array(s.any()), x: s.string(), y: s.array(s.string()), unit: s.string().optional(), labels: s.array(s.string()).optional(), xLabel: s.string().optional(), ...pick });
 const chart = { bindable: ["data", "defaultSelected"], requiresBinding: ["data"], a11y: { nameProp: "title", requiresTextAlternative: true } } as const;
+const named = { nameProp: "label" } as const;
+const choice = { label: s.string(), options: s.array(s.any()), stateKey: s.string(), defaultValue: s.any().optional() };
+const range = { label: s.string(), min: s.number(), max: s.number(), step: s.number().optional(), stateKey: s.string(), defaultValue: s.number().optional(), unit: s.string().optional() };
+const toggle = { label: s.string(), stateKey: s.string(), defaultValue: s.boolean().optional() };
 const container = (type: string, props: ReturnType<typeof s.object>): ComponentDefinition => ({ type, role: "layout", props, children: "any", bindable: [] });
 
 export const standardDefinitions = {
@@ -57,6 +61,34 @@ export const standardDefinitions = {
   BarChart: { type: "BarChart", role: "data", props: xy, ...chart },
   DonutChart: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional(), ...pick }), ...chart },
   Sparkline: { type: "Sparkline", role: "data", props: s.object({ label: s.string(), data: s.array(s.any()), y: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"] },
+  // Controls write local state under their stateKey; anything bound to that key follows.
+  Select: { type: "Select", role: "interactive", props: s.object(choice), bindable: ["options", "defaultValue"], a11y: named },
+  Segmented: { type: "Segmented", role: "interactive", props: s.object(choice), bindable: ["options", "defaultValue"], a11y: named },
+  Slider: { type: "Slider", role: "interactive", props: s.object(range), bindable: ["min", "max", "defaultValue"], a11y: named },
+  Stepper: { type: "Stepper", role: "interactive", props: s.object(range), bindable: ["min", "max", "defaultValue"], a11y: named },
+  Checkbox: { type: "Checkbox", role: "interactive", props: s.object(toggle), a11y: named },
+  Switch: { type: "Switch", role: "interactive", props: s.object(toggle), a11y: named },
+  TextField: { type: "TextField", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), kind: s.literal("text", "multiline", "number", "date", "time", "datetime-local").optional(), defaultValue: s.string().optional(), placeholder: s.string().optional() }), bindable: ["defaultValue"], a11y: named },
+  Choices: {
+    type: "Choices",
+    role: "interactive",
+    props: s.object({ label: s.string(), options: s.array(s.any()).optional(), stateKey: s.string(), valueKey: s.string(), labelKey: s.string().optional(), detailKey: s.string().optional(), amountKey: s.string().optional(), unit: s.string().optional(), amountLabel: s.string().optional(), defaultValue: s.any().optional() }),
+    bindable: ["options", "defaultValue"],
+    requiresBinding: ["options"],
+    a11y: named,
+  },
+  // These two run an action the host registered, and nothing else.
+  Button: { type: "Button", role: "interactive", props: s.object({ label: s.string(), onPress: actionRef(), variant: s.literal("primary", "secondary", "danger").optional() }), actionProps: ["onPress"], a11y: named },
+  Form: {
+    type: "Form",
+    role: "interactive",
+    props: s.object({ title: s.string().optional(), submitLabel: s.string().optional(), onSubmit: actionRef() }),
+    children: ["Select", "Slider", "Checkbox", "TextField", "Segmented", "Switch", "Stepper", "Choices", "Text", "Callout", "Stack", "Row"],
+    actionProps: ["onSubmit"],
+  },
+  Ranking: { type: "Ranking", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()).optional(), label: s.string(), value: s.string(), unit: s.string().optional(), change: s.string().optional(), changeUnit: s.string().optional(), ...pick }), bindable: ["data", "defaultSelected"], requiresBinding: ["data"], a11y: { nameProp: "title" } },
+  Gauge: { type: "Gauge", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"], a11y: named },
+  Steps: { type: "Steps", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()).optional(), labelKey: s.string(), statusKey: s.string(), detailKey: s.string().optional() }), bindable: ["items"], requiresBinding: ["items"] },
 } as const satisfies Record<string, ComponentDefinition>;
 
 export type StandardType = keyof typeof standardDefinitions;
