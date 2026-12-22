@@ -39,8 +39,11 @@ export interface DispatchResult {
 
 export interface EngineStore {
   getSnapshot(): EngineState;
-  /** Increments on every change, including local state: a cheap useSyncExternalStore snapshot. */
-  getVersion(): number;
+  /**
+   * Changes with every change, including local state: a cheap useSyncExternalStore snapshot. Given a
+   * message's id, it changes only with that message, its state and what was refused in it.
+   */
+  getVersion(messageId?: string): number;
   subscribe(listener: () => void): () => void;
   getMessage(messageId: string): Message | undefined;
   getFrame(messageId: string, surfaceId: string): Frame | undefined;
@@ -80,6 +83,10 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
   const reports = new Map<string, readonly Diagnostic[]>();
   let state: EngineState = initialEngineState;
   let version = 0;
+  // Each change takes a number of its own, so an id removed and used again never shows an old one.
+  const versions = new Map<string, number>();
+  let changes = 0;
+  const touch = (messageId: string): void => void versions.set(messageId, ++changes);
   const notify = (): void => {
     version += 1;
     for (const listener of [...listeners]) listener();
@@ -96,6 +103,11 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       options.onDiagnostic?.(d);
       const id = d.messageId ?? "";
       reports.set(id, [...(reports.get(id) ?? NO_REPORTS).slice(-99), d]);
+      touch(id);
+    }
+    if (state.messages !== before.messages) {
+      for (const id of state.order) if (state.messages[id]!.message !== before.messages[id]?.message) touch(id);
+      for (const id of before.order) if (!state.messages[id]) versions.delete(id);
     }
     if (state !== before || diagnostics.some((d) => d.severity !== "info")) notify();
     return { diagnostics, removed };
@@ -112,7 +124,7 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
   return {
     config,
     getSnapshot: () => state,
-    getVersion: () => version,
+    getVersion: (messageId) => (messageId === undefined ? version : (versions.get(messageId) ?? 0)),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -162,6 +174,7 @@ export function createEngineStore(options: StoreOptions = {}): EngineStore {
       if (value === undefined) delete values[key];
       else put(values, key, value);
       local.set(k, { values, version: (prev?.version ?? 0) + 1 });
+      touch(messageId);
       notify();
       return { diagnostics: [], removed: [] };
     },

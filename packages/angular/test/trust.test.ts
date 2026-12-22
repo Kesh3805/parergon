@@ -53,3 +53,25 @@ it("nothing is sent when a value it points at is not there", async () => {
   expect(read(el.querySelector(".prg-action-status"))).toBe("This action could not be sent.");
   expect(codes()).toContain("action.rejected");
 });
+it("a token for one message is no work for another", async () => {
+  const store = createEngineStore({ registry: standardRegistry });
+  const kpi = { k: { type: "Kpi", props: { label: "Paid", value: { path: "/v" } } } };
+  for (const id of ["a", "b"]) store.setMessage({ ...message(kpi), id, data: { v: 5 }, status: "streaming" } as never);
+  for (const data of [undefined, { v: 9 }]) {
+    const [a, b] = [await show({ store, messageId: "a", data }), await show({ store, messageId: "b", data })];
+    const drawn = (s: typeof a) => (s.f.componentInstance as unknown as { frames(): unknown }).frames();
+    const [ofA, ofB] = [drawn(a), drawn(b)];
+    store.setData("a", { v: data ? 7 : 6 });
+    await Promise.all([a.settle(), b.settle()]);
+    expect(drawn(a)).not.toBe(ofA);
+    expect(drawn(b)).toBe(ofB);
+    expect(a.el.textContent).toContain(data ? "9" : "6");
+    // Moved to another message, it follows that one.
+    a.f.componentRef.setInput("messageId", "b");
+    await a.settle();
+    store.setData("b", { v: 8 });
+    await a.settle();
+    expect(a.el.textContent).toContain(data ? "9" : "8");
+    store.setData("b", { v: 5 });
+  }
+});

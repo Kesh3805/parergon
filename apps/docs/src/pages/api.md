@@ -13,6 +13,7 @@ Wraps the part of your app that shows answers. Every prop is optional.
 | `motion` | `"auto" \| "none"` | `"auto"` |
 | `url` | `UrlPolicy`: which links and images are allowed | `https`, `http` and `mailto` links |
 | `markdown` | A Markdown component of your own | The built-in one, loaded when needed |
+| `cents` | Fields of your data that hold money in cents, when their names do not say so | None |
 | `onDiagnostic` | `(d: Diagnostic) => void` | None |
 
 ## ParergonMessage
@@ -46,6 +47,7 @@ const store = createEngineStore({ registry, policy: { actions: ["change_plan"] }
 | `resync(message, nextSeq)` | Starts again after lost events |
 | `setLocalState(id, surface, key, value)` | Sets a control's choice from your code |
 | `getMessage(id)`, `remove(id)`, `subscribe(fn)` | Read, remove, listen |
+| `getVersion(id?)` | A number that changes with that message, or with any message if no id is given. For `useSyncExternalStore` |
 | `getDiagnostics(id)` | What was refused in a message, the last 100 |
 | `getLog()` | Every event and data change so far, for a replay. Empty unless you pass `record: true` |
 
@@ -179,7 +181,7 @@ A `unit` is a currency code, `"%"`, or any word, which is written after the figu
 | `"/100"` | `1250`, with the currency in a column of its own | 12.5 |
 | `"ratio"` | `0.9` | 90% |
 
-The model writes the unit, so one ending in `/100` is refused unless the field says it is in cents: by its name (`total_cents`, `totalCents`) or because you list it, as in `policy={{ cents: ["amount"] }}`. In Angular that is the `cents` input. Give the same policy to your store, `promptFor` and `checkPlan`.
+The model writes the unit, so one ending in `/100` is refused unless the field says it is in cents: by its name (`total_cents`, `totalCents`) or because you list it: `cents={["amount"]}` on the provider, or the `cents` input in Angular. Give a store, `promptFor` and `checkPlan` the same list as `policy: { cents: ["amount"] }`.
 
 ## Styles
 

@@ -49,6 +49,8 @@ export interface ParergonProviderProps {
   readonly registry?: Catalog;
   readonly actions?: { readonly [name: string]: HostAction };
   readonly url?: UrlPolicy;
+  /** Fields of your data that hold money in cents, such as `["amount"]`, when their names do not say so. As `policy.cents`. */
+  readonly cents?: readonly string[];
   readonly onDiagnostic?: (d: Diagnostic) => void;
   /** Replace the Markdown renderer (e.g. a pre-loaded one for SSR). */
   readonly markdown?: MarkdownRenderer;
@@ -61,15 +63,12 @@ export interface ParergonProviderProps {
   readonly motion?: "auto" | "none";
 }
 
-export function ParergonProvider({ children, theme = "system", registry, actions, url, onDiagnostic, markdown, brand, motion = "auto" }: ParergonProviderProps) {
+export function ParergonProvider({ children, theme = "system", registry, actions, url, cents, onDiagnostic, markdown, brand, motion = "auto" }: ParergonProviderProps) {
   const catalog = registry ?? defaultCatalog;
   // Policy identity depends on content, not object identity, so inline props don't invalidate caches.
   const actionKey = Object.keys(actions ?? {}).sort().join("\u0000");
-  const urlKey = url ? JSON.stringify(url) : "";
-  const policy = useMemo<Policy>(
-    () => ({ actions: actionKey === "" ? [] : actionKey.split("\u0000"), ...(urlKey ? { url: JSON.parse(urlKey) as UrlPolicy } : {}) }),
-    [actionKey, urlKey],
-  );
+  const rest = JSON.stringify({ url, cents });
+  const policy = useMemo<Policy>(() => ({ actions: actionKey === "" ? [] : actionKey.split("\u0000"), ...(JSON.parse(rest) as Policy) }), [actionKey, rest]);
   // Hosts usually pass these inline. Nodes read the latest ones when they act, so a new function
   // each render does not re-render every component on the page.
   const latest = useRef({ actions, onDiagnostic });

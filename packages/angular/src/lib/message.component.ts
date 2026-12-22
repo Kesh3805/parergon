@@ -232,7 +232,11 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
     effect((cleanup) => {
       const store = this.store();
       if (!store) return;
-      cleanup(store.subscribe(() => this.version.update((v) => v + 1)));
+      // This message's own version: a token for another one is no work here.
+      const id = this.messageId() ?? "";
+      const read = () => this.version.set(store.getVersion(id));
+      read();
+      cleanup(store.subscribe(read));
     });
     const said = new Set<string>();
     effect(() => {

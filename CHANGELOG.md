@@ -31,6 +31,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- A token redraws only its own message. Before, it redrew every message that shared the store, and every message in a list the host redraws. `getVersion` takes a message id.
+- `ParergonProvider` takes `cents`, the list of fields that hold cents. Without it a React app could not vouch for one whose name does not say so, except in a store of its own.
 - A `Calculation` that rests on a control the model placed says so ("Rests on suggested values: Days") until the reader sets it. Before, a slider starting at a made-up figure could pass as a worked-out one.
 - An action whose payload points at data that is not there is not sent. Before, the app got `undefined`.
 - `@parergon/angular` checks a store's surfaces when the store was made without its registry, lays `data` over a store as React does, and reports what a store refused.

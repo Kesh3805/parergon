@@ -121,9 +121,13 @@ function useFrames(message: Message | undefined, context: Omit<FrameContext, key
 const NO_STATE: { readonly [key: string]: unknown } = Object.freeze({});
 const NO_DIAGNOSTICS: readonly Diagnostic[] = Object.freeze([]);
 
+/** Hosts often redraw their whole list for each token, so a message given the same props as before is skipped. */
+const Same = memo((props: ParergonMessageProps) => (props.store ? <StoreMessage {...props} /> : <SnapshotMessage {...props} />));
+
 /** Renders one assistant message. Drop-in replacement for a Markdown renderer. */
 export function ParergonMessage(props: ParergonMessageProps) {
-  return props.store ? <StoreMessage {...props} /> : <SnapshotMessage {...props} />;
+  // A plain function, as a memo is not a component to the types of React 18.
+  return <Same {...props} />;
 }
 
 function useDiagnostics(diagnostics: readonly Diagnostic[], local?: (d: Diagnostic) => void) {
@@ -223,7 +227,9 @@ function StoreMessage({ store, messageId: id, data, annotations, descriptors, mo
   const { registry, policy, motion } = useParergon();
   const arrival = useArrivals(motion !== "none");
   const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
-  useSyncExternalStore(subscribe, store.getVersion, store.getVersion);
+  // This message's own version: a token for another one is no work here.
+  const version = () => store.getVersion(id);
+  useSyncExternalStore(subscribe, version, version);
   const stored = store.getMessage(id);
   // Host data is laid over the message, not written into the store: whatever the stream sends later,
   // or a resync replaces, the host's values are what is shown.
