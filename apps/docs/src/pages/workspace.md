@@ -17,7 +17,11 @@ It follows the grid pattern for keyboards and screen readers:
 | Ctrl A | Select every row |
 | Escape | Clear the selection |
 
-A header sorts: figures from largest, words from A. Empty cells go last whichever way it runs. A selection shows a total for figures that add up and an average for those that do not, such as a margin.
+A header sorts: figures from largest, words from A. Press it again to turn the order around, and once more to stop. Empty cells go last whichever way it runs, and rows that tie keep their order.
+
+To sort by several columns, hold Shift (or Ctrl, or Cmd) and press another header, or Shift with Enter from the keyboard: it sorts within the columns before it. Small numbers show the order. **Sort** opens the same thing as a list, for touch or when you would rather not hold a key: add a column, turn one around, or take one out. A screen reader hears the whole order each time it changes.
+
+A selection shows a total for figures that add up and an average for those that do not, such as a margin.
 
 **Filter** opens a row of filters under the headers: words a column contains, or the lowest and highest figure (`$100`, `1,200` and `15%` are read as numbers; anything else is left out, never guessed at). The count says how many rows are left, as "1,204 of 20,000 rows". A question about a selection says which filters the reader had, so the model knows they saw part of the table.
 

@@ -39,7 +39,18 @@ A control keeps its choice under a `stateKey`. A filter can read it with `{ "sta
 
 Give a Table, Ranking, LineChart, BarChart or DonutChart a `selectKey`, and the chosen id is kept in state under that key. `defaultSelected` is the id chosen at first. Every component with the same `selectKey` marks the same id: the row is tinted, and the other lines, bars and slices fade.
 
-A click on a table or ranking row sets the selection. A table picks by its `rowKey`. Charts follow it, but cannot set it yet.
+Any of them can set it, and choosing the same id again clears it:
+
+| Component | What a press chooses |
+|---|---|
+| Table, Ranking | The row, by its `rowKey` or `label` |
+| BarChart | The bar's row, by its `x`, whichever series is pressed |
+| LineChart | The line, by its `y` field: near the line, or its name in the legend |
+| DonutChart | The slice, by its `label`: on the ring, or its name in the legend |
+
+A bar chart is one Tab stop. The arrow keys, Home and End move along the bars, and Enter or Space chooses. Dragging along a chart still only reads it.
+
+A chart only follows where a press would be a guess: bars or slices that share a name or have none, and the place where two lines run together.
 
 Anything bound can follow it too, with a filter on the key:
 
