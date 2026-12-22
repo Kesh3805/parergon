@@ -321,6 +321,7 @@ it("holds at every moment while its rows arrive", () => {
     ["Projection", { ...rows, x: "d", actual: "a", expected: "e", low: "l", high: "h" }, (i) => ({ d: day(i), ...(i < 25 ? { a: i } : { e: i, l: i - 3, h: i + 3 }) })],
     ["Pareto", { ...rows, name: "n", value: "v" }, (i) => ({ n: `n${i % 13}`, v: i })],
     ["Sensitivity", { ...rows, name: "n", low: "l", high: "h", base: at("/today") }, (i) => ({ n: `n${i}`, l: 50 - i, h: 50 + i }), { today: 50 }],
+    ["Variance", { ...rows, name: "n", before: "a", after: "b" }, (i) => ({ n: `n${i}`, a: 50 - i, b: 50 + (i % 7) })],
     ["Experiment", { ...rows, name: "n", people: "p", did: "v" }, (i) => ({ n: `n${i}`, p: 1000, v: 40 + i })],
   ];
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});

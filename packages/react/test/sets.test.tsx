@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, it, vi } from "vitest";
-import { analysisSet, chartSet, compareSet, extraCatalog, insightSet, planSet, workSet } from "../src/extras.js";
+import { analysisSet, chartSet, compareSet, decisionSet, extraCatalog, insightSet, planSet, workSet } from "../src/extras.js";
 import { defaultCatalog, ParergonMessage, ParergonProvider } from "../src/index.js";
 
 const registry = { ...defaultCatalog, ...extraCatalog };
@@ -43,14 +43,15 @@ const NEEDS: Record<string, object> = {
   Retention: { cohort: "n", age: "v", people: "w" },
   ControlChart: { x: "n", value: "v" },
   Pareto: { name: "n", value: "v" },
+  Variance: { name: "n", before: "v", after: "v" },
   Sensitivity: { name: "n", low: "v", high: "v", base: at("/today") },
   Experiment: { name: "n", people: "v", did: "w" },
 };
 
-it("has six sets, with no name in two of them or in the default catalog", () => {
-  const names = [insightSet, workSet, chartSet, compareSet, planSet, analysisSet].flatMap((set) => Object.keys(set));
-  expect(names).toHaveLength(34);
-  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(73);
+it("has seven sets, with no name in two of them or in the default catalog", () => {
+  const names = [insightSet, workSet, chartSet, compareSet, planSet, analysisSet, decisionSet].flatMap((set) => Object.keys(set));
+  expect(names).toHaveLength(35);
+  expect(new Set([...names, ...Object.keys(defaultCatalog)]).size).toBe(74);
   expect(Object.keys(extraCatalog).sort()).toEqual([...names].sort());
 });
 

@@ -67,7 +67,7 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Extras
 
-`extraCatalog`, from `@parergon/react/extras`, adds {{extras}} components that load only if you import them: [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, [Verdict](/components/verdict), a label the data has to earn, and sets for charts, comparing, planning, insight and analysis.
+`extraCatalog`, from `@parergon/react/extras`, adds {{extras}} components that load only if you import them: [Total](/components/total), a sum your reader can take apart, [Statement](/components/statement), a sentence whose figures are pointers and say where they came from, [Verdict](/components/verdict), a label the data has to earn, and sets for charts, comparing, planning, insight, analysis and decisions.
 
 ```ts
 import { extraCatalog } from "@parergon/react/extras";
@@ -95,6 +95,27 @@ The sets can be taken one at a time: `chartSet`, `compareSet`, `planSet`, `insig
 | [WhatIf](/components/whatif) | What would it take? | a figure is missing, so nothing can be moved |
 
 A forecast is yours: `Projection` draws one and never makes one.
+
+### Decisions
+
+`decisionSet` has one component so far. [Variance](/components/variance) explains why a total moved between two periods, or from plan to actual: the start, what each row added or took away, and the end.
+
+- **It adds up.** Each row's part is its value after, less its value before, so the parts are the whole change. The sum is checked before anything is drawn.
+- **Price and volume.** Name the four fields that hold them and the change is split again. The part the two made by changing together belongs to neither: `joint` shares it (`"split"`), gives it to price (`"price"`) or shows it on its own (`"separate"`), and the card says which.
+- **New and gone.** `status` names a field that holds `"new"` or `"gone"`. A missing value alone is not taken to mean either.
+- **Not known is not 0.** With a value missing or withheld, the rows that are known are shown, and the start, end and total are not.
+- **Refused, in words.** A name in two rows, or rows in more than one currency.
+- **Up is not good.** Steps are coloured as better or worse only with `goodWhen`.
+
+The sums are in `@parergon/core/decide`, with no framework: `attribute(rows, fields, options)` for rows that hold both ends, `attributeBetween(before, after, fields)` for a list from each period, `partsOf(effects)` for the change by price, volume, new and gone, and `rank(drivers, most)` for the largest and what the rest come to.
+
+```ts
+import { attributeBetween } from "@parergon/core/decide";
+
+const result = attributeBetween(q1, q2, { key: "product", value: "revenue", price: "price", volume: "units" });
+if (!result.ok) console.log(result.reason); // "duplicate-keys", "mixed-units", …
+else if (result.complete) console.log(result.change, result.effects);
+```
 
 ## Business cards
 

@@ -2726,3 +2726,216 @@
     flex-wrap: wrap;
   }
 }
+
+/* Variance ---------------------------------------------------------------------------------------
+ * A start, the steps, and an end. A step says which way it went by its sign and by where it stands, and is
+ * coloured as better or worse only when the plan says which that is.
+ */
+.prg-pending[data-type="Variance"] {
+  min-height: 330px;
+}
+.prg-vary-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.prg-vary-rows {
+  --prg-vary-up: var(--prg-s1);
+  --prg-vary-down: color-mix(in oklab, var(--prg-s2) 88%, var(--prg-surface));
+  display: grid;
+  grid-template-columns: fit-content(12em) minmax(64px, 1fr) auto;
+  gap: 2px 16px;
+  margin-inline: -10px;
+}
+.prg-vary-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: none;
+  text-align: start;
+}
+.prg-vary-row[data-read] {
+  background: color-mix(in srgb, var(--prg-text) 5%, transparent);
+}
+.prg-vary-row[data-kind="whole"] {
+  font-weight: 600;
+}
+.prg-vary-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prg-vary-name small {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--prg-track);
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-weight: 500;
+}
+.prg-vary-value {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: var(--prg-end);
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.prg-vary-track {
+  position: relative;
+  height: 26px;
+}
+.prg-vary-track i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: min(calc(100% * var(--prg-a)), 100% - 4px);
+  width: max(4px, calc(100% * (var(--prg-b) - var(--prg-a))));
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
+  background: var(--prg-vary-up);
+}
+.prg-vary-row[data-kind="down"] i {
+  background: var(--prg-vary-down);
+}
+.prg-vary-row[data-held] i {
+  opacity: 0.55;
+}
+.prg-vary-row[data-tone="good"] i {
+  background: var(--prg-success);
+}
+.prg-vary-row[data-tone="bad"] i {
+  background: var(--prg-danger);
+}
+.prg-vary-row[data-kind="whole"] i {
+  background: color-mix(in srgb, var(--prg-text) 82%, var(--prg-surface));
+}
+/* A bar that does not begin at 0 fades in where it was cut. */
+.prg-vary-rows[data-cut="low"] [data-kind="whole"] i {
+  -webkit-mask-image: linear-gradient(to var(--prg-end), rgb(0 0 0 / 0.12), #000 32px);
+  mask-image: linear-gradient(to var(--prg-end), rgb(0 0 0 / 0.12), #000 32px);
+}
+.prg-vary-rows[data-cut="high"] [data-kind="whole"] i {
+  -webkit-mask-image: linear-gradient(to var(--prg-start), rgb(0 0 0 / 0.12), #000 32px);
+  mask-image: linear-gradient(to var(--prg-start), rgb(0 0 0 / 0.12), #000 32px);
+}
+/* A thread from where one bar ends to where the next begins. */
+.prg-vary-rows:not([data-loose]) .prg-vary-row:not(:last-child) .prg-vary-track::after {
+  position: absolute;
+  inset-block: 100% -20px;
+  inset-inline-start: clamp(0px, calc(100% * var(--prg-on) - 1px), 100% - 1.5px);
+  border-inline-start: 1.5px solid var(--prg-rule);
+  content: "";
+}
+.prg-vary-at {
+  min-height: 2.9em;
+  margin-top: 12px !important;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.prg-vary-at b {
+  margin-inline-end: 4px;
+  color: var(--prg-text);
+}
+.prg-vary .prg-x-key [data-tone]::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--prg-success);
+}
+.prg-vary .prg-x-key [data-tone="bad"]::before {
+  background: var(--prg-danger);
+}
+.prg-vary-table[open] {
+  margin-bottom: 0;
+}
+.prg-vary-table td {
+  text-align: end;
+}
+.prg-vary-table tbody th {
+  min-width: 9.5rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.prg-vary-table .prg-scroll {
+  border-radius: min(var(--prg-radius), 14px);
+  box-shadow: 0 0 0 1px var(--prg-hairline);
+}
+/* A sentence that begins with a number keeps its order in a page that runs the other way. */
+.prg-vary :is(.prg-x-read, .prg-x-note, .prg-vary-at, .prg-how li) {
+  text-align: var(--prg-start);
+  unicode-bidi: plaintext;
+}
+.prg-vary-table tbody tr:last-child :is(th, td) {
+  font-weight: 600;
+}
+/* Long names have a line to themselves, with the figure at its end. */
+.prg-vary-rows[data-above] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.prg-vary-rows[data-above] .prg-vary-track {
+  grid-area: 2 / 1 / auto / -1;
+  height: 16px;
+}
+.prg-vary-rows[data-above] .prg-vary-row {
+  row-gap: 5px;
+  padding-block: 7px;
+}
+.prg-vary-rows[data-above] .prg-vary-row .prg-vary-track::after {
+  display: none;
+}
+@container prg (max-width: 400px) {
+  .prg-vary-rows {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prg-vary-row {
+    row-gap: 5px;
+    padding-block: 7px;
+  }
+  .prg-vary-track {
+    grid-area: 2 / 1 / auto / -1;
+    height: 16px;
+  }
+  .prg-vary-rows .prg-vary-row .prg-vary-track::after {
+    display: none;
+  }
+  .prg-vary-row[data-long] .prg-vary-name {
+    grid-column: 1 / -1;
+  }
+  .prg-vary-row[data-long] .prg-vary-value {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .prg-vary-rows .prg-vary-row[data-long] .prg-vary-track {
+    grid-row: 3;
+  }
+  .prg-vary-at {
+    min-height: 4.35em;
+  }
+}
+@media (pointer: coarse) {
+  .prg-vary-by .prg-x-pill {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prg-vary-track i {
+    transition: inset-inline-start 320ms var(--prg-ease), width 320ms var(--prg-ease), background-color 200ms ease-out;
+  }
+  .prg-node[data-prg-arrive] .prg-vary-track i {
+    animation: prg-grow 400ms var(--prg-ease) calc(100ms + 40ms * min(var(--prg-i, 0), 10)) backwards;
+  }
+}
+@media (forced-colors: active) {
+  .prg-vary-track i,
+  .prg-vary .prg-x-key [data-tone]::before {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
+}
