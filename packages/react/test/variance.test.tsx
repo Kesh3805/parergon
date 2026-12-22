@@ -69,7 +69,7 @@ it("splits into price and volume, and says how what both made is given out", asy
   fireEvent.click(screen.getByRole("button", { name: "By name" }));
   expect(all(".prg-vary-name")).toEqual(["Before", "Crew", "Extra new", "After"]);
   expect(screen.getByRole("button", { name: "Crew: +$800. $1,000 to $1,800, Price +$200, Volume +$500, Both together +$100" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Extra: +$40. not there before, $40 after" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Extra new: +$40. not there before, $40 after" })).toBeTruthy();
   await clean();
   show({ ...priced }, [{ ...sold[0], p0: 1000 }]);
   expect(notes()).toContain("1 row has a value that is not price times volume. Its change is counted, and not split.");
