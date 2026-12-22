@@ -25,6 +25,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- While its part loads, a Ranking with a change column and a Calculation whose working wraps hold the height they will have, in any font, and a waiting Slider is not read out at a position it does not have.
+- On a phone the grid's buttons go under its title and no longer squeeze it.
 - Choosing a row no longer fades the legend of a chart with several series.
 - One answer drawn twice on a page in Angular no longer shares element ids.
 - Selects, text fields, checkboxes, switches, segmented controls, buttons and forms are in the first load again. For a day they came with a part that loads later, so an answer drawn at once moved by up to 91px when they arrived, and server-rendered answers had only their names.

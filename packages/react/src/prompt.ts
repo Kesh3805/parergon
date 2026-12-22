@@ -18,6 +18,8 @@ export { answerWith, faultsIn, objectionFor, READER, type Answered, type AnswerO
 
 /** What each built-in component is for. Kept here and not in the catalog, so a page that only draws does not load it. */
 const USES: { readonly [type: string]: string } = {
+  Calculation:
+    "A figure worked out in the open. how: add, subtract, multiply, divide (first by the rest), min, max. terms: 2-8 { label, value, unit? }; value is a binding or { state } (a control's or another Calculation's). A switch is 1 or 0. stateKey: where the result goes. unit: the result's.",
   Markdown: "A paragraph or list in Markdown.",
   Heading: "A heading over a group of parts.",
   Text: "One plain line.",

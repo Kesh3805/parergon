@@ -2781,6 +2781,10 @@
   font-size: var(--prg-size-label);
   font-weight: 500;
 }
+/* A minus stays with its figure. */
+.prg-vary-figure {
+  white-space: nowrap;
+}
 .prg-vary-value {
   font-variant-numeric: lining-nums tabular-nums;
   text-align: var(--prg-end);

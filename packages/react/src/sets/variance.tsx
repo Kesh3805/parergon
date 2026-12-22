@@ -282,7 +282,7 @@ export function Variance({ props, node, idPrefix }: P<Props>) {
           <span data-tone="bad">Worse</span>
         </p>
       ) : null}
-      {cut ? <p className="prg-x-note">{`To make the steps easy to see, the bars start at ${figure(cutAt)} and not at 0.`}</p> : null}
+      {cut ? <p className="prg-x-note">To make the steps easy to see, the bars start at <span className="prg-vary-figure">{figure(cutAt)}</span> and not at 0.</p> : null}
       {!result.complete ? <p className="prg-x-note">{`${lacking(result.unknown)}. A value that is not known is not 0, so there is no start, end or total.`}</p> : null}
       {partly ? <p className="prg-x-note">{`${price} and ${much} are both needed at both ends to split the change, so it is not split.`}</p> : null}
       {incomplete + unequal > 0 ? <p className="prg-x-note">{[incomplete > 0 ? `${plural(incomplete, "row")} ${incomplete === 1 ? "lacks" : "lack"} a ${cost} or ${much}` : "", unequal > 0 ? `${plural(unequal, "row")} ${unequal === 1 ? "has" : "have"} a value that is not ${cost} times ${much}` : ""].filter(Boolean).join(", and ")}{`. ${incomplete + unequal === 1 ? "Its change is" : "Their changes are"} counted, and not split.`}</p> : null}

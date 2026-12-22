@@ -38,6 +38,8 @@ it("a control drawn late keeps its element, and so its focus, when the answer ne
   const { fireEvent } = await import("@testing-library/react");
   const { container } = render(await answer());
   expect(container.querySelector<HTMLInputElement>("[data-prg-shape] input")!.disabled).toBe(true);
+  // Where it stands is not known yet, so nothing may read a position out.
+  expect(screen.queryByRole("slider")).toBeNull();
   const slider = await screen.findByRole("slider", { name: "Seats" });
   expect(container.querySelector("[data-prg-shape]")).toBeNull();
   slider.focus();

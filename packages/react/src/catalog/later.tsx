@@ -7,7 +7,7 @@
  * along and which step is done are not shown until they are known, and a control cannot be used yet.
  */
 import { calculate } from "@parergon/core";
-import { createElement, Suspense, type ComponentType, type ReactNode } from "react";
+import { createElement, Fragment, Suspense, type ComponentType, type ReactNode } from "react";
 import { useStreaming } from "../streaming.js";
 import { DataTable, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
@@ -31,6 +31,9 @@ export const loadDynamicParts = (): Promise<void> =>
 
 const rows = (data: readonly Record<string, any>[], draw: (row: Record<string, unknown>) => ReactNode) => data.slice(0, 20).map((row, i) => <li key={i}>{draw(row)}</li>);
 
+const span = (kind: string, inside?: ReactNode) => <span className={`prg-${kind}`}>{inside}</span>;
+const detail = (kind: string, value: unknown) => (value != null ? span(kind, formatCell(value)) : null);
+
 const held = { "data-prg-shape": "", "aria-busy": true } as const;
 
 function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props: Props["props"] }): ReactNode {
@@ -38,13 +41,13 @@ function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props:
     return (
       <div className="prg-field" {...held}>
         <div className="prg-field-head"><label>{p.label}</label></div>
-        <input type="range" disabled />
+        <input type="range" aria-hidden disabled />
       </div>
     );
   if (name === "Stepper")
     return (
       <div className="prg-field" {...held}>
-        <span className="prg-field-name">{p.label}</span>
+        {span("field-name", p.label)}
         <div className="prg-stepper"><button disabled /><output>{"\u00a0"}</output><button disabled /></div>
       </div>
     );
@@ -55,9 +58,9 @@ function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props:
         <div className="prg-choice-list">
           {rowsOf(p.options).map((row, i) => (
             <div key={i} className="prg-choice">
-              <span className="prg-choice-name">{formatLabel(row[p.labelKey ?? p.valueKey])}</span>
+              {span("choice-name", formatLabel(row[p.labelKey ?? p.valueKey]))}
               {p.amountKey ? <span className="prg-choice-amount">{formatCell(row[p.amountKey], p.unit)}{p.amountLabel ? <small> {p.amountLabel}</small> : null}</span> : null}
-              {row[p.detailKey] != null ? <span className="prg-choice-detail">{formatCell(row[p.detailKey])}</span> : null}
+              {detail("choice-detail", row[p.detailKey])}
             </div>
           ))}
         </div>
@@ -67,7 +70,7 @@ function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props:
     return (
       <figure className="prg-chart prg-ranking" {...held}>
         <figcaption className="prg-chart-title">{p.title}</figcaption>
-        <ol>{rows([...rowsOf(p.data)].sort((a: any, b: any) => b[p.value] - a[p.value]), (row) => <><span className="prg-ranking-name">{formatLabel(row[p.label])}</span><span className="prg-ranking-value">{"\u00a0"}</span><span className="prg-ranking-track" /></>)}</ol>
+        <ol>{rows([...rowsOf(p.data)].sort((a: any, b: any) => b[p.value] - a[p.value]), (row) => <>{span("ranking-name", formatLabel(row[p.label]))}{detail("ranking-change", row[p.change])}{span("ranking-value", "\u00a0")}{span("ranking-track")}</>)}</ol>
       </figure>
     );
   if (name === "Gauge")
@@ -80,14 +83,21 @@ function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props:
   if (name === "Steps")
     return (
       <Titled kind="steps" title={p.title} idPrefix="">
-        <ol {...held}>{rows(rowsOf(p.items), (row) => <><span className="prg-step-mark" /><span className="prg-step-label">{formatCell(row[p.labelKey])}</span>{row[p.detailKey] != null ? <span className="prg-step-detail">{formatCell(row[p.detailKey])}</span> : null}</>)}</ol>
+        <ol {...held}>{rows(rowsOf(p.items), (row) => <>{span("step-mark")}{span("step-label", formatCell(row[p.labelKey]))}{detail("step-detail", row[p.detailKey])}</>)}</ol>
       </Titled>
     );
+  // The working takes the room it will, figures and signs unseen, so that it wraps where it will.
+  const terms: readonly Record<string, any>[] = p.terms ?? [];
+  const worked = calculate(p.how, terms.map((t) => t.value));
   return (
     <section className="prg-x prg-calculation" {...held}>
       <div className="prg-x-head"><h3 className="prg-section-title">{p.label}</h3></div>
-      <p className="prg-calculation-said">{"\u00a0"}</p>
-      <p className="prg-calculation-from">{p.terms?.map((t: { label: string }) => t.label).join(" ")}</p>
+      <p className={worked.ok ? "prg-calculation-said" : "prg-value-state"}>{"\u00a0"}</p>
+      <p className="prg-calculation-from">
+        {/^m(in|ax)/.test(p.how) ? span("calculation-of", <b>The least of</b>) : null}
+        {terms.map((t, i) => <Fragment key={i}><span>{t.label} <b>{formatCell(t.value, t.unit ?? p.unit)}</b></span><i>=</i></Fragment>)}
+        {worked.ok ? <b>{formatCell(worked.value, p.unit)}</b> : null}
+      </p>
       {p.note ? <p className="prg-x-note">{p.note}</p> : null}
     </section>
   );

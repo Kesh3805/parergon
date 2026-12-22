@@ -1111,8 +1111,14 @@
 .prg-field[data-prg-shape] input[type="range"]::-moz-range-thumb {
   visibility: hidden;
 }
-[data-prg-shape] .prg-stepper button {
+[data-prg-shape] :is(.prg-stepper button, .prg-ranking-change, .prg-calculation-from :is(b, i)) {
   visibility: hidden;
+}
+/* Takes the room the arrow will. */
+[data-prg-shape] .prg-ranking-change::before {
+  content: "";
+  width: 12px;
+  height: 12px;
 }
 [data-prg-shape] .prg-choice::before {
   visibility: hidden;
@@ -1566,7 +1572,7 @@ svg[data-pointed] .prg-bar:not([data-on]),
   background: none;
 }
 .prg-picks button:focus-visible {
-  outline-offset: -1px;
+  outline-offset: -4px;
 }
 @media (pointer: coarse) {
   .prg-legend:has(.prg-pick) {

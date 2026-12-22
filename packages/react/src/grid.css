@@ -12,13 +12,17 @@
 }
 .prg-dgrid-head {
   display: flex;
+  /* The tools go under a title they would squeeze. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 10px;
 }
 .prg-dgrid-head h3 {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 1rem;
   font-weight: 600;
 }
@@ -49,7 +53,8 @@
 }
 .prg-dgrid-tools {
   display: inline-flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: 4px;
 }

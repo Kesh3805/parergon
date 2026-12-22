@@ -45,22 +45,9 @@ export interface Brand {
   readonly dark?: BrandColors;
 }
 
-const TOKEN: { readonly [K in Exclude<keyof BrandColors, "series">]-?: string } = {
-  background: "bg",
-  text: "text",
-  muted: "muted",
-  surface: "surface",
-  border: "border",
-  controlBorder: "control-border",
-  accent: "accent",
-  accentContrast: "accent-contrast",
-  accentFill: "accent-fill",
-  accentFillContrast: "accent-fill-contrast",
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-  focus: "focus",
-};
+/** The names a brand may set, each its token in camel case. A name of a brand from settings that is not here is left out. */
+const TOKENS = "background text muted surface border controlBorder accent accentContrast accentFill accentFillContrast success warning danger focus".split(" ");
+const tokenOf = (name: string) => (name === "background" ? "bg" : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
 
 /** The inline custom properties for a brand. */
 export function brandStyle(brand: Brand | undefined): CSSProperties | undefined {
@@ -74,9 +61,7 @@ export function brandStyle(brand: Brand | undefined): CSSProperties | undefined 
       if (isColor(value)) style[`--prg-brand-${scheme}-s${i + 1}`] = value;
     });
     for (const [key, value] of Object.entries(colors ?? {})) {
-      if (key === "series") continue;
-      const token = TOKEN[key as Exclude<keyof BrandColors, "series">];
-      if (token && isColor(value)) style[`--prg-brand-${scheme}-${token}`] = value;
+      if (TOKENS.includes(key) && isColor(value)) style[`--prg-brand-${scheme}-${tokenOf(key)}`] = value;
     }
   }
   return style as CSSProperties;

@@ -177,8 +177,6 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: {
       type: "Calculation",
       role: "data",
-      description:
-        "A figure worked out in the open. how: add, subtract, multiply, divide (first by the rest), min, max. terms: 2-8 { label, value, unit? }; value is a binding or { state } (a control's or another Calculation's). A switch is 1 or 0. stateKey: where the result goes. unit: the result's.",
       props: s.object({ label: s.string(), stateKey: s.string(), how: s.literal("add", "subtract", "multiply", "divide", "min", "max"), terms: s.array(s.object({ label: s.string(), value: s.any().optional(), unit: s.string().optional() })), unit: s.string().optional(), note: s.string().optional() }),
       bindable: ["terms"],
       a11y: { nameProp: "label" },
