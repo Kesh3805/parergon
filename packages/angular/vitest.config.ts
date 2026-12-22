@@ -4,5 +4,6 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [angular({ tsconfig: resolve(import.meta.dirname, "tsconfig.vitest.json") })],
-  test: { globals: true, environment: "jsdom", setupFiles: ["test/setup.ts"], include: ["test/**/*.test.ts"] },
+  // The first test in a file compiles every template, which takes seconds on a busy machine.
+  test: { testTimeout: 20_000, globals: true, environment: "jsdom", setupFiles: ["test/setup.ts"], include: ["test/**/*.test.ts"] },
 });
