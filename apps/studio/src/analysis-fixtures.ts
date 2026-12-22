@@ -63,6 +63,17 @@ export const ANALYSIS_FIXTURES: { readonly [type: string]: Fixture } = {
     data: { cafe: { rent: 6400, price: 4.2, cost: 1.35, cups: 2610 } },
     node: { type: "BreakEven", props: { title: "The café, each month", fixed: bind("/cafe/rent"), price: bind("/cafe/price"), cost: bind("/cafe/cost"), now: bind("/cafe/cups"), noun: "cups", unit: "USD" } },
   },
+  Variance: {
+    use: "Why a total moved: what each row added or took away, and how much of it was price and how much volume.",
+    note: "The steps add up to the change exactly, and the card says how. A row with a value missing is never counted as 0.",
+    data: {
+      products: [
+        ["Harbor", 42.5, 3150, 46, 3420, null], ["Ember", 18, 5400, 18, 4310, null], ["Gallery", 96, 820, 104, 905, null], ["Slate", 61, 1240, 58.5, 1515, null],
+        ["Linen", 33, 960, 33, 990, null], ["Tidewater", null, null, 74, 610, "new"], ["Old Mill", 27, 1100, null, null, "gone"],
+      ].map(([product, p0, v0, p1, v1, status]) => ({ product: product!, q1: p0 === null ? null : (p0 as number) * (v0 as number), q2: p1 === null ? null : (p1 as number) * (v1 as number), p0: p0!, v0: v0!, p1: p1!, v1: v1!, status: status! })),
+    },
+    node: { type: "Variance", props: { title: "Revenue by product", data: bind("/products"), name: "product", before: "q1", after: "q2", beforeLabel: "Q1 2026", afterLabel: "Q2 2026", status: "status", priceBefore: "p0", priceAfter: "p1", volumeBefore: "v0", volumeAfter: "v1", unit: "USD" } },
+  },
   WhatIf: {
     use: "Figures that multiply to a result. Move one and see what it would take.",
     data: { shop: { visitors: 48200, rate: 2.4, order: 64.5, costs: 31000 } },
@@ -75,6 +86,8 @@ const hard = (id: string, name: string, use: Fixture) => ({ id, name, fixture: u
 const histogram = (title: string, values: readonly number[], unit?: string): Fixture => ({ use: "", data: { rows: values.map((v) => ({ v })) }, node: { type: "Histogram", props: { title, data: bind("/rows"), value: "v", ...(unit ? { unit } : {}) } } });
 const forecast = (title: string, rows: readonly object[], more: object = {}): Fixture => ({ use: "", data: { rows: rows as never }, node: { type: "Projection", props: { title, data: bind("/rows"), x: "day", actual: "v", expected: "e", low: "low", high: "high", unit: "USD", ...more } } });
 const ahead = (from: number, n: number, value: (i: number) => object) => Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + from + i)).toISOString().slice(0, 10), v: null, ...value(i) }));
+
+const variance = (title: string, rows: readonly (readonly [string, number, number | null])[], more: object = {}): Fixture => ({ use: "", data: { rows: rows.map(([n, a, b]) => ({ n, a, b })) }, node: { type: "Variance", props: { title, data: bind("/rows"), name: "n", before: "a", after: "b", unit: "USD", ...more } } });
 
 /** What each is hard for, beyond the states every component is put in. */
 export const ANALYSIS_HARD: { readonly [type: string]: readonly { readonly id: string; readonly name: string; readonly fixture: Fixture }[] } = {
@@ -126,5 +139,16 @@ export const ANALYSIS_HARD: { readonly [type: string]: readonly { readonly id: s
     hard("never", "It costs more than it sells for", { use: "", data: { f: 900, p: 3, c: 3.5 }, node: { type: "BreakEven", props: { title: "Bread", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), unit: "EUR" } } }),
     hard("short", "Not there yet, in cents", { use: "", data: { f: 480_000_000, p: 4900, c: 900, n: 61_000 }, node: { type: "BreakEven", props: { title: "The app, each year", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), now: bind("/n"), noun: "subscriptions", unit: "USD/100" } } }),
     hard("two", "Two are enough", { use: "", data: { f: 900, p: 800, c: 200 }, node: { type: "BreakEven", props: { title: "A workshop", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), noun: "places", unit: "GBP" } } }),
+  ],
+  Variance: [
+    hard("far", "Small steps on a large total", variance("Payroll", [["Engineering", 48_210_400, 48_698_050], ["Sales", 31_004_900, 30_871_200], ["Support", 12_880_000, 13_046_350], ["Legal", 4_100_250, 4_087_500]], { beforeLabel: "Plan", afterLabel: "Actual", goodWhen: "down" })),
+    hard("below", "Below zero throughout", variance("Operating result", [["Stores", -420_000, -180_000], ["Online", 260_000, 310_000], ["Head office", -900_000, -1_040_000]], { goodWhen: "up" })),
+    hard("cancel", "What went up and what went down come to the same", variance("Seats", [["Berlin", 40, 55], ["Lisbon", 30, 15], ["Oslo", 12, 12]], { unit: "seats" })),
+    hard("cross", "From a loss to a profit", variance("Profit", [["Trading", -84_000, 61_000], ["Grants", 0, 24_500], ["Interest", -6_200, -9_900]])),
+    hard("joint", "By price and volume, with what both made on its own", { use: "", data: { rows: [["Day crew", 42, 1200, 47.5, 1380], ["Night crew", 58, 640, 63, 590], ["Contractors", 95, 210, 88, 460], ["Overtime", 71, 96, null, 130]].map(([n, r0, h0, r1, h1]) => ({ n: n!, a: (r0 as number) * (h0 as number), b: ((r1 ?? 74) as number) * (h1 as number), r0: r0!, h0: h0!, r1: r1!, h1: h1! })) }, node: { type: "Variance", props: { title: "Labour cost", data: bind("/rows"), name: "n", before: "a", after: "b", beforeLabel: "Plan", afterLabel: "Actual", priceBefore: "r0", priceAfter: "r1", volumeBefore: "h0", volumeAfter: "h1", priceLabel: "Rate", volumeLabel: "Hours", joint: "separate", by: "effect", unit: "GBP", goodWhen: "down" } } }),
+    hard("held", "One end missing", variance("Spend", [["Ads", 5200, 7400], ["Events", 3100, null], ["Tools", 900, 1240], ["Travel", 2600, 1100]])),
+    hard("twice", "A name in two rows", variance("Spend", [["Ads", 5200, 7400], ["Ads", 3100, 2900], ["Tools", 900, 1240]])),
+    hard("currencies", "Two currencies", { use: "", data: { rows: [{ n: "Berlin", a: 100, b: 120, currency: "EUR" }, { n: "Boston", a: 90, b: 140, currency: "USD" }] }, node: { type: "Variance", props: { title: "Rent", data: bind("/rows"), name: "n", before: "a", after: "b", unit: "USD" } } }),
+    hard("huge", "Long names, and trillions with cents", variance("Assets under management across all discretionary mandates, at list price", [["Wiśniewska-Kowalczyk Vermögensverwaltungsgesellschaft mbH and Partners", 8_412_345_678_901.25, 9_120_345_678_901.75], ["Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft", 2_100_000_000_000.1, 1_890_000_000_000.35], ["Aktywa", 640_000_000_000, 655_500_000_000.05]], { beforeLabel: "At the end of the fourth quarter of 2025", afterLabel: "At the end of the first quarter of 2026" })),
   ],
 };

@@ -185,6 +185,7 @@ export function coverage({ surface, data, annotations, has }: Covering): (node: 
       if ("avg" in last && rows.length > 1 && isRate(field, unitOf) && !saysAlike(field, says)) out.push(`${at}: ${alike(name, has("Derived"))}`);
     }
     if (((node.type === "Groups" && props["how"] === "sum") || ADDS.includes(node.type)) && isRate(props["value"], props["unit"]) && !WHOLE.test(String(props["value"]))) out.push(`value: ${summed(JSON.stringify(props["value"]), has("Derived"))}`);
+    if (node.type === "Variance") for (const p of ["before", "after"]) if (isRate(props[p], props["unit"]) && !WHOLE.test(String(props[p]))) out.push(`${p}: ${summed(JSON.stringify(props[p]), has("Derived"))}`);
     if (node.type === "Groups" && props["how"] === "avg" && isRate(props["value"], props["unit"]) && !saysAlike(String(props["value"]), says)) out.push(`value: ${alike(JSON.stringify(props["value"]), false)}`);
     return out;
   };

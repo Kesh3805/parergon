@@ -96,6 +96,7 @@ const FIELDS: { readonly [type: string]: readonly string[] } = {
   Pareto: ["name", "value"],
   Sensitivity: ["name", "low", "high"],
   Experiment: ["name", "people", "did"],
+  Variance: ["name", "before", "after", "status", "priceBefore", "priceAfter", "volumeBefore", "volumeAfter", "unitKey"],
 };
 /** Of those, the ones that must hold numbers: a ranking by a ticket's reference would be a list of blanks. */
 const NUMBERS: { readonly [type: string]: readonly string[] } = {
@@ -126,6 +127,8 @@ const NUMBERS: { readonly [type: string]: readonly string[] } = {
   Pareto: ["value"],
   Sensitivity: ["low", "high"],
   Experiment: ["people", "did"],
+  // The volumes are left out: these are all read in the component's own unit, and a count of things is not in it.
+  Variance: ["before", "after", "priceBefore", "priceAfter"],
 };
 const COLUMNS = ["columns", "fields", "features"];
 
@@ -679,7 +682,7 @@ function apart(node: ComponentNode, resolved: { readonly [key: string]: unknown 
 }
 
 /** The prop that names each mark in a chart, where every name should come once. */
-const ONCE: { readonly [type: string]: string } = { LineChart: "x", BarChart: "x", DonutChart: "label", Mix: "name", Ranking: "label" };
+const ONCE: { readonly [type: string]: string } = { LineChart: "x", BarChart: "x", DonutChart: "label", Mix: "name", Ranking: "label", Variance: "name" };
 /** Rows that were not added up: a category twice in a donut has two shares, and three regions in one line are a zigzag. */
 function repeated(node: ComponentNode, resolved: { readonly [key: string]: unknown }, groups: boolean): string[] {
   const prop = ONCE[node.type];
