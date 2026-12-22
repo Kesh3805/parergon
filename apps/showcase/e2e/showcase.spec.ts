@@ -131,14 +131,20 @@ test.describe("flagship experiences (PRD §4)", () => {
   });
 
   test("technical: a finished block keeps its state while later text streams", async ({ page }) => {
+    // Pressed by the page as the tab appears: on a busy machine the stream can end before a press from out here arrives.
+    await page.addInitScript(() => {
+      const seen = new MutationObserver(() => {
+        const tab = [...document.querySelectorAll<HTMLElement>('.reply [role="tab"]')].find((t) => t.textContent === "Before");
+        if (!tab) return;
+        seen.disconnect();
+        tab.click();
+        (window as { during?: boolean }).during = document.querySelector(".reply[data-streaming]") !== null;
+      });
+      seen.observe(document, { childList: true, subtree: true });
+    });
     await open(page, "technical", { instant: false });
     const r = reply(page);
-    // Clicked and checked in one step: on a busy machine the stream can end between two.
-    const during = await r.getByRole("tab", { name: "Before" }).evaluate((tab) => {
-      (tab as HTMLElement).click();
-      return document.querySelector(".reply[data-streaming]") !== null;
-    });
-    expect(during).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window as { during?: boolean }).during)).toBe(true);
     await settled(page);
     await expect(r.getByText("backs off exponentially")).toBeVisible();
     await expect(r.getByRole("tab", { name: "Before" })).toHaveAttribute("aria-selected", "true");

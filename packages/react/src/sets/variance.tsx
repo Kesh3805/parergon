@@ -248,7 +248,7 @@ export function Variance({ props, node, idPrefix }: P<Props>) {
               <>
                 <span className="prg-vary-name">
                   {x.name}
-                  {x.note ? <small>{x.note}</small> : null}
+                  {x.note ? <> <small>{x.note}</small></> : null}
                 </span>
                 <span className="prg-vary-track" aria-hidden="true">
                   <i />
@@ -269,7 +269,7 @@ export function Variance({ props, node, idPrefix }: P<Props>) {
                 {inside}
               </div>
             ) : (
-              <button key={`${view} ${x.id}`} {...cell(n)} {...given} aria-label={`${x.name}: ${signed(x.change!, unit)}${judged(x.change!)}. ${x.made}`}>
+              <button key={`${view} ${x.id}`} {...cell(n)} {...given} aria-label={`${x.name}${x.note ? ` ${x.note}` : ""}: ${signed(x.change!, unit)}${judged(x.change!)}. ${x.made}`}>
                 {inside}
               </button>
             );

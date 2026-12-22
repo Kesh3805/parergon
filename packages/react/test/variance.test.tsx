@@ -67,7 +67,7 @@ it("splits into price and volume, and says how what both made is given out", asy
   expect(split("separate")).toEqual(["Volume+$500", "Price+$200", "Price and volume together+$100", "New rows+$40"]);
   expect(text()).toContain("is shown on its own");
   fireEvent.click(screen.getByRole("button", { name: "By name" }));
-  expect(all(".prg-vary-name")).toEqual(["Before", "Crew", "Extranew", "After"]);
+  expect(all(".prg-vary-name")).toEqual(["Before", "Crew", "Extra new", "After"]);
   expect(screen.getByRole("button", { name: "Crew: +$800. $1,000 to $1,800, Price +$200, Volume +$500, Both together +$100" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Extra: +$40. not there before, $40 after" })).toBeTruthy();
   await clean();
