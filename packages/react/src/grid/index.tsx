@@ -3,12 +3,13 @@
  * The analytical workspace in React (ADR-041). `ParergonGrid` shows a column table a window at a time:
  * only the rows in view are in the page, so a hundred thousand rows scroll like ten. It follows the
  * ARIA grid pattern: one cell takes focus, the arrow keys move it, Home and End go along a row,
- * Page Up and Down by a screen, a header sorts. Shift with a click or an arrow selects rows; the
+ * Page Up and Down by a screen, a header sorts, and with Shift sorts within the columns before it; the
+ * Sort button does the same without a mouse or a modifier key. Shift with a click or an arrow selects rows; the
  * selection is totalled where it can be, and can be handed to the host as a question.
  */
-import { askAbout, cellText, columnize, filterIndex, filterText, sortIndex, summarize, type AskContext, type ColumnSource, type FieldSpec, type Filter, type SortKey } from "@parergon/core/grid";
+import { askAbout, cellText, columnize, filterIndex, filterText, sortIndex, summarize, type AskContext, type Column, type ColumnSource, type FieldSpec, type Filter, type SortKey } from "@parergon/core/grid";
 import { formatValue } from "@parergon/core/viz";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useParergon } from "../provider.js";
 
 export * from "@parergon/core/grid";
@@ -54,10 +55,34 @@ function toFilters(typed: Readonly<Record<string, Typed>>, kinds: ReadonlyMap<st
   return out;
 }
 
+/** Before anyone has sorted: there is nothing to announce yet. */
+const UNSORTED: readonly SortKey[] = [];
+
+/** The way a column sorts first: figures from the largest, words from A. */
+const firstWay = (c: Column): SortKey["direction"] => (c.kind === "measure" ? "descending" : "ascending");
+const turned = (d: SortKey["direction"]): SortKey["direction"] => (d === "ascending" ? "descending" : "ascending");
+const wayWords = (c: Column, d: SortKey["direction"]) => {
+  const up = d === "ascending";
+  if (c.semantic === "time" || c.semantic === "year") return up ? "oldest first" : "newest first";
+  return c.kind === "measure" ? (up ? "smallest first" : "largest first") : up ? "A to Z" : "Z to A";
+};
+
+/**
+ * The sort after a column is pressed: its first way, then the other, then not at all. On its own it
+ * becomes the whole sort; with `further` the other columns stay, and a new one goes after them.
+ */
+function pressed(sort: readonly SortKey[], c: Column, further: boolean): readonly SortKey[] {
+  const old = sort.find((k) => k.key === c.key);
+  const next = !old ? { key: c.key, direction: firstWay(c) } : old.direction === firstWay(c) ? { key: c.key, direction: turned(old.direction) } : undefined;
+  if (!further) return next ? [next] : [];
+  if (!old) return [...sort, next!];
+  return sort.flatMap((k) => (k !== old ? [k] : next ? [next] : []));
+}
+
 export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, includeFigures = false }: ParergonGridProps): ReactNode {
   const { theme, brandStyle, brandName, motion } = useParergon();
   const result = useMemo(() => columnize(id, fields, data), [id, fields, data]);
-  const [sort, setSort] = useState<SortKey | null>(null);
+  const [sort, setSort] = useState(UNSORTED);
   const [active, setActive] = useState({ row: 0, col: 0 });
   const [anchor, setAnchor] = useState<number | null>(null);
   const [selected, setSelected] = useState<{ from: number; to: number } | null>(null);
@@ -67,6 +92,8 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const table = result.ok ? result.table : undefined;
   // Filters in the header: typed at once, applied a moment later, so typing never waits on a big table.
   const [filtering, setFiltering] = useState(false);
+  const [sorting, setSorting] = useState(false);
+  const tools = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   const deferred = useDeferredValue(typed);
   const kinds = useMemo(() => new Map((table?.columns ?? []).map((c) => [c.key, c.kind] as const)), [table]);
@@ -74,7 +101,7 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const order = useMemo(() => {
     if (!table) return new Uint32Array();
     const kept = filters.length ? filterIndex(table, filters) : undefined;
-    return sortIndex(table, sort ? [sort] : [], kept);
+    return sortIndex(table, sort, kept);
   }, [table, sort, filters]);
   // Column widths the reader set; a column without one shares the room that is left.
   const [widths, setWidths] = useState<Record<string, number>>({});
@@ -195,6 +222,20 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   };
   const type = (key: string, part: keyof Typed, value: string) => setTyped((t) => ({ ...t, [key]: { ...t[key], [part]: value } }));
   const active_ = filters.length > 0;
+  // New fields can take a sorted column away; what is left keeps its order.
+  const sorted = sort.flatMap((k) => {
+    const c = table.columns.find((c) => c.key === k.key);
+    return c ? [{ c, k }] : [];
+  });
+  const many = sorted.length > 1;
+  const said = sorted.length ? `Sorted by ${sorted.map(({ c, k }) => `${c.label}, ${wayWords(c, k.direction)}`).join("; then ")}` : sort === UNSORTED ? "" : "Not sorted";
+  const rest = table.columns.filter((c) => !sorted.some((x) => x.c === c));
+  const press = (c: Column) => (e: MouseEvent) => setSort(pressed(sort, c, e.shiftKey || e.ctrlKey || e.metaKey));
+  const drop = (i: number) => {
+    setSort(sort.filter((k) => k.key !== sorted[i]!.k.key));
+    // Its button goes with it: focus moves to the one that takes its place, or to the list of columns.
+    requestAnimationFrame(() => (tools.current?.querySelectorAll<HTMLElement>(".prg-dgrid-drop")[Math.min(i, sorted.length - 2)] ?? tools.current?.querySelector("select"))?.focus());
+  };
 
   return (
     <div className="prg-message" data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle}>
@@ -210,11 +251,59 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
                 Clear filters
               </button>
             ) : null}
+            <button type="button" className="prg-dgrid-tool" aria-expanded={sorting} aria-controls={sorting ? `${label}-sort` : undefined} onClick={() => setSorting((f) => !f)}>
+              Sort
+            </button>
             <button type="button" className="prg-dgrid-tool" aria-pressed={filtering} aria-controls={filtering ? `${label}-filters` : undefined} onClick={() => setFiltering((f) => !f)}>
               Filter
             </button>
           </span>
         </header>
+        {/* There from the start, so a change in it is announced: one header at most can carry aria-sort. */}
+        <span className="prg-sr" role="status">
+          {said}
+        </span>
+        {sorting ? (
+          <div ref={tools} className="prg-dgrid-sorts" id={`${label}-sort`} role="group" aria-label={`Sort ${title}`}>
+            {sorted.length ? (
+              <ol>
+                {sorted.map(({ c, k }, i) => (
+                  <li key={c.key}>
+                    <button type="button" className="prg-dgrid-way" aria-label={`${c.label}, ${wayWords(c, k.direction)}. Turn around`} onClick={() => setSort(sort.map((x) => (x === k ? { key: k.key, direction: turned(k.direction) } : x)))}>
+                      {many ? <span className="prg-dgrid-nth">{i + 1}</span> : null}
+                      <b>{c.label}</b>
+                      <span>{wayWords(c, k.direction)}</span>
+                      <span className="prg-dgrid-sort" data-on={k.direction} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="prg-dgrid-drop" aria-label={`Stop sorting by ${c.label}`} onClick={() => drop(i)} />
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {rest.length ? (
+              <span className="prg-dgrid-add">
+                <select
+                  aria-label={sorted.length ? "Then sort by" : "Sort by"}
+                  value=""
+                  onChange={(e) => {
+                    const c = rest.find((c) => c.key === e.target.value);
+                    if (c) setSort([...sorted.map((x) => x.k), { key: c.key, direction: firstWay(c) }]);
+                  }}
+                >
+                  <option value="" disabled>
+                    {sorted.length ? "Then by" : "Sort by"}
+                  </option>
+                  {rest.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            ) : null}
+            <span className="prg-dgrid-hint">Or hold Shift and press a header</span>
+          </div>
+        ) : null}
         <div className="prg-dgrid-scroll">
         {filtering ? (
           <div className="prg-dgrid-filters" id={`${label}-filters`} role="group" aria-label={`Filter ${title}`} style={{ gridTemplateColumns: template, minWidth: least }}>
@@ -235,13 +324,25 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
         <div className="prg-dgrid-frame" role="grid" aria-labelledby={label} aria-rowcount={n + 1} aria-colcount={cols} aria-multiselectable="true" onKeyDown={keys}>
           <div className="prg-dgrid-row prg-dgrid-columns" role="row" aria-rowindex={1} style={{ gridTemplateColumns: template, minWidth: least }}>
             {table.columns.map((c, k) => {
-              const on = sort?.key === c.key ? sort.direction : undefined;
+              const nth = sorted.findIndex((x) => x.c === c);
+              const on = sorted[nth]?.k.direction;
+              // Only one header may say it is sorted. The first key does; the others say their place in words.
               return (
-                <div key={c.key} role="columnheader" aria-colindex={k + 1} aria-sort={on ?? "none"} aria-labelledby={`${label}-c${k}`} data-align={c.kind === "measure" ? "end" : "start"}>
-                  <button type="button" id={`${label}-c${k}`} onClick={() => setSort(on === undefined ? { key: c.key, direction: c.kind === "measure" ? "descending" : "ascending" } : on === (c.kind === "measure" ? "descending" : "ascending") ? { key: c.key, direction: on === "ascending" ? "descending" : "ascending" } : null)}>
-                    {c.label}
+                <div key={c.key} role="columnheader" aria-colindex={k + 1} aria-sort={nth === 0 ? on : nth > 0 ? undefined : "none"} aria-labelledby={`${label}-c${k}`} data-align={c.kind === "measure" ? "end" : "start"}>
+                  <button type="button" id={`${label}-c${k}`} aria-describedby={many && nth >= 0 ? `${label}-n${k}` : undefined} onClick={press(c)}>
+                    <span className="prg-dgrid-name">{c.label}</span>
                     <span className="prg-dgrid-sort" data-on={on} aria-hidden="true" />
+                    {many && nth >= 0 ? (
+                      <span className="prg-dgrid-nth" aria-hidden="true">
+                        {nth + 1}
+                      </span>
+                    ) : null}
                   </button>
+                  {many && nth >= 0 ? (
+                    <span id={`${label}-n${k}`} hidden>
+                      {`Sort key ${nth + 1} of ${sorted.length}, ${wayWords(c, on!)}`}
+                    </span>
+                  ) : null}
                   <div
                     className="prg-dgrid-edge"
                     role="separator"

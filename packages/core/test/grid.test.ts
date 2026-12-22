@@ -56,6 +56,21 @@ describe("columnar tables", () => {
     );
   });
 
+  it("sorts by several keys: each within the ones before it, empty cells last in every key, ties in place", () => {
+    const cell = fc.option(fc.integer({ min: 0, max: 3 }), { nil: null });
+    const way = fc.constantFrom("ascending" as const, "descending" as const);
+    fc.assert(
+      fc.property(fc.array(fc.record({ a: cell, b: cell, g: fc.option(fc.constantFrom("x", "y"), { nil: null }) }), { maxLength: 60 }), way, way, way, (data, wa, wb, wg) => {
+        const r = columnize("p", [{ key: "a", label: "A", semantic: "count" }, { key: "b", label: "B", semantic: "count" }, { key: "g", label: "G", semantic: "category" }], data);
+        if (!r.ok) throw new Error(r.reason);
+        const keys = [{ key: "g", direction: wg }, { key: "a", direction: wa }, { key: "b", direction: wb }] as const;
+        // Sorting by the last key first, one stable sort at a time, gives the same order.
+        const one = [...keys].reverse().reduce((index, k) => sortIndex(r.table, [k], index), sortIndex(r.table, []));
+        expect(Array.from(sortIndex(r.table, keys))).toEqual(Array.from(one));
+      }),
+    );
+  });
+
   it("filters without copying rows, and a missing column passes nothing", () => {
     const t = table();
     expect(Array.from(filterIndex(t, [{ key: "revenue", op: "range", min: 400000 }]))).toEqual([0, 3]);

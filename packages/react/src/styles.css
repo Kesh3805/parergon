@@ -1474,11 +1474,11 @@ p.prg-value-state {
 }
 /* What is chosen stays; the rest steps back, a little further than under the pointer. */
 .prg-chart[data-picking] :is(.prg-line, .prg-bar, .prg-slice):not([data-picked]),
-.prg-chart[data-picking] li:not([data-picked]) :is(.prg-swatch, .prg-ranking-track) {
+.prg-chart[data-picking] :is(ol, ul):has(> [data-picked]) > :not([data-picked]) :is(.prg-swatch, .prg-ranking-track) {
   opacity: 0.35;
 }
-/* Words stay readable: what is not chosen only goes quiet. */
-.prg-chart[data-picking] li:not([data-picked]) {
+/* Words stay readable: what is not chosen only goes quiet. A legend that names something else than what was chosen stays as it is. */
+.prg-chart[data-picking] :is(ol, ul):has(> [data-picked]) > :not([data-picked]) {
   color: var(--prg-muted);
 }
 .prg-chart[data-picking] .prg-parts li[data-picked] .prg-part-name {
@@ -1488,6 +1488,80 @@ p.prg-value-state {
 svg[data-pointed] .prg-bar:not([data-on]),
 .prg-ring:hover .prg-slice:not(:hover) {
   opacity: 0.4;
+}
+/* While something is chosen it stays whole, and what is pointed at comes halfway forward. */
+.prg-chart[data-picking] :is(svg[data-pointed] .prg-bar, .prg-ring:hover .prg-slice)[data-picked] {
+  opacity: 1;
+}
+.prg-chart[data-picking] :is(svg[data-pointed] .prg-bar[data-on], .prg-ring:hover .prg-slice:hover):not([data-picked]) {
+  opacity: 0.65;
+}
+/*
+ * Choosing in a chart. In a legend the whole entry is the button, in a rounded shape of its own; over
+ * bars, buttons the keyboard and assistive technology use lie on the plot and let the pointer through.
+ */
+.prg-chart :is(.prg-parts, .prg-legend) li:has(.prg-pick) {
+  position: relative;
+}
+.prg-chart :is(.prg-parts, .prg-legend) .prg-pick {
+  margin: 0;
+  padding: 0;
+  outline: 0;
+  background: none;
+}
+.prg-chart :is(.prg-parts, .prg-legend) .prg-pick::after {
+  position: absolute;
+  inset: 1px -8px;
+  border-radius: 10px;
+  content: "";
+}
+.prg-chart .prg-legend .prg-pick::after {
+  inset: -2px -7px;
+  border-radius: 999px;
+}
+/* A heavier name would push the entries after it along. */
+.prg-chart .prg-legend .prg-pick {
+  font-weight: inherit;
+}
+@media (hover: hover) {
+  .prg-chart :is(.prg-parts, .prg-legend) .prg-pick:hover::after {
+    background: color-mix(in srgb, var(--prg-text) 6%, transparent);
+  }
+}
+.prg-chart :is(.prg-parts, .prg-legend) .prg-pick[aria-pressed="true"]::after {
+  background: color-mix(in srgb, var(--prg-accent) 10%, transparent);
+}
+.prg-chart :is(.prg-parts, .prg-legend) .prg-pick:focus-visible::after {
+  outline: 2px solid var(--prg-focus);
+}
+.prg-picks {
+  position: absolute;
+  inset: 0;
+  direction: ltr;
+  pointer-events: none;
+}
+.prg-picks button {
+  position: absolute;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+.prg-picks button:focus-visible {
+  outline-offset: -1px;
+}
+@media (pointer: coarse) {
+  .prg-legend:has(.prg-pick) {
+    row-gap: 12px;
+  }
+  .prg-read:has(.prg-pick) {
+    row-gap: 6px;
+    margin-bottom: 12px;
+  }
+  .prg-chart .prg-legend .prg-pick::after {
+    inset-block: -6px;
+  }
 }
 .prg-cursor {
   stroke: var(--prg-control-border);
