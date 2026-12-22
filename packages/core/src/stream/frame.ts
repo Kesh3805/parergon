@@ -132,7 +132,8 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, {
  * Visited in sorted id order; the first declaration with a value wins.
  */
 export function stateDefaults(message: Message, surface: Surface): { [key: string]: unknown } {
-  const defaults: { [key: string]: unknown } = {};
+  // No inherited names, or a key called "toString" would seem to be taken.
+  const defaults: { [key: string]: unknown } = Object.create(null) as { [key: string]: unknown };
   for (const id of Object.keys(surface.nodes).sort()) {
     const props = surface.nodes[id]!.props;
     for (const [keyProp, valueProp] of [["stateKey", "defaultValue"], ["selectKey", "defaultSelected"]] as const) {

@@ -69,7 +69,7 @@ export function splitBlocks(text: string): string[] {
     if (blank > 0) {
       // A blank line inside a list does not end it: more items, or indented text, still belong to it.
       const continues = LIST_ITEM.test(current[0]!) && (LIST_ITEM.test(line) || /^\s{2,}/.test(line));
-      if (continues) current.push(...Array<string>(blank).fill(""));
+      if (continues) current[current.length - 1] += "\n".repeat(blank);
       else {
         blocks.push(current.join("\n"));
         current = [];
@@ -92,9 +92,33 @@ export interface Block {
 /** The blocks of an answer as it stands. While it streams, a half-arrived character is held back. */
 export function markdownBlocks(text: string, streaming = false): Block[] {
   const visible = displayableText(text, streaming);
-  // Blocks parse alone, so one that uses [text][1] is given the definitions found elsewhere.
-  const definitions = visible.match(DEFINITION)?.join("\n");
-  return splitBlocks(visible).map((b) => readDollars(definitions && b.includes("[") ? `${b}\n\n${definitions}` : b));
+  const definitions = definitionsIn(visible);
+  return splitBlocks(visible).map((b) => readDollars(definitions.size > 0 && b.includes("[") ? withDefinitions(b, definitions) : b));
+}
+
+/** Link names match whatever their case and spacing, as CommonMark has it. */
+const nameOf = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
+/** Each link definition under its name. The first of two with one name counts. */
+function definitionsIn(text: string): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const line of text.match(DEFINITION) ?? []) {
+    const name = nameOf(line.slice(line.indexOf("[") + 1, line.indexOf("]:")));
+    if (!found.has(name)) found.set(name, line);
+  }
+  return found;
+}
+/**
+ * Blocks parse alone, so one that uses [text][1] is given the definitions found elsewhere: those it uses and
+ * no others, or every citation would be parsed again with every block, and a block would change whenever one arrived.
+ */
+function withDefinitions(block: string, definitions: ReadonlyMap<string, string>): string {
+  const own = definitionsIn(block);
+  const used = new Set<string>();
+  for (const [, label] of block.matchAll(/\[((?:\\.|[^[\]\\])+)\]/g)) {
+    const line = definitions.get(nameOf(label!));
+    if (line !== undefined && !own.has(nameOf(label!))) used.add(line);
+  }
+  return used.size > 0 ? `${block}\n\n${[...used].join("\n")}` : block;
 }
 
 /** One block as a sanitized tree. Maths is rendered only once `loadMath` has finished. */

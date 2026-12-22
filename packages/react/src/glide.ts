@@ -30,8 +30,11 @@ export function glideMotion(kit: typeof motionKit) {
     // From 0.4: a panel that starts from nothing reads as a blink.
     document.getElementById(to.getAttribute("aria-controls") ?? "")?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   };
-  kit.settle = (rows) => {
-    for (const row of rows) row?.animate?.([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: EASE });
+  kit.settle = (rows, before, keys) => {
+    const fresh = keys.flatMap((k, i) => (before.has(k) ? [] : [rows?.[i]]));
+    // More new rows than this are simply there.
+    if (fresh.length > 30) return;
+    for (const row of fresh) row?.animate?.([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: EASE });
   };
   kit.roll = (el, was, text, up) => {
     const overlay = document.createElement("span");

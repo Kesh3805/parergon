@@ -9,8 +9,6 @@ import { useContext, useRef, type RefObject } from "react";
 import { ArrivalContext, useBeforePaint } from "./arrival.js";
 
 const ROLL_MS = 220;
-/** More new rows than this are simply there. */
-const MAX_ROWS = 30;
 
 const still = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -47,9 +45,7 @@ export function useNewRows(ref: RefObject<HTMLElement | null>, keys: readonly st
   useBeforePaint(() => {
     const before = known.current;
     known.current = new Set(keys);
-    const fresh = before ? keys.flatMap((k, i) => (before.has(k) ? [] : [i])) : [];
-    if (fresh.length === 0 || fresh.length > MAX_ROWS || !moves()) return;
-    motionKit.settle?.(fresh.map((i) => ref.current?.children[i]));
+    if (before && moves()) motionKit.settle?.(ref.current?.children, before, keys);
   }, [id]);
 }
 
@@ -85,5 +81,5 @@ export const motionKit = {
   /** These come with glide.ts; until then a figure, a tab or a row changes at once. */
   roll: undefined as ((el: HTMLElement, was: string, text: string, up: boolean) => () => void) | undefined,
   slide: undefined as ((from: HTMLElement, to: HTMLElement) => void) | undefined,
-  settle: undefined as ((rows: readonly (Element | undefined)[]) => void) | undefined,
+  settle: undefined as ((rows: HTMLCollection | undefined, before: ReadonlySet<string>, keys: readonly string[]) => void) | undefined,
 };

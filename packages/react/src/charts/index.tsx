@@ -21,11 +21,14 @@ const TICKS = 3;
 const MAX_LABELLED = 8;
 /** Rough width of one 12px character, used to keep labels from colliding. */
 const CHAR = 6.6;
-/** A name shortened to the room it has, measured by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
 /** A label's width, by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
 const wide = (t: string) => [...t].reduce((w, c) => w + (/[ijlfrt.,'| ]/.test(c) ? 4 : /[A-Zmw]/.test(c) ? 8 : 6), 0);
-// One letter shorter at a time, ending in "…". Every caller gives room for at least the ellipsis, so this ends.
-const fit = (t: string, room: number): string => (wide(t) > room ? fit(t.replace(/.…?$/, "…"), room) : t);
+/** A name shortened to the room it has, ending in "…", which takes a letter's room. One pass, however long the name is. */
+const fit = (t: string, room: number): string => {
+  let w = 0;
+  const kept = [...t].filter((c) => (w += wide(c)) + 6 <= room);
+  return w > room ? `${kept.join("")}…` : t;
+};
 /** More numbered positions than this and only round ones are named. */
 const MAX_COUNTED = 7;
 /** Lines are drawn with a whole multiple of this many points, so one shape can glide into the next. */

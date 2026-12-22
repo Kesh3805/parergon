@@ -1,12 +1,22 @@
 import { createRegistry, type Diagnostic, type Policy, type Registry, type UrlPolicy } from "@parergon/core";
 import { loadDynamicParts } from "./catalog/later.js";
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type LazyExoticComponent, type ReactNode } from "react";
 import { defaultCatalog } from "./catalog/index.js";
 import { PlainText } from "./plain-text.js";
 import { brandStyle, type Brand } from "./brand.js";
 import type { Catalog, HostAction, MarkdownRenderer, ProviderValue, Theme } from "./types.js";
 
-const LazyMarkdown = lazy(() => import("./markdown/index.js").then((m) => ({ default: m.Markdown })));
+let LazyMarkdown: LazyExoticComponent<MarkdownRenderer>;
+/** React keeps a failed load for good, so a new one takes its place and the next text to be drawn tries again. */
+const load = () => {
+  LazyMarkdown = lazy(() =>
+    import("./markdown/index.js").then((m) => ({ default: m.Markdown })).catch((error: unknown) => {
+      load();
+      throw error;
+    }),
+  );
+};
+load();
 
 /** Default Markdown: lazy-loaded; readable plain text while the module loads (PC-1). */
 const DefaultMarkdown: MarkdownRenderer = ({ text, streaming }) => (
@@ -68,20 +78,11 @@ export function ParergonProvider({ children, theme = "system", registry, actions
   });
   // The parts of the catalog that load on demand are asked for now, before any answer needs them.
   useEffect(() => void loadDynamicParts(), []);
-  const stableActions = useMemo(() => {
-    const entry = (name: string): HostAction => ({
-      get handler() {
-        return latest.current.actions![name]!.handler;
-      },
-      get schema() {
-        return latest.current.actions?.[name]?.schema as NonNullable<HostAction["schema"]>;
-      },
-      get confirm() {
-        return latest.current.actions?.[name]?.confirm as NonNullable<HostAction["confirm"]>;
-      },
-    });
-    return Object.fromEntries(actionKey === "" ? [] : actionKey.split("\u0000").map((name) => [name, entry(name)]));
-  }, [actionKey]);
+  // Each is looked up as it is used, so what a node holds is never an older one. One just added is not in `latest` until this render is over.
+  const stableActions = useMemo(
+    () => Object.defineProperties({}, Object.fromEntries((policy.actions ?? []).map((name) => [name, { enumerable: true, get: () => latest.current.actions?.[name] ?? actions?.[name] }]))) as { readonly [name: string]: HostAction },
+    [policy],
+  );
   const report = useMemo(() => (d: Diagnostic) => latest.current.onDiagnostic?.(d), []);
   // Brand identity depends on content, like the policy, so an inline brand object is cheap.
   const brandKey = brand ? JSON.stringify(brand) : "";
@@ -93,25 +94,11 @@ export function ParergonProvider({ children, theme = "system", registry, actions
   return <ParergonContext.Provider value={value}>{children}</ParergonContext.Provider>;
 }
 
-const fallbackValue = (() => {
-  let cached: (ProviderValue & { readonly registry: Registry }) | undefined;
-  return () => {
-    void loadDynamicParts();
-    cached ??= {
-      catalog: defaultCatalog,
-      registry: registryFromCatalog(defaultCatalog),
-      actions: {},
-      policy: { actions: [] },
-      theme: "system",
-      onDiagnostic: undefined,
-      Markdown: DefaultMarkdown,
-      brandStyle: undefined,
-      brandName: undefined,
-      motion: "auto",
-    };
-    return cached;
-  };
-})();
+let fallback: ReturnType<typeof useParergon> | undefined;
+const fallbackValue = () => {
+  void loadDynamicParts();
+  return (fallback ??= { catalog: defaultCatalog, registry: registryFromCatalog(defaultCatalog), actions: {}, policy: { actions: [] }, theme: "system", Markdown: DefaultMarkdown, motion: "auto" } as unknown as ReturnType<typeof useParergon>);
+};
 
 /** Provider value; a provider is optional (defaults: built-in catalog, no actions, system theme). */
 export function useParergon(): ProviderValue & { readonly registry: Registry } {

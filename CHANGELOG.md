@@ -25,6 +25,9 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- Text that cannot be drawn, or whose module does not load, is shown as plain words. Before, it took the whole page of the host with it. A part that failed to load is asked for again.
+- A long run of blank lines in a list no longer throws, an answer with many citations is parsed once per block and not once per citation, and a very long chart label no longer freezes the page.
+- A message or a control named after something every object has, such as `toString`, works like any other.
 - While its part loads, a Ranking with a change column and a Calculation whose working wraps hold the height they will have, in any font, and a waiting Slider is not read out at a position it does not have.
 - On a phone the grid's buttons go under its title and no longer squeeze it.
 - Choosing a row no longer fades the legend of a chart with several series.

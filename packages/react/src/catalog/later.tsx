@@ -25,8 +25,12 @@ let loading: Promise<void> | undefined;
 /** Loads how these components are drawn, and never rejects: a component that needs them says so itself. The provider calls it as it mounts. */
 export const loadDynamicParts = (): Promise<void> =>
   (loading ??= import("./dynamic-parts.js").then(
-    (m) => void (parts = m.default({ DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming })),
-    (error: unknown) => void (failed = error),
+    (m) => void (parts = m.default([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming])),
+    (error: unknown) => {
+      failed = error;
+      // The next one asked for tries again.
+      loading = undefined;
+    },
   ));
 
 const rows = (data: readonly Record<string, any>[], draw: (row: Record<string, unknown>) => ReactNode) => data.slice(0, 20).map((row, i) => <li key={i}>{draw(row)}</li>);

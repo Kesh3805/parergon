@@ -23,7 +23,8 @@ import { ArrivalContext, useArrivalPass, useArrivals } from "./arrival.js";
 import { useParergon } from "./provider.js";
 import { DescriptorsContext } from "./sources.js";
 import { StreamingContext } from "./streaming.js";
-import { SurfaceView } from "./surface.js";
+import { PlainText } from "./plain-text.js";
+import { NodeBoundary, renderError, SurfaceView } from "./surface.js";
 
 export type ParergonMode = "markdown" | "auto" | "planned";
 
@@ -315,8 +316,14 @@ function SurfacePartView({ surfaceId, frame, setState }: { readonly surfaceId: s
 }
 
 const TextBlock = memo(function TextBlock({ text, streaming }: { readonly text: string; readonly streaming: boolean }) {
-  const { Markdown } = useParergon();
-  return <Markdown text={text} streaming={streaming} />;
+  const { Markdown, onDiagnostic } = useParergon();
+  // Text that cannot be drawn, or whose module did not load, is still read, and takes nothing else down with it.
+  // Tried again when the text has ended, and not with every word that arrives.
+  return (
+    <NodeBoundary resetKeys={[streaming || text, Markdown]} fallback={<PlainText text={text} streaming={streaming} />} onError={(error) => onDiagnostic?.(renderError("Markdown", error))}>
+      <Markdown text={text} streaming={streaming} />
+    </NodeBoundary>
+  );
 });
 
 function ToolStatus({ name, state, error }: { readonly name: string; readonly state: "pending" | "complete" | "error"; readonly error: string | undefined }) {

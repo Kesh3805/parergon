@@ -18,33 +18,34 @@ import type * as Interactive from "./options.js";
 /**
  * What these components use from the first load, handed over when the part loads rather than imported:
  * imported, a bundler would split the shared code into a chunk of its own, and the first load would grow.
+ * In order and not by name, as names are not shortened: later.tsx hands them over in this order.
  */
-export interface Deps {
-  readonly DataTable: typeof Charts.DataTable;
-  readonly Pick: typeof Charts.Pick;
-  readonly pickedOf: typeof Charts.pickedOf;
-  readonly Icon: typeof Icons.Icon;
-  readonly motionKit: typeof Motion.motionKit;
-  readonly Figure: typeof FigureParts.Figure;
-  readonly Titled: typeof FigureParts.Titled;
-  readonly ValueOrState: typeof FigureParts.ValueOrState;
-  readonly formatCell: typeof Format.formatCell;
-  readonly formatLabel: typeof Format.formatLabel;
-  readonly formatNumber: typeof Format.formatNumber;
-  readonly maxOf: typeof Format.maxOf;
-  readonly noRows: typeof Format.noRows;
-  readonly rowsOf: typeof Format.rowsOf;
-  readonly STATE_LABEL: typeof Format.STATE_LABEL;
-  readonly stateOf: typeof Format.stateOf;
-  readonly isPlain: typeof Interactive.isPlain;
-  readonly calculate: typeof calculate;
-  readonly useStreaming: typeof useStreaming;
-}
+export type Deps = readonly [
+  DataTable: typeof Charts.DataTable,
+  Pick: typeof Charts.Pick,
+  pickedOf: typeof Charts.pickedOf,
+  Icon: typeof Icons.Icon,
+  motionKit: typeof Motion.motionKit,
+  Figure: typeof FigureParts.Figure,
+  Titled: typeof FigureParts.Titled,
+  ValueOrState: typeof FigureParts.ValueOrState,
+  formatCell: typeof Format.formatCell,
+  formatLabel: typeof Format.formatLabel,
+  formatNumber: typeof Format.formatNumber,
+  maxOf: typeof Format.maxOf,
+  noRows: typeof Format.noRows,
+  rowsOf: typeof Format.rowsOf,
+  STATE_LABEL: typeof Format.STATE_LABEL,
+  stateOf: typeof Format.stateOf,
+  isPlain: typeof Interactive.isPlain,
+  calculate: typeof calculate,
+  useStreaming: typeof useStreaming,
+];
 
 type P<T> = ComponentRenderProps<T>;
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-export default function parts({ DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming }: Deps) {
+export default function parts([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming]: Deps) {
   const { useGlide, useReorder } = glideMotion(motionKit);
 
   const Calculation = calculation({ calculate, Figure, formatNumber, stateOf, STATE_LABEL, useStreaming });

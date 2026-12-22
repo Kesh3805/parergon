@@ -347,7 +347,7 @@ export function reduce(state: EngineState, input: unknown, config: EngineConfig)
   const event = parsed.value;
   const at = { messageId: event.messageId, streamId: event.streamId, seq: event.seq };
 
-  const existing = hasOwn(state.messages, event.messageId) ? state.messages[event.messageId] : undefined;
+  const existing = entryOf(state, event.messageId);
   let entry: MessageEntry = existing ?? { message: emptyMessage(event.messageId), cursors: {} };
   const cursor = (hasOwn(entry.cursors, event.streamId) ? entry.cursors[event.streamId] : undefined) ?? EMPTY_CURSOR;
 
@@ -433,13 +433,16 @@ export type HostOp =
   | { readonly op: "resync"; readonly message: unknown; readonly nextSeq: { readonly [streamId: string]: number } }
   | { readonly op: "remove"; readonly messageId: string };
 
+/** A message by its id, and never what every object has: an id may be "toString". */
+const entryOf = (state: EngineState, id: string) => (hasOwn(state.messages, id) ? state.messages[id] : undefined);
+
 export function reduceHost(state: EngineState, host: HostOp, config: EngineConfig): ReduceResult {
   switch (host.op) {
     case "setMessage":
     case "resync": {
       const result = normalizeMessage(host.message, { limits: config.limits, registry: config.registry, policy: config.policy });
       if (!result.ok) return { state, diagnostics: result.diagnostics, removed: [] };
-      const previous = state.messages[result.message.id];
+      const previous = entryOf(state, result.message.id);
       const removed: RemovedNodes[] = [];
       if (previous) {
         for (const part of previous.message.parts) {
@@ -462,7 +465,7 @@ export function reduceHost(state: EngineState, host: HostOp, config: EngineConfi
       return { state: withEntry(state, result.message.id, { message: result.message, cursors }), diagnostics: result.diagnostics, removed };
     }
     case "setData": {
-      const entry = state.messages[host.messageId];
+      const entry = entryOf(state, host.messageId);
       if (!entry) return { state, diagnostics: [diag("host.invalid", "error", "Unknown message", { messageId: host.messageId })], removed: [] };
       const message: Message = {
         ...entry.message,
@@ -473,7 +476,7 @@ export function reduceHost(state: EngineState, host: HostOp, config: EngineConfi
       return { state: withEntry(state, host.messageId, { ...entry, message }), diagnostics: [], removed: [] };
     }
     case "revise": {
-      const entry = state.messages[host.messageId];
+      const entry = entryOf(state, host.messageId);
       if (!entry) return { state, diagnostics: [diag("host.invalid", "error", "Unknown message", { messageId: host.messageId })], removed: [] };
       const allowStaged = entry.message.stream !== "ended";
       const result = applySurfaceRevision(entry.message, host.revision, config, allowStaged);
@@ -481,7 +484,7 @@ export function reduceHost(state: EngineState, host: HostOp, config: EngineConfi
       return { state: withEntry(state, host.messageId, { ...entry, message: result.message }), diagnostics: result.diagnostics, removed: result.removed };
     }
     case "remove": {
-      const entry = state.messages[host.messageId];
+      const entry = entryOf(state, host.messageId);
       if (!entry) return { state, diagnostics: [], removed: [] };
       const messages = { ...state.messages };
       delete messages[host.messageId];

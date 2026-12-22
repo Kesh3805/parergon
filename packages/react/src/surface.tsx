@@ -14,8 +14,10 @@ interface BoundaryProps {
   readonly children: ReactNode;
 }
 
+export const renderError = (type: string, error: unknown, at?: Parameters<typeof diag>[3]) => diag("render.error", "error", `Component "${type}" failed to render: ${error instanceof Error ? error.name : "error"}`, at);
+
 /** Per-component error boundary (P10): a failure is contained to its node and shown as text. */
-class NodeBoundary extends Component<BoundaryProps, { failed: boolean; keys: readonly unknown[] }> {
+export class NodeBoundary extends Component<BoundaryProps, { failed: boolean; keys: readonly unknown[] }> {
   override state = { failed: false, keys: this.props.resetKeys };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -139,7 +141,7 @@ function NodeBody({ id, frame, setState }: NodeProps): ReactNode {
       resetKeys={[node, frame.state, Impl]}
       fallback={<FallbackText text={fallbackText} reason="error" />}
       onError={(error) =>
-        onDiagnostic?.(diag("render.error", "error", `Component "${node.type}" failed to render: ${error instanceof Error ? error.name : "error"}`, { messageId: frame.messageId, surfaceId: frame.surfaceId, nodeId: node.id }))
+        onDiagnostic?.(renderError(node.type, error, { messageId: frame.messageId, surfaceId: frame.surfaceId, nodeId: node.id }))
       }
     >
       <Impl {...renderProps} />
