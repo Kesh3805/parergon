@@ -24,7 +24,7 @@ import type { ComponentNode, Surface } from "../protocol/types.js";
 import { createRegistry, type Registry } from "../registry/registry.js";
 import { validateSurface } from "../validate/surface.js";
 import { categoryField, classifyIntent, dateField, doneField, isBreakdownEligible, isComparisonEligible, isPlanEligible, isTrendEligible, labelField } from "./intent.js";
-import { buildManifest } from "./manifest.js";
+import { buildManifest, defined } from "./manifest.js";
 import { composeRegistryDefinitions } from "./registry.js";
 import { DEFAULT_COMPOSE_BUDGETS, type ComposeBudgets, type DataDescriptor, type Intent, type Manifest, type ManifestEntry } from "./types.js";
 
@@ -83,7 +83,7 @@ function labelOf(entry: ManifestEntry): string {
 /** Manifest entries only exist for parseable, unblocked pointers, so the path is bound verbatim. */
 const bind = (entry: ManifestEntry): { path: string } => ({ path: entry.path });
 
-const withUnit = (props: Record<string, unknown>, unit: string | undefined): Record<string, unknown> => (unit !== undefined ? { ...props, unit } : props);
+const withUnit = (props: Record<string, unknown>, unit: string | undefined): Record<string, unknown> => defined({ ...props, unit });
 
 function kpi(entry: ManifestEntry): Block {
   return { id: `d${entry.index}.kpi`, type: "Kpi", props: withUnit({ label: labelOf(entry), value: bind(entry) }, entry.unit) };
@@ -94,12 +94,7 @@ function table(entry: ManifestEntry): Block {
   const columns = (entry.fields ?? [])
     .filter((f) => f.type === "number" || f.type === "string" || f.type === "boolean" || f.type === "date")
     .slice(0, MAX_COLUMNS)
-    .map((f) => {
-      const column: Record<string, unknown> = { key: f.name, label: humanize(f.name) };
-      if (entry.unit !== undefined && measures.includes(f.name)) column["unit"] = entry.unit;
-      column["align"] = f.type === "number" ? "end" : "start";
-      return column;
-    });
+    .map((f) => withUnit({ key: f.name, label: humanize(f.name), align: f.type === "number" ? "end" : "start" }, measures.includes(f.name) ? entry.unit : undefined));
   const props: Record<string, unknown> = { caption: labelOf(entry), rows: bind(entry), columns };
   if (entry.key !== undefined && entry.keyUnique === true) props["rowKey"] = entry.key;
   return { id: `d${entry.index}.table`, type: "Table", props };
@@ -125,7 +120,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
       const fields = (entry.fields ?? [])
         .filter((f) => f.type !== "other" && f.type !== "mixed")
         .slice(0, MAX_COLUMNS)
-        .map((f) => (entry.unit !== undefined && measures.includes(f.name) ? { key: f.name, label: humanize(f.name), unit: entry.unit } : { key: f.name, label: humanize(f.name) }));
+        .map((f) => withUnit({ key: f.name, label: humanize(f.name) }, measures.includes(f.name) ? entry.unit : undefined));
       return [{ id: `d${entry.index}.kv`, type: "KeyValue", props: { title: labelOf(entry), data: bind(entry), fields } }];
     }
     case "list": {
@@ -244,7 +239,8 @@ export function compose(input: ComposeInput): ComposeResult {
   const budgets = resolveBudgets(input.budgets);
   const surfaceId = input.surfaceId ?? DEFAULT_SURFACE_ID;
   const messageId = typeof input.messageId === "string" ? input.messageId : "";
-  const base: DiagnosticContext = { ...(messageId !== "" ? { messageId } : {}), surfaceId };
+  const named = messageId !== "" ? { messageId } : {};
+  const base: DiagnosticContext = { ...named, surfaceId };
   const manifest = buildManifest(input.data, input.descriptors, base);
   const text = input.text;
   const intent = classifyIntent(manifest, typeof text === "string" ? { text } : {});
@@ -308,7 +304,9 @@ export function compose(input: ComposeInput): ComposeResult {
     limits: { ...DEFAULT_LIMITS, maxNodes: Math.min(DEFAULT_LIMITS.maxNodes, budgets.maxNodes), maxDepth: Math.min(DEFAULT_LIMITS.maxDepth, budgets.maxDepth) },
     registry: composeRegistry(),
     allowStaged: false,
-    ...(messageId !== "" ? { messageId } : {}),
+    // The units here are the host's own, from its descriptors: what they are given to is in them.
+    policy: { cents: kept.flatMap((e) => [e.path.split("/").pop()!, ...(e.fields ?? []).map((f) => f.name)]) },
+    ...named,
   });
   if (!check.ok) {
     diagnostics.push(...check.diagnostics);

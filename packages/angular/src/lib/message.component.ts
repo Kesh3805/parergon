@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal } from "@angular/core";
-import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Policy, type Registry, type UrlPolicy } from "@parergon/core";
+import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
 import { standardDefinitions } from "@parergon/core/catalog";
 import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
 import { PrgMarkdown } from "./markdown.component.js";
@@ -96,6 +96,8 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
    * checks what it is given itself, so give it the same names: `policy: { actions: Object.keys(actions) }`.
    */
   readonly actions = input<HostActions>({});
+  /** Fields of your data that hold money in cents, such as `["amount"]`, when their names do not say so. As `policy.cents`. */
+  readonly cents = input<readonly string[]>();
   /** Everything refused or corrected, once each; and each action refused or failed, as it happens. */
   readonly diagnostic = output<Diagnostic>();
 
@@ -106,12 +108,14 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
 
   readonly hostActions = this.actions;
   /** By content, so actions or a policy written out in a template do not check the answer again. */
-  private readonly policyKey = computed(() => JSON.stringify([Object.keys(this.actions()).sort(), this.urlPolicy() ?? null]));
+  private readonly policyKey = computed(() => JSON.stringify([Object.keys(this.actions()).sort(), this.urlPolicy() ?? null, this.cents() ?? []]));
   private readonly policy = computed<Policy>(() => {
-    const [actions, url] = JSON.parse(this.policyKey()) as [string[], UrlPolicy | null];
-    return url ? { actions, url } : { actions };
+    const [actions, url, cents] = JSON.parse(this.policyKey()) as [string[], UrlPolicy | null, string[]];
+    return url ? { actions, url, cents } : { actions, cents };
   });
   private gone = false;
+  /** Each stored surface is checked once, however often its text or data changes. */
+  private readonly results = new WeakMap<Surface, { readonly registry: Registry; readonly policy: Policy; readonly result: ReturnType<typeof validateSurface> }>();
 
   protected readonly snapshot = computed<Shown>(() => {
     if (this.store()) return { message: undefined, diagnostics: [], fallback: "" };
@@ -124,13 +128,46 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
     return { message: result.message, diagnostics: result.diagnostics, fallback: "" };
   });
 
-  protected readonly current = computed<Message | undefined>(() => {
-    const store = this.store();
-    const id = this.messageId();
-    if (!store) return this.snapshot().message;
+  /** The store's message with the app's own data laid over it, which always wins, whatever the stream sends later. */
+  private readonly laid = computed<Message | undefined>(() => {
     this.version();
-    return id ? store.getMessage(id) : undefined;
+    const m = this.store()?.getMessage(this.messageId() ?? "");
+    const data = this.data();
+    return m && data !== undefined ? { ...m, data: data as JsonValue } : m;
   });
+
+  /**
+   * A store made without this message's registry has not checked its surfaces against what will draw them,
+   * and one made with none has checked no component, binding or action. They are checked here instead, so
+   * a forgotten option cannot switch validation off.
+   */
+  private readonly checked = computed<{ readonly message: Message | undefined; readonly diagnostics: readonly Diagnostic[] }>(() => {
+    const store = this.store();
+    const m = this.laid();
+    if (!store || !m || store.config.registry === this.registry()) return { message: m, diagnostics: [] };
+    const [registry, policy] = [this.registry(), this.policy()];
+    const diagnostics: Diagnostic[] = [];
+    const refused = [...(m.refused ?? [])];
+    const parts: Message["parts"][number][] = [];
+    for (const part of m.parts) {
+      if (part.type === "surface") {
+        let known = this.results.get(part.surface);
+        if (known?.registry !== registry || known.policy !== policy) {
+          const result = validateSurface(part.surface, { limits: store.config.limits, registry, policy, allowStaged: true, messageId: m.id });
+          this.results.set(part.surface, (known = { registry, policy, result }));
+        }
+        if (!known.result.ok) {
+          diagnostics.push(...known.result.diagnostics);
+          refused.push({ id: part.id, at: parts.length });
+          continue;
+        }
+      }
+      parts.push(part);
+    }
+    return { message: parts.length < m.parts.length ? { ...m, parts, refused } : m, diagnostics };
+  });
+
+  protected readonly current = computed<Message | undefined>(() => (this.store() ? this.checked().message : this.snapshot().message));
 
   protected readonly streaming = computed(() => this.current()?.status === "streaming");
 
@@ -146,12 +183,12 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
       if (part.type !== "surface") continue;
       const own = surfaces[part.id];
       const before = this.previous.get(part.id);
-      const frame = store
-        ? store.getFrame(m.id, part.id)
-        : computeFrame(m, part.surface, { registry: this.registry(), policy: this.policy(), limits: DEFAULT_LIMITS, state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 }, before?.messageId === m.id ? before : undefined);
-      if (!frame) continue;
+      // The store's own frame is of its own data, checked against its own definitions.
+      const kept = store && this.data() === undefined && store.config.registry === this.registry() ? store.getFrame(m.id, part.id) : undefined;
+      const state = store ? { state: store.getLocalState(m.id, part.id) } : { state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 };
+      const frame = kept ?? computeFrame(m, part.surface, { registry: this.registry(), policy: this.policy(), limits: store?.config.limits ?? DEFAULT_LIMITS, ...state }, before?.messageId === m.id ? before : undefined);
       frames.set(part.id, frame);
-      if (!store) this.previous.set(part.id, frame);
+      this.previous.set(part.id, frame);
     }
     return frames;
   });
@@ -199,7 +236,8 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
     });
     const said = new Set<string>();
     effect(() => {
-      const found = [...this.snapshot().diagnostics, ...[...this.frames().values()].flatMap((f) => f.diagnostics).filter((d) => !this.streaming() || d.code !== "value.missing")];
+      const kept = this.current() && this.store()?.getDiagnostics(this.messageId()!);
+      const found = [...this.snapshot().diagnostics, ...(kept || []), ...this.checked().diagnostics, ...[...this.frames().values()].flatMap((f) => f.diagnostics).filter((d) => !this.streaming() || d.code !== "value.missing")];
       for (const d of found) {
         const key = `${d.code}|${d.surfaceId ?? ""}|${d.nodeId ?? ""}|${d.message}`;
         if (said.has(key)) continue;

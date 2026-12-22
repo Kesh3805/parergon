@@ -322,7 +322,7 @@ it.each([
 
 it("draws cents as money and ratios as percentages", () => {
   const props = { label: "Change", how: "change", first: at("/a"), firstLabel: "May", second: at("/b"), secondLabel: "April" };
-  show("Derived", { ...props, unit: "USD/100" }, { a: 12550, b: 10000 });
+  show("Derived", { ...props, first: at("/a_cents"), second: at("/b_cents"), unit: "USD/100" }, { a_cents: 12550, b_cents: 10000 });
   expect(document.body.textContent).toContain("+$25.50");
   expect(document.body.textContent).toContain("$100");
   expect(document.body.textContent).toContain("+25.5%");

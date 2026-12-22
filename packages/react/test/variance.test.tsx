@@ -135,7 +135,8 @@ it("refuses what cannot be added up, in words", () => {
   expect(notes()).toContain("If they are money, they do not add up.");
   show({ unit: undefined, unitKey: "currency" }, two("EUR", "EUR"));
   expect(all(".prg-vary-value")[0]).toBe("€2");
-  show({ unit: "/100" }, two("EUR", "EUR"));
+  const inCents = two("EUR", "EUR").map(({ a, b, ...r }: Record<string, unknown>) => ({ ...r, aCents: a, bCents: b }));
+  show({ unit: "/100", before: "aCents", after: "bCents" }, inCents);
   expect(all(".prg-vary-value")[0]).toBe("€0.02");
 });
 

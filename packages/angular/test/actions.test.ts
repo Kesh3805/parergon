@@ -61,7 +61,8 @@ describe("confirmation", () => {
       b.click();
       await settle();
       expect(dialog(el)!.getAttribute("aria-label")).toBe("Switch to Pro?");
-      expect(read(document.activeElement)).toBe("Confirm");
+      // The question itself, not its Confirm button: a second Enter must not answer it.
+      expect(document.activeElement).toBe(dialog(el));
       expect(await violations(el)).toEqual([]);
       no();
       await settle();

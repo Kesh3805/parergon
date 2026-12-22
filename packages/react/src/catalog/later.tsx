@@ -40,7 +40,8 @@ const detail = (kind: string, value: unknown) => (value != null ? span(kind, for
 
 const held = { "data-prg-shape": "", "aria-busy": true } as const;
 
-function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props: Props["props"] }): ReactNode {
+function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly props: Props["props"]; readonly given: Props["node"]["given"] }): ReactNode {
+  if (name === "Confirm") return null;
   if (name === "Slider")
     return (
       <div className="prg-field" {...held}>
@@ -102,6 +103,7 @@ function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props:
         {terms.map((t, i) => <Fragment key={i}><span>{t.label} <b>{formatCell(t.value, t.unit ?? p.unit)}</b></span><i>=</i></Fragment>)}
         {worked.ok ? <b>{formatCell(worked.value, p.unit)}</b> : null}
       </p>
+      {given ? <p className="prg-calculation-given">Rests on suggested values: {terms.filter((_, i) => given[i]).map((t) => t.label).join(", ")}</p> : null}
       {p.note ? <p className="prg-x-note">{p.note}</p> : null}
     </section>
   );
@@ -115,7 +117,7 @@ export function later(name: keyof Parts): ComponentType<Props> {
     return createElement(parts[name] as unknown as ComponentType<Props>, p);
   };
   return (p) => (
-    <Suspense fallback={<Shape name={name} props={p.props} />}>
+    <Suspense fallback={<Shape name={name} props={p.props} given={p.node?.given} />}>
       <Part {...p} />
     </Suspense>
   );

@@ -7,7 +7,9 @@ Nothing a model or an agent writes is trusted. Your code, your data and your act
 - **No code.** Answers are JSON. There is no `eval`, no HTML from the model, and no component that takes a script.
 - **No typed figures** in props that must be pointers. Each component page marks them "Only from your data".
 - **Links and images.** Only `https`, `http` and `mailto` links by default. `javascript:` is refused however it is disguised. Remote images in Markdown are blocked until you allow their origin, because an address can carry data out.
-- **Actions.** Only names you registered, with payloads that fit your `schema`. Without one, any payload reaches your handler.
+- **Calculations.** No number is typed into one. Where one rests on a control the model placed, it says "Rests on suggested values" until the reader sets it.
+- **Units that rescale.** One that divides by a hundred is refused unless the field is named as cents or you list it in `policy.cents`. A chart or an analysis of several fields needs all of them to be.
+- **Actions.** Only names you registered, with payloads that fit your `schema`. Without one, any payload reaches your handler, except one that points at data that is not there. A question you wrote as fixed words is shown with what will be sent.
 - **Gated actions.** What a card says will change comes only from your server's plan. A plan with a part that has no place on the card is refused. [Your server still has to check](/gated-actions#on-your-server) the plan, its time and its key.
 - **Size.** Nodes, depth, text, changes and waiting events all have [limits](/protocol#limits).
 - **Pointers.** They cannot reach `__proto__` or anything your data does not own.

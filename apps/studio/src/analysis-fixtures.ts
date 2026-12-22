@@ -83,7 +83,7 @@ export const ANALYSIS_FIXTURES: { readonly [type: string]: Fixture } = {
 
 const days = (n: number, value: (i: number) => number | null) => Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), v: value(i) }));
 const hard = (id: string, name: string, use: Fixture) => ({ id, name, fixture: use });
-const histogram = (title: string, values: readonly number[], unit?: string): Fixture => ({ use: "", data: { rows: values.map((v) => ({ v })) }, node: { type: "Histogram", props: { title, data: bind("/rows"), value: "v", ...(unit ? { unit } : {}) } } });
+const histogram = (title: string, values: readonly number[], unit?: string, field = "v"): Fixture => ({ use: "", data: { rows: values.map((v) => ({ [field]: v })) }, node: { type: "Histogram", props: { title, data: bind("/rows"), value: field, ...(unit ? { unit } : {}) } } });
 const forecast = (title: string, rows: readonly object[], more: object = {}): Fixture => ({ use: "", data: { rows: rows as never }, node: { type: "Projection", props: { title, data: bind("/rows"), x: "day", actual: "v", expected: "e", low: "low", high: "high", unit: "USD", ...more } } });
 const ahead = (from: number, n: number, value: (i: number) => object) => Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 0, 1 + from + i)).toISOString().slice(0, 10), v: null, ...value(i) }));
 
@@ -95,7 +95,7 @@ export const ANALYSIS_HARD: { readonly [type: string]: readonly { readonly id: s
     hard("same", "All the same value", histogram("Seats on each plan", [5, 5, 5, 5, 5, 5, 5, 5], "seats")),
     hard("tiny", "Fractions, below and above zero", histogram("Change in error rate", Array.from({ length: 80 }, (_, i) => 0.004 * near(i, 1.9)), "ratio")),
     hard("rating", "Five whole values", histogram("Ratings", Array.from({ length: 90 }, (_, i) => [5, 4, 5, 3, 5, 4, 1, 5, 4, 2][i % 10]!))),
-    hard("cents", "Large amounts in cents", histogram("Invoices", Array.from({ length: 60 }, (_, i) => 120_000_000 + Math.round(60_000_000 * near(i, 2.7))), "USD/100")),
+    hard("cents", "Large amounts in cents", histogram("Invoices", Array.from({ length: 60 }, (_, i) => 120_000_000 + Math.round(60_000_000 * near(i, 2.7))), "USD/100", "cents")),
   ],
   Projection: [
     hard("norange", "No range given", forecast("Takings", [...days(9, (i) => 400 + 40 * i), ...ahead(9, 4, (i) => ({ e: 760 + 40 * i }))])),
@@ -104,7 +104,7 @@ export const ANALYSIS_HARD: { readonly [type: string]: readonly { readonly id: s
     hard("year", "A year of days", forecast("Takings", [...days(300, (i) => 2000 + 4 * i + 500 * Math.sin(i / 4) + 300 * near(i, 3)), ...ahead(300, 60, (i) => ({ e: 3200 + 4 * i, low: 2700 - 8 * i, high: 3700 + 16 * i }))])),
   ],
   WhatIf: [
-    hard("cents", "A price in cents, and a share as a fraction", { use: "", data: { n: 1200, share: 0.9, price: 1250 }, node: { type: "WhatIf", props: { title: "Takings", factors: { Guests: bind("/n"), "Who order": bind("/share"), "Each pays": bind("/price") }, units: { "Who order": "ratio", "Each pays": "USD/100" }, unit: "USD" } } }),
+    hard("cents", "A price in cents, and a share as a fraction", { use: "", data: { n: 1200, share: 0.9, price_cents: 1250 }, node: { type: "WhatIf", props: { title: "Takings", factors: { Guests: bind("/n"), "Who order": bind("/share"), "Each pays": bind("/price_cents") }, units: { "Who order": "ratio", "Each pays": "USD/100" }, unit: "USD" } } }),
     hard("loss", "Starts at a loss", { use: "", data: { n: 40, price: 12, costs: 900 }, node: { type: "WhatIf", props: { title: "Profit", factors: { Covers: bind("/n"), "Average bill": bind("/price") }, units: { "Average bill": "EUR" }, less: bind("/costs"), lessLabel: "Rent", unit: "EUR" } } }),
     hard("names", "Long names", { use: "", data: { a: 18_400_000_000, b: 3.275 }, node: { type: "WhatIf", props: { title: "Assets under management across all discretionary mandates, with the fee at list price", factors: { "Discretionary assets under management at quarter end": bind("/a"), "Weighted average management fee": bind("/b") }, units: { "Discretionary assets under management at quarter end": "USD", "Weighted average management fee": "%" }, unit: "USD" } } }),
   ],
@@ -137,7 +137,7 @@ export const ANALYSIS_HARD: { readonly [type: string]: readonly { readonly id: s
   ],
   BreakEven: [
     hard("never", "It costs more than it sells for", { use: "", data: { f: 900, p: 3, c: 3.5 }, node: { type: "BreakEven", props: { title: "Bread", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), unit: "EUR" } } }),
-    hard("short", "Not there yet, in cents", { use: "", data: { f: 480_000_000, p: 4900, c: 900, n: 61_000 }, node: { type: "BreakEven", props: { title: "The app, each year", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), now: bind("/n"), noun: "subscriptions", unit: "USD/100" } } }),
+    hard("short", "Not there yet, in cents", { use: "", data: { fixed_cents: 480_000_000, price_cents: 4900, cost_cents: 900, n: 61_000 }, node: { type: "BreakEven", props: { title: "The app, each year", fixed: bind("/fixed_cents"), price: bind("/price_cents"), cost: bind("/cost_cents"), now: bind("/n"), noun: "subscriptions", unit: "USD/100" } } }),
     hard("two", "Two are enough", { use: "", data: { f: 900, p: 800, c: 200 }, node: { type: "BreakEven", props: { title: "A workshop", fixed: bind("/f"), price: bind("/p"), cost: bind("/c"), noun: "places", unit: "GBP" } } }),
   ],
   Variance: [

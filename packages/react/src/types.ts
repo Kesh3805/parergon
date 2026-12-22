@@ -22,7 +22,7 @@ export interface ComponentRenderProps<P = Record<string, unknown>> {
     readonly set: (key: string, value: unknown) => void;
   };
   /** Dispatch a host-registered action referenced by an ActionRef prop. */
-  readonly action: (prop: string) => { readonly state: ActionState; readonly run: () => void; readonly cancel: () => void; readonly confirm: () => void; readonly confirmText?: string };
+  readonly action: (prop: string) => { readonly state: ActionState; readonly run: () => void; readonly cancel: () => void; readonly confirm: () => void; readonly confirmText?: string; /** The payload, when the words of the question were fixed before it was known. */ readonly sends?: { readonly [key: string]: unknown } | undefined };
   /** The id prefix for accessible relationships (labels, descriptions). */
   readonly idPrefix: string;
 }

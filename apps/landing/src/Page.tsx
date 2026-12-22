@@ -1,4 +1,5 @@
-import { brands, defaultCatalog, ParergonMessage, ParergonProvider, type Diagnostic } from "@parergon/react";
+import { defaultCatalog, ParergonMessage, ParergonProvider, type Diagnostic } from "@parergon/react";
+import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
 import { businessCatalog, packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";

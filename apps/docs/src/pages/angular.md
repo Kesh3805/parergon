@@ -75,7 +75,7 @@ actions: HostActions = {
 <parergon-message [message]="answer" [data]="figures" [actions]="actions" />
 ```
 
-- `confirm` asks first, with a string or a function of the payload. What was confirmed is what is sent: if the payload changes while the question is open, the question closes. Throw an Error to refuse with its message.
+- `confirm` asks first, with a string or a function of the payload. A string is shown with the payload under it. The question takes focus, not its Confirm button, so a second Enter does not answer it. What was confirmed is what is sent: if the payload changes while the question is open, the question closes. Throw an Error to refuse with its message.
 - `schema` checks the payload as it is sent. One that does not match is not sent.
 - `handler` runs once per press; a second press while it runs does nothing. The answer shows "Working…", then "Done" or the `message` you return, or the message of the Error you throw. `actionId` is new for each attempt, so your server can ignore a repeat.
 - `diagnostic` reports `action.rejected` and `action.failed`.

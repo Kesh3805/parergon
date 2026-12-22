@@ -137,7 +137,7 @@ const COLUMNS = ["columns", "fields", "features"];
 export interface PromptOptions {
   /** The actions an answer may call, each with what it does. Components that need one are left out when there are none. */
   readonly actions?: { readonly [name: string]: string };
-  /** The same policy the engine gets. Only its `url` is used here. */
+  /** The same policy the engine gets. Its `url` and `cents` are used here. */
   readonly policy?: Policy;
   /** Who is answering and for whom, in your own words. It comes first. */
   readonly about?: string;
@@ -274,7 +274,7 @@ The app holds the data and fills in every figure. You are told what things are c
 - A figure must cover what you say it covers. Asked about May, filter to May. Dates say how long they span: a list over a week or less cannot give a month's average, nor compare two months. If no list covers it, say which rows are counted. When a figure leaves something out, its label says so: "2026 so far", "Recorded sales", "Top 3", "Owed in USD".${has("Derived") ? "\n- To take one figure from another, or divide by it, use Derived." : ""}${has("Groups") ? "\n- To total, average or count for each of several names or months, use Groups." : ""}
 - FIELD is the name of a field in those rows, such as "amount". It is not a path.
 - unit is written out, never a pointer: a currency code such as "USD", or a word or sign such as "%" or "ms". Give it only when the data or the question says which.
-- An amount whose name or notes say it is in cents has unit "USD/100", with its own currency: it is drawn as dollars. When each row has a currency of its own, "/100". A share kept as a number from 0 to 1 has unit "ratio": it is drawn as a percentage.
+- An amount whose name says it is in cents, such as "total_cents",${options.policy?.cents?.length ? ` and ${options.policy.cents.map((f) => JSON.stringify(f)).join(", ")},` : ""} has unit "USD/100", with its own currency: it is drawn as dollars. When each row has a currency of its own, "/100". No other field may have it. A share kept as a number from 0 to 1 has unit "ratio": it is drawn as a percentage.
 - You are not told which words a field can hold. Filter on one only when the question's data or notes give it, and never on a guess, as a word the data does not use comes out as "none": ${has("Groups") ? "group by the field, or list the rows with it" : "list the rows with that field"}.
 - An average of rates counts every row alike, a small one as much as a large one. Its label says "unweighted".${has("Derived") ? " With both counts in the data, divide one total by the other instead." : ""}`,
     `# What to show
@@ -485,8 +485,6 @@ export interface CheckOptions {
   readonly policy?: Policy;
   /** The words a field can hold, as given to `questionFor`. Filtered by one of them, "none" is an answer and not a guess. */
   readonly words?: Words;
-  /** The notes given to `questionFor`. An amount is taken for cents when they, or its own name, say so. */
-  readonly notes?: string;
 }
 
 /**
@@ -496,7 +494,7 @@ export interface CheckOptions {
  * out and does not say so (`coverage.ts`). No line holds a value from the
  * data, but for two: a word the plan itself filters by, as the data spells it, and the currency of rows given another.
  */
-export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy, words, notes }: CheckOptions = {}): string[] {
+export function checkPlan(surface: Surface, catalog: Catalog, { data, annotations, policy, words }: CheckOptions = {}): string[] {
   const registry = createRegistry(Object.values(catalog).map((e) => e.definition));
   // The registry holds copies, and what a card needs is kept by the definition itself.
   const own = new Map(Object.values(catalog).map((e) => [e.definition.type, e.definition]));
@@ -530,7 +528,7 @@ export function checkPlan(surface: Surface, catalog: Catalog, { data, annotation
     const unfit = fits.get(own.get(node.type)!)?.(props["data"], node.props["fields"]);
     // The component would refuse to leave one out of the sum, and so would show nothing.
     const many = node.type === "WhatIf" && isRecord(props["factors"]) && Object.keys(props["factors"]).length > 4;
-    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...repeated(node, props, own.has("Groups")), ...scaled(node, notes ?? ""), ...mixed(node, props, data, annotations), ...uncovered(node)].map((f) => `${at(id)}${f}`));
+    out.push(...[...(unfit ? [unfit] : []), ...(many ? ["factors: takes 4 at most"] : []), ...unknownFields(node, props), ...apart(node, props), ...repeated(node, props, own.has("Groups")), ...scaled(node, policy?.cents), ...mixed(node, props, data, annotations), ...uncovered(node)].map((f) => `${at(id)}${f}`));
   }
   return out;
 }
@@ -616,7 +614,7 @@ const sourceOf = (v: unknown): string | undefined => {
  * A figure that would be drawn a hundred times too large or too small. Only a field that says itself what it holds
  * is judged: "0.9" may well be nine tenths of a percent.
  */
-function scaled({ type, props }: ComponentNode, notes: string): string[] {
+function scaled({ type, props }: ComponentNode, cents: readonly string[] = []): string[] {
   const units = isRecord(props["units"]) ? props["units"] : {};
   const pairs: [string, unknown, unknown][] = [
     ...["value", "first", "max", ...FIGURES, ...(props["how"] === "per" ? [] : ["second"])].map((p): [string, unknown, unknown] => [p, sourceOf(props[p]), props["unit"]]),
@@ -628,11 +626,10 @@ function scaled({ type, props }: ComponentNode, notes: string): string[] {
   return pairs.flatMap(([at, field, unit]) => {
     if (typeof field !== "string") return [];
     const name = JSON.stringify(field);
-    if (CENTS.test(field)) {
+    if (CENTS.test(field) || cents.includes(field)) {
       if (unit === CARD) return [`${at}: ${name} is in cents and this card reads whole amounts. Use a Table with unit "USD/100"`];
       return typeof unit === "string" && unit.endsWith("/100") ? [] : [`${at}: ${name} is in cents. Give it unit "USD/100" with its own currency, or "/100" when the rows have different ones`];
     }
-    if (typeof unit === "string" && unit.endsWith("/100") && !/\b(cents?|pence|minor units?|hundredths?)\b/i.test(notes)) return [`${at}: nothing says ${name} is in cents, and "${unit}" divides it by a hundred. Use "${unit.replace(/\/100$/, "") || "no unit"}", unless you were told it is`];
     return RATIO.test(field) && unit === "%" ? [`${at}: ${name} is a number from 0 to 1. Give it unit "ratio", not "%"`] : [];
   });
 }

@@ -124,6 +124,8 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     }
   }
 
+  if (rescales(node.props, ctx.policy?.cents)) bad("props.invalid", '"/100" divides by a hundred: its field must be named as cents, or be in policy.cents');
+
   if (!definition) return out;
 
   for (const prop of definition.requiresBinding ?? []) {
@@ -183,6 +185,37 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     }
   }
   return out;
+}
+
+const CENTS = /(^|[^a-z])cents$|[a-z]Cents$/;
+/** Props that name the field, or fields, drawn in the unit beside them. */
+const FIELD = /^(key|value|y|goal|low|high|left|right|actual|expected|amountKey|(price)?(before|after))$/i;
+/** Bound props that are not a figure in that unit: rows, or a count. */
+const LIST = /^(data|rows|items|parts|options|defaultSelected|now)$/;
+
+/**
+ * True when a unit would divide a figure that nothing says is in cents. The plan writes the unit, so
+ * on its word alone $1,482,000 could be drawn as $14,820. Nor may one be divided twice.
+ */
+function rescales(o: unknown, cents: readonly string[] = []): boolean {
+  if (Array.isArray(o)) return o.some((v) => rescales(v, cents));
+  if (!isPlainObject(o) || isBinding(o)) return false;
+  const inCents = (v: unknown): boolean => {
+    if (Array.isArray(v)) return v.every(inCents);
+    const added = isBinding(v) ? Object.values(v.pipe?.at(-1) ?? {})[0] : v;
+    const name = isBinding(v) && typeof added !== "string" ? v.path.split("/").pop() : added;
+    return typeof name === "string" && (CENTS.test(name) || cents.includes(name));
+  };
+  const wrong = (unit: unknown, figures: readonly unknown[]) =>
+    typeof unit === "string" && unit.endsWith("/100") && (unit.endsWith("/100/100") || !figures.length || !(/^(multiply|divide)$/.test(o["how"] as string) ? figures.some(inCents) : figures.every(inCents)));
+  const { terms, units } = o;
+  const of = o["values"] ?? o["factors"];
+  return (
+    wrong(o["unit"], Array.isArray(terms) ? terms.map((t) => (t as Record<string, unknown> | null)?.["value"]) : Object.entries(o).flatMap(([k, v]) => ((isBinding(v) ? LIST.test(k) || (k === "second" && o["how"] === "per") : !(k === "by" ? !o["value"] : FIELD.test(k))) ? [] : [v]))) ||
+    wrong(o["changeUnit"], [o["change"]]) ||
+    (isPlainObject(units) && Object.entries(units).some(([k, unit]) => wrong(unit, [isPlainObject(of) ? of[k] : undefined]))) ||
+    Object.values(o).some((v) => rescales(v, cents))
+  );
 }
 
 /**

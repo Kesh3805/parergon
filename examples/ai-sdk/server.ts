@@ -24,7 +24,7 @@ async function planFor(question: string, data: object): Promise<Extract<Plan, { 
   for (let tries = 0; tries < 2; tries++) {
     const { text } = await generateText({ model: google("gemini-3.5-flash-lite"), instructions: RULES, messages, abortSignal: AbortSignal.timeout(30_000) });
     const plan = readPlan(text);
-    const problems = plan.ok ? (plan.surface ? checkPlan(plan.surface, catalog, { data, notes: NOTES }) : []) : [plan.problem];
+    const problems = plan.ok ? (plan.surface ? checkPlan(plan.surface, catalog, { data }) : []) : [plan.problem];
     if (plan.ok && problems.length === 0) return plan;
     console.warn(`Asked again:\n${problems.join("\n")}`);
     messages.push({ role: "assistant", content: text || "{}" }, { role: "user", content: retryFor(problems) });

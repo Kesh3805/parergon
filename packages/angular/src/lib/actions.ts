@@ -45,12 +45,15 @@ interface Attempt {
   readonly payload: Payload;
   readonly owner: string;
   readonly confirmText?: string;
+  readonly sends?: string;
 }
 type Kept = ActionState & { readonly attempt: Attempt };
 
 export interface ActionHandle {
   readonly state: Signal<ActionState>;
   readonly confirmText: Signal<string>;
+  /** What will be sent, written out, when the words of the question were fixed before it was known. */
+  readonly sends: Signal<string>;
   /** Pressing would do nothing: it is running, asking, or not available. */
   readonly blocked: Signal<boolean>;
   run(): void;
@@ -60,6 +63,8 @@ export interface ActionHandle {
 
 const IDLE: ActionState = { status: "idle" };
 const UNAVAILABLE: ActionState = { status: "error", error: "This action is not available." };
+const written = (payload: Payload) =>
+  Object.entries(payload ?? {}).flatMap(([k, v]) => (v === undefined ? [] : [`${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`])).join(", ");
 const errorText = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
 /** Distinguishes attempts across remounts, reloads and tabs, so a host can use actionId for idempotency. */
@@ -115,6 +120,10 @@ export class NodeActions {
     const state = computed<ActionState>(() => (ref() ? (stored() ?? IDLE) : UNAVAILABLE));
     const set = (attempt: Attempt, next: ActionState) => this.kept.update((all) => ({ ...all, [prop]: { ...next, attempt } }));
 
+    const refuse = (attempt: Attempt) => {
+      this.host!.report(diag("action.rejected", "error", `Action "${attempt.action}" payload rejected`, { messageId: this.messageId(), nodeId: this.node()!.id }));
+      set(attempt, { status: "error", error: "This action could not be sent." });
+    };
     const dispatch = (attempt: Attempt) => {
       const host = this.registered(attempt.action);
       const node = this.node();
@@ -122,11 +131,7 @@ export class NodeActions {
       if (!host || !node || this.inFlight.has(running)) return;
       const messageId = this.messageId();
       const context = { messageId, nodeId: node.id };
-      if (host.schema && !checkSchema(host.schema, attempt.payload).ok) {
-        this.host!.report(diag("action.rejected", "error", `Action "${attempt.action}" payload rejected`, context));
-        set(attempt, { status: "error", error: "This action could not be sent." });
-        return;
-      }
+      if (host.schema && !checkSchema(host.schema, attempt.payload).ok) return refuse(attempt);
       this.inFlight.add(running);
       const actionId = `${node.stateKey}#${newAttemptId()}`;
       set(attempt, { status: "pending" });
@@ -151,13 +156,16 @@ export class NodeActions {
       const { status } = state();
       if (!r || status === "pending" || status === "confirming") return;
       const attempt: Attempt = { action: r.action, payload: r.payload, owner: this.node()!.stateKey };
+      // Data it points at that is not there would reach the app as nothing at all. What a reader left empty may.
+      if (this.node()!.bindings.some((b) => b.propPointer.startsWith(`/${prop}/`) && !b.dataPointer.startsWith("state:") && b.state !== "present" && b.state !== "null")) return refuse(attempt);
       const ask = this.registered(r.action)!.confirm;
       if (ask === undefined) {
         dispatch(attempt);
         return;
       }
       try {
-        set({ ...attempt, confirmText: typeof ask === "string" ? ask : ask(attempt.payload) }, { status: "confirming" });
+        // Words fixed in advance cannot vouch for what the answer put in the payload, so it is shown with them.
+        set({ ...attempt, ...(typeof ask === "string" ? { confirmText: ask, sends: written(attempt.payload) } : { confirmText: ask(attempt.payload) }) }, { status: "confirming" });
       } catch (error) {
         set(attempt, { status: "error", error: errorText(error, "This action is not possible.") });
       }
@@ -166,6 +174,7 @@ export class NodeActions {
     return {
       state,
       confirmText: computed(() => stored()?.attempt.confirmText ?? ""),
+      sends: computed(() => stored()?.attempt.sends ?? ""),
       blocked: computed(() => state() === UNAVAILABLE || state().status === "pending" || state().status === "confirming"),
       run: () => untracked(run),
       confirm: () =>

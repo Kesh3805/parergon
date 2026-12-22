@@ -284,7 +284,7 @@ test("the confirmation takes focus, closes on Escape and gives focus back", () =
   const m = msg({ b: { id: "b", type: "Button", props: { label: "Pay", onPress: { action: "pay" } } } }, "b");
   const r = render(<W actions={{ pay: { confirm: "Pay?", handler: () => 0 } }}><ParergonMessage message={m as any} /></W>);
   fireEvent.click(r.getByText("Pay"));
-  expect(document.activeElement?.textContent).toBe("Confirm");
+  expect(document.activeElement).toBe(r.getByRole("alertdialog"));
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(r.queryByRole("alertdialog")).toBeNull();
   expect(document.activeElement?.textContent).toBe("Pay");

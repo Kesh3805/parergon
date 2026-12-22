@@ -77,7 +77,9 @@ A `Calculation` puts figures together in the open: it shows each term, how they 
 | `unit` | The result's unit |
 | `note` | A line underneath |
 
-Each `value` is a pointer to your data or a `{ "state": "key" }`. A number typed into a term is refused: a model can say how a figure is put together, but it cannot make one up.
+Each `value` is a pointer to your data or a `{ "state": "key" }`. A number typed into a term is refused: a model can say how a figure is put together, but not write a number into it.
+
+The model does choose where a control starts and ends. So until the reader sets it, the result says so underneath: "Rests on suggested values: Days". Then: "Rests on values you set: Days". This carries through every calculation that reads it. A control that starts from your data (`"defaultValue": { "path": … }`) is not marked.
 
 The result goes into state, so one calculation can read another. They are worked out in order on every change, and all move together.
 

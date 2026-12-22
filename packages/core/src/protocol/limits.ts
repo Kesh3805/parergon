@@ -41,6 +41,11 @@ export function resolveLimits(overrides?: Partial<Limits>): Limits {
 export interface Policy {
   /** Names of host-registered actions that specs may reference. */
   readonly actions?: readonly string[];
+  /**
+   * Fields of your data that hold money in cents, such as `["amount"]`. A unit like "USD/100", which
+   * divides by a hundred, is refused for any other, unless the field's own name says so ("totalCents").
+   */
+  readonly cents?: readonly string[];
   readonly url?: UrlPolicy;
 }
 

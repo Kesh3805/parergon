@@ -8,4 +8,4 @@ export { defineComponent } from "./types.js";
 export type { ActionState, Catalog, CatalogEntry, ComponentRenderProps, HostAction, MarkdownRenderer, Theme } from "./types.js";
 /** The core types an app needs, so it can install only this package. */
 export { createEngineStore, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type JsonValue, type NormalizedMessageInput, type Policy, type StreamEvent, type Surface, type UrlPolicy } from "@parergon/core";
-export { brands, type Brand, type BrandColors } from "./brand.js";
+export { type Brand, type BrandColors } from "./brand.js";

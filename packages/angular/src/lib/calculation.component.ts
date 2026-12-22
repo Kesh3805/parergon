@@ -44,8 +44,13 @@ export function calculation(node: FrameNode) {
     else if (worked.reason === "zero") why = `${name} is zero, so this cannot be divided`;
     else why = "Too large to show";
   }
+  // A control's figure is the plan's own until the reader sets it, and is never the app's.
+  const from = (as: "suggested" | "chosen") => terms.filter((_, i) => node.given?.[i] === as).map((t) => t.label).join(", ");
+  const [suggested, chosen] = [from("suggested"), from("chosen")];
+  const given = suggested ? `Rests on suggested values: ${suggested}` : chosen && `Rests on values you set: ${chosen}`;
   return {
     label: p.label,
+    given,
     of: OF[p.how],
     sign,
     word,
@@ -54,7 +59,7 @@ export function calculation(node: FrameNode) {
     result,
     why,
     note: p.note,
-    status: result ? `${p.label}: ${result.text}` : `${p.label}: ${why}`,
+    status: result ? `${p.label}: ${result.text}${suggested && `. ${given}`}` : `${p.label}: ${why}`,
   };
 }
 
@@ -87,6 +92,7 @@ export function calculation(node: FrameNode) {
         }
         @if (c.result; as r) {<i><span aria-hidden="true">=</span><span class="prg-sr"> equals </span></i><span><b><bdi>{{ r.text }}</bdi></b></span>}
       </p>
+      @if (c.given) { <p class="prg-calculation-given">{{ c.given }}</p> }
       @if (c.note) { <p class="prg-x-note">{{ c.note }}</p> }
       <p class="prg-sr" role="status" aria-live="polite">{{ c.status }}</p>
     </section>

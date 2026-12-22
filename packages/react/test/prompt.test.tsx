@@ -359,6 +359,15 @@ describe("checkPlan", () => {
     expect(column("/100")).toEqual([]);
   });
 
+  it("takes the app's word for which fields hold cents, and nobody else's", () => {
+    const surface = (unit: string) => ({ id: "s", revision: 0, rootId: "k", nodes: { k: { id: "k", type: "Kpi", props: { label: "Paid", value: { path: "/amount" }, unit } } } }) as never;
+    const check = (unit: string, cents?: string[]) => checkPlan(surface(unit), defaultCatalog, { data: { amount: 1250 }, policy: cents ? { cents } : {} });
+    expect(check("USD/100")).toEqual([expect.stringContaining("divides by a hundred")]);
+    expect(check("USD/100", ["amount"])).toEqual([]);
+    expect(check("USD", ["amount"])).toEqual([expect.stringContaining("is in cents")]);
+    expect(promptFor(defaultCatalog, { policy: { cents: ["amount"] } })).toContain('such as "total_cents", and "amount", has unit "USD/100"');
+  });
+
   it("finds money in the wrong currency, and two currencies added up", () => {
     const bills = { bills: [{ to: "Huron", totalCents: 6120, currency: "CAD", paid: false }, { to: "Erie", totalCents: 4850, currency: "USD", paid: false }, { to: "Maple", totalCents: 310, currency: "CAD", paid: true }] };
     const sum = (unit: string, ...steps: object[]) => problemsWith(bills, { type: "Kpi", props: { label: "Owed in CAD", unit, value: { path: "/bills", pipe: [...steps, { sum: "totalCents" }] } } });
@@ -384,6 +393,8 @@ describe("checkPlan", () => {
     const whatIf = (units: object) => problemsWith(shop, { type: "WhatIf", props: { title: "Sales", factors: { Price: { path: "/price_cents" }, Rate: { path: "/rate_ratio" } }, units, unit: "USD" } });
     expect(whatIf({ Price: "USD/100", Rate: "ratio" })).toEqual([]);
     expect(whatIf({ Price: "USD", Rate: "%" })).toHaveLength(2);
+    // How many were sold is a count, and is not in the unit of the rest.
+    expect(problemsWith({ ...shop, sold: 9 }, { type: "BreakEven", props: { title: "Café", fixed: { path: "/rent_cents" }, price: { path: "/price_cents" }, cost: { path: "/cost_cents" }, now: { path: "/sold" }, unit: "USD/100" } })).toEqual([]);
     const five = Object.fromEntries("abcde".split("").map((k) => [k, { path: "/rent_cents" }]));
     expect(problemsWith(shop, { type: "WhatIf", props: { title: "Sales", factors: five, units: Object.fromEntries(Object.keys(five).map((k) => [k, "USD/100"])), unit: "USD" } })).toEqual(["show (WhatIf): factors: takes 4 at most"]);
     expect(problemsWith(shop, { type: "Sensitivity", props: { title: "Costs", data: { path: "/costs" }, name: "currency", low: "amount", high: "amount", unit: "CAD", base: { path: "/costs", pipe: [{ sum: "amount" }] } } })).toContainEqual(expect.stringContaining("more than one currency"));

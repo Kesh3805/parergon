@@ -52,7 +52,7 @@ export interface ParergonProviderProps {
   readonly onDiagnostic?: (d: Diagnostic) => void;
   /** Replace the Markdown renderer (e.g. a pre-loaded one for SSR). */
   readonly markdown?: MarkdownRenderer;
-  /** A branded theme: token overrides for light and dark. See `brands` and `checkBrand`. */
+  /** A branded theme: token overrides for light and dark. See `brands` and `checkBrand` in `@parergon/react/brand`. */
   readonly brand?: Brand;
   /**
    * How blocks that land while an answer streams arrive. "auto" (default): they settle in, and

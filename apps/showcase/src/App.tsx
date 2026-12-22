@@ -1,7 +1,8 @@
 import { flushSync } from "react-dom";
 import type { Policy } from "@parergon/core";
 import { Markdown } from "@parergon/react/markdown";
-import { brands, createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
+import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
+import { brands } from "@parergon/react/brand";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { CONVERSATIONS, FORGED, OFFLINE, refusal, route, type Answer } from "./conversations";
 import { asMarkdown } from "./markdown";

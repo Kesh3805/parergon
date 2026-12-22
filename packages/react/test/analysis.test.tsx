@@ -149,7 +149,7 @@ it("BreakEven finds the first whole one that covers the costs, and says when non
 
 it("WhatIf works in the units it was given, and goes back to today", async () => {
   const user = userEvent.setup();
-  show("WhatIf", { factors: { Visitors: at("/v"), Share: at("/s"), Order: at("/o") }, units: { Share: "%", Order: "USD/100" }, less: at("/l"), unit: "USD" }, { v: 1000, s: 5, o: 2000, l: 100 });
+  show("WhatIf", { factors: { Visitors: at("/v"), Share: at("/s"), Order: at("/order_cents") }, units: { Share: "%", Order: "USD/100" }, less: at("/l"), unit: "USD" }, { v: 1000, s: 5, order_cents: 2000, l: 100 });
   expect(document.querySelector(".prg-whatif-said")!.textContent).toBe("$900 today");
   fireEvent.change(screen.getByRole("slider", { name: "Visitors" }), { target: { value: "10" } });
   expect(document.querySelector(".prg-whatif-said")!.textContent).toBe("$1,000 +$100 on today’s $900");

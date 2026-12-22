@@ -49,11 +49,11 @@ test("${scenario.messageId}: replays with the same decisions", () => {
   const props = [`store={store}`, `messageId=${JSON.stringify(scenario.messageId)}`];
   if (scenario.mode !== "auto") props.push(`mode="${scenario.mode}"`);
   if (scenario.descriptors?.length) props.push(`descriptors={descriptors}`);
-  const imports = ["createEngineStore", "defaultCatalog", "ParergonMessage", "ParergonProvider", "registryFromCatalog", ...(brand ? ["brands"] : []), ...(scenario.descriptors?.length ? ["type DataDescriptor"] : []), ...(actions.length ? ["type HostAction"] : []), "type StreamEvent"].sort((a, b) => a.replace("type ", "").localeCompare(b.replace("type ", "")));
+  const imports = ["createEngineStore", "defaultCatalog", "ParergonMessage", "ParergonProvider", "registryFromCatalog", ...(scenario.descriptors?.length ? ["type DataDescriptor"] : []), ...(actions.length ? ["type HostAction"] : []), "type StreamEvent"].sort((a, b) => a.replace("type ", "").localeCompare(b.replace("type ", "")));
   const provider = [...(used.made ? [" registry={catalog}"] : []), ...(brand ? [` brand={brands.${brand}}`] : []), ...(actions.length ? [" actions={actions}"] : [])].join("");
   const handlers = actions.map((a) => `  ${JSON.stringify(a)}: {\n    confirm: "Are you sure?",\n    handler: async (payload) => {\n      console.log(${JSON.stringify(a)}, payload); // Call your API here.\n    },\n  },`).join("\n");
   return `import { ${imports.join(", ")} } from "@parergon/react";
-${used.imports}import "@parergon/react/styles.css";
+${brand ? `import { brands } from "@parergon/react/brand";\n` : ""}${used.imports}import "@parergon/react/styles.css";
 ${used.styles}${used.made}${scenario.descriptors?.length ? `\nconst descriptors: DataDescriptor[] = ${JSON.stringify(scenario.descriptors, null, 2)};\n` : ""}${actions.length ? `\n// The only actions an answer may call. Anything else is refused.\nconst actions: Record<string, HostAction> = {\n${handlers}\n};\n` : ""}
 const store = createEngineStore({ registry: registryFromCatalog(${used.name})${policy} });
 

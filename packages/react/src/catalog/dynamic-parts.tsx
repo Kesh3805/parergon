@@ -6,6 +6,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import type { calculate } from "@parergon/core";
 import { glideMotion, onGrid } from "../glide.js";
 import calculation from "../sets/calculation.js";
+import Confirm from "./confirm.js";
 import type { useStreaming } from "../streaming.js";
 import type * as Charts from "../charts/index.js";
 import type * as Icons from "../icons.js";
@@ -261,5 +262,5 @@ function Steps({ props, node, idPrefix }: P<{ title?: string; items: unknown; la
   );
 }
 
-  return { Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps };
+  return { Confirm, Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps };
 }

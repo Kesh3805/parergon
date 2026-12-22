@@ -1,25 +1,28 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, viewChild } from "@angular/core";
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, viewChild } from "@angular/core";
 import type { FrameNode } from "@parergon/core";
 import { outcome, type ActionHandle } from "./actions.js";
 import { PrgIcon } from "./view.js";
 
-/** The question an app set on an action. It takes focus when it opens; Escape is no. */
+/**
+ * The question an app set on an action. It takes focus itself when it opens, not its Confirm button:
+ * Enter pressed twice, or held, would answer a question nobody read. Escape is no.
+ */
 @Component({
   selector: "div[prgConfirm]",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "prg-confirm", role: "alertdialog", "[attr.aria-label]": "action().confirmText()", "(keydown.escape)": "$event.stopPropagation(); action().cancel()" },
+  host: { class: "prg-confirm", role: "alertdialog", tabindex: "-1", "[attr.aria-label]": "action().confirmText()", "(keydown.escape)": "$event.stopPropagation(); action().cancel()" },
   template: `
-    <span>{{ action().confirmText() }}</span>
-    <button #yes type="button" class="prg-button" data-variant="primary" (click)="action().confirm()">Confirm</button>
+    <span>{{ action().confirmText() }}@if (action().sends(); as sends) {<small>Sends {{ sends }}</small>}</span>
+    <button type="button" class="prg-button" data-variant="primary" (click)="action().confirm()">Confirm</button>
     <button type="button" class="prg-button" (click)="action().cancel()">Cancel</button>
   `,
 })
 export class PrgConfirm {
   readonly action = input.required<ActionHandle>();
-  private readonly yes = viewChild.required<ElementRef<HTMLButtonElement>>("yes");
 
   constructor() {
-    afterNextRender({ write: () => this.yes().nativeElement.focus() });
+    const box = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender({ write: () => box.nativeElement.focus() });
   }
 }
 

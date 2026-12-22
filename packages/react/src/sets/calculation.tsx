@@ -102,6 +102,16 @@ export default ({
     }
     const result = worked.ok ? formatNumber(worked.value, unit) : undefined;
     const [sign, word] = SIGN[how];
+    // A control's figure is the plan's own until the reader sets it, and is never the app's.
+    const from = (as: "suggested" | "chosen") =>
+      terms
+        .filter((_, i) => node.given?.[i] === as)
+        .map((t) => t.label)
+        .join(", ");
+    const [suggested, chosen] = [from("suggested"), from("chosen")];
+    const given = suggested
+      ? `Rests on suggested values: ${suggested}`
+      : chosen && `Rests on values you set: ${chosen}`;
     // A term without a unit of its own is counted in the result's when it is added to it or compared with it.
     const own = how === "multiply" || how === "divide" ? undefined : unit;
     return (
@@ -152,9 +162,12 @@ export default ({
             </>
           )}
         </p>
+        {given ? <p className="prg-calculation-given">{given}</p> : null}
         {props.note ? <p className="prg-x-note">{props.note}</p> : null}
         <p className="prg-sr" role="status" aria-live="polite">
-          {result === undefined ? why : `${props.label}: ${result}`}
+          {result === undefined
+            ? why
+            : `${props.label}: ${result}${suggested && `. ${given}`}`}
         </p>
       </section>
     );

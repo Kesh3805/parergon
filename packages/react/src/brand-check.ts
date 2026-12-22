@@ -1,6 +1,8 @@
 /**
- * Checks for a brand, for a test or a settings page. An entry of its own: no reader needs to download it.
+ * The ready-made brands, and checks for one of your own, for a test or a settings page. An entry of its own:
+ * an app that uses neither does not download them.
  */
+export { brands } from "./brands.js";
 import { isColor, isFont, isRadius, type Brand, type BrandColors } from "./brand.js";
 
 /** Defaults the stylesheet uses, mirrored here so checkBrand can judge partial brands. */

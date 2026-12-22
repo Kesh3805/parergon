@@ -63,7 +63,7 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 
 ## Brand helpers
 
-`brands` has Gallery, Harbor, Ember and Graphite. From `@parergon/react/brand`, `checkBrand(brand)` lists what is hard to read, and `contrast(a, b)` gives the ratio of two hex colours.
+From `@parergon/react/brand`: `brands` has Gallery, Harbor, Ember and Graphite, `checkBrand(brand)` lists what is hard to read, and `contrast(a, b)` gives the ratio of two hex colours.
 
 ## Extras
 
@@ -164,7 +164,7 @@ From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fi
 | `questionFor({ question, data, today, words, notes, suggestions })` | The question, with the data described by name and kind |
 | `shapeOf(data)` | That description alone |
 | `readPlan(reply, surfaceId)` | `{ ok: true, text, surface }`, or `{ ok: false, problem }` |
-| `checkPlan(surface, catalog, { data, annotations, policy, words, notes })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
+| `checkPlan(surface, catalog, { data, annotations, policy, words })` | What is wrong with a surface, a line for each thing. Empty when nothing is |
 | `retryFor(problems)` | Asks the model to put them right |
 | `answerWith(say, { rules, question, check, reader, within, surfaceId })` | All of it, with a model call you give it: asks, sends a wrong plan back once, and has a right one read again. `{ ok: true, text, surface, reading, steps }`, or `{ ok: false, problems, steps }` |
 | `READER`, `faultsIn(reply)`, `objectionFor(faults)` | What the second reader is told, what it found, and how that is put to the writer, for a loop of your own |
@@ -178,6 +178,8 @@ A `unit` is a currency code, `"%"`, or any word, which is written after the figu
 | `"USD/100"` | `1250` | $12.50 |
 | `"/100"` | `1250`, with the currency in a column of its own | 12.5 |
 | `"ratio"` | `0.9` | 90% |
+
+The model writes the unit, so one ending in `/100` is refused unless the field says it is in cents: by its name (`total_cents`, `totalCents`) or because you list it, as in `policy={{ cents: ["amount"] }}`. In Angular that is the `cents` input. Give the same policy to your store, `promptFor` and `checkPlan`.
 
 ## Styles
 

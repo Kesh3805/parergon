@@ -1099,6 +1099,11 @@
 .prg-calculation-of ~ i:last-of-type {
   margin-inline-start: 0;
 }
+.prg-calculation-given {
+  margin-top: 4px !important;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
+}
 .prg-calculation .prg-x-note {
   margin-top: 6px !important;
   color: var(--prg-muted);
@@ -2540,6 +2545,17 @@ svg:has(.prg-bar) .prg-cursor {
 }
 .prg-confirm > span {
   flex: 1 1 14rem;
+  min-width: 0;
+}
+/* All of it can be read, however long: nothing that will be sent is cut off. */
+.prg-confirm small {
+  display: block;
+  max-height: 8em;
+  margin-top: 2px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--prg-muted);
+  font-size: var(--prg-size-label);
 }
 
 /* Media and planning */

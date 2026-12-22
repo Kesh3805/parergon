@@ -4,7 +4,7 @@ Answers take on your page's font by themselves. A brand sets the rest, for light
 
 ::example theming
 
-Start from one of the four in `brands`, or write your own. Anything you leave out keeps the default.
+Start from one of the four in `brands`, from `@parergon/react/brand`, or write your own. Anything you leave out keeps the default.
 
 | Field | What it sets |
 |---|---|

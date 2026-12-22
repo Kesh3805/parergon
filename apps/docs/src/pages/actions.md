@@ -10,7 +10,7 @@ Try it. You write the question and the reply. Between them, the button says it i
 |---|---|
 | `handler` | Does the work. What you return as `{ message }` is shown. Throw an `Error` and its message is shown instead |
 | `schema` | Checks the payload before your handler is called. Without one, any payload reaches it |
-| `confirm` | A question to ask first, or a function that writes it from the payload. Throw here to refuse, with a reason |
+| `confirm` | A question to ask first, or a function that writes it from the payload. A fixed question is shown with the payload under it, since the answer wrote that. Throw here to refuse, with a reason |
 
 ## If something changes while the question is open
 

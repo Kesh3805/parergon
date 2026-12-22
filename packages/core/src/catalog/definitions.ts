@@ -1,7 +1,8 @@
 /**
  * The definitions every renderer shares: what the model may emit, how each prop is checked, which
  * props must be bound to the host's data. React and Angular draw these components their own way,
- * and validate them the same way, because the definitions live here, once.
+ * and validate them the same way. React keeps its own copy beside each component, so that its first load
+ * holds one and not two; `shared-definitions.test.ts` fails when the copies differ.
  */
 import type { ComponentDefinition } from "../registry/index.js";
 import { actionRef, s } from "./schema.js";

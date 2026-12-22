@@ -41,7 +41,7 @@ describe("Calculation", () => {
     const working = text(card.querySelector(".prg-calculation-from"))!;
     expect(working).toBe("Days 9 × Daily budget ¥15,000 = ¥135,000");
     expect(text(card.querySelector(".prg-x-note"))).toBe("Flights are not included.");
-    expect(within(card).getByRole("status").textContent).toBe("Trip budget: ¥135,000");
+    expect(within(card).getByRole("status").textContent).toBe("Trip budget: ¥135,000. Rests on suggested values: Days");
     expect(c.textContent).not.toMatch(/NaN|undefined/);
     await clean();
   });

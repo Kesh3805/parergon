@@ -1,4 +1,5 @@
-import { brands, type Brand } from "@parergon/react";
+import type { Brand } from "@parergon/react";
+import { brands } from "@parergon/react/brand";
 
 export type BrandId = "default" | keyof typeof brands;
 export const BRAND_IDS: readonly BrandId[] = ["default", ...(Object.keys(brands) as (keyof typeof brands)[])];

@@ -74,8 +74,8 @@ const surfaces: Record<string, Nodes> = {
 /** React's drawing, once its parts that load on demand are here. */
 async function drawn(nodes: Nodes) {
   const { host, unmount } = await drawnByReact(message(nodes), data, actions);
-  // Until the part is here, a component's name holds its place.
-  await vi.waitFor(() => expect(host.querySelector(".prg-node > .prg-value-state")).toBeNull(), { timeout: 10_000 });
+  // Until the part is here, a component's shape holds its place.
+  await vi.waitFor(() => expect(host.querySelector("[data-prg-shape]")).toBeNull(), { timeout: 10_000 });
   return { el: host.querySelector(".prg-surface")!, unmount };
 }
 

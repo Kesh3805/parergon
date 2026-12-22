@@ -23,8 +23,17 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 - `@parergon/angular` draws LineChart, BarChart, DonutChart and Sparkline, from chart geometry now in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`, `niceTicks`). A test holds React's charts to the same paths, bars, labels and summaries.
 
+### Changed
+
+- `brands` moved from `@parergon/react` to `@parergon/react/brand`, beside `checkBrand`.
+- A unit ending in `/100` is refused unless every field it is given to is named as cents (`total_cents`, `totalCents`) or listed in the new `policy.cents`. Angular has a `cents` input. `checkPlan` no longer takes `notes`.
+- A question before an action takes focus itself, not its Confirm button, so a second or held Enter no longer answers it. When `confirm` is a fixed string, the payload is written under it.
+
 ### Fixed
 
+- A `Calculation` that rests on a control the model placed says so ("Rests on suggested values: Days") until the reader sets it. Before, a slider starting at a made-up figure could pass as a worked-out one.
+- An action whose payload points at data that is not there is not sent. Before, the app got `undefined`.
+- `@parergon/angular` checks a store's surfaces when the store was made without its registry, lays `data` over a store as React does, and reports what a store refused.
 - Text that cannot be drawn, or whose module does not load, is shown as plain words. Before, it took the whole page of the host with it. A part that failed to load is asked for again.
 - A long run of blank lines in a list no longer throws, an answer with many citations is parsed once per block and not once per citation, and a very long chart label no longer freezes the page.
 - A message or a control named after something every object has, such as `toString`, works like any other.

@@ -6,7 +6,7 @@
  */
 import { parsePointer, step } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
-import { diag, type Diagnostic, type DiagnosticContext } from "../protocol/diagnostics.js";
+import { diag, type Diagnostic, type DiagnosticCode, type DiagnosticContext, type DiagnosticSeverity } from "../protocol/diagnostics.js";
 import { BLOCKED_KEYS, checkJsonValue, isPlainObject } from "../protocol/guards.js";
 import { resolveLimits, type Limits } from "../protocol/limits.js";
 import type { DataAnnotations } from "../protocol/types.js";
@@ -34,6 +34,11 @@ export function isDateLike(value: unknown): value is string {
 function cleanText(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length === 0) return undefined;
   return value.length > MAX_LABEL ? value.slice(0, MAX_LABEL) : value;
+}
+
+/** The same without the keys that have no value. */
+export function defined<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as never;
 }
 
 function stringList(value: unknown): string[] | undefined {
@@ -151,25 +156,24 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
   const limits = resolveLimits(options.limits);
   const diagnostics: Diagnostic[] = [];
   const entries: ManifestEntry[] = [];
-  const base: DiagnosticContext = {
-    ...(options.messageId !== undefined ? { messageId: options.messageId } : {}),
-    ...(options.surfaceId !== undefined ? { surfaceId: options.surfaceId } : {}),
-  };
+  const base: DiagnosticContext = defined({ messageId: options.messageId, surfaceId: options.surfaceId });
   const facts = new Map<string, number>();
 
   const list: readonly unknown[] = Array.isArray(descriptors) ? descriptors : [];
   for (let index = 0; index < list.length; index++) {
     const raw: unknown = list[index];
+    let at = base;
+    const say = (message: string, code: DiagnosticCode = "data.invalid", severity: DiagnosticSeverity = "warning"): void => void diagnostics.push(diag(code, severity, `Descriptor ${index}${message}`, at));
     if (!isPlainObject(raw) || typeof raw["path"] !== "string" || typeof raw["kind"] !== "string" || !KINDS.has(raw["kind"])) {
-      diagnostics.push(diag("data.invalid", "error", `Descriptor ${index} is malformed (needs a string path and a known kind)`, base));
+      say(" is malformed (needs a string path and a known kind)", "data.invalid", "error");
       continue;
     }
     const path = raw["path"];
     const kind = raw["kind"] as DescriptorKind;
-    const at: DiagnosticContext = { ...base, pointer: path };
+    at = { ...base, pointer: path };
     const parsed = parsePointer(path);
     if (!parsed.ok || parsed.tokens.some((t) => BLOCKED_KEYS.has(t))) {
-      diagnostics.push(diag("value.invalid", "error", `Descriptor ${index} has an invalid or blocked pointer`, at));
+      say(" has an invalid or blocked pointer", "value.invalid", "error");
       continue;
     }
 
@@ -180,7 +184,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     const prov = raw["provenance"];
     const provenance =
       isPlainObject(prov) && typeof prov["source"] === "string"
-        ? { source: cleanText(prov["source"]) ?? "", ...(cleanText(prov["asOf"]) !== undefined ? { asOf: cleanText(prov["asOf"])! } : {}) }
+        ? defined({ source: cleanText(prov["source"]) ?? "", asOf: cleanText(prov["asOf"]) })
         : undefined;
 
     let duplicateOf: number | undefined;
@@ -188,82 +192,71 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       const first = facts.get(factId);
       if (first !== undefined) {
         duplicateOf = first;
-        diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index} repeats the factId of descriptor ${first}; it is not presented again`, at));
+        say(` repeats the factId of descriptor ${first}; it is not presented again`);
       } else facts.set(factId, index);
     }
 
-    const common = {
-      index,
-      path,
-      kind,
-      role,
-      ...(label !== undefined ? { label } : {}),
-      ...(unit !== undefined ? { unit } : {}),
-      ...(factId !== undefined ? { factId } : {}),
-      ...(provenance !== undefined ? { provenance } : {}),
-      ...(duplicateOf !== undefined ? { duplicateOf } : {}),
-    };
-    const finish = (status: EntryStatus, extra: Partial<ManifestEntry> & { units: ManifestEntry["units"] }): void => {
+    const common = { index, path, kind, role, label, unit, factId, provenance, duplicateOf, units: unit !== undefined ? ("uniform" as const) : ("none" as const) };
+    const finish = (status: EntryStatus, extra: { readonly [K in keyof ManifestEntry]?: ManifestEntry[K] | undefined } = {}): void => {
       const presentable = status !== "missing" && status !== "invalid";
-      entries.push({ ...common, ...extra, status, usable: presentable && duplicateOf === undefined });
+      entries.push(defined({ ...common, ...extra, status, usable: presentable && duplicateOf === undefined }) as ManifestEntry);
     };
 
     const resolution = resolvePointer(data, path, options.annotations);
-    const metricUnits = unit !== undefined ? "uniform" : "none";
     if (resolution.state === "invalid") {
-      diagnostics.push(diag("value.invalid", "error", `Descriptor ${index}: data could not be read (${resolution.reason})`, at));
-      finish("invalid", { units: metricUnits });
+      say(`: data could not be read (${resolution.reason})`, "value.invalid", "error");
+      finish("invalid");
       continue;
     }
     if (resolution.state === "missing") {
-      diagnostics.push(diag("value.missing", "warning", `Descriptor ${index}: no data at path`, at));
-      finish("missing", { units: metricUnits });
+      say(": no data at path", "value.missing");
+      finish("missing");
       continue;
     }
 
     if (kind === "metric") {
       if (resolution.state !== "present") {
-        finish(resolution.state, { units: metricUnits });
+        finish(resolution.state);
         continue;
       }
       const value = resolution.value;
       if (typeof value !== "number" || !Number.isFinite(value)) {
-        diagnostics.push(diag("value.invalid", "warning", `Descriptor ${index}: a metric must be a finite number`, at));
-        finish("invalid", { units: metricUnits, valueType: typeOf(value) });
+        say(": a metric must be a finite number", "value.invalid");
+        finish("invalid", { valueType: typeOf(value) });
         continue;
       }
-      finish("ok", { units: metricUnits, valueType: "number" });
+      finish("ok", { valueType: "number" });
       continue;
     }
 
     if (resolution.state !== "present") {
       // Collections and records need data to describe; loading/suppressed/null are not shaped.
-      if (resolution.state === "null") diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: ${kind} data is null`, at));
-      finish(resolution.state === "null" ? "invalid" : resolution.state, { units: metricUnits });
+      if (resolution.state === "null") say(`: ${kind} data is null`);
+      finish(resolution.state === "null" ? "invalid" : resolution.state);
       continue;
     }
     const value = resolution.value;
     const problem = checkJsonValue(value, limits);
     if (problem !== undefined) {
-      diagnostics.push(diag("data.invalid", "error", `Descriptor ${index}: data is not JSON-like or exceeds limits (${problem})`, at));
-      finish("invalid", { units: metricUnits });
+      say(`: data is not JSON-like or exceeds limits (${problem})`, "data.invalid", "error");
+      finish("invalid");
       continue;
     }
 
     if (kind === "record") {
       if (!isPlainObject(value)) {
-        diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: a record must be an object`, at));
-        finish("invalid", { units: metricUnits });
+        say(": a record must be an object");
+        finish("invalid");
         continue;
       }
-      finish("ok", { units: metricUnits, fields: inferFields([value]) });
+      finish("ok", { fields: inferFields([value]) });
       continue;
     }
 
     // series | table | list: an array of plain-object rows.
     if (!Array.isArray(value) || !value.every((row) => isPlainObject(row))) {
-      diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: a ${kind} must be an array of objects`, at));
-      finish("invalid", { units: metricUnits });
+      say(`: a ${kind} must be an array of objects`);
+      finish("invalid");
       continue;
     }
     const rows = value as readonly unknown[];
@@ -277,10 +270,10 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
         const field = rawTime["field"];
         const order = BLOCKED_KEYS.has(field) ? { valid: false, ordered: false } : timeOrder(rows, field);
         time = { field, grain: rawTime["grain"] as NonNullable<DataDescriptor["time"]>["grain"], ...order };
-        if (!order.valid) diagnostics.push(diag("value.invalid", "warning", `Descriptor ${index}: time field is absent or not date-like in some rows`, at));
-        else if (!order.ordered) diagnostics.push(diag("value.invalid", "warning", `Descriptor ${index}: time values are not strictly ascending`, at));
+        if (!order.valid) say(": time field is absent or not date-like in some rows", "value.invalid");
+        else if (!order.ordered) say(": time values are not strictly ascending", "value.invalid");
       } else {
-        diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: malformed time declaration ignored`, at));
+        say(": malformed time declaration ignored");
       }
     }
 
@@ -288,11 +281,11 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let keyUnique: boolean | undefined;
     if (typeof raw["key"] === "string" && !BLOCKED_KEYS.has(raw["key"])) {
       const check = keyUniqueness(rows, raw["key"]);
-      if (!check.present) diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: key field is missing or not scalar in some rows`, at));
+      if (!check.present) say(": key field is missing or not scalar in some rows");
       else {
         key = raw["key"];
         keyUnique = check.unique;
-        if (!check.unique) diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: key values are not unique; rows are kept separate and unkeyed`, at));
+        if (!check.unique) say(": key values are not unique; rows are kept separate and unkeyed");
       }
     }
 
@@ -300,7 +293,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let dimensions: string[];
     if (declaredDimensions) {
       dimensions = declaredDimensions.filter((d) => fieldMap.has(d));
-      if (dimensions.length < declaredDimensions.length) diagnostics.push(diag("data.invalid", "warning", `Descriptor ${index}: declared dimension(s) absent from rows were ignored`, at));
+      if (dimensions.length < declaredDimensions.length) say(": declared dimension(s) absent from rows were ignored");
     } else {
       dimensions = fields.filter((f) => f.type === "string" && f.name !== time?.field && f.name !== "unit").map((f) => f.name);
     }
@@ -309,7 +302,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let measures: string[];
     if (declaredMeasures) {
       measures = declaredMeasures.filter((m) => fieldMap.get(m)?.type === "number");
-      if (measures.length < declaredMeasures.length) diagnostics.push(diag("value.invalid", "warning", `Descriptor ${index}: declared measure(s) absent or not numeric were ignored`, at));
+      if (measures.length < declaredMeasures.length) say(": declared measure(s) absent or not numeric were ignored", "value.invalid");
     } else {
       measures = fields
         .filter((f) => f.type === "number" && f.name !== time?.field && f.name !== key && !dimensions.includes(f.name))
@@ -327,9 +320,9 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       measures,
       dimensions,
       uniqueFields,
-      ...(key !== undefined ? { key } : {}),
-      ...(keyUnique !== undefined ? { keyUnique } : {}),
-      ...(time !== undefined ? { time } : {}),
+      key,
+      keyUnique,
+      time,
     });
   }
 

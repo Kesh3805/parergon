@@ -56,14 +56,25 @@ function stateRefs(value: unknown, out: Set<string>): Set<string> {
   return out;
 }
 
+/** Where a term's figure came from when it is not the app's data: a control still where the plan put it, or as the reader set it. */
+export type Given = "suggested" | "chosen" | undefined;
+
 /**
  * Adds every calculation's result to `state`, each after those it reads. Returns the ids of the
- * calculations that could not be ordered (they read each other in a loop, or share a key).
+ * calculations that could not be ordered (they read each other in a loop, or share a key), and for
+ * each that rests on a control, where its terms came from. `origin` says it for a control's key.
  */
-export function deriveState(surface: Surface, data: unknown, annotations: DataAnnotations | undefined, state: { [key: string]: unknown }): { readonly blank: ReadonlySet<string>; readonly diagnostics: readonly Diagnostic[] } {
+export function deriveState(
+  surface: Surface,
+  data: unknown,
+  annotations: DataAnnotations | undefined,
+  state: { [key: string]: unknown },
+  origin: (key: string) => Given = () => undefined,
+): { readonly blank: ReadonlySet<string>; readonly given: ReadonlyMap<string, readonly Given[]>; readonly diagnostics: readonly Diagnostic[] } {
   const owner = new Map<string, string>();
   const reads = new Map<string, Set<string>>();
   const blank = new Set<string>();
+  const given = new Map<string, readonly Given[]>();
   const diagnostics: Diagnostic[] = [];
   const at = (nodeId: string) => ({ surfaceId: surface.id, nodeId });
   for (const id of Object.keys(surface.nodes).sort()) {
@@ -86,7 +97,15 @@ export function deriveState(surface: Surface, data: unknown, annotations: DataAn
     for (const [id, keys] of reads) {
       if (done.has(id) || [...keys].some((k) => owner.has(k) && !done.has(owner.get(k)!))) continue;
       const node = surface.nodes[id]!;
-      const values = resolveProps({ t: termsOf(node) }, data, annotations, {}, state).props["t"] as unknown[];
+      const terms = termsOf(node)!;
+      // What a calculation rests on, whatever reads it rests on too.
+      const from = terms.map((t) => {
+        if (!isStateRef(t)) return undefined;
+        const below = owner.has(t.state) ? given.get(owner.get(t.state)!) : [origin(t.state)];
+        return below?.find((g) => g === "suggested") ?? below?.find((g) => g);
+      });
+      if (from.some((g) => g)) given.set(id, from);
+      const values = resolveProps({ t: terms }, data, annotations, {}, state).props["t"] as unknown[];
       const worked = calculate(node.props["how"] as CalcOp, values);
       put(state, node.props["stateKey"] as string, worked.ok ? worked.value : undefined);
       done.add(id);
@@ -99,5 +118,5 @@ export function deriveState(surface: Surface, data: unknown, annotations: DataAn
     put(state, surface.nodes[id]!.props["stateKey"] as string, undefined);
     diagnostics.push(diag("calc.cycle", "error", "This calculation depends on itself, through the ones it reads", at(id)));
   }
-  return { blank, diagnostics };
+  return { blank, given, diagnostics };
 }

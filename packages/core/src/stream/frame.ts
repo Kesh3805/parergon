@@ -6,14 +6,14 @@ import { lookUp, resolveProps, type BoundValue } from "../bindings/resolve.js";
 import type { Diagnostic } from "../protocol/diagnostics.js";
 import { diag } from "../protocol/diagnostics.js";
 import { structuralEqual } from "../json/equal.js";
-import { isBinding } from "../protocol/guards.js";
+import { hasOwn, isBinding } from "../protocol/guards.js";
 import { put } from "../json/put.js";
 import { DEFAULT_LIMITS, type Limits, type Policy } from "../protocol/limits.js";
 import type { ComponentNode, Message, Surface } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
 import { checkSchema } from "../registry/standard-schema.js";
 import { checkUrl } from "../validate/url.js";
-import { deriveState } from "../calc/index.js";
+import { deriveState, type Given } from "../calc/index.js";
 
 export type NodeStatus = "ok" | "pending" | "degraded";
 
@@ -27,6 +27,8 @@ export interface FrameNode {
   readonly status: NodeStatus;
   readonly bindings: readonly BoundValue[];
   readonly diagnostics: readonly Diagnostic[];
+  /** For a calculation that rests on controls: whether each term is still as the plan suggested, or was chosen by the reader. */
+  readonly given?: readonly Given[];
   /** Local-state key; changes when node identity, type or stateVersion changes. */
   readonly stateKey: string;
   /** The surface node this frame node was derived from (identity used for memoisation). */
@@ -130,8 +132,9 @@ function resolveNode(node: ComponentNode, message: Message, surfaceId: string, {
  * Collects state defaults: a control's `stateKey` with its optional `defaultValue`, and a shared
  * selection's `selectKey` with its optional `defaultSelected` (each a literal or a data binding).
  * Visited in sorted id order; the first declaration with a value wins.
+ * `typed` is told the keys whose value is the plan's own, and not the app's data.
  */
-export function stateDefaults(message: Message, surface: Surface): { [key: string]: unknown } {
+export function stateDefaults(message: Message, surface: Surface, typed?: Set<string>): { [key: string]: unknown } {
   // No inherited names, or a key called "toString" would seem to be taken.
   const defaults: { [key: string]: unknown } = Object.create(null) as { [key: string]: unknown };
   for (const id of Object.keys(surface.nodes).sort()) {
@@ -141,6 +144,7 @@ export function stateDefaults(message: Message, surface: Surface): { [key: strin
       if (typeof key !== "string" || defaults[key] !== undefined) continue;
       // One that gives no value does not claim the key: a later one may start it.
       put(defaults, key, resolveProps({ d: props[valueProp] }, message.data, message.annotations).props["d"]);
+      if (!isBinding(props[valueProp])) typed?.add(key);
     }
   }
   return defaults;
@@ -157,9 +161,10 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
   const stateVersion = context.stateVersion ?? 0;
   const prior = previous?.messageId === message.id && previous.surfaceId === surface.id ? previous : undefined;
   const from = prior && inputs.get(prior);
-  const nextState = { ...stateDefaults(message, surface), ...context.state };
+  const typed = new Set<string>();
+  const nextState = { ...stateDefaults(message, surface, typed), ...context.state };
   // Calculations are worked out here, once, before anything reads them: a change moves them all together.
-  const derived = deriveState(surface, message.data, message.annotations, nextState);
+  const derived = deriveState(surface, message.data, message.annotations, nextState, (key) => (hasOwn(context.state ?? {}, key) ? "chosen" : typed.has(key) ? "suggested" : undefined));
   const state = prior && structuralEqual(prior.state, nextState) ? prior.state : nextState;
   const sameRules = !!from && from.context.registry === context.registry && from.context.policy === context.policy;
   const sameRest = !!from && from.annotations === message.annotations && prior!.state === state;
@@ -175,8 +180,13 @@ export function computeFrame(message: Message, surface: Surface, context: FrameC
     // Compared without taking withheld values out, which costs more than it would save.
     if (!unchanged || !sameRules || (sameRest ? unchanged.bindings.some((b) => !b.dataPointer.startsWith("state:") && !structuralEqual(lookUp(from!.data, b.dataPointer), lookUp(message.data, b.dataPointer))) : unchanged.bindings.length > 0)) {
       const resolvedNode = resolveNode(node, message, surface.id, context, children, state);
-    const next: FrameNode = derived.blank.has(id) ? { ...resolvedNode, status: "degraded", diagnostics: [...resolvedNode.diagnostics, ...derived.diagnostics.filter((d) => d.nodeId === id).map((d) => ({ ...d, messageId: message.id }))] } : resolvedNode;
-      const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics];
+      const given = derived.given.get(id);
+      const next: FrameNode = derived.blank.has(id)
+        ? { ...resolvedNode, status: "degraded", diagnostics: [...resolvedNode.diagnostics, ...derived.diagnostics.filter((d) => d.nodeId === id).map((d) => ({ ...d, messageId: message.id }))] }
+        : given
+          ? { ...resolvedNode, given }
+          : resolvedNode;
+      const shows = (n: FrameNode): unknown => [n.status, n.stateKey, n.bindings, n.props, n.diagnostics, n.given];
       if (!unchanged || !structuralEqual(shows(unchanged), shows(next))) frameNode = next;
     }
     put(nodes, id, frameNode);

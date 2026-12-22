@@ -17,7 +17,8 @@ const minus = (s: string) => s.replace("-", "\u2212"); // a real minus sign: as 
 export function formatNumber(value: number, unit?: string, compact = false): string {
   // Two units are how a database keeps a figure, not how it is read: 0.9 for 90%, and cents for dollars.
   if (unit === "ratio") return formatNumber(value * 100, "%", compact);
-  if (unit?.endsWith("/100")) return formatNumber(value / 100, unit.slice(0, -4), compact);
+  // Once: a unit cannot ask to be divided again.
+  if (unit?.endsWith("/100")) return formatNumber(value / 100, unit.replace(/(\/100)+$/, ""), compact);
   const currency = isCurrency(unit) ? unit : undefined;
   // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
   const cents = currency && !compact ? (Number.isInteger(value) ? 0 : 2) : undefined;

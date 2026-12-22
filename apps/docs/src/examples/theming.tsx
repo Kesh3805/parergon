@@ -1,5 +1,5 @@
-import { brands, ParergonMessage, ParergonProvider, type Brand, type NormalizedMessageInput } from "@parergon/react";
-import { checkBrand } from "@parergon/react/brand";
+import { ParergonMessage, ParergonProvider, type Brand, type NormalizedMessageInput } from "@parergon/react";
+import { brands, checkBrand } from "@parergon/react/brand";
 import { useState } from "react";
 
 const acme: Brand = {

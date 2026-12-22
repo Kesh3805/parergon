@@ -2,50 +2,18 @@
  * How an action answers: the confirmation, pending, done and failed states under a button. Used by
  * Button and Form (loaded on demand) and by the opt-in sets, so it is not part of the first load.
  */
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import type { ComponentType, RefObject } from "react";
 import { Icon } from "../icons.js";
+import { later } from "./later.js";
 import type { ActionState, ComponentRenderProps } from "../types.js";
 
-type Controller = ReturnType<ComponentRenderProps["action"]>;
-type Trigger = RefObject<HTMLButtonElement | null>;
+export type Controller = ReturnType<ComponentRenderProps["action"]>;
+export type Trigger = RefObject<HTMLButtonElement | null>;
 
 export const busy = (s: ActionState) => s.status === "pending" || s.status === "confirming";
 
-/** The question takes focus when it opens and gives it back to the control when it closes. */
-function Confirm({ action: a, trigger }: { readonly action: Controller; readonly trigger: Trigger }) {
-  const box = useRef<HTMLDivElement>(null);
-  const yes = useRef<HTMLButtonElement>(null);
-  // Layout effect: its cleanup runs while the question, and focus inside it, is still in the page.
-  useLayoutEffect(() => {
-    const node = box.current;
-    const opener = trigger.current;
-    yes.current?.focus();
-    return () => {
-      if (node?.contains(document.activeElement)) opener?.focus();
-    };
-  }, [trigger]);
-  return (
-    <div
-      ref={box}
-      className="prg-confirm"
-      role="alertdialog"
-      aria-label={a.confirmText}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.stopPropagation();
-        a.cancel();
-      }}
-    >
-      <span>{a.confirmText}</span>
-      <button ref={yes} type="button" className="prg-button" data-variant="primary" onClick={a.confirm}>
-        Confirm
-      </button>
-      <button type="button" className="prg-button" onClick={a.cancel}>
-        Cancel
-      </button>
-    </div>
-  );
-}
+/** Asked only after a press, so it comes with the parts loaded once the page is up. */
+const Confirm = later("Confirm") as unknown as ComponentType<{ readonly action: Controller; readonly trigger: Trigger }>;
 
 /** What the host says happened, when its result carries a message. */
 function messageOf(result: unknown): string | undefined {

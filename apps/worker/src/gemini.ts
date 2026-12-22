@@ -60,7 +60,7 @@ export async function answer(question: string, key: string, today: string, mayRe
     const said = await answerWith(gemini, {
       rules: RULES,
       question: questionFor({ question, data: LIVE_DATA, today, words: LIVE_WORDS, notes: LIVE_NOTES }),
-      check: (surface) => checkPlan(surface, answering, { data: LIVE_DATA, words: LIVE_WORDS, notes: LIVE_NOTES }),
+      check: (surface) => checkPlan(surface, answering, { data: LIVE_DATA, words: LIVE_WORDS }),
       surfaceId: "live",
       reader: async (...asked) => {
         if (!(await mayRead())) throw new Unanswered("busy");

@@ -8,6 +8,7 @@ interface Attempt {
   readonly action: string;
   readonly payload: { readonly [key: string]: unknown } | undefined;
   readonly confirmText?: string;
+  readonly sends?: Attempt["payload"];
 }
 type AttemptState = ActionState & { readonly attempt: Attempt };
 
@@ -54,14 +55,14 @@ export function useNodeActions(node: FrameNode | undefined, messageId: string) {
       const set = (attempt: Attempt, next: ActionState) => setStates((all) => ({ ...all, [prop]: { ...next, attempt } }));
       const context = { messageId, ...(node ? { nodeId: node.id } : {}) };
 
+      const refuse = (attempt: Attempt) => {
+        onDiagnostic?.(diag("action.rejected", "error", `Action "${attempt.action}" payload rejected`, context));
+        set(attempt, { status: "error", error: "This action could not be sent." });
+      };
       const dispatch = (attempt: Attempt) => {
         const host = actions[attempt.action];
         if (!host || !node || inFlight.current.has(prop)) return;
-        if (host.schema && !checkSchema(host.schema, attempt.payload).ok) {
-          onDiagnostic?.(diag("action.rejected", "error", `Action "${attempt.action}" payload rejected`, context));
-          set(attempt, { status: "error", error: "This action could not be sent." });
-          return;
-        }
+        if (host.schema && !checkSchema(host.schema, attempt.payload).ok) return refuse(attempt);
         inFlight.current.add(prop);
         const actionId = `${node.stateKey}#${newAttemptId()}`;
         set(attempt, { status: "pending" });
@@ -80,13 +81,16 @@ export function useNodeActions(node: FrameNode | undefined, messageId: string) {
       const run = () => {
         if (!available || !isActionRef(ref) || state?.status === "pending" || state?.status === "confirming") return;
         const attempt: Attempt = { action: ref.action, payload: ref.payload };
+        // Data it points at that is not there would reach the app as nothing at all. What a reader left empty may.
+        if (node!.bindings.some((b) => b.propPointer.startsWith(`/${prop}/`) && !/^state:/.test(b.dataPointer) && b.state !== "present" && b.state !== "null")) return refuse(attempt);
         const ask = actions[ref.action]!.confirm;
         if (ask === undefined) {
           dispatch(attempt);
           return;
         }
         try {
-          set({ ...attempt, confirmText: typeof ask === "string" ? ask : ask(attempt.payload) }, { status: "confirming" });
+          // Words fixed in advance cannot vouch for what the answer put in the payload, so it is shown with them.
+          set({ ...attempt, ...(typeof ask === "string" ? { confirmText: ask, sends: attempt.payload } : { confirmText: ask(attempt.payload) }) }, { status: "confirming" });
         } catch (error) {
           set(attempt, { status: "error", error: errorText(error, "This action is not possible.") });
         }
@@ -101,7 +105,7 @@ export function useNodeActions(node: FrameNode | undefined, messageId: string) {
         cancel: () => {
           if (state?.status === "confirming") set(state.attempt, IDLE);
         },
-        ...(state?.attempt.confirmText !== undefined ? { confirmText: state.attempt.confirmText } : {}),
+        ...(state?.attempt.confirmText !== undefined ? { confirmText: state.attempt.confirmText, sends: state.attempt.sends } : {}),
       };
     },
     [states, node, actions, messageId, onDiagnostic, isCurrent],

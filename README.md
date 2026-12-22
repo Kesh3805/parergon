@@ -31,6 +31,7 @@ Parergon is the layer between an AI model and an interface people can trust. The
 
 ```tsx
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import { brands } from "@parergon/react/brand";
 import "@parergon/react/styles.css";
 
 const total = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }] as const;
@@ -132,7 +133,7 @@ A model can also plan the interface. It names components and points at data; it 
 import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, type HostAction, type StreamEvent } from "@parergon/react";
 
 const actions: Record<string, HostAction> = {
-  change_plan: { confirm: "Switch to Pro?", handler: async (payload) => ({ message: `Switched: ${JSON.stringify(payload)}` }) },
+  change_plan: { confirm: (payload) => `Switch to ${payload?.["plan"]}?`, handler: async (payload) => ({ message: `Switched: ${JSON.stringify(payload)}` }) },
 };
 // The store checks events as they arrive, so it needs the action names too.
 const store = createEngineStore({ registry: registryFromCatalog(defaultCatalog), policy: { actions: Object.keys(actions) } });
@@ -220,7 +221,7 @@ Markdown loads lazily. For server rendering, pass it directly: `import { Markdow
 The default theme inherits the host's font. To brand it, pass a brand; set colours for light and dark separately, and check them:
 
 ```tsx
-import { brands, ParergonProvider, type Brand } from "@parergon/react";
+import { ParergonProvider, type Brand } from "@parergon/react";
 import { checkBrand } from "@parergon/react/brand";
 const acme: Brand = { ...brands.harbor, name: "Acme", light: { ...brands.harbor.light, accent: "#7a1fa2" } };
 checkBrand(acme); // [] when, for hex colours, every text pair is 4.5:1 and every control border 3:1
