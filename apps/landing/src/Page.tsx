@@ -1,22 +1,23 @@
-import { defaultCatalog, ParergonMessage, ParergonProvider, type Diagnostic } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type Diagnostic } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
-import { businessCatalog, packs, type PackName } from "@parergon/react/packs";
+import { packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { asInterface, asText, bill, first, forecast, forged, honest, JUNE, monthsWith, plans, POINTER, quarter, spoken } from "./answers";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
+import { bill, first, forecast, forged, honest, spoken } from "./answers";
+import { ASKS, patchFor, planFor, type Ask } from "./plan";
+import { registry, Scenario } from "./Scenario";
 import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
-const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
-const share = (n: number) => `${((n - JUNE.low) / (JUNE.high - JUNE.low)) * 100}%`;
 
 export function Page() {
+  const [asked, setAsked] = useState<readonly Ask[]>([]);
   return (
     <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
-      <Hero />
+      <Hero asked={asked} onAsk={setAsked} />
       <main>
-        <Twice />
+        <Patch asked={asked} />
         <Refusal />
         <Cards />
         <Start />
@@ -48,14 +49,8 @@ function ThemeSwitch() {
   );
 }
 
-const registry = { ...defaultCatalog, ...businessCatalog };
-
-/** The claim, and an answer whose data the reader can change. */
-function Hero() {
-  const [june, setJune] = useState(JUNE.start);
-  const [moving, setMoving] = useState(false);
-  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const data = useMemo(() => ({ months: monthsWith(june) }), [june]);
+/** The claim, and an answer the reader can change. */
+function Hero({ asked, onAsk }: { asked: readonly Ask[]; onAsk: (asked: readonly Ask[]) => void }) {
   return (
     <header className="hero">
       <nav aria-label="Parergon">
@@ -73,52 +68,18 @@ function Hero() {
         <ThemeSwitch />
       </nav>
       <div className="pitch">
-        <h1>AI answers, drawn as cards from your data.</h1>
-        <p>Parergon is a React SDK for chat. The model chooses the charts, tables and controls, and points at your data for every figure. A figure it types itself is refused.</p>
+        <h1>Answers you can change.</h1>
+        <p>Parergon turns an AI’s answer into something you can work with. Correct a guess, ask what if, and the same answer grows. Every number you can change says whose it is.</p>
         <p className="go">
-          <a className="button" href="docs/quick-start/">
-            Start with the docs
+          <a className="button" href="#patch">
+            See how it works
           </a>
-          <a className="quiet" href="studio/">
-            Open the Studio
+          <a className="quiet" href="docs/">
+            Read the docs
           </a>
         </p>
       </div>
-      <div className="work">
-        <p className="ask">How did revenue do in the first half?</p>
-        {/* For a moment the answer is plain text, as it would be without Parergon; then it is drawn. */}
-        <div className="becomes">
-          <p className="was" aria-hidden="true">
-            Revenue from January to June came to $2,747,000. It dipped in February to $398,000, then rose every month to $522,000 in June.
-          </p>
-          <ParergonMessage message={quarter} data={data} mode="planned" />
-        </div>
-        <label className="hand">
-          <span>
-            June, in your database <output>{dollars(june)}</output>
-          </span>
-          <input
-            type="range"
-            min={JUNE.low}
-            max={JUNE.high}
-            step={JUNE.step}
-            value={june}
-            aria-label="June revenue, in your database"
-            aria-valuetext={dollars(june)}
-            aria-describedby="hand-note"
-            style={{ "--at": share(june) } as CSSProperties}
-            onChange={(e) => {
-              setJune(Number(e.target.value));
-              setMoving(true);
-              clearTimeout(rest.current);
-              rest.current = setTimeout(() => setMoving(false), 1400);
-            }}
-          />
-          <small id="hand-note">
-            Drag it. The chart follows; the plan only says <code data-lit={moving || undefined}>{POINTER}</code>
-          </small>
-        </label>
-      </div>
+      <Scenario asked={asked} onAsk={onAsk} />
     </header>
   );
 }
@@ -135,23 +96,39 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-/** One answer twice, side by side. */
-function Twice() {
+/** What the last follow-up sent, as it was sent. Before one is asked, the first is shown. */
+function Patch({ asked }: { asked: readonly Ask[] }) {
+  const last = asked.at(-1) ?? "client";
+  const ops = patchFor(asked.slice(0, -1), last);
+  const size = (value: unknown) => JSON.stringify(value).length.toLocaleString("en-US");
   return (
-    <Section id="twice" title="The same answer, twice" intro={<p>Most answers arrive as a column of text with the figures buried in it. This is that answer, and the one Parergon draws from your data.</p>}>
+    <Section
+      id="patch"
+      title="A follow-up changes the answer. It doesn’t start over."
+      intro={<p>Ask “{ASKS[last]}” and only the parts that change are sent. Whatever you moved stays where you put it. These answers were written ahead to show it: this page calls no model.</p>}
+    >
       <div className="pair">
-        <figure>
-          <figcaption>Before</figcaption>
-          <div className="as-text">
-            <ParergonMessage message={asText} mode="markdown" />
+        <pre tabIndex={0} role="region" aria-label="What the follow-up sends">
+          {ops.map(({ op, node }) => (
+            <code key={node.id}>
+              <b>{op}</b> {coloured(JSON.stringify(node))}
+            </code>
+          ))}
+        </pre>
+        <dl className="facts">
+          <div>
+            <dt>{size(ops)} characters</dt>
+            <dd>is this follow-up. The answer it changes took {size(planFor(asked.slice(0, -1)))}.</dd>
           </div>
-        </figure>
-        <figure>
-          <figcaption>After</figcaption>
-          <div className="as-interface">
-            <ParergonMessage message={asInterface} data={plans} mode="planned" />
+          <div>
+            <dt>No code</dt>
+            <dd>comes from the model. It names parts your app already has, and each one is checked before it is drawn.</dd>
           </div>
-        </figure>
+          <div>
+            <dt>Marked guesses</dt>
+            <dd>stay marked until you change them, and so does every sum that uses one.</dd>
+          </div>
+        </dl>
       </div>
     </Section>
   );
@@ -171,7 +148,7 @@ function Refusal() {
     setSaid(undefined);
   };
   return (
-    <Section id="refusal" title="A made-up figure is refused" intro={<p>A plan is checked before any of it is drawn. Let the model type a figure into a card instead of pointing at yours, and the card is never drawn.</p>}>
+    <Section id="refusal" title="In a company report, a guess is refused" intro={<p>A guess you can change is fine for your own plans. A report on your business is different: there the model may only point at your data, and a figure it types itself is never drawn.</p>}>
       <div className="try">
         <div className="switch" role="group" aria-label="Where the figure comes from">
           <button type="button" aria-pressed={pick === "points"} onClick={() => choose("points")}>
@@ -337,7 +314,7 @@ function Start() {
           <a href="studio/">Studio</a>
           <a href={REPO}>GitHub</a>
         </nav>
-        <span>Every company and figure here is made up, and this page calls no model.</span>
+        <span>Every company and figure here is made up. The answers were written ahead, and this page calls no model.</span>
       </footer>
     </Section>
   );

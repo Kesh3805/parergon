@@ -6,6 +6,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- The front page opens with an answer you can change: "Can I take six months off?". Each number says whether you gave it, the answer guessed it or you set it, and a follow-up is a patch to the same answer, so your changes stay. The plans were written ahead, and the page calls no model (ADR-048).
 - Gated actions (`@parergon/core/gate`, `@parergon/react/gate`, `gate.css`): your server prepares a plan, the reader sees what would change, and approving sends that plan's id with one idempotency key. Covers expiry, changes since it was shown, and replies that never came. Your server must still check the key, permission, time and fingerprint (ADR-047).
 - `Variance` (in `decisionSet`, `@parergon/react/extras`): why a total moved between two periods or from plan to actual, by row or by price and volume, with parts that add up exactly and the method in words. The sums are in `@parergon/core/decide`: `attribute`, `attributeBetween`, `partsOf`, `rank` (ADR-046).
 - Charts choose in a shared selection: press a bar, a slice, a line or its legend name, by pointer, touch or keyboard; press again to clear. A mark whose name is shared or missing only follows.

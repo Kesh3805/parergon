@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<p align="center"><strong>Show AI answers as charts, tables and forms instead of a wall of text.</strong></p>
+<p align="center"><strong>Answers you can change.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml"><img src="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -23,11 +23,22 @@
   <a href="https://parergon.ostriumlabs.org/docs/status/">Status</a>
 </p>
 
-<p align="center">
-  <a href="https://parergon.ostriumlabs.org/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
-</p>
+Parergon turns an AI's answer into something you can work with. Change a guess, ask what if, and the same answer grows. It can say which numbers are yours and which are guesses. For React 18 and 19, with an Angular renderer started. Early, and not on npm yet.
 
-Parergon is the layer between an AI model and an interface people can trust. The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19, with an Angular renderer started. Early, and not on npm yet.
+## Try it
+
+[Open the front page](https://parergon.ostriumlabs.org/). Someone has $30,000 saved, spends $3,200 a month, and asks if they can take six months off. The answer says yes or no, shows the savings running down, and lists the numbers it rests on. Three came from the question. Two are guesses, and say so. Change any of them, then ask "What if I keep one client?". The client joins the same answer, and your changes stay.
+
+The plans on that page were written ahead, and it calls no model. It draws them with the engine in this repository, and it knows two follow-ups.
+
+## How it works
+
+- The model sends a small plan in JSON, and never code. The engine checks it and draws it.
+- A number the reader gave is data, and the plan points at it. A guess is typed as the start of a control. The library says so under any `Calculation` that rests on one; the marks beside each slider on the front page are a component of that page.
+- A follow-up is a patch to the same answer. Your app applies it with `store.revise`, and what the reader changed is kept.
+- In a report about your company, a guess is not good enough. There a KPI, a table or a chart may only point at data your app supplied. If a model types a number into one, that plan is refused, and the reader still gets the text.
+
+A first answer, with no model at all:
 
 ```tsx
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
@@ -54,6 +65,10 @@ export const Answer = () => (
 - **It is accessible and branded.** Charts have tables, motion respects reduced motion, and four brands are checked for contrast in light and dark.
 
 The docs and the showcase run in the browser with recorded answers, and call no model. In the Studio you can ask your own question: Gemini plans the answer over a made-up shop's data. It is told what the data is called and none of its figures, and what it plans is checked like any other.
+
+<p align="center">
+  <a href="https://parergon.ostriumlabs.org/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
+</p>
 
 ### What it does not do
 

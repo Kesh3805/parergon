@@ -383,3 +383,5 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 **Evidence.** A property test walks the machine and a model server through lost, late, repeated and replayed messages, stale presses, edits and reloads. Twelve rules broken on purpose each fail a test.
 
 **Known limits.** Without `storage` a reload forgets an approval that was sent. "Shown" means on the page, not scrolled into view. No Angular card, and no sample in the Studio's gallery yet. No person has tried it, with or without a screen reader.
+
+## ADR-048 — Answers you can change (replaced by ADR-049)

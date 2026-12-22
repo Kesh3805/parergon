@@ -1,3 +1,5 @@
+Parergon turns an AI's answer into something you can work with: change a number, ask a follow-up, and the same answer grows. The [front page](https://parergon.ostriumlabs.org/) has one to try. Below is a smaller one, arriving.
+
 ::live streaming
 
 Press "Stream it again" to watch it arrive. The words, the total and the chart come as a list of events. The total is a sum over six rows from the app, not a number a model wrote.

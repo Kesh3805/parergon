@@ -52,18 +52,9 @@ test("a kept theme is there before any of the page's own script", async ({ page 
   expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector(".work [data-parergon-theme]")!.getAttribute("data-parergon-theme")])).toEqual(["rgb(223, 227, 228)", "light"]);
 });
 
-test("dragging June changes the answer and not the plan", async ({ page }) => {
-  await page.goto("/");
-  const total = page.locator(".work .prg-kpi-value");
-  await expect(total).toHaveText("$2,747,000");
-  const slider = page.getByRole("slider", { name: "June revenue, in your database" });
-  await slider.press("End");
-  await expect(total).toHaveText("$3,125,000");
-  await expect(slider).toHaveAttribute("aria-valuetext", "$900,000");
-});
-
 test("a typed figure is refused by the engine, and the reason is the engine's", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "In a company report, a guess is refused" })).toBeVisible();
   const framed = page.locator(".framed");
   await page.getByRole("button", { name: "It points at your data" }).click();
   await expect(framed.getByText("$1,520,000")).toBeVisible();
@@ -92,20 +83,6 @@ test("every business shows its own cards, each drawn", async ({ page }) => {
     expect(await page.locator(".wall .prg-surface").count()).toBeGreaterThan(0);
     await expect(page.locator(".wall")).not.toContainText("could not be shown");
   }
-});
-
-test("the same answer is there twice, as text and as an interface", async ({ page }) => {
-  await page.goto("/");
-  const before = page.getByRole("figure", { name: "Before" });
-  const after = page.getByRole("figure", { name: "After" });
-  await expect(before).toContainText("Team costs $760 a month");
-  await expect(before.locator(".prg-surface")).toHaveCount(0);
-  await expect(after.getByRole("table", { name: "What each plan includes" })).toBeVisible();
-  // Beside each other where there is room, one above the other where there is not.
-  const [left, right] = [(await before.boundingBox())!, (await after.boundingBox())!];
-  expect(right.x).toBeGreaterThan(left.x + left.width);
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect((await after.boundingBox())!.y).toBeGreaterThan((await before.boundingBox())!.y);
 });
 
 test("an old link to a conversation still finds it", async ({ page }) => {
@@ -166,7 +143,8 @@ test("on a phone, the page never grows wider than the screen, whichever cards ar
 test("it reads without script", async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI answers, drawn as cards from your data.");
-  await expect(page.locator(".work .prg-kpi-value")).toHaveText("$2,747,000");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Answers you can change.");
+  await expect(page.locator(".asked .ask")).toContainText("Can I take six months off?");
+  await expect(page.locator(".work .runway-said")).toHaveText("Yes, with $800 to spare.");
   await page.close();
 });
