@@ -6,6 +6,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- Gated actions (`@parergon/core/gate`, `@parergon/react/gate`, `gate.css`): your server prepares a plan, the reader sees what would change, and approving sends that plan's id with one idempotency key. Covers expiry, changes since it was shown, and replies that never came. Your server must still check the key, permission, time and fingerprint (ADR-047).
 - `Variance` (in `decisionSet`, `@parergon/react/extras`): why a total moved between two periods or from plan to actual, by row or by price and volume, with parts that add up exactly and the method in words. The sums are in `@parergon/core/decide`: `attribute`, `attributeBetween`, `partsOf`, `rank` (ADR-046).
 - Charts choose in a shared selection: press a bar, a slice, a line or its legend name, by pointer, touch or keyboard; press again to clear. A mark whose name is shared or missing only follows.
 - `ParergonGrid` sorts by several columns: hold Shift, Ctrl or Cmd and press another header, or use the new Sort button. The order is numbered and announced.

@@ -1,0 +1,116 @@
+/* Styles for @parergon/react/gate. Import them after extras.css, packs.css and agents.css, whose shapes they use. */
+.prg-o.prg-gate {
+  gap: 18px;
+}
+/* Focus rests on the card when the button that had it is gone. It is a place and not a control, so it wears no ring. */
+.prg-gate:focus {
+  outline: none;
+}
+
+/* Where things stand. The same element in every state, so that each change is read out. */
+.prg-g-said {
+  display: flex;
+  gap: 10px;
+  color: var(--prg-muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.prg-g-said > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prg-g-said[data-tone] {
+  --prg-tone: var(--prg-warning);
+  padding: 12px 14px;
+  border-radius: var(--prg-inner-radius);
+  background: color-mix(in oklab, var(--prg-tone) 11%, var(--prg-surface));
+  color: var(--prg-text);
+}
+.prg-g-said[data-tone="good"] {
+  --prg-tone: var(--prg-success);
+}
+.prg-g-said[data-tone="bad"] {
+  --prg-tone: var(--prg-danger);
+}
+.prg-g-said > .prg-icon {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--prg-tone);
+}
+/* Under a title with nothing between them, the quiet line belongs to the title. */
+.prg-o-head + .prg-g-said:not([data-tone]) {
+  margin-top: -12px;
+}
+
+.prg-g-plan {
+  display: grid;
+  gap: 16px;
+}
+.prg-g-part {
+  display: grid;
+  gap: 10px;
+}
+.prg-gate .prg-g-part > h4 {
+  font-size: var(--prg-size-label);
+}
+.prg-g-plan > .prg-o-quiet + .prg-o-quiet {
+  margin-top: -14px;
+}
+.prg-g-new {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prg-warning) 14%, var(--prg-surface));
+  color: color-mix(in srgb, var(--prg-warning) 82%, var(--prg-text));
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/* A plan that no longer stands is still there to read, without the colours of something about to happen. */
+.prg-g-plan[data-over] {
+  color: var(--prg-muted);
+}
+.prg-g-plan[data-over] :is(del, ins) {
+  background: var(--prg-track);
+  font-weight: 400;
+}
+/* A long value keeps the rounding of a card and not of a pill. */
+.prg-gate .prg-a-diff :is(del, ins) {
+  border-radius: 13px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prg-g-said {
+    transition: background-color 240ms var(--prg-ease), color 240ms var(--prg-ease);
+  }
+  .prg-g-plan {
+    animation: prg-g-in 320ms var(--prg-ease) backwards;
+  }
+  .prg-gate :is(del, ins) {
+    transition: background-color 240ms var(--prg-ease);
+  }
+}
+@keyframes prg-g-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (forced-colors: active) {
+  .prg-g-said[data-tone],
+  .prg-g-new {
+    border: 1px solid;
+  }
+}
+/* On a narrow card the status stands over the name, so that a long name has the whole line. */
+@container (max-width: 380px) {
+  .prg-gate > .prg-o-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .prg-gate > .prg-o-head > .prg-o-pill {
+    order: -1;
+    margin-block: 0 8px;
+  }
+}

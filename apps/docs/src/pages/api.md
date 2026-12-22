@@ -141,6 +141,19 @@ From `@parergon/react/agents`, with `@parergon/react/agents.css` after `extras.c
 
 `@parergon/react/agents/examples` has sample data and a node for each.
 
+## Gated actions
+
+From `@parergon/react/gate`, with `@parergon/react/gate.css` after `extras.css`, `packs.css` and `agents.css`. The [guide](/gated-actions) shows them at work.
+
+| Name | What it does |
+|---|---|
+| `GateProvider` | Registers gated actions: `actions`, `storage`, `onProblem` |
+| `gateCatalog(actions)` | `GatedAction` for an answer. A model may use the names given and no others |
+| `GatedAction` | The same card for your own page: `action`, `input`, `scope` |
+| `browserGate(host, settings)`, `useGate(gate)`, `GateCard` | One gate by itself: to run, to read, to draw |
+
+`@parergon/core/gate` has the rules without React: `reduceGate`, `createGate`, `parsePlan`, `saveGate` and `restoreGate`.
+
 ## Prompt
 
 From `@parergon/react/prompt`. The [guide](/models-and-agents) shows how they fit together.

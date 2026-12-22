@@ -85,6 +85,10 @@
       "types": "./dist/decide/index.d.ts",
       "default": "./dist/decide/index.js"
     },
+    "./gate": {
+      "types": "./dist/gate/index.d.ts",
+      "default": "./dist/gate/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
