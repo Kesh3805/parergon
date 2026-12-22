@@ -33,6 +33,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "angular", title: "Angular", description: "The same answers in an Angular app: figures, tables and callouts, checked by the same rules." },
       { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK, A2UI or AG-UI." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
+      { path: "gated-actions", title: "Gated actions", description: "Show exactly what an action would change, and carry out only the plan that was read and approved." },
       { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
       { path: "experience", title: "Motion and feel", description: "Choose how quietly or expressively answers move, per part of your app, with the reader's setting always first." },
       { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },

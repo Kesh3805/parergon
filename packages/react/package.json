@@ -78,6 +78,10 @@
       "types": "./dist/runs/index.d.ts",
       "default": "./dist/runs/index.js"
     },
+    "./gate": {
+      "types": "./dist/gate/index.d.ts",
+      "default": "./dist/gate/index.js"
+    },
     "./viz": {
       "types": "./dist/viz/index.d.ts",
       "default": "./dist/viz/index.js"
@@ -102,6 +106,7 @@
     "./grid.css": "./dist/grid.css",
     "./experience.css": "./dist/experience.css",
     "./runs.css": "./dist/runs.css",
+    "./gate.css": "./dist/gate.css",
     "./package.json": "./package.json"
   },
   "scripts": {

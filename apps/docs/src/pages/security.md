@@ -8,6 +8,7 @@ Nothing a model or an agent writes is trusted. Your code, your data and your act
 - **No typed figures** in props that must be pointers. Each component page marks them "Only from your data".
 - **Links and images.** Only `https`, `http` and `mailto` links by default. `javascript:` is refused however it is disguised. Remote images in Markdown are blocked until you allow their origin, because an address can carry data out.
 - **Actions.** Only names you registered, with payloads that fit your `schema`. Without one, any payload reaches your handler.
+- **Gated actions.** What a card says will change comes only from your server's plan. A plan with a part that has no place on the card is refused. [Your server still has to check](/gated-actions#on-your-server) the plan, its time and its key.
 - **Size.** Nodes, depth, text, changes and waiting events all have [limits](/protocol#limits).
 - **Pointers.** They cannot reach `__proto__` or anything your data does not own.
 - **Logs.** Diagnostics hold codes and places, never your values.

@@ -81,6 +81,10 @@
       "types": "./dist/runs/index.d.ts",
       "default": "./dist/runs/index.js"
     },
+    "./gate": {
+      "types": "./dist/gate/index.d.ts",
+      "default": "./dist/gate/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -20,6 +20,10 @@ The payload is fixed when the question appears. If a slider moves while the ques
 
 > Check permission on your server. The question helps the reader. It does not prove they are allowed.
 
+## When it cannot be taken back
+
+For a refund or a deletion, a question written in the browser is not enough: the record may have changed since it was read, and a lost reply may tempt someone to send it twice. [Gated actions](/gated-actions) have your server prepare a plan first, and carry out only that plan.
+
 ## Give the store the names
 
 If you stream, pass the names to the store as well, so it can refuse unknown ones as they arrive:
