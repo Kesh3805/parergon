@@ -1104,6 +1104,23 @@
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
 }
+/* A part that is still loading holds its place, and claims nothing: no thumb at a value, no choice, no status. */
+.prg-field[data-prg-shape] input[type="range"]::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.prg-field[data-prg-shape] input[type="range"]::-moz-range-thumb {
+  visibility: hidden;
+}
+[data-prg-shape] .prg-stepper button {
+  visibility: hidden;
+}
+[data-prg-shape] .prg-choice::before {
+  visibility: hidden;
+}
+[data-prg-shape] .prg-step-mark {
+  background: var(--prg-track);
+  box-shadow: none;
+}
 /* In place of a whole part, the reason is a quiet note, not a line of body text. */
 p.prg-value-state {
   margin: 0;

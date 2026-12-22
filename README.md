@@ -27,7 +27,7 @@
   <a href="https://parergon.ostriumlabs.org/showcase/#c=analysis"><img src="docs/assets/total.gif" width="760" alt="An answer about the second quarter. The total, $1,482,000, opens into April, May and June. June is pulled away and the total becomes $960,000."></a>
 </p>
 
-Parergon is the layer between an AI model and an interface people can trust. The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19. Early, and not on npm yet.
+Parergon is the layer between an AI model and an interface people can trust. The model picks the components. Your app supplies the data. If a model types a number into a KPI, that plan is refused, and the reader still gets the text. For React 18 and 19, with an Angular renderer started. Early, and not on npm yet.
 
 ```tsx
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
@@ -62,7 +62,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 
 | | |
 |---|---|
-| **38 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges and steps; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
+| **39 built-in components** | Text, Markdown, callouts, citations and code; stacks, grids, cards, tabs and accordions; KPIs, tables, key-value lists, progress, gauges, steps and calculations; line, bar, donut and sparkline charts; buttons, forms, selects, sliders, switches, steppers, choices and ranking; images, checklists and timelines |
 | **34 extras** | Load only if you import them: a total to take apart, sentences whose figures say where they came from, labels the data has to earn, figures worked out from others, and sets for charts, comparing, planning, insight and analysis |
 | **26 business cards** | Boarding passes, receipts, recipes, rotas and more, in 11 packs. A model names the card and says where the record is; the card finds the fields and works out the rest. `suggest` picks cards from your data with no model at all |
 | **15 cards for agents** | Sources and the evidence for a claim, plans, runs and tool calls, approvals, changes before and after, automations, memory and files, in 6 packs. An approval card passes on an answer and never allows anything: your app decides |
@@ -82,7 +82,9 @@ It does not call a model, host anything, or check what a model writes in plain s
 | Package | What it is |
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
-| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 38 built-in components, extras, business cards, agent cards, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 39 built-in components, extras, business cards, agent cards, lazy Markdown, SVG charts, host actions, brands and motion |
+| `packages/angular` (`@parergon/angular`) | A renderer for Angular 22, on the same definitions and stylesheet. It is new, and [draws part of the catalog](https://parergon.ostriumlabs.org/docs/angular/) |
+| `packages/markdown` (`@parergon/markdown`) | The Markdown parser and sanitizer both renderers use |
 | `packages/trials` | Not for apps. It makes other layouts of one answer, shows that each says the same, and holds [a trial](docs/trials-protocol.md) of which people read best. No one has taken part yet |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
 | `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused |
@@ -231,7 +233,7 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, there is only a React renderer, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, the Angular renderer draws only part of the catalog, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
 
 ## Develop
 

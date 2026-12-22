@@ -3,15 +3,11 @@
  * Native form elements are used for built-in keyboard and screen-reader support.
  */
 import type { CatalogEntry } from "../types.js";
+import { Button, Checkbox, Form, Select, TextField } from "./controls.js";
 import { later } from "./later.js";
 import { actionRef, s } from "./schema.js";
 
-
-const [Select, Slider, TextField, Checkbox, Button, Form] = (["Select", "Slider", "TextField", "Checkbox", "Button", "Form"] as const).map(later);
-
-
 export { isPlain, optionsOf } from "./options.js";
-
 
 const option = s.any();
 
@@ -22,7 +18,7 @@ export const interactiveEntries: Record<string, CatalogEntry<never>> = {
   },
   Slider: {
     definition: { type: "Slider", role: "interactive", props: s.object({ label: s.string(), min: s.number(), max: s.number(), step: s.number().optional(), stateKey: s.string(), defaultValue: s.number().optional(), unit: s.string().optional() }), bindable: ["min", "max", "defaultValue"], a11y: { nameProp: "label" } },
-    component: Slider as never,
+    component: later("Slider") as never,
   },
   TextField: {
     definition: { type: "TextField", role: "interactive", props: s.object({ label: s.string(), stateKey: s.string(), kind: s.literal("text", "multiline", "number", "date", "time", "datetime-local").optional(), defaultValue: s.string().optional(), placeholder: s.string().optional() }), bindable: ["defaultValue"], a11y: { nameProp: "label" } },

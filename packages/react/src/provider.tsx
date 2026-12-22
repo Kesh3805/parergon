@@ -67,7 +67,7 @@ export function ParergonProvider({ children, theme = "system", registry, actions
     latest.current = { actions, onDiagnostic };
   });
   // The parts of the catalog that load on demand are asked for now, before any answer needs them.
-  useEffect(() => void loadDynamicParts().catch(() => undefined), []);
+  useEffect(() => void loadDynamicParts(), []);
   const stableActions = useMemo(() => {
     const entry = (name: string): HostAction => ({
       get handler() {
@@ -96,6 +96,7 @@ export function ParergonProvider({ children, theme = "system", registry, actions
 const fallbackValue = (() => {
   let cached: (ProviderValue & { readonly registry: Registry }) | undefined;
   return () => {
+    void loadDynamicParts();
     cached ??= {
       catalog: defaultCatalog,
       registry: registryFromCatalog(defaultCatalog),

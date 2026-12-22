@@ -118,6 +118,36 @@ test("stability: nothing moves when the Markdown module replaces the plain text"
   expect(await top()).toBe(before);
 });
 
+// These are drawn by a part that loads after the page. Until it is here each holds its place in its own shape.
+test("stability: nothing moves when a component's part arrives late", async ({ page }) => {
+  for (const width of [360, 1200]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of ["Slider", "Stepper", "Choices", "Ranking", "Gauge", "Steps", "Calculation"]) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/dynamic-parts[^/]*\.js/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.reload();
+      await page.waitForFunction(() => "metrics" in window);
+      await page.evaluate((n) => void window.metrics.render("catalog", n), name);
+      const node = page.locator(`[data-prg-type="${name}"]`).first();
+      const size = () => node.evaluate((el) => { const r = el.firstElementChild!.getBoundingClientRect(); return [r.width, r.height]; });
+      const shape = node.locator("[data-prg-shape]");
+      await expect(shape, `${name} waits`).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready);
+      const before = await size();
+      release();
+      await expect(shape).toHaveCount(0);
+      // Under a pixel is rounding between text baselines, not a move.
+      const after = await size();
+      for (const i of [0, 1]) expect(Math.abs(after[i]! - before[i]!), `${name} at ${width}px: ${before} became ${after}`).toBeLessThan(1);
+      await page.unroute(/dynamic-parts[^/]*\.js/);
+    }
+  }
+});
+
 test("stability: a recorded stream replays to the same state and DOM", async ({ page }, info) => {
   await page.evaluate(() => window.metrics.openForAppends(100));
   await page.evaluate(() => window.metrics.append(100));

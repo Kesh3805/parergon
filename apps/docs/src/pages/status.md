@@ -16,7 +16,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 
 - **It is not on npm.** The package names may change before it is.
 - **Breaking changes will happen.** The version in the code is `0.1.0-alpha.0`: an alpha, and not released.
-- **React only.** The engine has no framework in it, but nobody has written another renderer.
+- **Angular draws part of the catalog.** [What it draws today](/angular). There is no renderer for any other framework.
 - **US English number formats**, and English words such as "No value".
 - **Models still get some questions wrong.** The check stops the mistakes it knows. [How each model did on 24 fixed questions](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
 - **A title can still claim what the rows do not bear out.** A second reader looks for that and misses some: it let "Profit" through for revenue less refunds. Nothing checks words against figures for certain.

@@ -243,9 +243,9 @@ const titleOf = (a: { title?: string | undefined; kind?: string | undefined }) =
 /** The pins, beside the conversation: one press opens one in the drawer. */
 function ParergonDock({ label = "Pinned" }: { readonly label?: string }): ReactNode {
   const ws = useWorkspace();
+  const scope = useScope("prg-dock");
   if (!ws) return null;
   const { dock, live, open } = ws;
-  const scope = useScope("prg-dock");
   if (!dock.pins.length) return null;
   return (
     <nav {...scope} aria-label={label}>

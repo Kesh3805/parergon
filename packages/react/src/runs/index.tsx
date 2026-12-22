@@ -216,6 +216,7 @@ const NOT_SHOWN: Record<"failed" | "refused" | "missing", string> = {
 };
 
 function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; history?: boolean | undefined }) {
+  const ws = useWorkspace();
   const figure = useRef<HTMLElement>(null);
   useCoordinated(figure, artifact.state === "hydrated" ? "artifact.hydrate" : undefined, `artifact:${artifact.id}`, `${artifact.state}:${artifact.revision ?? 0}`);
   const kind = artifact.kind ?? "part";
@@ -251,7 +252,6 @@ function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; 
     );
   }
   const lineage = artifact.lineage;
-  const ws = useWorkspace();
   return (
     <figure
       ref={figure}

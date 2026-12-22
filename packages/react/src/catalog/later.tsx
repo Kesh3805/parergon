@@ -1,35 +1,108 @@
 /**
- * Loads, on demand, how the rarely needed components are drawn (dynamic-parts.tsx). Their definitions,
+ * Loads, on demand, how the less common components are drawn (dynamic-parts.tsx). Their definitions,
  * and so validation, stay in the first load. Its own module, so nothing that registers a component imports another that does.
+ *
+ * Until the part is here each one holds its place in its own shape, from the same markup and styles, so
+ * nothing on the page moves when it arrives. The names are real. What is chosen, how far
+ * along and which step is done are not shown until they are known, and a control cannot be used yet.
  */
 import { calculate } from "@parergon/core";
-import { createElement, lazy, Suspense, type ComponentType } from "react";
+import { createElement, Suspense, type ComponentType, type ReactNode } from "react";
 import { useStreaming } from "../streaming.js";
-import { UNAVAILABLE } from "../actions.js";
 import { DataTable, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
-import { onGrid, useGlide, usePillSlide, useReorder } from "../motion.js";
+import { motionKit } from "../motion.js";
 import type { ComponentRenderProps } from "../types.js";
 import { Figure, Titled, ValueOrState } from "./figure.js";
 import { formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf } from "./format.js";
-import { isPlain, optionsOf } from "./options.js";
+import { isPlain } from "./options.js";
 
 type Parts = ReturnType<typeof import("./dynamic-parts.js").default>;
+type Props = ComponentRenderProps<Record<string, any>>;
 let parts: Parts | undefined;
-let loading: Promise<Parts> | undefined;
-/** Loads how these components are drawn. The provider calls it as it mounts, so it is there before an answer is. */
-export const loadDynamicParts = (): Promise<Parts> =>
+let failed: unknown;
+let loading: Promise<void> | undefined;
+/** Loads how these components are drawn, and never rejects: a component that needs them says so itself. The provider calls it as it mounts. */
+export const loadDynamicParts = (): Promise<void> =>
   (loading ??= import("./dynamic-parts.js").then(
-    (m) => (parts = m.default({ DataTable, Pick, pickedOf, Icon, onGrid, usePillSlide, useReorder, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, optionsOf, useGlide, calculate, useStreaming, UNAVAILABLE })),
+    (m) => void (parts = m.default({ DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming })),
+    (error: unknown) => void (failed = error),
   ));
 
-/** Drawn at once when the part is here; until then (on a server, or in the first moment) its name holds the place. */
-export function later(name: keyof Parts): ComponentType<ComponentRenderProps<Record<string, unknown>>> {
-  const Lazy = lazy(() => loadDynamicParts().then((m) => ({ default: m[name] as unknown as ComponentType<ComponentRenderProps<Record<string, unknown>>> })));
-  return (p) =>
-    parts ? createElement(parts[name] as unknown as ComponentType<typeof p>, p) : (
-      <Suspense fallback={<p className="prg-value-state">{String(p.props["title"] ?? p.props["label"] ?? "")}</p>}>
-        <Lazy {...p} />
-      </Suspense>
+const rows = (data: readonly Record<string, any>[], draw: (row: Record<string, unknown>) => ReactNode) => data.slice(0, 20).map((row, i) => <li key={i}>{draw(row)}</li>);
+
+const held = { "data-prg-shape": "", "aria-busy": true } as const;
+
+function Shape({ name, props: p }: { readonly name: keyof Parts; readonly props: Props["props"] }): ReactNode {
+  if (name === "Slider")
+    return (
+      <div className="prg-field" {...held}>
+        <div className="prg-field-head"><label>{p.label}</label></div>
+        <input type="range" disabled />
+      </div>
     );
+  if (name === "Stepper")
+    return (
+      <div className="prg-field" {...held}>
+        <span className="prg-field-name">{p.label}</span>
+        <div className="prg-stepper"><button disabled /><output>{"\u00a0"}</output><button disabled /></div>
+      </div>
+    );
+  if (name === "Choices")
+    return (
+      <fieldset className="prg-choices" {...held}>
+        <legend>{p.label}</legend>
+        <div className="prg-choice-list">
+          {rowsOf(p.options).map((row, i) => (
+            <div key={i} className="prg-choice">
+              <span className="prg-choice-name">{formatLabel(row[p.labelKey ?? p.valueKey])}</span>
+              {p.amountKey ? <span className="prg-choice-amount">{formatCell(row[p.amountKey], p.unit)}{p.amountLabel ? <small> {p.amountLabel}</small> : null}</span> : null}
+              {row[p.detailKey] != null ? <span className="prg-choice-detail">{formatCell(row[p.detailKey])}</span> : null}
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    );
+  if (name === "Ranking")
+    return (
+      <figure className="prg-chart prg-ranking" {...held}>
+        <figcaption className="prg-chart-title">{p.title}</figcaption>
+        <ol>{rows([...rowsOf(p.data)].sort((a: any, b: any) => b[p.value] - a[p.value]), (row) => <><span className="prg-ranking-name">{formatLabel(row[p.label])}</span><span className="prg-ranking-value">{"\u00a0"}</span><span className="prg-ranking-track" /></>)}</ol>
+      </figure>
+    );
+  if (name === "Gauge")
+    return (
+      <div className="prg-chart prg-gauge" {...held}>
+        <div className="prg-gauge-dial"><svg viewBox="0 0 120 108" /></div>
+        <div><div className="prg-gauge-label">{p.label}</div>{p.max ? <div className="prg-gauge-max">{"\u00a0"}</div> : null}</div>
+      </div>
+    );
+  if (name === "Steps")
+    return (
+      <Titled kind="steps" title={p.title} idPrefix="">
+        <ol {...held}>{rows(rowsOf(p.items), (row) => <><span className="prg-step-mark" /><span className="prg-step-label">{formatCell(row[p.labelKey])}</span>{row[p.detailKey] != null ? <span className="prg-step-detail">{formatCell(row[p.detailKey])}</span> : null}</>)}</ol>
+      </Titled>
+    );
+  return (
+    <section className="prg-x prg-calculation" {...held}>
+      <div className="prg-x-head"><h3 className="prg-section-title">{p.label}</h3></div>
+      <p className="prg-calculation-said">{"\u00a0"}</p>
+      <p className="prg-calculation-from">{p.terms?.map((t: { label: string }) => t.label).join(" ")}</p>
+      {p.note ? <p className="prg-x-note">{p.note}</p> : null}
+    </section>
+  );
+}
+
+/** One component whether or not the part is here, so its arrival never remounts what a reader is using. */
+export function later(name: keyof Parts): ComponentType<Props> {
+  const Part = (p: Props) => {
+    if (failed) throw failed;
+    if (!parts) throw loadDynamicParts();
+    return createElement(parts[name] as unknown as ComponentType<Props>, p);
+  };
+  return (p) => (
+    <Suspense fallback={<Shape name={name} props={p.props} />}>
+      <Part {...p} />
+    </Suspense>
+  );
 }

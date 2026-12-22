@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import axe from "axe-core";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { defaultCatalog, ParergonProvider, registryFromCatalog } from "../src/index.js";
 import { compileArtifact, createRunStore, ParergonRun, useRun, type RunStore } from "../src/runs/index.js";
 
@@ -24,6 +24,8 @@ const app = (store: RunStore, text?: string) =>
 const clean = async () => expect((await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
 
 it("holds each place at the size it will have, then draws the artifact where the prose put it", async () => {
+  // React says so when a place that fills in calls its hooks in another order.
+  const errors = vi.spyOn(console, "error");
   const store = createRunStore(config);
   app(store);
   act(() => {
@@ -48,6 +50,8 @@ it("holds each place at the size it will have, then draws the artifact where the
     store.push(e(6, "artifact.hydrated", { artifactId: "total", revision: 1, surface: total, data: { total: 2747000 }, lineage: { source: "Finance warehouse", asOf: "2026-06-30", rowCount: 6 } }));
     store.push(e(7, "run.end", { status: "complete" }));
   });
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
   const drawn = document.querySelector<HTMLElement>('[data-state="hydrated"]')!;
   expect(drawn.textContent).toContain("$2,747,000");
   expect(drawn.style.minHeight).toBe("120px");

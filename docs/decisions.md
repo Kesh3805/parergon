@@ -341,4 +341,6 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Units.** Terms that are added, taken away or compared must share a unit (a term without one takes the result's); multiply and divide may mix them, since days times yen a day is yen.
 
+**What loads later (amended 22 Dec 2026).** To make room, this change first moved every control and button into a part that loads as the provider mounts. CI measured what that did: an answer drawn before the part arrived moved 91px, server HTML held only the names, and the first update after arrival rebuilt each control, so a reader typing at that moment lost focus. Now the ordinary controls and the buttons are in the first load, and what moves is what only answers a hand: the slider's glide, rows that change places, the roll of digits. The components that still load later wait in their own shape, drawn with the same classes, and stay one component throughout. A test holds the part back and compares every one at 360 and 1200px. First load: 44.97 KB.
+
 **Not done yet.** Charts follow a selection but cannot set it in this release; only a table or ranking row click does. Angular draws Calculation and follows and sets a selection from a Table, with the same markup as React. It keeps local state now, but has no controls yet, so there an Angular calculation reads host data and other calculations, not sliders.

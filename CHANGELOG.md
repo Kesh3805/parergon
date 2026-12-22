@@ -19,6 +19,10 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- Selects, text fields, checkboxes, switches, segmented controls, buttons and forms are in the first load again. For a day they came with a part that loads later, so an answer drawn at once moved by up to 91px when they arrived, and server-rendered answers had only their names.
+- A component that does load later (Slider, Stepper, Choices, Ranking, Gauge, Steps, Calculation) holds its place in its own shape, within a pixel of its final size, and claims no value, choice or status while it waits.
+- Such a component no longer loses its element, and the reader's focus with it, the first time the answer changes after it arrives.
+- An artifact that filled its place, and a dock whose workspace came or went, called their hooks in a different order. React warned, and could have mixed up their state.
 - In Angular, `<parergon-message>` rendered inline, and an inline box cannot be a size container, so none of the stylesheet's container queries applied: on a phone, figures kept their desktop layout and charts sat two to a row, breaking titles mid-word. The host is now a block.
 - Charts in a grid sit one to a row until each would still have a chart's width (a message of 640px), in React and Angular.
 - A donut's legend in a narrow card keeps each share beside its name, with the amount underneath; a chart title breaks only between words.

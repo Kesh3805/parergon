@@ -2,8 +2,11 @@
 /** What the analysis set draws with: a scale in round steps, a field of points in time order, and a slider. */
 import { useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber, isCurrency } from "../catalog/format.js";
-import { useGlide } from "../motion.js";
+import { glideMotion } from "../glide.js";
+import { motionKit } from "../motion.js";
 import { fine, tidy, vars, type useCells } from "./shared.js";
+
+const { useGlide } = glideMotion(motionKit);
 
 export const share = (v: number, low: number, high: number) => (high > low ? Math.min(1, Math.max(0, (v - low) / (high - low))) : 0.5);
 export const sum = (all: readonly number[]) => tidy(all.reduce((n, v) => n + v, 0));
