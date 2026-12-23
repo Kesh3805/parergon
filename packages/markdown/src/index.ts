@@ -147,3 +147,4 @@ export function attributesOf(element: Element): [string, string][] {
   }
   return out;
 }
+export { tableName } from "./table.js";

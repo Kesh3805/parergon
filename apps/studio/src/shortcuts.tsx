@@ -10,9 +10,9 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Home End", "First or last event (timeline focused)"],
   ["N P", "Next or previous refusal"],
   ["S", "Answer streaming speed: 0.25×, 1×, 4×, instant"],
-  ["I", "Inspect mode: hover an answer, click a node"],
+  ["I", "Inspect mode: click any part, controls too"],
   ["T", "Text-only answers: what a client without the catalog shows"],
-  ["Esc", "Leave inspect mode and close the inspector"],
+  ["Esc", "Leave inspect mode and drop the selection"],
   ["?", "This list"],
 ];
 

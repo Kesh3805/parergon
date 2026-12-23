@@ -1,4 +1,5 @@
 export type { ComposeBudgets, DataDescriptor, DescriptorKind, EntryStatus, FieldType, Intent, Manifest, ManifestEntry, ManifestField } from "./types.js";
+export { describeData, toolDescriptors, type ToolDescriptions } from "./describe.js";
 export { DEFAULT_COMPOSE_BUDGETS } from "./types.js";
 export { buildManifest, isDateLike, type ManifestOptions } from "./manifest.js";
 export {

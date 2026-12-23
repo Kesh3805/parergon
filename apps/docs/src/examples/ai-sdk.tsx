@@ -1,5 +1,6 @@
 import { fromUIMessage } from "@parergon/core/adapters";
-import { ParergonMessage, ParergonProvider, type DataDescriptor } from "@parergon/react";
+import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import { toolDescriptors, type ToolDescriptions } from "@parergon/react/describe";
 
 // A UIMessage, as useChat() gives it to you.
 const uiMessage = {
@@ -11,14 +12,17 @@ const uiMessage = {
   ],
 };
 
-const descriptors: DataDescriptor[] = [{ path: "/tools/c1/total", kind: "metric", label: "Revenue", unit: "USD" }];
+// What each tool returns, with paths from its own output. Write "auto" to have it worked out.
+const tools: ToolDescriptions = {
+  getRevenue: [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }],
+};
 
 export default function AiSdk() {
   // Only the tools you name here may put figures on screen.
-  const message = fromUIMessage(uiMessage, { trustedTools: ["getRevenue"] });
+  const message = fromUIMessage(uiMessage, { trustedTools: Object.keys(tools) });
   return (
     <ParergonProvider>
-      <ParergonMessage message={message} descriptors={descriptors} />
+      <ParergonMessage message={message} descriptors={toolDescriptors(message, tools)} />
     </ParergonProvider>
   );
 }

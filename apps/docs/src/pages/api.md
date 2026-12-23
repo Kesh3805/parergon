@@ -199,6 +199,15 @@ import { Markdown } from "@parergon/react/markdown";
 
 These docs are drawn that way: each example is in the HTML before any script runs. Maths is the exception: it appears as its source until the page's script runs.
 
+## Descriptions
+
+From `@parergon/react/describe`, so apps that do not use them do not load them:
+
+| Name | What it does |
+|---|---|
+| `describeData(data)` | Descriptors worked out from the data, for automatic mode |
+| `toolDescriptors(message, tools)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, or to `"auto"` |
+
 ## Adapters
 
 From `@parergon/core/adapters`: `fromUIMessage` for the AI SDK, `fromA2UI` and `createA2UISession` for A2UI, and `fromAGUI` and `createAGUISession` for AG-UI. They are separate, so apps that do not use them do not load them.

@@ -18,6 +18,7 @@ import "@parergon/react/styles.css";
 | `@parergon/react/packs` | 26 business cards in 11 packs, `suggest`, `compose`, and `Design`, a card the model lays out. Styles in `packs.css` |
 | `@parergon/react/agents` | 15 cards for an agent's work in 6 packs: sources, evidence, plans, runs, approvals, memory and files. Styles in `agents.css`, after `extras.css` and `packs.css` |
 | `@parergon/react/gate` | Gated actions: your server prepares a plan, the reader sees what would change, and only that plan is approved. Styles in `gate.css`, after `agents.css` |
+| `@parergon/react/describe` | `describeData` works out descriptors from your data, with no model, and `toolDescriptors` finds them for tool results |
 | `@parergon/react/prompt` | What to tell a model: `promptFor`, `questionFor`, `readPlan`, `checkPlan` and `retryFor` for its reply, and `answerWith`, which does all of it around your own model call |
 | `@parergon/react/markdown` | The Markdown renderer, for drawing on a server |
 | `@parergon/react/brand` | `checkBrand` and `contrast` |

@@ -23,7 +23,7 @@
   <a href="https://parergon.ostriumlabs.org/docs/status/">Status</a>
 </p>
 
-Parergon is an open-source React SDK that draws AI answers as interactive charts, tables, cards and forms while they stream. Bring your own model, data and design. It works with React 18 and 19, and an Angular renderer is started. It is early, and not on npm yet.
+Interactive answers like ChatGPT's, inside your own app, with your own components. Parergon is an open-source React SDK that draws charts, tables, cards and forms while the answer streams. Bring your own model, data and design. It works with React 18 and 19, and an Angular renderer is started. It is early, and not on npm yet.
 
 ## Try it
 
@@ -138,6 +138,8 @@ export const Answer = ({ text, result }: { text: string; result: { total: number
 );
 ```
 
+No description yet? `describeData(result)` from `@parergon/react/describe` works one out from the names and values, with no model. [Try it with your own JSON](https://parergon.ostriumlabs.org/#own).
+
 Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a code and a reason. Where a plan was refused, readers see "Part of this answer could not be shown."
 
 ## Examples
@@ -185,7 +187,7 @@ export const Streamed = () => (
 );
 ```
 
-`seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://parergon.ostriumlabs.org/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders.
+`seq` counts up from 0 within a stream. A gap waits for the missing event; a duplicate is ignored. The [Studio](https://parergon.ostriumlabs.org/studio/) shows these events for real answers and exports them as code. Using the AI SDK? `fromUIMessage` in `@parergon/core` turns a `UIMessage` into a message Parergon renders, and `toolDescriptors` in `@parergon/react/describe` describes its tool results by tool name.
 
 ### Take answers from an A2UI agent
 

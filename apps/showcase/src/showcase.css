@@ -15,6 +15,7 @@
   --frame: #7c1023;
   --accent: #7c1023;
   --fill: #7c1023;
+  --mark: #7c1023;
   --hung: 0 2px 3px rgb(21 24 26 / 20%), 0 26px 30px -20px rgb(21 24 26 / 45%);
   --lifted: 0 1px 2px rgb(21 24 26 / 14%), 0 6px 14px -8px rgb(21 24 26 / 30%);
   --round: 22px;
@@ -33,6 +34,7 @@
   --frame: #94203a;
   --accent: #f09aa8;
   --fill: #cc415c;
+  --mark: #dc5a73;
   --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
   --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
   color-scheme: dark;
@@ -50,6 +52,7 @@
     --frame: #94203a;
     --accent: #f09aa8;
     --fill: #cc415c;
+  --mark: #dc5a73;
     --hung: 0 2px 3px rgb(0 0 0 / 50%), 0 26px 30px -20px rgb(0 0 0 / 90%);
     --lifted: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 16px -8px rgb(0 0 0 / 70%);
     color-scheme: dark;
@@ -157,8 +160,9 @@ textarea {
 }
 
 .logo {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
+  fill: var(--mark);
 }
 
 .mark-name {
@@ -176,10 +180,6 @@ textarea {
   flex-basis: 100%;
   margin: 0;
   color: var(--ink-2);
-}
-
-.mark-sub span {
-  display: inline-block;
 }
 
 .convos {
@@ -243,31 +243,15 @@ textarea {
   text-decoration-color: currentcolor;
 }
 
-/* The theme switch is as wide as the rail, as in the docs; its name is read, not shown. */
-.settings .seg-row {
-  display: grid;
-  justify-content: stretch;
-}
-
+/* The theme switch is as wide as the rail, as in the docs. */
 .settings .seg {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
 
-.seg-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.seg-label {
-  color: var(--ink-2);
-  font-size: 14.5px;
-}
-
 .seg {
   display: inline-flex;
+  flex: none;
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
@@ -365,8 +349,8 @@ textarea {
 .log {
   min-height: 0;
   margin-bottom: -28px; /* The work slides behind the round of the question box, not into a straight cut. */
-  /* A long fade that is gone before the box begins, so no edge of a frame is left beside it. */
-  mask-image: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 36px));
+  /* Short fades, each no longer than the room kept at that end: nothing is cut straight, and nothing at rest is faded. */
+  mask-image: linear-gradient(transparent, #000 10px calc(100% - 68px), transparent calc(100% - 34px));
   overflow-y: auto;
   scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
@@ -387,7 +371,7 @@ textarea {
 .log-inner {
   display: grid;
   gap: 64px;
-  padding: 18px 0 84px;
+  padding: 18px 0 72px;
 }
 
 /* Room below the newest work, so a short answer can still scroll to the top. */
@@ -458,6 +442,10 @@ textarea {
 
 .reply :is(.prg-text, .prg-markdown > :is(p, ul, ol)) {
   max-width: 66ch;
+}
+
+.reply :is(.prg-text, .prg-text p, .prg-markdown > p) {
+  text-wrap: pretty;
 }
 
 .reply .prg-callout {
@@ -764,13 +752,17 @@ textarea {
   }
 
   .mark {
-    gap: 0 8px;
-    padding: 0 16px;
+    flex-wrap: nowrap;
+    padding: 0 12px 0 16px;
+  }
+
+  .mark .seg {
+    margin-left: auto;
   }
 
   .logo {
-    width: 30px;
-    height: 30px;
+    width: 25px;
+    height: 25px;
   }
 
   .mark-name {
@@ -782,17 +774,26 @@ textarea {
   }
 
   .display-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-left: auto;
-    padding: 0 18px;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 0;
     border-radius: 999px;
     background: color-mix(in srgb, var(--ink) 8%, transparent);
-    font-weight: 500;
     cursor: pointer;
     transition: background-color 160ms var(--ease), scale 120ms var(--ease);
+  }
+
+  .display-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.8;
   }
 
   .display-toggle:hover,
@@ -810,7 +811,7 @@ textarea {
     --fade-e: 0px;
     display: flex;
     gap: 2px;
-    padding: 4px 12px;
+    padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent 100%);
@@ -830,13 +831,14 @@ textarea {
 
   .convo {
     width: auto;
-    min-height: 42px;
+    min-height: 44px;
     margin: 0;
+    border-radius: 22px;
   }
 
   .settings {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     right: 12px;
     gap: 12px;
     width: min(300px, calc(100vw - 24px));
@@ -845,40 +847,73 @@ textarea {
     border-radius: var(--round);
     background: var(--paper);
     box-shadow: var(--hung);
+    transform-origin: calc(100% - 22px) -36px; /* It opens from its button. */
+    transition: opacity 180ms var(--ease), scale 180ms var(--ease), display 180ms allow-discrete;
+  }
+
+  @starting-style {
+    .settings[data-open="true"] {
+      opacity: 0;
+      scale: 0.96;
+    }
   }
 
   .settings[data-open="false"] {
     display: none;
+    opacity: 0;
+    scale: 0.98;
+    transition-duration: 110ms;
   }
 
+  .links {
+    gap: 8px;
+    margin-inline: -10px;
+  }
+
+  .links a {
+    display: flex;
+    align-items: center;
+    padding-inline: 10px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  /* 38 drawn, 44 to touch: the press reaches to the edge of the track. */
   .seg button {
-    min-height: 40px;
-    min-width: 40px;
+    position: relative;
+    min-height: 38px;
+    min-width: 44px;
   }
 
-  /* The answer is why people came: only the switch stays. */
+  .seg button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  /* The answer is why people came, and its switch is on the logo's row: only the heading is left here. */
   .made {
     display: none;
   }
 
   .bar {
-    justify-content: flex-end;
-    width: calc(100% - 24px);
-    padding-top: 6px;
+    padding: 0;
   }
 
+  /* As wide as the question box: a scrollbar that takes room takes it from the margin, not from the work. */
   .log {
     scrollbar-gutter: auto;
   }
 
-  .log-inner,
   .composer {
     width: calc(100% - 24px);
   }
 
   .log-inner {
     gap: 20px;
-    padding: 12px 0 60px;
+    width: calc(100vw - 24px);
+    margin-inline: 12px 0;
+    padding-top: 10px;
   }
 
   .frame {
@@ -893,6 +928,129 @@ textarea {
 
   .reply :is(.prg-card, .prg-form, .prg-callout) .prg-text {
     margin-inline: 0;
+  }
+}
+
+/* Phones: every line of chrome is one the answer does not get ------------------------------- */
+
+@media (max-width: 600px) {
+  .rail {
+    gap: 4px;
+    padding-top: 8px;
+  }
+
+  .mark-name {
+    font-size: 25px;
+  }
+
+  .frame {
+    --side: 5px;
+    padding: 18px 9px 16px;
+    border-radius: 34px;
+  }
+
+  .ask {
+    margin-bottom: 12px;
+    font-size: 24px;
+  }
+
+  .ask,
+  .reply :is(.closest, .suggest, .prg-text, .prg-heading, .prg-citation, .prg-markdown > :is(p, ul, ol, h2, h3)) {
+    margin-inline: 9px;
+  }
+
+  .reply .prg-message > * + * {
+    margin-top: 18px;
+  }
+
+  /* The switch and what it switches are one thing. */
+  .reply .prg-tabs [role="tabpanel"]:not([hidden]) {
+    padding-top: 2px;
+  }
+
+  .composer {
+    padding-bottom: 8px;
+  }
+
+  .composer textarea {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+
+  .composer-box {
+    padding-block: 5px;
+    padding-right: 5px;
+  }
+
+  .send {
+    width: 44px;
+    height: 44px;
+  }
+
+  .note {
+    margin-top: 6px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .note span {
+    display: none;
+  }
+}
+
+/* No room for the name beside the switch: the mark says it. */
+@media (max-width: 359px) {
+  .mark-name {
+    display: none;
+  }
+}
+
+/* Small laptops and tablets on their side: the rail gives its spare width to the work --------- */
+
+@media (min-width: 961px) and (max-width: 1240px) {
+  .app {
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+
+  .rail {
+    padding-inline: 28px 20px;
+  }
+
+  .convo {
+    font-size: 15px;
+  }
+
+  .bar,
+  .composer {
+    width: calc(100% - 56px);
+  }
+
+  .log-inner {
+    width: calc(100% - 32px);
+  }
+
+  .frame {
+    padding: 34px 30px 30px;
+  }
+
+  /* A seat number is short: all four of its facts stand in one row. */
+  .reply .prg-flight .prg-o-facts {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  }
+
+  /* Two lines, held from the start, so the end of the sentence is read and the work never moves. */
+  .made {
+    display: -webkit-box;
+    line-height: 20px;
+    white-space: normal;
+    text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .bar {
+    min-height: 54px;
+    padding-top: 14px;
   }
 }
 

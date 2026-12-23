@@ -23,10 +23,10 @@ import { DEFAULT_LIMITS } from "../protocol/limits.js";
 import type { ComponentNode, Surface } from "../protocol/types.js";
 import { createRegistry, type Registry } from "../registry/registry.js";
 import { validateSurface } from "../validate/surface.js";
-import { categoryField, classifyIntent, dateField, doneField, isBreakdownEligible, isComparisonEligible, isPlanEligible, isTrendEligible, labelField } from "./intent.js";
+import { categoryField, classifyIntent, dateField, doneField, isBreakdownEligible, isComparisonEligible, isPlanEligible, isTrendEligible, labelField, sharesUnit } from "./intent.js";
 import { buildManifest, defined } from "./manifest.js";
 import { composeRegistryDefinitions } from "./registry.js";
-import { DEFAULT_COMPOSE_BUDGETS, type ComposeBudgets, type DataDescriptor, type Intent, type Manifest, type ManifestEntry } from "./types.js";
+import { DEFAULT_COMPOSE_BUDGETS, type ComposeBudgets, type DataDescriptor, type Intent, type Manifest, type ManifestEntry, type ManifestField } from "./types.js";
 
 export interface ComposeInput {
   readonly messageId: string;
@@ -89,12 +89,21 @@ function kpi(entry: ManifestEntry): Block {
   return { id: `d${entry.index}.kpi`, type: "Kpi", props: withUnit({ label: labelOf(entry), value: bind(entry) }, entry.unit) };
 }
 
-function table(entry: ManifestEntry): Block {
-  const measures = entry.measures ?? [];
-  const columns = (entry.fields ?? [])
-    .filter((f) => f.type === "number" || f.type === "string" || f.type === "boolean" || f.type === "date")
+/** The fields to show, under their own names. Nested values have no place in a cell. */
+function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string, unknown>): Record<string, unknown>[] {
+  return (entry.fields ?? [])
+    .filter((f) => f.type !== "other" && (f.type !== "null" || entry.kind === "record"))
     .slice(0, MAX_COLUMNS)
-    .map((f) => withUnit({ key: f.name, label: humanize(f.name), align: f.type === "number" ? "end" : "start" }, measures.includes(f.name) ? entry.unit : undefined));
+    .map((f) => {
+      const unit = entry.measures?.includes(f.name) ? entry.unit : undefined;
+      // "Amount cents" over $19.99 would be wrong: a unit in hundredths has already said it.
+      const label = humanize(f.name).replace(unit?.endsWith("/100") ? " cents" : "", "");
+      return withUnit({ key: f.name, label, ...more?.(f) }, unit);
+    });
+}
+
+function table(entry: ManifestEntry): Block {
+  const columns = shown(entry, (f) => ({ align: f.type === "number" ? "end" : "start" }));
   const props: Record<string, unknown> = { caption: labelOf(entry), rows: bind(entry), columns };
   if (entry.key !== undefined && entry.keyUnique === true) props["rowKey"] = entry.key;
   return { id: `d${entry.index}.table`, type: "Table", props };
@@ -116,31 +125,23 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
     case "metric":
       return [kpi(entry)];
     case "record": {
-      const measures = entry.measures ?? [];
-      const fields = (entry.fields ?? [])
-        .filter((f) => f.type !== "other" && f.type !== "mixed")
-        .slice(0, MAX_COLUMNS)
-        .map((f) => withUnit({ key: f.name, label: humanize(f.name) }, measures.includes(f.name) ? entry.unit : undefined));
-      return [{ id: `d${entry.index}.kv`, type: "KeyValue", props: { title: labelOf(entry), data: bind(entry), fields } }];
+      return [{ id: `d${entry.index}.kv`, type: "KeyValue", props: { title: labelOf(entry), data: bind(entry), fields: shown(entry) } }];
     }
     case "list": {
       if (isPlanEligible(entry)) {
-        const label = labelField(entry)!;
+        const props = { title: labelOf(entry), items: bind(entry), labelKey: labelField(entry)! };
         const done = doneField(entry);
-        if (done !== undefined) {
-          return [{ id: `d${entry.index}.checklist`, type: "Checklist", props: { title: labelOf(entry), items: bind(entry), labelKey: label, doneKey: done } }];
-        }
-        return [{ id: `d${entry.index}.timeline`, type: "Timeline", props: { title: labelOf(entry), items: bind(entry), labelKey: label, dateKey: dateField(entry)! } }];
+        return done !== undefined
+          ? [{ id: `d${entry.index}.checklist`, type: "Checklist", props: { ...props, doneKey: done } }]
+          : [{ id: `d${entry.index}.timeline`, type: "Timeline", props: { ...props, dateKey: dateField(entry)! } }];
       }
       return [table(entry)];
     }
     case "series": {
-      if (isTrendEligible(entry)) {
-        if (tooManyPoints) {
-          pointsNote();
-          return [table(entry)];
-        }
-        const props = withUnit({ title: labelOf(entry), data: bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])] }, entry.unit);
+      const trend = isTrendEligible(entry);
+      if (trend && tooManyPoints) pointsNote();
+      else if (trend) {
+        const props = withUnit({ title: labelOf(entry), data: entry.time!.reversed ? { ...bind(entry), pipe: [{ sort: { field: entry.time!.field } }] } : bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])] }, entry.unit);
         return [{ id: `d${entry.index}.line`, type: "LineChart", props }];
       }
       return [table(entry)];
@@ -153,8 +154,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
       }
       if (isComparisonEligible(entry)) {
         const blocks: Block[] = [];
-        const sharedUnit = entry.unit !== undefined && entry.units === "uniform";
-        if (rows <= MAX_BAR_CATEGORIES && sharedUnit && category !== undefined) {
+        if (rows <= MAX_BAR_CATEGORIES && sharesUnit(entry) && category !== undefined) {
           if (tooManyPoints) pointsNote();
           else blocks.push({ id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, y: [...entry.measures!] }, entry.unit) });
         }

@@ -19,9 +19,9 @@ test.describe("prompt for a model", () => {
     await expect(prompt).toContainText('"/flight": a record');
   });
 
-  for (const theme of ["Light theme", "Dark theme"]) {
-    test(`draws a pasted reply, or says what to tell the model, ${theme.toLowerCase()}`, async ({ page }) => {
-      await page.getByRole("button", { name: theme, exact: true }).click();
+  for (const theme of ["light", "dark"] as const) {
+    test(`draws a pasted reply, or says what to tell the model, ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
       const reply = page.getByRole("textbox", { name: "Reply" });
       await reply.fill('Sure:\n```json\n{"text":"Here is where it is.","show":{"type":"Parcel","props":{"data":{"path":"/parcel"}}}}\n```');
       await expect(page.locator(".validity")).toHaveText("Accepted");

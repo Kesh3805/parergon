@@ -47,6 +47,10 @@ export interface Model {
   readonly diagnostics: readonly DiagnosticEntry[];
   readonly selection: Selection | undefined;
   readonly select: (s: Selection | undefined) => void;
+  /** The part being explained: the one selected, or the one an answer opens on. */
+  readonly shown: Selection | undefined;
+  /** Outlines a part in the answer while a row about it is pointed at. */
+  readonly peek: (s: Selection | undefined) => void;
   readonly registered: readonly string[];
   /** Actions called by this scenario's preview. */
   readonly actions: readonly ActionEntry[];

@@ -1,12 +1,14 @@
-import type { Diagnostic } from "@parergon/core";
+import type { Diagnostic, JsonValue } from "@parergon/core";
 import { registryFromCatalog, type HostAction, type Theme } from "@parergon/react";
 import { everything } from "./everything.js";
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ChatEmpty, ChatTurn, Composer, matchPrompt, offlineExample, recordedFor, useQuestionAtTop, type Run, type Turn } from "./chat.js";
-import { Dock } from "./dock.js";
+import { Dock, TAB_LABEL } from "./dock.js";
 import type { EditorHandle } from "./editor.js";
 import { EXAMPLES, type MessageExample } from "./examples.js";
 import { inject, type Fault } from "./inject.js";
+import { actionsIn } from "./exporters.js";
+import { opensOn } from "./story.js";
 import { diagKey, framesOf, mergeDiagnostics, type ActionEntry, type DockTab, type Model, type Selection } from "./model.js";
 import { useMedia } from "./overlay.js";
 import { Palette, type Command } from "./palette.js";
@@ -18,6 +20,7 @@ import type { TrialsView } from "./trials.js";
 import { askLive, useLive, waiting } from "./live.js";
 import { LIVE_ASKS } from "./live-data.js";
 import { SPEEDS, type Speed } from "./timeline.js";
+import { flushSync } from "react-dom";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
 /** Few open it, so it loads when someone does. */
@@ -27,7 +30,10 @@ const TRIALS: readonly TrialsView[] = ["take-part", "layouts", "results"];
 const registry = registryFromCatalog(everything);
 const REGISTERED = ["change_plan", "answer_request"] as const;
 const policy = { actions: [...REGISTERED] };
-const TABS: readonly DockTab[] = ["source", "nodes", "events", "data", "diagnostics", "actions", "export"];
+/** In the order the story goes: why it looks like this, from what, how it arrived, and how to have it. */
+const TABS: readonly DockTab[] = ["nodes", "data", "events", "source", "export", "diagnostics", "actions"];
+/** What a reader has picked, by surface and state key. */
+export type Picks = Readonly<Record<string, Readonly<Record<string, JsonValue>>>>;
 /** The first question: an answer with surfaces, bindings, local state and a chart. */
 const FIRST = "planned";
 const STORE_KEY = "parergon.studio.v3";
@@ -181,6 +187,12 @@ export function App() {
   const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
   const compact = useMedia("(max-width: 980px)");
   const resolved = useResolvedTheme(theme);
+  /** The whole page changes at once, so no light card is ever seen on a dark wall. */
+  const changeTheme = useCallback((next: Theme) => {
+    if (typeof document.startViewTransition !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return setTheme(next);
+    document.documentElement.classList.add("repainting");
+    void document.startViewTransition(() => flushSync(() => setTheme(next))).finished.finally(() => document.documentElement.classList.remove("repainting"));
+  }, []);
   const editor = useRef<EditorHandle>(null);
   const log = useQuestionAtTop(turns.length);
 
@@ -285,12 +297,24 @@ export function App() {
   const select = useCallback((s: Selection | undefined) => turn && setSel({ key: turn.id, s }), [turn]);
 
   const emptyScenario = useMemo(() => scenarioOf(EXAMPLES[0]!, { message: "" }), []);
-  const store = useMemo(() => storeAt(scenario ?? emptyScenario, scenario ? position : 0, registry, policy), [scenario, emptyScenario, position]);
+  /** What the reader has picked in the answer, so the devtools explain the answer they are looking at. */
+  const [picks, setPicks] = useState<{ readonly id: string; readonly of: Picks }>({ id: "", of: {} });
+  const onPicks = useCallback((id: string, of: Picks) => setPicks((was) => (was.id === id && JSON.stringify(was.of) === JSON.stringify(of) ? was : { id, of })), []);
+  const store = useMemo(() => {
+    const made = storeAt(scenario ?? emptyScenario, scenario ? position : 0, registry, policy);
+    if (scenario && picks.id === scenario.messageId) for (const [surfaceId, state] of Object.entries(picks.of)) for (const [key, value] of Object.entries(state)) made.setLocalState(scenario.messageId, surfaceId, key, value);
+    return made;
+  }, [scenario, emptyScenario, position, picks]);
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   const message = useMemo(() => (scenario ? store.getMessage(scenario.messageId) : undefined), [store, scenario, version]);
   const composition = useMemo(() => (scenario ? compositionAt(scenario, message) : undefined), [scenario, message]);
   const frames = useMemo(() => framesOf(store, message, composition, registry), [store, message, composition, version]);
   const refused = useMemo(() => refusedSurfaces(steps, position, message), [steps, position, message]);
+
+  // A selected part may have gone with an edit; what an answer opens on is always there.
+  const opening = useMemo<Selection | undefined>(() => opensOn(frames) ?? (refused[0] ? { surfaceId: refused[0].surfaceId, nodeId: refused[0].surfaceId, refused: true } : undefined), [frames, refused]);
+  const explained = selection ?? opening;
+  const [peek, setPeek] = useState<Selection | undefined>();
 
   // The permalink follows the answer in the devtools.
   useEffect(() => {
@@ -380,13 +404,28 @@ export function App() {
     setTab("source");
     setTimeout(() => editor.current?.reveal(`"id": ${JSON.stringify(nodeId)}`), 30);
   }, []);
-  const selectIn = useCallback((id: string, s: Selection | undefined) => setSel({ key: id, s }), []);
+  const selectIn = useCallback((id: string, s: Selection | undefined) => {
+    setSel({ key: id, s });
+    if (s) setTab("nodes");
+  }, []);
   const activate = useCallback((id: string, t?: DockTab) => {
     setActiveId(id);
     if (!t) return;
     setTab(t);
     setPane("devtools");
   }, []);
+
+  const explain = useCallback(
+    (s: Selection | undefined) => {
+      select(s);
+      setPeek(undefined);
+      if (s) setTab("nodes");
+    },
+    [select],
+  );
+  // A tab about actions is only there for an answer that has some.
+  const tabs = useMemo(() => (scenario && (actionsIn(scenario).length > 0 || turnActions.length > 0) ? TABS : TABS.filter((t) => t !== "actions")), [scenario, turnActions]);
+  const openTab = tabs.includes(tab) ? tab : "nodes";
 
   const model: Model | undefined =
     run && turn && scenario
@@ -403,7 +442,9 @@ export function App() {
           refused,
           diagnostics,
           selection,
-          select,
+          select: explain,
+          shown: explained,
+          peek: setPeek,
           registered: REGISTERED,
           actions: turnActions,
           clearActions,
@@ -478,7 +519,7 @@ export function App() {
       ...EXAMPLES.map((e) => ({ id: `ask-${e.id}`, label: e.prompt, group: "Ask", run: () => { setSpace("chat"); ask(e.prompt); } })),
       { id: "new", label: "New chat", group: "Command", run: () => { setSpace("chat"); newChat(); } },
       space === "chat" ? { id: "space-catalog", label: "Open the component catalog", group: "Command", run: () => setSpace("catalog") } : { id: "space-chat", label: "Back to the chat", group: "Command", run: () => setSpace("chat") },
-      { id: "trials", label: "Take part in a layout trial", group: "Command", run: () => { setTrials("take-part"); setSpace("trials"); } },
+      { id: "trials", label: "Trials: take part in a layout trial", group: "Command", run: () => { setTrials("take-part"); setSpace("trials"); } },
       { id: "trials-layouts", label: "See the other layouts of an answer", group: "Command", run: () => { setTrials("layouts"); setSpace("trials"); } },
       { id: "prompt", label: "Write a prompt for a model", group: "Command", run: () => { setComponent(PROMPT); setSpace("catalog"); } },
       ...Object.keys(everything).map((t) => ({ id: `component-${t}`, label: t, group: "Component", run: () => { setComponent(t); setSpace("catalog"); } })),
@@ -490,11 +531,11 @@ export function App() {
       { id: "inspect", label: "Toggle inspect mode", group: "Command", hint: "I", run: () => setInspect((v) => !v) },
       { id: "text-only", label: "Toggle text-only answers", group: "Command", hint: "T", run: () => setTextOnly((v) => !v) },
       { id: "shortcuts", label: "Keyboard shortcuts", group: "Command", hint: "?", run: () => setHelp(true) },
-      { id: "theme-light", label: "Light theme", group: "Command", run: () => setTheme("light") },
-      { id: "theme-dark", label: "Dark theme", group: "Command", run: () => setTheme("dark") },
-      { id: "theme-system", label: "System theme", group: "Command", run: () => setTheme("system") },
+      { id: "theme-light", label: "Light theme", group: "Command", run: () => changeTheme("light") },
+      { id: "theme-dark", label: "Dark theme", group: "Command", run: () => changeTheme("dark") },
+      { id: "theme-system", label: "System theme", group: "Command", run: () => changeTheme("system") },
       ...BRAND_IDS.map((b) => ({ id: `brand-${b}`, label: `Brand: ${brandLabel(b)}`, group: "Command", run: () => setBrandId(b) })),
-      ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${t === "diagnostics" ? "issues" : t}`, group: "Devtools", run: () => setTab(t) })),
+      ...TABS.map((t) => ({ id: `tab-${t}`, label: `Show ${TAB_LABEL[t]}`, group: "Devtools", run: () => setTab(t) })),
     ],
     [ask, newChat, replay, turn, jumpRefusal, cycleSpeed, space],
   );
@@ -581,19 +622,13 @@ export function App() {
     <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved} data-pane={compact ? pane : undefined}>
       <header className="top">
         <h1 className="brand">
-          {/* The frame, and the figures it holds: the same mark as the docs and the showcase. */}
-          <svg viewBox="0 0 64 64" aria-hidden="true" className="logo">
-            <rect width="64" height="64" rx="18" fill="#7c1023" />
-            <rect x="11" y="11" width="42" height="42" rx="9" fill="#fff" />
-            <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7" />
-            <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f" />
-            <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023" />
-            <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a" />
+          {/* A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */}
+          <svg viewBox="0 0 32 32" aria-hidden="true" className="logo">
+            <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
           </svg>
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>
         </h1>
-        <p className="tagline">See how an AI answer becomes interface, event by event</p>
         <nav className="spaces" aria-label="Studio spaces">
           <button type="button" aria-current={space === "chat" && (!compact || pane === "chat") ? "page" : undefined} onClick={() => { setSpace("chat"); setPane("chat"); }}>
             Chat
@@ -606,9 +641,12 @@ export function App() {
           <button type="button" aria-current={space === "catalog" ? "page" : undefined} onClick={() => setSpace("catalog")}>
             Catalog
           </button>
-          <button type="button" aria-current={space === "trials" ? "page" : undefined} onClick={() => setSpace("trials")}>
-            Trials
-          </button>
+          {/* Research, not the tool: it is in Search and by link, and named here while it is open. */}
+          {space === "trials" ? (
+            <button type="button" aria-current="page">
+              Trials
+            </button>
+          ) : null}
           {compact ? null : <a href={DOCS}>Docs</a>}
         </nav>
         <span className="spacer" />
@@ -623,17 +661,11 @@ export function App() {
           <span>Search</span>
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        {space === "chat" && !compact ? inspectButton : null}
-        <button type="button" className="icon ghost help-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setHelp(true)}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h13v7h-13zM4 7h1M7 7h2M11 7h1M5 9.2h6" /></svg>
+        <button type="button" className="icon theme" aria-label="Dark theme" aria-pressed={resolved === "dark"} title={resolved === "dark" ? "Light theme" : "Dark theme"} onClick={() => changeTheme(resolved === "dark" ? "light" : "dark")}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d={resolved === "dark" ? SUN : MOON} />
+          </svg>
         </button>
-        <div className="seg icons" role="group" aria-label="Theme">
-          {THEMES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={theme === t.id} aria-label={t.label} title={t.label} onClick={() => setTheme(t.id)}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">{t.icon}</svg>
-            </button>
-          ))}
-        </div>
       </header>
 
       {space === "catalog" ? (
@@ -651,8 +683,9 @@ export function App() {
       <div className="work" hidden={space !== "chat"} ref={work} style={compact ? undefined : { gridTemplateColumns: `minmax(0, ${split}fr) 9px minmax(0, ${100 - split}fr)` }}>
         <section className="chat" aria-label="Chat">
           <div className="chat-head">
+            {compact || !opening || opening.refused ? null : <p className="tip">Click a figure, a chart or a table to see where it came from.</p>}
             <span className="spacer" />
-            {compact ? inspectButton : null}
+            {inspectButton}
             <BrandPicker id="chat-brand" value={brandId} onChange={setBrandId} />
             <div className="seg" role="group" aria-label="Answer content">
               <button type="button" aria-pressed={!textOnly} onClick={() => setTextOnly(false)} title="Render surfaces with the catalog">
@@ -686,7 +719,10 @@ export function App() {
                         actions={actionsFor(r.turn.id)}
                         registry={registry}
                         policy={policy}
-                        selection={isActive ? selection : undefined}
+                        selection={isActive ? (compact ? selection : openTab === "nodes" ? explained : undefined) : undefined}
+                        peek={isActive ? peek : undefined}
+                        pointable={!compact}
+                        onPicks={isActive ? onPicks : undefined}
                         follow={compact}
                         onSelect={selectIn}
                         onActivate={activate}
@@ -721,19 +757,28 @@ export function App() {
             onDoubleClick={() => setSplit(54)}
           />
         )}
-        <main className="devtools" aria-label="Devtools" data-drawer={selection && !compact ? true : undefined}>
-          {model && turn ? (
+        <main className="devtools" aria-label="Devtools">
+          {turn?.live === "waiting" ? (
+            <div className="devtools-empty">
+              <p className="empty-title">Gemini is planning the answer</p>
+              <p className="quiet">It chooses the parts and points them at the data. How each one was made appears here as soon as it answers.</p>
+            </div>
+          ) : model && turn ? (
             <>
-              <div className="devtools-head">
-                <span className="preview-label">Devtools</span>
-                <span className="devtools-subject" title={turn.prompt}>
-                  {turn.prompt}
-                </span>
-              </div>
-              <Dock model={model} tab={tab} onTab={setTab} tabs={TABS} source={sourceProps} live={running} speed={speed} onSpeed={setSpeed} brand={brandId} />
-              <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
-                <Inspector model={model} />
-              </aside>
+              {turns.length > 1 ? (
+                <div className="devtools-head">
+                  <span className="devtools-subject" title={turn.prompt}>
+                    {turn.prompt}
+                  </span>
+                </div>
+              ) : null}
+              <Dock model={model} tab={openTab} onTab={setTab} tabs={tabs} source={sourceProps} live={running} speed={speed} onSpeed={setSpeed} brand={brandId} />
+              {/* On a phone the explanation opens over the answer it is about. */}
+              {compact && pane === "chat" ? (
+                <aside className="drawer" aria-label="Inspector" data-open={selection ? true : undefined} inert={!selection}>
+                  {selection ? <Inspector model={model} onClose={() => select(undefined)} /> : null}
+                </aside>
+              ) : null}
             </>
           ) : (
             <div className="devtools-empty">
@@ -768,8 +813,5 @@ export function App() {
   );
 }
 
-const THEMES = [
-  { id: "light", label: "Light theme", icon: <path d="M8 3V1.5M8 14.5V13M3 8H1.5M14.5 8H13M4.5 4.5l-1-1M12.5 12.5l-1-1M4.5 11.5l-1 1M12.5 3.5l-1 1M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" /> },
-  { id: "dark", label: "Dark theme", icon: <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" /> },
-  { id: "system", label: "Match the system theme", icon: <path d="M2 3.5h12v8H2zM6 14h4M8 11.5V14" /> },
-] as const;
+const SUN = "M8 3V1.5M8 14.5V13M3 8H1.5M14.5 8H13M4.5 4.5l-1-1M12.5 12.5l-1-1M4.5 11.5l-1 1M12.5 3.5l-1 1M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z";
+const MOON = "M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z";

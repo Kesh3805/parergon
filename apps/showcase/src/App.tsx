@@ -3,7 +3,7 @@ import type { Policy } from "@parergon/core";
 import { Markdown } from "@parergon/react/markdown";
 import { createEngineStore, defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog, s, type Catalog, type EngineStore, type HostAction, type Theme } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { CONVERSATIONS, FORGED, OFFLINE, refusal, route, type Answer } from "./conversations";
 import { asMarkdown } from "./markdown";
 import { materials } from "./materials";
@@ -164,6 +164,9 @@ export function App() {
     };
   }, [menu]);
 
+  // On the logo's row where the rail is a header, over the work where it is not.
+  const showAs = <Segmented label="Show as" value={prefs.renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />;
+
   return (
     <ParergonProvider theme={prefs.theme} registry={catalog} actions={actions} brand={brands.gallery} markdown={Markdown}>
       <div className="app">
@@ -171,10 +174,13 @@ export function App() {
           <div className="mark">
             <Logo />
             <span className="mark-name">Parergon</span>
-            <button type="button" className="display-toggle" aria-expanded={menu} aria-controls="settings" onClick={() => setMenu((m) => !m)}>
-              Menu
+            {narrow ? showAs : null}
+            <button type="button" className="display-toggle" aria-label="Menu" aria-expanded={menu} aria-controls="settings" onClick={() => setMenu((m) => !m)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 7.5h12M4 12.5h12" />
+              </svg>
             </button>
-            <p className="mark-sub"><span>AI answers as real interface.</span> <span>An SDK for React.</span></p>
+            <p className="mark-sub">Interactive AI responses for React.</p>
           </div>
           <nav aria-label="Conversations">
             <ol className="convos" ref={strip} data-more-start={more.start || undefined} data-more-end={more.end || undefined}>
@@ -198,12 +204,14 @@ export function App() {
               <a href={STUDIO}>Studio</a>
               <a href="https://github.com/Kesh3805/parergon">GitHub</a>
             </nav>
-            <Segmented label="Theme" quiet value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => setPrefs((p) => ({ ...p, theme })))} />
+            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => setPrefs((p) => ({ ...p, theme })))} />
           </div>
         </aside>
 
         <main className="main">
-          <Bar title={latest?.answer === FORGED.answer ? "A made-up number" : conversation.flagship} turn={latest} renderer={prefs.renderer} onRenderer={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />
+          <Bar title={latest?.answer === FORGED.answer ? "A made-up number" : conversation.flagship} turn={latest} renderer={prefs.renderer}>
+            {narrow ? null : showAs}
+          </Bar>
           <Log key={active} id={active} turns={list} renderer={prefs.renderer} onOpen={open} />
           <Composer onAsk={ask} streaming={streaming} onStop={() => {
             latest?.playback.stop();
@@ -218,16 +226,11 @@ export function App() {
   );
 }
 
-/** The frame, and the figures it holds. The same drawing as docs/assets/logo.svg. */
+/** A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */
 function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="18" fill="#7c1023" />
-      <rect x="11" y="11" width="42" height="42" rx="9" fill="#fff" />
-      <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7" />
-      <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f" />
-      <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023" />
-      <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a" />
+    <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
     </svg>
   );
 }
@@ -284,34 +287,29 @@ function useNarrow() {
   );
 }
 
-/** Over the work: what the newest answer is made of, and the way to see it as plain Markdown. */
-function Bar({ title, turn, renderer, onRenderer }: { title: string; turn: Turn | undefined; renderer: Renderer; onRenderer: (r: Renderer) => void }) {
+/** Over the work: what the newest answer is made of, and beside it the way to see it as plain Markdown. */
+function Bar({ title, turn, renderer, children }: { title: string; turn: Turn | undefined; renderer: Renderer; children: ReactNode }) {
   const message = useMessage(turn);
   const done = message && message.status !== "streaming";
   return (
     <header className="bar">
       <h1 className="sr">{title}</h1>
       <p className="made">
-        {done && turn ? `${renderer === "markdown" ? "Markdown, from the same message" : materials(message, turn.answer)}. ${turn.playback.delivered()} events, ${message.refused?.length ? `${message.refused.length} refused` : "none refused"}.` : "\u00a0"}
+        {done && turn ? `${renderer === "markdown" ? "Markdown, from the same message" : materials(message, turn.answer)}. ${turn.playback.delivered()}\u00a0events, ${message.refused?.length ? `${message.refused.length} refused` : "none refused"}.` : "\u00a0"}
       </p>
-      <Segmented label="Show as" quiet value={renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={onRenderer} />
+      {children}
     </header>
   );
 }
 
-function Segmented<T extends string>({ label, quiet, value, options, onChange }: { label: string; quiet?: boolean; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T, from: Element) => void }) {
+function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T, from: Element) => void }) {
   return (
-    <div className="seg-row">
-      <span className={quiet ? "sr" : "seg-label"} id={`seg-${label}`}>
-        {label}
-      </span>
-      <div className="seg" role="group" aria-labelledby={`seg-${label}`}>
-        {options.map(([v, text]) => (
-          <button key={v} type="button" aria-pressed={v === value} onClick={(e) => onChange(v, e.currentTarget)}>
-            {text}
-          </button>
-        ))}
-      </div>
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={v === value} onClick={(e) => onChange(v, e.currentTarget)}>
+          {text}
+        </button>
+      ))}
     </div>
   );
 }
@@ -484,7 +482,7 @@ function Composer({ onAsk, streaming, onStop }: { onAsk: (q: string) => void; st
           </button>
         )}
       </div>
-      <p className="note">Recorded answers, streamed through the real engine. No model is called.</p>
+      <p className="note">Recorded answers<span>, streamed through the real engine</span>. No model is called.</p>
     </form>
   );
 }

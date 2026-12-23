@@ -38,7 +38,7 @@ function present(nodes: readonly ElementContent[], policy: UrlPolicy | undefined
         return [allowed ? el("img", { src, alt, loading: "lazy" }, []) : el("span", { className: ["prg-image-blocked"] }, [words(alt ? `[image: ${alt}]` : "[image]")])];
       }
       case "table":
-        return [el("div", { className: ["prg-scroll"], tabIndex: 0, role: "region", ariaLabel: "Table" }, [el("table", {}, kids)])];
+        return [el("div", { className: ["prg-scroll"], tabIndex: 0, role: "region", ariaLabel: lib!.tableName(n) }, [el("table", {}, kids)])];
       case "input":
         return p["type"] === "checkbox" ? [el("input", { type: "checkbox", checked: p["checked"] === true, disabled: true, ariaLabel: p["checked"] ? "Done" : "Not done" }, [])] : [];
       case "pre": {

@@ -30,7 +30,7 @@ export function selectionFrom(target: EventTarget | null): (Selection & { type: 
   return { nodeId, surfaceId, type: node?.getAttribute("data-prg-type") ?? "" };
 }
 
-export function Outline({ sheet, selection, kind, deps, follow = false }: { sheet: RefObject<HTMLDivElement | null>; selection: Selection | undefined; kind: "selected" | "flash"; deps: string; follow?: boolean }) {
+export function Outline({ sheet, selection, kind, deps, follow = false }: { sheet: RefObject<HTMLDivElement | null>; selection: Selection | undefined; kind: "selected" | "flash" | "peek"; deps: string; follow?: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | undefined>();
   // Glide only when the selection moves; reflows and resizes snap.

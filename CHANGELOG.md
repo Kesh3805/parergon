@@ -6,6 +6,9 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `describeData(result)` in `@parergon/react/describe` writes the descriptors for automatic mode from the data alone, with fixed rules and no model. `toolDescriptors` does the same for the tool results in a message, by the name of the tool (ADR-050).
+- `whole: false` on a descriptor says its rows are not parts of one total, so they are never drawn as slices.
+- On the front page: paste your own JSON and see the layout, and a simulation of how much a model types with and without Parergon.
 - The front page says what Parergon is and shows it: four questions, each answer as plain text, as an interface and as JSON; the layout picked from the shape of the data, with the reason; and follow-ups that patch one answer (ADR-049). The first answer is laid out by Parergon alone, and the code shown is the code for it. It replaces the savings demo of ADR-048.
 - The AI SDK adapter's tool states now include `output-denied` in their type. It was already handled when it arrived.
 - Gated actions (`@parergon/core/gate`, `@parergon/react/gate`, `gate.css`): your server prepares a plan, the reader sees what would change, and approving sends that plan's id with one idempotency key. Covers expiry, changes since it was shown, and replies that never came. Your server must still check the key, permission, time and fingerprint (ADR-047).
@@ -27,6 +30,9 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- Automatic mode draws a series that arrives newest first as a line, oldest first. It used to stay a table.
+- Automatic mode charts a single measure that has no unit. It used to stay a table.
+- A Markdown table's scroll region is named after its columns ("Table: Month, Revenue"), so two tables on a page can be told apart. The same in React and Angular.
 - `brands` moved from `@parergon/react` to `@parergon/react/brand`, beside `checkBrand`.
 - A unit ending in `/100` is refused unless every field it is given to is named as cents (`total_cents`, `totalCents`) or listed in the new `policy.cents`. Angular has a `cents` input. `checkPlan` no longer takes `notes`.
 - A question before an action takes focus itself, not its Confirm button, so a second or held Enter no longer answers it. When `confirm` is a fixed string, the payload is written under it.

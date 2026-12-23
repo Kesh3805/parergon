@@ -50,6 +50,10 @@
       "types": "./dist/brand-check.d.ts",
       "default": "./dist/brand-check.js"
     },
+    "./describe": {
+      "types": "./dist/describe.d.ts",
+      "default": "./dist/describe.js"
+    },
     "./markdown": {
       "types": "./dist/markdown/index.d.ts",
       "default": "./dist/markdown/index.js"

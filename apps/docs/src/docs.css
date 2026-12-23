@@ -149,8 +149,9 @@ article:focus {
   font-weight: inherit;
 }
 .rail .logo {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  fill: light-dark(#7c1023, #dc5a73);
   stroke: none;
 }
 .name span {

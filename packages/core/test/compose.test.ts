@@ -104,7 +104,7 @@ describe("buildManifest", () => {
 
   it("detects unordered time, invalid time and non-unique keys", () => {
     const data = {
-      a: [{ t: "2026-02", v: 1 }, { t: "2026-01", v: 2 }],
+      a: [{ t: "2026-02", v: 1 }, { t: "2026-01", v: 2 }, { t: "2026-03", v: 3 }],
       b: [{ t: "yesterday", v: 1 }, { t: "2026-01", v: 2 }],
       c: [{ k: "x", v: 1 }, { k: "x", v: 2 }],
     };
@@ -198,10 +198,14 @@ describe("classifyIntent", () => {
     expect(intent(data, [record, metric, plan, cmp, brk, trend])).toBe("TREND");
   });
 
-  it("a trend needs a unit, ordered time and ≥ 2 points", () => {
+  it("a trend needs one unit on its axis, ordered time and ≥ 2 points", () => {
     const rows = [{ t: "2026-01", v: 1 }, { t: "2026-02", v: 2 }];
-    expect(intent({ s: rows }, [{ path: "/s", kind: "series", time: { field: "t", grain: "month" } }])).toBe("COMPARISON");
-    expect(intent({ s: [...rows].reverse() }, [{ path: "/s", kind: "series", unit: "u", time: { field: "t", grain: "month" } }])).toBe("COMPARISON");
+    const time = { field: "t", grain: "month" } as const;
+    expect(intent({ s: rows }, [{ path: "/s", kind: "series", time }])).toBe("TREND");
+    expect(intent({ s: rows.map((r) => ({ ...r, w: 1 })) }, [{ path: "/s", kind: "series", time }])).toBe("COMPARISON");
+    expect(intent({ s: rows.map((r, i) => ({ ...r, unit: i ? "kg" : "km" })) }, [{ path: "/s", kind: "series", time }])).toBe("DETAIL");
+    expect(intent({ s: [rows[1]!, rows[0]!, { t: "2026-03", v: 3 }] }, [{ path: "/s", kind: "series", unit: "u", time }])).toBe("COMPARISON");
+    expect(intent({ s: [...rows].reverse() }, [{ path: "/s", kind: "series", unit: "u", time }])).toBe("TREND");
     expect(intent({ s: rows.slice(0, 1) }, [{ path: "/s", kind: "series", unit: "u", time: { field: "t", grain: "month" } }])).toBe("DETAIL");
   });
 
@@ -263,7 +267,8 @@ describe("compose", () => {
   it("never draws a BarChart for more than 12 rows or without a shared unit", () => {
     const rows = Array.from({ length: 13 }, (_, i) => ({ k: `c${i}`, v: i }));
     expect(nodeTypes(compose({ messageId: "m", data: { t: rows }, descriptors: [{ path: "/t", kind: "table", key: "k", unit: "u" }] }).surface)).toEqual(["Table"]);
-    expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["Table"]);
+    expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["Stack", "BarChart", "Table"]);
+    expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3).map((r) => ({ ...r, w: 1 })) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["Table"]);
   });
 
   it("falls back to a Table when a trend exceeds maxChartPoints", () => {

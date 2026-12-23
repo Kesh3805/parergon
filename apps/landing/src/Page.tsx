@@ -1,14 +1,17 @@
-import { ParergonMessage, ParergonProvider, type Diagnostic } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type Diagnostic, type JsonValue } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
 import { packs, type PackName } from "@parergon/react/packs";
+import { describeData } from "@parergon/react/describe";
 import { packExamples } from "@parergon/react/packs/examples";
-import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { bill, forecast, forged, honest, spoken } from "./answers";
 import { Demo, FollowUp, registry } from "./Demo";
 import { ANSWERS } from "./asks";
-import { coloured, Json, pretty } from "./Json";
-import { choiceFor, RESULTS, type Result } from "./picks";
+import { format, pretty } from "./format";
+import { Code, Copy, Json, Typed } from "./Json";
+import { MAX_TEXT, readText, SAMPLES, type Reading, type Sample } from "./own";
+import { Race } from "./Race";
 import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
@@ -18,7 +21,8 @@ export function Page() {
     <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
       <Hero />
       <main>
-        <Picks />
+        <Race />
+        <Own />
         <Start />
         <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
           <FollowUp />
@@ -31,10 +35,11 @@ export function Page() {
   );
 }
 
+/** A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */
 function Mark() {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path fillRule="evenodd" d="M6 0h8a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6zM6.5 4.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
     </svg>
   );
 }
@@ -74,13 +79,13 @@ function Hero() {
       </nav>
       <div className="pitch">
         <h1>Turn AI responses into interfaces.</h1>
-        <p>Parergon is an open-source React SDK. It draws AI answers as interactive charts, tables, cards and forms while they stream. It can pick the layout from your data, or your model can write it.</p>
+        <p>Interactive answers like ChatGPT’s, inside your own app, with your own components. Parergon is an open-source React SDK that draws charts, tables, cards and forms while the answer streams.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Get started
           </a>
-          <a className="quiet" href={REPO}>
-            View on GitHub
+          <a className="quiet" href="#own">
+            Try your own data
           </a>
         </p>
       </div>
@@ -101,40 +106,284 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-/** Automatic mode, and its reasons: the engine picks from the shape of the data, with no model. */
-function Picks() {
-  const [result, setResult] = useState<Result>("months");
-  const { data, says } = RESULTS[result];
-  const { drawn, why } = choiceFor(result);
+const ONE = `import { ParergonMessage } from "@parergon/react";
+import { describeData } from "@parergon/react/describe";
+
+<ParergonMessage
+  message={text}
+  data={result}
+  descriptors={describeData(result)}
+/>`;
+
+const OWN = { preview: "Preview", says: "Descriptors", code: "Code" };
+
+/** Longer than this, the text is not coloured, and is read after a pause in the typing. */
+const LONG = 20_000;
+/** As wide as a sample is laid out when there is room. */
+const ROOM = 44;
+
+interface Typing {
+  readonly text: string;
+  readonly sample?: Sample;
+  /** Counts what a button put in the box. Each is drawn afresh; typing changes what is there. */
+  readonly turn: number;
+}
+
+/** `value` once it has stopped changing for a moment. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setSettled(value)), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+/** How many characters fit across the box, with one kept for the comma after a row. */
+function roomIn(box: HTMLTextAreaElement | null): number {
+  if (!box) return ROOM;
+  const { paddingLeft, paddingRight, fontSize } = getComputedStyle(box);
+  return Math.max(20, Math.min(ROOM, Math.floor((box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)) / (parseFloat(fontSize) * 0.6)) - 1));
+}
+
+/** The reader's own JSON, drawn as they type it. Everything here runs in the page. */
+function Own() {
+  const [now, setNow] = useState<Typing>(() => ({ text: pretty(SAMPLES.energy.data, ROOM), sample: "energy", turn: 0 }));
+  const [view, setView] = useState<keyof typeof OWN>("preview");
+  const [room, setRoom] = useState(ROOM);
+  // What the buttons replaced. A browser forgets its own undo when a script fills the box, so the keys are answered here.
+  const [past, setPast] = useState<readonly (readonly [Typing, Typing])[]>([]);
+  const [undone, setUndone] = useState<readonly (readonly [Typing, Typing])[]>([]);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const { text } = now;
+  const long = text.length > LONG;
+
+  const soon = useDeferredValue(now);
+  const settled = useSettled(now, 400);
+  const reading = long ? settled : soon;
+  const read = useMemo(() => readText(reading.text), [reading.text]);
+  // While the text is not JSON, the last thing drawn stays, so a comma being typed does not empty the page.
+  const last = useRef<{ readonly read: Reading; readonly turn: number }>(undefined);
+  if ("parts" in read) last.current = { read, turn: reading.turn };
+  const shown = last.current?.read;
+  // A fault is told after a pause: half a word is not a mistake yet.
+  const wrong = "parts" in read || reading !== now || settled !== now ? undefined : read;
+  const spread = useMemo(() => {
+    if (!("parts" in read) || !/[^\n]{100}/.test(reading.text)) return undefined;
+    const laid = format(reading.text, room);
+    return laid !== reading.text && laid.length <= MAX_TEXT ? laid : undefined;
+  }, [read, reading.text, room]);
+
+  // A phone is narrower than the sample was laid out for.
+  useEffect(() => {
+    const fits = roomIn(box.current);
+    setRoom(fits);
+    if (fits < ROOM) setNow((was) => (was.turn === 0 && was.sample === "energy" ? { ...was, text: pretty(SAMPLES.energy.data, fits) } : was));
+  }, []);
+
+  const go = (to: Typing) => {
+    setNow({ ...to, turn: now.turn + 1 });
+    for (const el of [box.current, box.current?.closest(".editor")]) el?.scrollTo({ top: 0 });
+  };
+  const put = (text: string, sample?: Sample) => {
+    const to = { text, turn: 0, ...(sample ? { sample } : {}) };
+    if (text !== now.text) {
+      setPast([...past.slice(-20), [now, to]]);
+      setUndone([]);
+    }
+    go(to);
+  };
+  const back = past.at(-1);
+  const canUndo = back !== undefined && back[1].text === text;
+  const undo = () => {
+    setPast(past.slice(0, -1));
+    setUndone([...undone, back!]);
+    go(back![0]);
+  };
+  const again = undone.at(-1);
+  const keys = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === "z" && !e.shiftKey && canUndo) undo();
+    else if ((key === "y" || (key === "z" && e.shiftKey)) && again?.[0].text === text) {
+      setUndone(undone.slice(0, -1));
+      setPast([...past, again]);
+      go(again[1]);
+    } else return;
+    e.preventDefault();
+  };
+
   return (
-    <Section id="picks" title="It picks the layout from your data" intro={<p>Describe a result once and Parergon decides how to show it. This needs no second call to a model. When you want more control, let your model plan the layout instead.</p>}>
-      <div className="trades" role="group" aria-label="The result your app has">
-        {(Object.keys(RESULTS) as Result[]).map((key) => (
-          <button key={key} type="button" aria-pressed={key === result} onClick={() => setResult(key)}>
-            {RESULTS[key].label}
+    <Section id="own" title="Try your own data" intro={<p>Paste a JSON response and see the layout Parergon picks for it. Processed in your browser: no model is called, and nothing is sent.</p>}>
+      <div className="trades" role="group" aria-label="Or start from a sample" onKeyDown={keys}>
+        {(Object.keys(SAMPLES) as Sample[]).map((key) => (
+          <button key={key} type="button" aria-pressed={key === now.sample} onClick={() => put(pretty(SAMPLES[key].data, roomIn(box.current)), key)}>
+            {SAMPLES[key].label}
           </button>
         ))}
       </div>
       <div className="pair">
-        <figure>
-          <figcaption>Your data, and what it is</figcaption>
-          <Json label="The data and its description" value={{ data, describe: says }} />
-        </figure>
-        <figure>
+        <figure className="given" onKeyDown={keys}>
           <figcaption>
-            <div role="status">
-              It draws {drawn}
-              <small>{why}</small>
-            </div>
+            <label htmlFor="json">Your JSON</label>
+            <span>
+              {canUndo && back[0].sample === undefined ? (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    undo();
+                    box.current!.focus({ preventScroll: true });
+                  }}
+                >
+                  Undo
+                </button>
+              ) : null}
+              {spread !== undefined && reading === now ? (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    put(spread);
+                    box.current!.focus({ preventScroll: true });
+                  }}
+                >
+                  Format
+                </button>
+              ) : null}
+              {text !== "" ? (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    put("");
+                    box.current!.focus({ preventScroll: true });
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+            </span>
           </figcaption>
-          <div className="live" key={result}>
-            <ParergonMessage message={{ id: result, status: "complete", parts: [] }} data={data} descriptors={[says]} mode="auto" />
+          <div className="editor" data-long={long || undefined} data-wrong={wrong !== undefined || undefined}>
+            <div>
+              {/* The colours are a copy of the text behind it. The box itself is a plain text area, and a long text is only that. */}
+              {long ? null : (
+                <pre aria-hidden="true">
+                  <code>
+                    <Typed text={text} off={wrong?.at === undefined ? undefined : { at: wrong.at, to: wrong.to! }} />
+                    {"\n"}
+                  </code>
+                </pre>
+              )}
+              <textarea
+                id="json"
+                ref={box}
+                value={text}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                placeholder='{ "total": 1265 }'
+                aria-describedby="found"
+                aria-invalid={wrong !== undefined || undefined}
+                onChange={(e) => setNow({ text: e.target.value, turn: now.turn })}
+                onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+                onDrop={(e) => {
+                  // Left alone, a dropped file would open in place of this page.
+                  const [file] = e.dataTransfer.files;
+                  if (!file) return;
+                  e.preventDefault();
+                  void file.text().then((dropped) => put(dropped));
+                }}
+              />
+            </div>
+          </div>
+          <div className="found" id="found" role="status" data-wrong={wrong !== undefined || undefined}>
+            {wrong !== undefined ? (
+              <p>{wrong.why}</p>
+            ) : shown?.none !== undefined ? (
+              <p className="sr">{shown.none}</p>
+            ) : null}
+            {wrong === undefined && shown && shown.none === undefined ? (
+              <ul>
+                {shown.parts.map(({ path, drawn, why }, i) => (
+                  <li key={i}>
+                    <code title={path}>{path}</code>
+                    <b>{drawn}</b>
+                    <span>{why}</span>
+                  </li>
+                ))}
+                <LeftOut left={shown.left} />
+              </ul>
+            ) : null}
+          </div>
+        </figure>
+        <figure className="made">
+          <figcaption>
+            <div className="switch" role="group" aria-label="Show the result as">
+              {(Object.keys(OWN) as (keyof typeof OWN)[]).map((key) => (
+                <button key={key} type="button" aria-pressed={key === view} onClick={() => setView(key)}>
+                  {OWN[key]}
+                </button>
+              ))}
+            </div>
+            {view === "says" && shown ? <Copy key="says" label="Copy the descriptors" text={JSON.stringify(shown.says, null, 2)} /> : view === "code" ? <Copy key="code" label="Copy the code" text={ONE} /> : null}
+          </figcaption>
+          <div className="live" data-view={view} data-old={wrong !== undefined || undefined}>
+            {view === "code" ? (
+              <Code label="The code for this" code={ONE} point="describeData(result)" />
+            ) : !shown ? null : shown.none !== undefined ? (
+              <div className="none">
+                <p>{shown.none}</p>
+                {shown.left.length > 0 && !shown.left.every((l) => l.why === "an empty list") ? (
+                  <ul className="found">
+                    <LeftOut left={shown.left} />
+                  </ul>
+                ) : null}
+              </div>
+            ) : view === "preview" ? (
+              <Drawn key={last.current!.turn} read={shown} />
+            ) : (
+              <Json label="The descriptors it worked out" value={shown.says} />
+            )}
           </div>
         </figure>
       </div>
     </Section>
   );
 }
+
+const MOST_LEFT = 4;
+
+/** What is in the data and not in the picture, so the picture never looks more complete than it is. */
+function LeftOut({ left }: { readonly left: Reading["left"] }) {
+  return (
+    <>
+      {left.slice(0, MOST_LEFT).map(({ path, why, fix }, i) => (
+        <li key={i} data-left>
+          <code title={path}>{path}</code>
+          <b>not shown</b>
+          <span>
+            {why} {fix ? <code>{fix}</code> : null}
+          </span>
+        </li>
+      ))}
+      {left.length > MOST_LEFT ? (
+        <li data-left>
+          <span>and {left.length - MOST_LEFT} more that are not shown</span>
+        </li>
+      ) : null}
+    </>
+  );
+}
+
+const OWN_MESSAGE = { id: "own", status: "complete", parts: [] } as const;
+
+/** Apart from the box, so that a key typed there does not draw it again. */
+const Drawn = memo(function Drawn({ read }: { readonly read: Reading }) {
+  return <ParergonMessage message={OWN_MESSAGE} data={read.data as JsonValue} descriptors={read.says} mode="auto" />;
+});
 
 /** The check, done in front of the reader by the real engine. */
 function Refusal() {
@@ -231,41 +480,41 @@ function Cards() {
   );
 }
 
-/** The first screen's sales answer, as an app would write it. Made from what is drawn there, so the two cannot differ. */
-const { words, says, data } = ANSWERS.sales;
-const js = (value: unknown) => pretty(value, 66).replace(/"(\w+)": /g, "$1: ");
-const CODE = `import { ParergonMessage, ParergonProvider } from "@parergon/react";
+/** The first screen's sales data, with nothing said about it. */
+const { words, data } = ANSWERS.sales;
+const guessed = describeData(data);
+const WHOLE = `import { useMemo } from "react";
+import { ParergonMessage, ParergonProvider } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
+import { describeData } from "@parergon/react/describe";
 import "@parergon/react/styles.css";
 
-const descriptors = ${js(says)};
-
-// Pass what your model said, and what your query returned.
-export const Answer = ({ text, result }) => (
-  <ParergonProvider brand={brands.gallery}>
-    <ParergonMessage
-      message={text}
-      data={result}
-      descriptors={descriptors}
-    />
-  </ParergonProvider>
-);`;
+// text is what your model said, result is what your query returned.
+export function Answer({ text, result }) {
+  // Worked out once for each result, not for each word that streams in.
+  const descriptors = useMemo(() => describeData(result), [result]);
+  return (
+    <ParergonProvider brand={brands.gallery}>
+      <ParergonMessage message={text} data={result} descriptors={descriptors} />
+    </ParergonProvider>
+  );
+}`;
 
 function Start() {
   return (
     <Section
       id="start"
-      title="This is all the code"
+      title="One call describes your data"
       intro={
         <>
-          <p>It draws the sales answer from the top of this page. Your model writes the sentence, your app passes the data, and no layout is written by anyone.</p>
+          <p>describeData reads a result and works out its labels, units and dates. ParergonMessage picks a layout from that. The labels come from your field names. Where one is wrong, write that descriptor yourself.</p>
           <p>It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href="docs/quick-start/">
               Read the quick start
             </a>
             <a className="quiet" href="docs/automatic/">
-              What it chooses, and why
+              How it picks a layout
             </a>
           </p>
         </>
@@ -273,15 +522,21 @@ function Start() {
     >
       <div className="pair sample">
         <figure>
-          <figcaption>The code</figcaption>
-          <pre tabIndex={0} role="region" aria-label="Example code">
-            <code>{coloured(CODE)}</code>
-          </pre>
+          <figcaption>React</figcaption>
+          <div className="steps">
+            <Code label="Example code" code={ONE} point="describeData(result)" />
+            <details>
+              <summary>Full example, with the provider and styles</summary>
+              <Code label="Full example" code={WHOLE} />
+            </details>
+            <h3>What describeData returns here</h3>
+            <Json label="The descriptors for the sales data" value={guessed} />
+          </div>
         </figure>
         <figure>
-          <figcaption>What it draws</figcaption>
+          <figcaption>Result, from the sales data at the top of this page</figcaption>
           <div className="live made">
-            <ParergonMessage message={words} data={data} descriptors={says} />
+            <ParergonMessage message={words} data={data} descriptors={guessed} />
           </div>
         </figure>
       </div>

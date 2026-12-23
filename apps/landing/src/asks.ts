@@ -43,8 +43,8 @@ const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 export const ANSWERS = {
   sales: {
     question: "How did sales do?",
-    words: "Sales grew every month after February, and West did most of it. North hardly moved.",
-    data: { total: total(months.map((m) => m.revenue / 1000)), months, regions: byRegion.map(({ region, revenue }) => ({ region, revenue })) },
+    words: "Sales dipped in February, then grew every month to June. West sold the most.",
+    data: { currency: "USD", total: total(months.map((m) => m.revenue / 1000)), months, regions: byRegion.map(({ region, revenue }) => ({ region, revenue })) },
     // No plan: Parergon lays this one out from the descriptions.
     says: [
       { path: "/total", kind: "metric", label: "Revenue, January to June", unit: "USD" },

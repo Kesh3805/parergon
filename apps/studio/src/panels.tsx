@@ -3,6 +3,7 @@ import { formatNumber } from "./format.js";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { causes, hintFor } from "./hints.js";
 import { at, isComposed, preview, type DiagnosticEntry, type Model, type Selection } from "./model.js";
+import { Follows, nameOf, plain, shownAs, Story } from "./story.js";
 import { lastWriter, type RefusedSurface } from "./trace.js";
 
 
@@ -18,17 +19,11 @@ type Row = {
   count: number;
   refused?: boolean;
   ghost?: boolean;
-  tags?: readonly string[];
+  /** What it shows now, or what the reader has picked in it. */
+  value?: string | undefined;
+  name?: string | undefined;
   changed?: boolean;
 };
-
-function tagsOf(node: { props: { readonly [k: string]: unknown } }, bindings: number): string[] {
-  const tags: string[] = [];
-  if (bindings > 0) tags.push(bindings === 1 ? "1 bound" : `${bindings} bound`);
-  if (typeof node.props["stateKey"] === "string") tags.push("state");
-  if (actionRefs(node.props).length > 0) tags.push("action");
-  return tags;
-}
 
 function treeRows(model: Model): Row[] {
   const rows: Row[] = [];
@@ -47,7 +42,8 @@ function treeRows(model: Model): Row[] {
         selection: { surfaceId: frame.surfaceId, nodeId: id },
         status: node.status,
         count: diagCount(frame.surfaceId, id),
-        tags: tagsOf(node.source, node.bindings.length),
+        name: nameOf(node),
+        value: typeof node.source.props["stateKey"] === "string" ? plain(frame.state[node.source.props["stateKey"] as string], 18) : shownAs(node),
         changed: changed.has(`${frame.surfaceId}:${id}`),
       });
       for (const child of node.children) walk(child, level + 1);
@@ -82,11 +78,25 @@ function treeRows(model: Model): Row[] {
 
 const selKey = (s: Selection) => (s.refused ? (s.nodeId === s.surfaceId ? `r:${s.surfaceId}` : `g:${s.surfaceId}:${s.nodeId}`) : `n:${s.surfaceId}:${s.nodeId}`);
 
-export function NodesPanel({ model }: { model: Model }) {
+/** One part of the answer explained, over the list of all of them. */
+export function ExplainPanel({ model }: { model: Model }) {
+  return (
+    <div className="explain">
+      {model.shown ? (
+        <aside aria-label="Inspector">
+          <Inspector model={model} />
+        </aside>
+      ) : null}
+      <Parts model={model} />
+    </div>
+  );
+}
+
+function Parts({ model }: { model: Model }) {
   const rows = useMemo(() => treeRows(model), [model]);
   const list = useRef<HTMLUListElement>(null);
-  const selectedKey = model.selection ? selKey(model.selection) : undefined;
-  const refusedRootKey = model.selection?.refused ? `r:${model.selection.surfaceId}` : undefined;
+  const selectedKey = model.shown ? selKey(model.shown) : undefined;
+  const refusedRootKey = model.shown?.refused ? `r:${model.shown.surfaceId}` : undefined;
   const focusIndex = Math.max(
     0,
     rows.findIndex((r) => r.key === selectedKey || r.key === refusedRootKey),
@@ -108,11 +118,11 @@ export function NodesPanel({ model }: { model: Model }) {
   const isSelected = (r: Row) => r.key === selectedKey;
   return (
     <div className="nodes">
-      {model.composition ? <CompositionCard model={model} /> : null}
+      {rows.length > 0 ? <h3>Every part of this answer</h3> : null}
       {rows.length === 0 ? (
         <Empty title={model.position === 0 ? "Nothing yet" : model.position < model.steps.length ? "No surface yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : model.position < model.steps.length ? `Only text so far. ${model.steps.length - model.position} events still to come.` : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
       ) : (
-        <ul className="tree-list" role="tree" aria-label="Surface nodes" ref={list} onKeyDown={onKey}>
+        <ul className="tree-list" role="tree" aria-label="Parts" ref={list} onKeyDown={onKey} onPointerLeave={() => model.peek(undefined)}>
           {rows.map((r, i) => (
             <li
               key={r.key}
@@ -123,13 +133,12 @@ export function NodesPanel({ model }: { model: Model }) {
               className={`tree-row${r.selection ? "" : " surface"}${r.refused ? " refused" : ""}${r.ghost ? " ghost" : ""}${r.changed ? " changed" : ""}`}
               style={{ paddingInlineStart: 12 + (r.level - 1) * 16 }}
               onClick={() => r.selection && model.select(r.selection)}
+              onPointerEnter={() => model.peek(r.selection?.refused ? undefined : r.selection)}
             >
               <span className="tree-type">{r.label}</span>
-              <span className="tree-id">#{r.id}</span>
-              {r.tags?.map((t) => (
-                <span key={t} className="tag">{t}</span>
-              ))}
+              <span className="tree-id">{r.name ?? `#${r.id}`}</span>
               <span className="row-end">
+                {r.value !== undefined ? <span className="tree-value">{r.value}</span> : null}
                 {r.status && r.status !== "ok" ? <span className="pill" data-tone={r.status === "pending" ? "warn" : "bad"}>{r.status === "pending" ? "loading" : r.status}</span> : null}
                 {r.ghost ? <span className="pill">not rendered</span> : null}
                 {r.count > 0 ? <span className="pill" data-tone="bad" aria-label={`${r.count} refusal reasons`}>{r.count}</span> : null}
@@ -138,6 +147,7 @@ export function NodesPanel({ model }: { model: Model }) {
           ))}
         </ul>
       )}
+      {model.composition ? <CompositionCard model={model} /> : null}
     </div>
   );
 }
@@ -147,7 +157,7 @@ function CompositionCard({ model }: { model: Model }) {
   return (
     <div className="card-note">
       <div className="note-head">
-        <span>Automatic composition</span>
+        <span>Why it looks like this</span>
         <span className="pill">{c.intent.toLowerCase()}</span>
       </div>
       <ol className="manifest">
@@ -159,7 +169,7 @@ function CompositionCard({ model }: { model: Model }) {
           </li>
         ))}
       </ol>
-      <p className="quiet small">Rules chose this layout from the descriptors. Every value is bound to host data, never copied from the model.</p>
+      <p className="quiet small">No model laid this out. Fixed rules chose it from what the app said about its data.</p>
     </div>
   );
 }
@@ -236,13 +246,13 @@ function summarize(value: unknown): string {
   return preview(value, 40);
 }
 
-/** Drawer content for the selected node. */
-export function Inspector({ model }: { model: Model }) {
-  const sel = model.selection;
+/** What there is to say about one part of an answer. */
+export function Inspector({ model, onClose }: { model: Model; onClose?: () => void }) {
+  const sel = model.shown;
   if (!sel) return null;
   if (sel.refused) {
     const r = model.refused.find((x) => x.surfaceId === sel.surfaceId);
-    return r ? <RefusalDetail model={model} refused={r} nodeId={sel.nodeId} /> : <InspectorFrame model={model} title="Refused surface" id={sel.surfaceId} crumbs={[]} tone="bad" status="no longer refused"><p className="quiet insp-empty">Move the playhead to the refusal to inspect it.</p></InspectorFrame>;
+    return r ? <RefusalDetail onClose={onClose} model={model} refused={r} nodeId={sel.nodeId} /> : <InspectorFrame onClose={onClose} model={model} title="Refused surface" id={sel.surfaceId} crumbs={[]} tone="bad" status="no longer refused"><p className="quiet insp-empty">Move the playhead to the refusal to inspect it.</p></InspectorFrame>;
   }
   const frame = model.frames.find((f) => f.surfaceId === sel.surfaceId);
   const node = frame?.nodes[sel.nodeId];
@@ -250,8 +260,10 @@ export function Inspector({ model }: { model: Model }) {
   const crumbs = frame && node ? ancestors(Object.fromEntries(Object.entries(frame.nodes).map(([k, v]) => [k, { children: v.children }])), sel.nodeId).map((id) => ({ id, label: frame.nodes[id]?.type ?? id })) : [];
   return (
     <InspectorFrame
+      onClose={onClose}
       model={model}
-      title={node?.type ?? "Node"}
+      title={(node && nameOf(node)) ?? node?.type ?? "Node"}
+      kind={node?.type}
       id={sel.nodeId}
       crumbs={crumbs}
       rootId={frame?.rootId}
@@ -260,16 +272,20 @@ export function Inspector({ model }: { model: Model }) {
       reveal={!isComposed(sel.surfaceId)}
     >
       {!node || !frame ? <p className="quiet insp-empty">This node does not exist at event {model.position}. Move the playhead forward or pick another node.</p> : <NodeDetail model={model} frame={frame} node={node} />}
-      <Section title="Diagnostics" count={nodeDiags.length}>
-        {nodeDiags.length === 0 ? <p className="quiet">None for this node.</p> : <DiagList entries={nodeDiags} model={model} compact />}
-      </Section>
+      {nodeDiags.length > 0 ? (
+        <Section title="Issues" count={nodeDiags.length}>
+          <DiagList entries={nodeDiags} model={model} compact />
+        </Section>
+      ) : null}
     </InspectorFrame>
   );
 }
 
 function InspectorFrame({
+  onClose,
   model,
   title,
+  kind,
   id,
   crumbs,
   rootId,
@@ -278,8 +294,10 @@ function InspectorFrame({
   reveal = false,
   children,
 }: {
+  onClose?: (() => void) | undefined;
   model: Model;
   title: string;
+  kind?: string | undefined;
   id: string;
   crumbs: readonly { id: string; label: string }[];
   rootId?: string | undefined;
@@ -288,15 +306,38 @@ function InspectorFrame({
   reveal?: boolean;
   children: ReactNode;
 }) {
-  const sel = model.selection!;
+  const sel = model.shown!;
   const [expanded, setExpanded] = useState(false);
   // A refused surface is itself selectable; a rendered one is entered through its root node.
   const top = sel.refused ? sel.surfaceId : rootId;
   return (
     <div className="inspector" data-expanded={expanded || undefined}>
-      <button type="button" className="sheet-grip" aria-label={expanded ? "Shrink inspector" : "Expand inspector"} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+      {onClose ? <button type="button" className="sheet-grip" aria-label={expanded ? "Shrink inspector" : "Expand inspector"} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
         <span aria-hidden="true" />
-      </button>
+      </button> : null}
+      <div className="insp-title">
+        <div className="insp-name">
+          <h2>{title}</h2>
+          <code>
+            {kind && kind !== title ? `${kind} ` : ""}#{id}
+          </code>
+        </div>
+        {tone === "ok" ? null : <span className="pill" data-tone={tone}>{status}</span>}
+        <span className="spacer" />
+        {reveal ? (
+          <button type="button" className="link small reveal" onClick={() => model.revealInSource(id)}>
+            Find in JSON
+          </button>
+        ) : null}
+        {onClose ? (
+          <button type="button" className="icon ghost" aria-label="Close inspector" onClick={onClose}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          </button>
+        ) : null}
+      </div>
+      {children}
+      {/* Beside the list of parts the path is plain to see; over an answer it is the way up. */}
+      {onClose && crumbs.length > 0 ? (
       <div className="insp-head">
         <nav className="crumbs" aria-label="Node path">
           {top && top !== sel.nodeId ? (
@@ -317,26 +358,13 @@ function InspectorFrame({
               </span>
             ))}
         </nav>
-        <button type="button" className="icon ghost" aria-label="Close inspector" onClick={() => model.select(undefined)}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-        </button>
       </div>
-      <div className="insp-title">
-        <h2>{title}</h2>
-        <code>#{id}</code>
-        <span className="pill" data-tone={tone}>{status}</span>
-      </div>
-      {reveal ? (
-        <button type="button" className="link small reveal" onClick={() => model.revealInSource(id)}>
-          Reveal in source
-        </button>
       ) : null}
-      {children}
     </div>
   );
 }
 
-function RefusalDetail({ model, refused, nodeId }: { model: Model; refused: RefusedSurface; nodeId: string }) {
+function RefusalDetail({ onClose, model, refused, nodeId }: { onClose?: (() => void) | undefined; model: Model; refused: RefusedSurface; nodeId: string }) {
   const surface: Surface | undefined = refused.surface;
   const node = surface?.nodes[nodeId];
   const isRoot = !surface || nodeId === refused.surfaceId;
@@ -344,7 +372,7 @@ function RefusalDetail({ model, refused, nodeId }: { model: Model; refused: Refu
   const mine = isRoot ? reasons : reasons.filter((d) => d.nodeId === nodeId);
   const crumbs = surface && node ? ancestors(surface.nodes, nodeId).map((id) => ({ id, label: surface.nodes[id]?.type ?? id })) : [];
   return (
-    <InspectorFrame model={model} title={isRoot ? "Refused surface" : (node?.type ?? "Node")} id={isRoot ? refused.surfaceId : nodeId} crumbs={crumbs} rootId={surface?.rootId} tone="bad" status="refused" reveal={!isRoot}>
+    <InspectorFrame onClose={onClose} model={model} title={isRoot ? "Refused surface" : (node?.type ?? "Node")} id={isRoot ? refused.surfaceId : nodeId} crumbs={crumbs} rootId={surface?.rootId} tone="bad" status="refused" reveal={!isRoot}>
       <Section title="Why it was refused" count={mine.length}>
         {mine.length === 0 ? (
           <p className="quiet">This node is valid on its own. It is not rendered because its surface was refused as a whole.</p>
@@ -389,8 +417,18 @@ function NodeDetail({ model, frame, node }: { model: Model; frame: Frame; node: 
   const message = model.message;
   const actions = actionRefs(node.source.props);
   const stateKey = typeof node.source.props["stateKey"] === "string" ? (node.source.props["stateKey"] as string) : undefined;
+  const holds = node.children.length;
   return (
     <>
+      {node.bindings.length > 0 ? (
+        <Story model={model} frame={frame} node={node} />
+      ) : stateKey ? (
+        <Follows model={model} frame={frame} stateKey={stateKey} />
+      ) : (
+        <p className="insp-empty">{holds > 0 ? `This only arranges the ${holds === 1 ? "part" : `${holds} parts`} inside it. It shows nothing of its own.` : "The plan wrote what this says. None of it comes from your app’s data."}</p>
+      )}
+      <details className="all">
+        <summary>Bindings and props</summary>
       <Section title="Bindings" count={node.bindings.length}>
         {node.bindings.length === 0 ? (
           <p className="quiet">No bound values. Everything this node shows comes from its props.</p>
@@ -492,6 +530,7 @@ function NodeDetail({ model, frame, node }: { model: Model; frame: Frame; node: 
       <Section title="Props">
         <pre className="json small" tabIndex={0} role="region" aria-label="Props as JSON">{JSON.stringify(node.source.props, null, 2)}</pre>
       </Section>
+      </details>
     </>
   );
 }

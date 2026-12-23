@@ -14,7 +14,7 @@ test("every exported React file and test typechecks", () => {
   for (const e of EXAMPLES) {
     const scenario = scenarioOf(e, e.payload);
     for (const [name, actions, brand] of [["plain", [], undefined], ["full", ["change_plan"], "harbor"]] as const) {
-      writeFileSync(join(dir, `${e.id}-${name}.tsx`), exportScenario("react", scenario, [], actions, brand));
+      for (const kind of ["react", "replay"] as const) writeFileSync(join(dir, `${e.id}-${name}-${kind}.tsx`), exportScenario(kind, scenario, [], actions, brand));
     }
   }
   writeFileSync(join(dir, "env.d.ts"), 'declare module "*.css";\n');

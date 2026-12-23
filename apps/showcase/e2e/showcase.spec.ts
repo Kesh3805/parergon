@@ -170,12 +170,14 @@ test.describe("flagship experiences (PRD §4)", () => {
   });
 });
 
-test("a newcomer lands on what this is, with a way to the code", async ({ page }) => {
+test("a newcomer lands in a real answer, one step from what this is and from the code", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("What is Parergon?");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("How did the second quarter go?");
   await settled(page);
   await expect(page.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/Kesh3805/parergon");
-  await reply(page).getByRole("tab", { name: "What the model sends" }).click();
+  await page.getByRole("button", { name: "What is Parergon?" }).click();
+  await settled(page);
+  await reply(page).getByRole("tab", { name: "Model sends" }).click();
   await expect(reply(page).getByText('"type": "BarChart"')).toBeVisible();
 });
 
@@ -200,7 +202,7 @@ test("the line over the work says what the answer is made of, from the message i
   await settled(page);
   const label = page.locator(".bar");
   await expect(label).toContainText("Text with a total to take apart, a switcher, 2 KPIs, a line chart, and a ranking");
-  await expect(label).toContainText(/\d+ events, none refused/);
+  await expect(label).toContainText(/\d+\sevents, none refused/);
   await label.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(label).toContainText("Markdown, from the same message");
   await page.getByRole("button", { name: "Which orders are late?" }).click();
@@ -215,9 +217,9 @@ test("Stop ends an answer, and questions wait until it has ended", async ({ page
     const real = window.setTimeout;
     window.setTimeout = ((f: TimerHandler, ms = 0, ...rest: unknown[]) => real(f, ms * 8, ...rest)) as typeof window.setTimeout;
   });
-  await open(page, "analysis", { instant: false });
+  await open(page, "learning", { instant: false });
   const box = page.getByRole("textbox", { name: "Your question" });
-  await expect(reply(page)).toContainText("Second-quarter");
+  await expect(reply(page)).toContainText("Simple interest");
   await box.fill("late orders");
   await box.press("Enter");
   await expect(page.locator(".turn")).toHaveCount(1);
@@ -292,6 +294,20 @@ test.describe("phone @responsive", () => {
     expect(small).toBe(0);
     expect(await axe(page)).toEqual([]);
   });
+});
+
+test("phone: the answer has the first screen, and the question box never covers its end @responsive", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "analysis");
+  await settled(page);
+  const box = (await page.locator(".composer").boundingBox())!;
+  const figure = (await reply(page).locator(".prg-total .prg-figure").boundingBox())!;
+  const chart = (await reply(page).getByRole("img", { name: /^Line chart/ }).boundingBox())!;
+  expect(figure.y + figure.height).toBeLessThan(box.y / 2);
+  expect(box.y - chart.y).toBeGreaterThan(100); // enough of the chart to see its line
+  await page.locator(".log").evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));
+  const frame = (await page.locator(".frame").boundingBox())!;
+  expect(frame.y + frame.height).toBeLessThan(box.y);
 });
 
 test("streamed blocks arrive in order, charts draw, and a reopened answer simply appears", async ({ page }) => {

@@ -7,6 +7,7 @@ import { ParergonMessage, ParergonProvider, type Brand, type HostAction, type Th
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { EXAMPLES, type Example, type MessageExample } from "./examples.js";
 import { everything } from "./everything.js";
+import type { Picks } from "./App.js";
 import type { DockTab, Selection } from "./model.js";
 import { boxOf, nodeElement, Outline, selectionFrom, useMore, type Box } from "./overlay.js";
 import { makeStore, refusedSurfaces, type Scenario, type Step } from "./trace.js";
@@ -89,6 +90,8 @@ function useLiveStore(scenario: Scenario, position: number, registry: Registry, 
   return live.store;
 }
 
+const CONTROLS = "a, button, input, select, textarea, label, summary, [role=button], [role=slider], [role=switch], [role=radio], [role=tab], [role=option], [contenteditable]";
+
 /** Memoised: while one answer streams, the answers above it do not re-render. */
 export const ChatTurn = memo(function ChatTurn({
   run,
@@ -104,6 +107,9 @@ export const ChatTurn = memo(function ChatTurn({
   registry,
   policy,
   selection,
+  peek,
+  pointable,
+  onPicks,
   follow,
   onSelect,
   onActivate,
@@ -123,6 +129,11 @@ export const ChatTurn = memo(function ChatTurn({
   registry: Registry;
   policy: Policy;
   selection: Selection | undefined;
+  /** A part pointed at in the devtools. */
+  peek: Selection | undefined;
+  /** Whether a part can be clicked without Inspect. Controls keep their own clicks. */
+  pointable: boolean;
+  onPicks: ((turnId: string, picks: Picks) => void) | undefined;
   follow: boolean;
   onSelect: (turnId: string, s: Selection | undefined) => void;
   onActivate: (turnId: string, tab?: DockTab) => void;
@@ -144,10 +155,24 @@ export const ChatTurn = memo(function ChatTurn({
   const changed = streaming && position > 0 && steps[position - 1]?.event.type !== "surface.snapshot" ? (steps[position - 1]?.nodes ?? []).filter((c) => c.change !== "removed") : [];
   const done = turn.live !== "waiting" && position >= steps.length;
 
+  // What the reader picks lives in this answer's own store; the devtools are told, so they explain the same answer.
+  useEffect(() => {
+    if (!onPicks || streaming || !message) return;
+    onPicks(turn.id, Object.fromEntries(message.parts.flatMap((p) => (p.type === "surface" ? [[p.surface.id, store.getLocalState(message.id, p.surface.id)] as const] : []))) as Picks);
+  }, [onPicks, streaming, message, store, version, turn.id]);
+
+  /** The part under the pointer that explains itself: not a control, and not one that only holds others. */
+  const pointedAt = (target: EventTarget | null) => {
+    if (inspect) return selectionFrom(target);
+    if (!pointable || textOnly || streaming || !(target instanceof Element) || target.closest(CONTROLS)) return undefined;
+    const s = selectionFrom(target);
+    return s && sheet.current && !nodeElement(sheet.current, s)?.querySelector("[data-prg-node]") ? s : undefined;
+  };
   const onMove = (e: ReactPointerEvent) => {
-    if (!inspect || !sheet.current) return;
-    const s = selectionFrom(e.target);
+    if (!sheet.current) return;
+    const s = pointedAt(e.target);
     if (!s) return setHover(undefined);
+    if (hover?.nodeId === s.nodeId && hover.surfaceId === s.surfaceId) return;
     const box = boxOf(sheet.current, nodeElement(sheet.current, s));
     setHover(box ? { ...s, box } : undefined);
   };
@@ -173,6 +198,13 @@ export const ChatTurn = memo(function ChatTurn({
               e.stopPropagation();
               activate();
               select(s ? { surfaceId: s.surfaceId, nodeId: s.nodeId } : undefined);
+            }}
+            onClick={(e) => {
+              if (inspect || e.defaultPrevented || !getSelection()?.isCollapsed) return;
+              const s = pointedAt(e.target);
+              if (!s) return;
+              activate("nodes");
+              select({ surfaceId: s.surfaceId, nodeId: s.nodeId });
             }}
           >
             {scenario.error ? (
@@ -226,6 +258,8 @@ export const ChatTurn = memo(function ChatTurn({
             {changed.map((c) => (
               <Outline key={`${position}:${c.surfaceId}:${c.nodeId}`} sheet={sheet} selection={c} kind="flash" deps={`${position}`} />
             ))}
+            {peek && !(selection?.nodeId === peek.nodeId && selection.surfaceId === peek.surfaceId) ? <Outline sheet={sheet} selection={peek} kind="peek" deps={`${position}`} /> : null}
+            {hover && !inspect ? <div className="xray soft" style={hover.box} aria-hidden="true" /> : null}
             {inspect && hover ? (
               <div className="xray" style={hover.box} aria-hidden="true">
                 <span className="xray-tag">

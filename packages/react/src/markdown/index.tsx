@@ -5,7 +5,7 @@
  * Streaming cost is linear: text is split into top-level blocks and only changed blocks re-parse.
  */
 import { checkUrl, DEFAULT_LIMITS, type UrlPolicy } from "@parergon/core";
-import { loadMath, markdownBlocks, mathReady, parseBlock, splitBlocks, type Block as MarkdownBlock } from "@parergon/markdown";
+import { loadMath, markdownBlocks, mathReady, parseBlock, splitBlocks, tableName, type Block as MarkdownBlock } from "@parergon/markdown";
 import { toJsxRuntime, type Components } from "hast-util-to-jsx-runtime";
 import { isValidElement, memo, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
@@ -35,8 +35,8 @@ function makeComponents(policy: UrlPolicy | undefined): Partial<Components> {
       const allowed = (policy?.origins?.length ?? 0) > 0 && typeof src === "string" && checkUrl(src, policy, DEFAULT_LIMITS).ok;
       return allowed ? <img src={src} alt={alt ?? ""} loading="lazy" /> : <span className="prg-image-blocked">{alt ? `[image: ${alt}]` : "[image]"}</span>;
     },
-    table: ({ children }) => (
-      <div className="prg-scroll" tabIndex={0} role="region" aria-label="Table">
+    table: ({ children, node }) => (
+      <div className="prg-scroll" tabIndex={0} role="region" aria-label={tableName(node!)}>
         <table>{children}</table>
       </div>
     ),
@@ -51,7 +51,7 @@ function makeComponents(policy: UrlPolicy | undefined): Partial<Components> {
 }
 
 function render(block: MarkdownBlock, katex: boolean, components: Partial<Components>): ReactNode {
-  return toJsxRuntime(parseBlock(katex ? block : { ...block, math: false }), { Fragment, jsx, jsxs, components, passKeys: true });
+  return toJsxRuntime(parseBlock(katex ? block : { ...block, math: false }), { Fragment, jsx, jsxs, components, passKeys: true, passNode: true });
 }
 
 const Block = memo(function Block({ text, math, katex, components }: { readonly text: string; readonly math: boolean; readonly katex: boolean; readonly components: Partial<Components> }) {

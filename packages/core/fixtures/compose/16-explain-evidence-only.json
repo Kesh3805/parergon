@@ -29,6 +29,7 @@
     "intent": "EXPLAIN",
     "nodeTypes": [
       "Section",
+      "BarChart",
       "Table"
     ]
   }

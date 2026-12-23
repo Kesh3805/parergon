@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-labelledby="title">
   <title id="title">Parergon</title>
-  <!-- The frame: a parergon is the frame around a work. -->
-  <rect width="64" height="64" rx="18" fill="#7c1023"/>
-  <rect x="11" y="11" width="42" height="42" rx="9" fill="#ffffff"/>
-  <!-- The work: figures that stand on a ground line, because every figure comes from real data. -->
-  <rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7"/>
-  <rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f"/>
-  <rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023"/>
-  <rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a"/>
+  <!-- A ribbon folded once into a P. The same path is in every header; on a tile it is drawn at 70%. -->
+  <rect width="32" height="32" rx="9" fill="#7c1023"/>
+  <path fill="#fff" d="M6.99 11.19C10.64 10.46 13.98 6 21.28 6C24.97 6 27.2 7.98 27.2 11.24C27.2 16.13 22.57 19.56 16.82 19.65C14.67 19.68 13.38 19.9 13.04 21.28C12.4 24.11 10.89 26 8.23 26C6.17 26 4.8 24.8 4.8 22.91C4.8 18.45 9.35 16.82 14.58 14.09C15 13.87 15.32 14.15 15.15 14.52L14.78 15.29C14.4 16.09 14.71 16.59 15.53 16.78C16.56 17.02 17.67 17.13 18.79 17.12C21.11 17.08 22.39 16.13 22.39 14.58C22.39 12.61 20.33 11.49 17.5 12.01C13.98 12.65 11.49 14.93 7.8 16C7.25 16.16 6.99 15.91 7.03 15.4C7.11 14.33 6.99 13.25 6.71 12.1C6.59 11.58 6.65 11.26 6.99 11.19Z"/>
 </svg>

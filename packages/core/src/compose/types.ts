@@ -15,6 +15,8 @@ export type DataDescriptor = {
   time?: { field: string; grain: "day" | "week" | "month" | "quarter" | "year" };
   dimensions?: string[];
   measures?: string[];
+  /** False when the rows are not parts of one total, as prices and averages are not. They are then never slices. */
+  whole?: false;
   /** Stable entity key for collections. */
   key?: string;
   factId?: string;
@@ -66,6 +68,8 @@ export interface ManifestEntry {
   readonly fields?: readonly ManifestField[];
   /** Validated declared or inferred numeric measures. */
   readonly measures?: readonly string[];
+  /** False when the host said the rows are not parts of one total. */
+  readonly whole?: false;
   /** Validated declared or inferred categorical dimensions. */
   readonly dimensions?: readonly string[];
   /** Collections: scalar fields present in every row whose values are all distinct. */
@@ -80,7 +84,7 @@ export interface ManifestEntry {
     /** Every row has a date-like (ISO string or finite number) value in the field. */
     readonly valid: boolean;
     /** Values are strictly ascending. */
-    readonly ordered: boolean;
+    readonly ordered: boolean; readonly reversed: boolean;
   };
   /**
    * Unit consistency: `uniform` when a descriptor unit is set and no row-level `unit` field

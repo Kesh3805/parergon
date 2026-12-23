@@ -59,7 +59,47 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:where(h1, h2, p) {
+/* One quiet scrollbar, as on the other three sites: a round thumb, no arrows, no track. Windows draws its own otherwise. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: none;
+}
+
+::-webkit-scrollbar-track {
+  background: none;
+}
+
+/* In a round box the thumb stops short of the corners. */
+:is(pre, .editor, .editor textarea, .own .prg-scroll)::-webkit-scrollbar-track {
+  margin: 26px;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: color-mix(in srgb, var(--ink) 44%, transparent);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 26%, transparent) transparent;
+  }
+}
+
+:where(h1, h2, h3, p) {
   margin: 0;
 }
 
@@ -84,7 +124,7 @@ h2 {
   text-underline-offset: 0.25em;
 }
 
-:where(a, button, input):focus-visible {
+:where(a, button, input, summary):focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 3px;
   border-radius: 999px;
@@ -123,7 +163,7 @@ h2 {
   text-decoration-color: var(--ink-2);
 }
 
-:is(.button, .quiet, .theme, .trades button, .switch button):active {
+:is(.button, .quiet, .theme, .trades button, .switch button, .copy):active {
   transform: scale(0.97);
 }
 
@@ -240,8 +280,8 @@ h2 {
 }
 
 .name svg {
-  width: 24px;
-  fill: var(--frame);
+  width: 30px;
+  fill: light-dark(#7c1023, #dc5a73);
 }
 
 .pitch {
@@ -391,14 +431,13 @@ figcaption small {
   font-weight: 400;
 }
 
-.picks .pair pre,
 .pair.grows pre {
   align-content: start;
   font-size: 0.8125rem;
 }
 
-.picks .trades {
-  margin: 0;
+.own .trades {
+  margin-block: 0;
 }
 
 .pair.grows {
@@ -415,9 +454,327 @@ figcaption small {
   padding: 20px;
 }
 
-.picks .live > *,
+.own .live > *,
 .grows .live > * {
   animation: drawn 320ms var(--ease) backwards;
+}
+
+/* The reader's own JSON */
+.own {
+  scroll-margin-top: 24px;
+}
+
+.own .pair {
+  align-items: start;
+}
+
+.own .pair > figure > figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.own .made > figcaption {
+  padding-left: 0;
+}
+
+.own .given > figcaption > span {
+  display: flex;
+  gap: 8px;
+}
+
+/* A round button that turns into a tick when the text is copied. */
+.copy {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 120ms var(--ease), background-color 180ms;
+}
+
+.copy svg {
+  width: 21px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.copy .two {
+  transition: opacity 140ms;
+}
+
+.copy .tick {
+  stroke-width: 2;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  opacity: 0;
+  transition: stroke-dashoffset 260ms var(--ease), opacity 140ms;
+}
+
+.copy[data-copied] .two {
+  opacity: 0;
+}
+
+.copy[data-copied] .tick {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .copy:hover {
+    background: var(--groove);
+  }
+}
+
+.own figcaption .quiet {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The coloured copy sets the height, the text area lies over it, and the box around both scrolls. */
+.editor {
+  height: 460px;
+  border-radius: 42px;
+  background: var(--paper);
+  overflow: auto;
+  transition: box-shadow 180ms;
+}
+
+.editor > div {
+  display: grid;
+  min-height: 100%;
+}
+
+.own .editor :is(pre, textarea) {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 28px 32px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 400 0.9375rem/1.75 var(--mono);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  tab-size: 2;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+.own .editor pre {
+  display: block;
+  align-content: start;
+  pointer-events: none;
+  user-select: none;
+}
+
+.editor pre code {
+  font: inherit;
+}
+
+.editor textarea {
+  resize: none;
+  outline: none;
+  color: transparent;
+  caret-color: var(--ink);
+}
+
+/* A long text is not coloured. The text area shows it and scrolls by itself, which keeps typing quick. */
+.editor[data-long] {
+  overflow: hidden;
+}
+
+.editor[data-long] > div {
+  height: 100%;
+}
+
+.own .editor[data-long] textarea {
+  overflow: auto;
+  color: var(--ink);
+}
+
+/* The place that is wrong. It takes no room, so the letters stay under the caret. */
+.off {
+  border-radius: 6px;
+  background: var(--refused-wash);
+  box-shadow: 0 0 0 3px var(--refused-wash);
+  color: var(--refused);
+}
+
+.editor textarea::selection {
+  background: color-mix(in srgb, var(--fill) 28%, transparent);
+}
+
+.editor textarea::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.editor:focus-within {
+  box-shadow: 0 0 0 3px var(--fill);
+}
+
+.editor[data-wrong] {
+  box-shadow: 0 0 0 3px var(--refused);
+}
+
+.own .live {
+  align-items: start;
+  min-height: 420px;
+  padding: 24px;
+  overflow: clip;
+  overflow-wrap: anywhere;
+  transition: border-color 180ms;
+}
+
+.own .live > * {
+  transition: filter 180ms;
+}
+
+/* A table of hundreds of rows scrolls in its card, and does not make the page a mile long. */
+.own .live .prg-scroll {
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.own .live .none {
+  align-self: center;
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.none .found li {
+  grid-template-columns: minmax(0, 32em);
+  justify-content: center;
+  justify-items: center;
+  padding: 4px 0;
+  text-align: center;
+}
+
+.none .found :is(b, [title="all of it"]) {
+  display: none;
+}
+
+.none > p {
+  max-width: 26em;
+  margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The last picture, of text that has since been changed: still readable, with the colour gone from it. */
+.own .live[data-old] {
+  border-color: var(--groove);
+}
+
+.own .live[data-old] > * {
+  filter: grayscale(1);
+}
+
+.own .live pre {
+  align-content: start;
+  padding: 8px;
+  background: none;
+  box-shadow: none;
+  font-size: 0.875rem;
+}
+
+.found {
+  margin-top: 6px;
+}
+
+.found p {
+  padding: 8px 26px;
+  color: var(--ink-2);
+}
+
+:is(.found ul, ul.found) {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found {
+  container-type: inline-size;
+}
+
+.found li {
+  display: grid;
+  grid-template-columns: 8.5rem 9rem 1fr;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 8px 26px;
+}
+
+.found code {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.found li > code {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.found b {
+  font-weight: 600;
+}
+
+/* What to do to the data first. */
+.found span code {
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--groove);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: var(--ink);
+  font: 500 0.8125rem/1.9 var(--mono);
+}
+
+.found [data-left] b {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.found [data-left]:not(:has(code)) span {
+  grid-column: 1 / -1;
+}
+
+.found span {
+  color: var(--ink-2);
+}
+
+/* Too narrow for three columns: the reason goes under the name. */
+@container (max-width: 520px) {
+  .found li {
+    grid-template-columns: minmax(0, auto) 1fr;
+  }
+
+  .found span {
+    grid-column: 1 / -1;
+  }
 }
 
 /* A plan that is refused */
@@ -525,7 +882,7 @@ mark {
   border-color: var(--groove);
 }
 
-.picks,
+.own,
 .follow,
 .refusal,
 .start {
@@ -607,6 +964,83 @@ main > section:first-child {
 }
 
 /* The way in: the code, and beside it, in the live frame, what it draws. */
+.pair.sample {
+  align-items: start;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.steps h3 {
+  margin: 14px 0 0 26px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* The one line that matters. */
+.line[data-point] {
+  margin: 2px -14px;
+  padding-block: 3px;
+  padding-inline: calc(var(--in) * 1ch + 2ch + 14px) 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill) 11%, transparent);
+  font-weight: 600;
+}
+
+/* In the live frame the code has less of a margin to reach into. */
+.own .live .line[data-point] {
+  margin-inline: -8px;
+  padding-inline: calc(var(--in) * 1ch + 2ch + 8px) 8px;
+}
+
+.steps summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 26px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.steps summary::before {
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 0;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform 220ms var(--ease);
+}
+
+.steps [open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.steps [open] > pre {
+  margin-top: 6px;
+  animation: drawn 320ms var(--ease) backwards;
+}
+
+@media (hover: hover) {
+  .steps summary:hover {
+    color: var(--ink);
+  }
+}
+
 .sample pre {
   align-content: start;
   font-size: 0.8125rem;
@@ -641,6 +1075,14 @@ pre {
 
 pre code {
   font: inherit;
+}
+
+.line {
+  display: block;
+  padding-left: calc(var(--in) * 1ch + 2ch);
+  text-indent: calc(var(--in) * -1ch - 2ch);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .wall:focus-visible,
@@ -693,6 +1135,26 @@ footer span {
 }
 
 @media (max-width: 1020px) {
+  /* In one column the result comes straight after the JSON, and the reasons after it. */
+  .own .given {
+    display: contents;
+  }
+
+  .own .found {
+    order: 1;
+    margin: 0;
+  }
+
+  /* What is wrong is said right under the box. */
+  .own .found[data-wrong] {
+    order: 0;
+    margin-top: -6px;
+  }
+
+  .own .pair {
+    gap: 12px;
+  }
+
   .hero,
   .pair,
   .start {
@@ -729,7 +1191,7 @@ footer span {
   }
 
   .name svg {
-    width: 21px;
+    width: 25px;
   }
 
   .hero nav .far {
@@ -802,16 +1264,62 @@ footer span {
     font-size: 0.8125rem;
   }
 
-  /* The data scrolls in its own box, so what it becomes is not far below. */
-  .picks .pair pre {
-    max-height: 250px;
-    overflow: auto;
+  /* The heading, the box and the first thing drawn from it are one screen. */
+  .own {
+    gap: 8px;
+    scroll-margin-top: 14px;
   }
 
-  /* The example wraps rather than scrolls sideways. */
+  .own .words {
+    gap: 10px;
+  }
+
+  .own .words > p {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .own .pair > figure > figcaption {
+    min-height: 44px;
+  }
+
+  .own .given > figcaption {
+    padding-left: 18px;
+  }
+
+  .own .pair {
+    gap: 8px;
+  }
+
+  .own .pair .made {
+    gap: 10px;
+  }
+
+  .own .live {
+    min-height: 240px;
+    padding: 18px 14px;
+  }
+
+  /* Short until it is typed in. It waits before it closes, so a button under it is still there when a finger lifts. */
+  .own .editor {
+    height: 142px;
+    border-radius: 30px;
+    transition: height 320ms var(--ease) 300ms, box-shadow 180ms;
+  }
+
+  .own .editor:focus-within {
+    height: clamp(142px, 42svh, 320px);
+    transition-delay: 0s;
+  }
+
+  /* Under 16px a phone zooms in on a box that is typed in. */
+  .own .editor :is(pre, textarea) {
+    padding: 14px 18px;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
   .sample pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
     font-size: 0.75rem;
     line-height: 1.7;
   }
@@ -859,7 +1367,9 @@ footer span {
     position: relative;
     flex-wrap: nowrap;
     margin-inline: -22px;
-    padding-inline: 22px;
+    /* Room for the shadow under a pill, which a row that scrolls would cut in a straight line. */
+    padding: 6px 22px 30px;
+    margin-block: 24px 4px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scroll-padding-inline: 22px;
@@ -882,9 +1392,32 @@ footer span {
   }
 }
 
+@media (max-width: 720px) {
+  .own .trades {
+    margin-block: -2px -26px;
+  }
+}
+
 @media (max-width: 420px) {
+  .own .switch button {
+    padding: 0 13px;
+  }
+
   .hero nav .mid {
     display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .own .switch button {
+    padding: 0 9px;
+    font-size: 0.9375rem;
+  }
+
+  .work .switch button {
+    padding: 0 4px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
   }
 }
 
@@ -939,16 +1472,45 @@ footer span {
     outline: 2px solid Highlight;
   }
 
+  /* The text area shows its own letters here, so the coloured copy would double them. */
+  .editor pre code {
+    visibility: hidden;
+  }
+
+  .own .editor textarea {
+    color: FieldText;
+  }
+
+  .editor {
+    outline: 1px solid ButtonText;
+  }
+
+  .editor:focus-within {
+    outline: 3px solid Highlight;
+  }
+
+  .editor[data-wrong] {
+    outline-style: dashed;
+  }
+
   /* A fill is dropped in these modes, so a button keeps its shape with a line. */
   .button {
     outline: 1px solid ButtonText;
   }
 }
 
-/* The claim keeps its place in the first screen while the answer beside it grows. */
+/* The claim keeps its place in the first screen while the answer beside it grows, and stays beside it as the page moves. */
 @media (min-width: 1021px) {
   .pitch {
     align-self: start;
     margin-top: clamp(24px, 12svh, 120px);
+  }
+}
+
+@media (min-width: 1021px) and (min-height: 640px) {
+  .pitch {
+    position: sticky;
+    top: clamp(48px, 16svh, 160px);
+    padding-bottom: 40px;
   }
 }

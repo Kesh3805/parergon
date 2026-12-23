@@ -3,11 +3,11 @@ import { useMore } from "./overlay.js";
 import type { BrandId } from "./brand.js";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { JsonEditor, type CursorInfo, type EditorHandle } from "./editor.js";
-import { exportScenario, type ExportKind } from "./exporters.js";
+import { actionsIn, exportScenario, type ExportKind } from "./exporters.js";
 import { canInject, FAULTS, type Fault } from "./inject.js";
 import type { DockTab, Model } from "./model.js";
 import { preview } from "./model.js";
-import { DiagList, Empty, NodesPanel, ToolGrounding } from "./panels.js";
+import { DiagList, Empty, ExplainPanel, ToolGrounding } from "./panels.js";
 import { revealWithin } from "./scroll.js";
 import { Timeline, type Speed } from "./timeline.js";
 import { eventLabel, related, trackOf } from "./trace.js";
@@ -23,7 +23,7 @@ interface SourceProps {
   editor: RefObject<EditorHandle | null>;
 }
 
-const TAB_LABEL: Record<DockTab, string> = { source: "Source", nodes: "Nodes", events: "Events", data: "Data", diagnostics: "Issues", actions: "Actions", export: "Export" };
+export const TAB_LABEL: Record<DockTab, string> = { nodes: "Explain", data: "Data", events: "Events", source: "JSON", export: "Code", diagnostics: "Issues", actions: "Actions" };
 
 export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed, brand }: { brand: BrandId; model: Model; tab: DockTab; onTab: (t: DockTab) => void; tabs: readonly DockTab[]; source: SourceProps; live: boolean; speed: Speed; onSpeed: (s: Speed) => void }) {
   const counts: Partial<Record<DockTab, number>> = {
@@ -86,7 +86,7 @@ export function Dock({ model, tab, onTab, tabs, source, live, speed, onSpeed, br
         {tab === "diagnostics" ? <DiagnosticsPanel model={model} /> : null}
         {tab === "actions" ? <ActionsPanel model={model} /> : null}
         {tab === "export" ? <ExportPanel model={model} brand={brand} /> : null}
-        {tab === "nodes" ? <NodesPanel model={model} /> : null}
+        {tab === "nodes" ? <ExplainPanel model={model} /> : null}
       </div>
     </section>
   );
@@ -248,7 +248,10 @@ function EventsPanel({ model, live, speed, onSpeed }: { model: Model; live: bool
 
 function DataPanel({ model }: { model: Model }) {
   const message = model.message;
-  const [picked, setPicked] = useState<string | undefined>();
+  // It opens on what the explained part reads, rather than on the first key there is.
+  const read =
+    (model.shown ? model.frames.find((f) => f.surfaceId === model.shown!.surfaceId)?.nodes[model.shown.nodeId]?.bindings[0]?.dataPointer : undefined) ?? model.frames.flatMap((f) => Object.values(f.nodes)).find((n) => n.bindings.length > 0)?.bindings[0]?.dataPointer;
+  const [picked, setPicked] = useState<string | undefined>(read);
   const written = model.position > 0 ? (model.steps[model.position - 1]?.wrote ?? []) : [];
   const dependents = useMemo(() => {
     if (picked === undefined) return [];
@@ -421,7 +424,7 @@ function ActionsPanel({ model }: { model: Model }) {
 function ExportPanel({ model, brand }: { model: Model; brand: BrandId }) {
   const [kind, setKind] = useState<ExportKind>("react");
   const all = model.steps.flatMap((s) => s.diagnostics);
-  const text = exportScenario(kind, model.scenario, all, model.registered, brand === "default" ? undefined : brand);
+  const text = exportScenario(kind, model.scenario, all, actionsIn(model.scenario), brand === "default" ? undefined : brand);
   return (
     <div className="source">
       <div className="toolbar">
@@ -429,8 +432,9 @@ function ExportPanel({ model, brand }: { model: Model; brand: BrandId }) {
           {(
             [
               ["react", "React"],
-              ["jsonl", "JSONL events"],
-              ["vitest", "Vitest test"],
+              ["replay", "Replay"],
+              ["jsonl", "Events"],
+              ["vitest", "Test"],
             ] as const
           ).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -439,7 +443,7 @@ function ExportPanel({ model, brand }: { model: Model; brand: BrandId }) {
           ))}
         </div>
         <span className="quiet">
-          {kind === "vitest" ? "Pins the exact decisions the engine made." : kind === "jsonl" ? "One protocol event per line, ready to replay." : "The scenario as a host would wire it."}
+          {kind === "vitest" ? "A Vitest test that pins what the engine decided." : kind === "jsonl" ? "One event per line, as JSONL." : kind === "replay" ? "The same answer, streamed event by event." : "All it takes to draw this answer."}
         </span>
         <span className="spacer" />
         <CopyButton text={text} label="Copy" />

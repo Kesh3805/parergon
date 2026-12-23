@@ -7,14 +7,14 @@ const TYPES = GROUPS.flatMap((g) => g.types);
 test.describe("catalog", () => {
   // In parts, so they are scanned side by side: every component in one test takes minutes on a slow machine.
   const PARTS = 4;
-  for (const theme of ["Light theme", "Dark theme"]) for (let part = 0; part < PARTS; part++) {
-    test(`every component renders a valid example, with no axe violations, ${theme.toLowerCase()}, part ${part + 1} of ${PARTS} (PRD §14)`, async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) for (let part = 0; part < PARTS; part++) {
+    test(`every component renders a valid example, with no axe violations, ${theme} theme, part ${part + 1} of ${PARTS} (PRD §14)`, async ({ page }) => {
       test.setTimeout(180_000);
       await page.goto("/#c=Kpi");
       const items = page.getByRole("navigation", { name: "Components" }).locator("section").getByRole("listitem");
       await expect(items).toHaveCount(TYPES.length);
       const names = await items.locator("b").allTextContents();
-      await page.getByRole("button", { name: theme, exact: true }).click();
+      await page.emulateMedia({ colorScheme: theme });
       // The whole page once; after that only what a choice changes. The list is the same each time.
       expect(await axe(page)).toEqual([]);
       for (const name of names.filter((_, i) => i % PARTS === part)) {

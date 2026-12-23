@@ -2,10 +2,12 @@
  * Deterministic intent rules (PRD §8). Rules run over manifest entries (descriptors), never prose.
  *
  * Eligibility:
- * - TREND: a usable `series` with a valid, strictly ascending time field, a descriptor unit that no
- *   row-level unit contradicts, ≥ 2 rows and ≥ 1 numeric measure. A single row stays a table.
+ * - TREND: a usable `series` with a valid, strictly ascending or descending time field, one unit for everything on
+ *   the axis, ≥ 2 rows and ≥ 1 numeric measure. A single row stays a table. A measure drawn alone is
+ *   in its own unit whether or not anyone has named it; several need a descriptor unit in common.
  * - BREAKDOWN (parts of a whole): a usable answer-role `table` with exactly one measure, every value
- *   present and ≥ 0, one consistent descriptor unit, 2–6 rows and a unique category field.
+ *   present and ≥ 0, one consistent descriptor unit, 2–6 rows, a unique category field, and no
+ *   `whole: false` from the host.
  * - COMPARISON: a usable `table` (or a `series` that is not trend-eligible) with ≥ 2 rows, ≥ 1
  *   measure and no mixed units.
  * - PLAN: a usable `list` whose items have a label field and a boolean status or a date field.
@@ -27,6 +29,11 @@ export const MAX_BREAKDOWN_CATEGORIES = 6;
 
 const field = (entry: ManifestEntry, name: string): ManifestField | undefined => entry.fields?.find((f) => f.name === name);
 
+/** Everything drawn on one axis is known to be in one unit. */
+export function sharesUnit(entry: ManifestEntry): boolean {
+  return entry.units !== "mixed" && (entry.unit !== undefined || entry.measures?.length === 1);
+}
+
 export function isTrendEligible(entry: ManifestEntry): boolean {
   return (
     entry.usable &&
@@ -34,9 +41,8 @@ export function isTrendEligible(entry: ManifestEntry): boolean {
     entry.kind === "series" &&
     entry.time !== undefined &&
     entry.time.valid &&
-    entry.time.ordered &&
-    entry.unit !== undefined &&
-    entry.units === "uniform" &&
+    (entry.time.ordered || entry.time.reversed) &&
+    sharesUnit(entry) &&
     (entry.rowCount ?? 0) >= 2 &&
     (entry.measures?.length ?? 0) >= 1
   );
@@ -51,7 +57,7 @@ export function categoryField(entry: ManifestEntry): string | undefined {
 
 export function isBreakdownEligible(entry: ManifestEntry): boolean {
   if (!entry.usable || entry.status !== "ok" || entry.kind !== "table" || entry.role !== "answer") return false;
-  if (entry.unit === undefined || entry.units !== "uniform") return false;
+  if (entry.unit === undefined || entry.units !== "uniform" || entry.whole === false) return false;
   const rows = entry.rowCount ?? 0;
   if (rows < 2 || rows > MAX_BREAKDOWN_CATEGORIES) return false;
   const measures = entry.measures ?? [];

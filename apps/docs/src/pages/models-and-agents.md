@@ -65,7 +65,9 @@ In Next.js, server code cannot read a catalog, because components belong to the 
 
 ::example ai-sdk
 
-It reads the message as it stands, so call it again as the message grows.
+`toolDescriptors` finds each call by the name of its tool, so you never write a call id. If a tool is called twice, both results are shown, and the second is numbered. Results of tools you did not trust are never described.
+
+Both read the message as it stands, so call them again as the message grows.
 
 ## From an A2UI agent
 

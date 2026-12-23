@@ -24,6 +24,7 @@
   --primary: #15181a;
   --on-primary: #ffffff;
   --accent: #7c1023;
+  --mark: #7c1023;
   --accent-text: #7c1023;
   --accent-wash: rgb(124 16 35 / 0.08);
   --refused: #873400;
@@ -67,7 +68,8 @@
   --ink: #edf0f1;
   --ink-2: #c9d0d3;
   --muted: #a6b0b4;
-  --frame: #7c1226;
+  --frame: #94203a;
+  --mark: #dc5a73;
   --line: rgb(255 255 255 / 0.1);
   --line-2: rgb(255 255 255 / 0.16);
   --field: rgb(255 255 255 / 0.38);
@@ -370,8 +372,10 @@ html.resizing * {
 }
 .studio .logo {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
+  fill: var(--mark);
+  stroke: none;
 }
 .brand-sub {
   color: var(--muted);
@@ -723,6 +727,8 @@ html.resizing * {
   font-size: 11px;
 }
 .code-out {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   height: 100%;
 }
 
@@ -1748,7 +1754,6 @@ kbd {
 .studio.compact .preview-head .seg[aria-label="Preview width"],
 .studio.compact .top .label,
 .studio.compact .split-handle,
-.studio.compact .tagline,
 .studio.compact .readout {
   display: none;
 }
@@ -2021,14 +2026,14 @@ kbd {
   padding: 0;
   list-style: none;
 }
-/* A plain frame marks the answer the devtools are reading. The others lie on the wall without one. */
+/* A thin frame marks the answer the devtools are reading. The others lie on the wall without one. */
 .frame {
-  --band: 10px;
+  --band: 3px;
   position: relative;
   min-width: 0;
   padding: clamp(18px, 4cqi, 32px) clamp(18px, 5cqi, 40px) 14px;
   border: var(--band) solid transparent;
-  border-radius: 40px;
+  border-radius: 34px;
   transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
 .frame:has(.answer[data-active]) {
@@ -2658,8 +2663,8 @@ kbd {
 }
 .catalog-stage {
   padding: 32px;
-  border: 10px solid var(--frame);
-  border-radius: 40px;
+  border: 3px solid var(--frame);
+  border-radius: 34px;
   background: var(--canvas);
   transition: border-color var(--fast) var(--ease);
 }
@@ -2851,9 +2856,9 @@ kbd {
 .studio .to-bottom {
   grid-area: 2 / 1;
   align-self: end;
-  justify-self: center;
+  justify-self: end;
   z-index: 3;
-  margin: 0 0 18px;
+  margin: 0 max(38px, calc((100% - 820px) / 2 + 18px)) 18px 0;
   display: grid;
   place-items: center;
   width: 34px;
@@ -2920,13 +2925,20 @@ kbd {
   clip: rect(0 0 0 0);
 }
 
-.tagline {
+/* What can be done with an answer, said above it while there is room. */
+.tip {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-@media (max-width: 1599px) {
-  .tagline {
+.chat-head {
+  container-type: inline-size;
+}
+@container (max-width: 700px) {
+  .tip {
     display: none;
   }
 }
@@ -2943,17 +2955,15 @@ kbd {
   display: none;
 }
 
-/* A phone has one row for the header: the theme and the shortcuts are in Search. */
+/* A phone has one row for the header: the theme is in Search. */
 @media (max-width: 660px) {
-  .studio.compact .top .seg.icons,
-  .studio.compact .top .help-btn {
+  .studio.compact .top .theme {
     display: none;
   }
 }
 @media (max-width: 560px) {
   .frame {
-    --band: 8px;
-    border-radius: 32px;
+    border-radius: 28px;
   }
 }
 .studio.compact .cmdk {
@@ -3024,14 +3034,14 @@ kbd {
 }
 
 /* Everything in the bars is a pill, as the switches beside it are, and sits on the page. */
-.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, .help-btn, select) {
+.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, .theme, select) {
   border-radius: 999px;
 }
-.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, select) {
+.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, .theme, select) {
   background-color: var(--panel);
   box-shadow: var(--lifted);
 }
-.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle):hover:not(:disabled) {
+.studio :is(.top, .chat-head) :is(.new-chat, .cmdk, .toggle, .theme):hover:not(:disabled) {
   background-color: var(--hover);
 }
 .studio :is(.top, .chat-head) .toggle.on,
@@ -3107,8 +3117,7 @@ kbd {
 @media (max-width: 560px) {
   .catalog-stage {
     padding: 18px 16px;
-    border-width: 8px;
-    border-radius: 32px;
+    border-radius: 28px;
   }
 }
 
@@ -3252,4 +3261,286 @@ textarea.prompt-input {
   .studio.compact .spaces {
     margin-inline-start: 0;
   }
+}
+
+/* ---------- Explain: where one part of an answer came from ---------- */
+.explain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 20px 14px 24px;
+}
+.explain .nodes > h3 {
+  margin: 0 12px 6px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.explain .nodes {
+  padding: 0;
+}
+.explain > aside + .nodes {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.insp-title {
+  min-height: 40px;
+  padding: 0 12px;
+}
+.insp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.insp-title h2 {
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.insp-title .pill {
+  margin-inline-start: 0;
+}
+.studio .insp-title .reveal {
+  flex: none;
+  margin: 0;
+}
+.insp-head {
+  position: static;
+  height: auto;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+}
+.insp-empty {
+  max-width: 52ch;
+  margin: 8px 12px 14px;
+  color: var(--ink-2);
+}
+.insp-section {
+  padding: 14px 12px;
+}
+.all > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0 0 6px 12px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.all > summary::-webkit-details-marker {
+  display: none;
+}
+.all > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--fast) var(--ease);
+}
+.all[open] > summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+/* The path of a value, top to bottom: a line runs from the data to what is drawn. */
+.story {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 12px 12px 10px;
+  padding: 0;
+  list-style: none;
+}
+.story > li {
+  position: relative;
+  padding: 7px 0 7px 26px;
+}
+.story > li::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 1px;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.story > li:last-child::before {
+  background: var(--accent);
+}
+.story > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: -22px;
+  left: 5px;
+  width: 1px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.story p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.story em {
+  font-style: normal;
+}
+.story b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.story code {
+  color: var(--ink);
+  font-size: 13px;
+}
+.story small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.story p > span {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.story strong {
+  flex: none;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.rows {
+  width: 100%;
+  margin: 8px 0 4px;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--canvas);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.studio[data-theme="dark"] .rows {
+  background: var(--stage);
+}
+.rows :is(th, td) {
+  padding: 5px 14px;
+  text-align: start;
+  transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+.rows th {
+  padding-top: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.rows tr:last-child td {
+  padding-bottom: 9px;
+}
+.rows tbody th {
+  width: 34%;
+  padding-top: 5px;
+  vertical-align: top;
+}
+.rows tbody tr:first-child:not(thead + tbody > tr) > * {
+  padding-top: 9px;
+}
+.rows [data-number] {
+  text-align: end;
+}
+.rows [data-out] td {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+.rows td[data-read] {
+  background: var(--accent-wash);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.followers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.studio .followers button {
+  border-radius: 999px;
+}
+
+/* The list of parts says what each one shows now. */
+.tree-row {
+  gap: 10px;
+}
+.tree-id {
+  font: 13px var(--sans);
+}
+.tree-row .row-end {
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 12px;
+}
+.tree-value {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.card-note {
+  margin: 14px 12px 0;
+}
+
+/* An outline stands clear of what it is round. */
+.outline:is(.selected, .peek),
+.xray {
+  box-sizing: content-box;
+  margin: -7px -9px;
+  padding: 7px 9px;
+}
+/* Pointing at a part, from either side, outlines it in the answer. */
+.outline.peek,
+.xray.soft {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.outline.selected {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-wash);
+}
+.drawer .inspector {
+  padding: 4px 6px 16px;
+}
+
+/* A theme change is one picture replacing another, not every colour on its own way. */
+.repainting .studio,
+.repainting .studio * {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
 }

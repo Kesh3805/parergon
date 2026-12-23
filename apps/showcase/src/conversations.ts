@@ -84,9 +84,9 @@ const about: Conversation = {
       id: "about",
       status: "complete",
       parts: [
-        text("intro", "Parergon is a React SDK for showing AI answers as **real interface**: charts, tables, forms and controls that arrive while the text streams.\n\nThe model never sends code to run. It names components from your catalog and points at your data, so the figures in a chart, table or KPI come from your app and not from the model. Here is one answer, seen from each side:"),
+        text("intro", "Parergon is a React SDK that turns AI responses into **interfaces**: charts, tables, forms and controls that arrive while the text streams.\n\nThe model never sends code to run. It names your components and points at your data, so every figure in a chart, table or KPI comes from your app."),
         surface("demo", "tabs", {
-          tabs: { type: "Tabs", props: { labels: ["What people see", "What the model sends", "What you write"], stateKey: "side" }, children: ["result", "spec", "usage"] },
+          tabs: { type: "Tabs", props: { labels: ["Interface", "Model sends", "You write"], stateKey: "side" }, children: ["result", "spec", "usage"] },
           ...result,
           spec: { type: "CodeBlock", props: { code: spec, language: "json", title: "Surface nodes" } },
           usage: { type: "CodeBlock", props: { code: usage, language: "tsx", title: "Answer.tsx" } },
@@ -141,9 +141,8 @@ const business: Conversation = {
       id: "analysis",
       status: "complete",
       parts: [
-        text("intro", "Second-quarter sales grew, and West drove most of the gain. Switch the period and every figure below follows, the ones in the sentence included."),
         surface("q", "root", {
-          root: { type: "Card", props: {}, children: ["period", "said", "total", "kpis", "trend", "regions"] },
+          root: { type: "Card", props: {}, children: ["period", "total", "kpis", "said", "trend", "regions"] },
           said: { type: "Statement", props: { text: "{quarter} brought in {revenue}, a change of {change} on the quarter before, from {orders} orders. {region} sold the most.", units: { revenue: "USD", change: "%" }, values: { quarter: said("name"), revenue: { path: "/months", pipe: [...inPeriod, { sum: "revenue" }] }, change: said("percent"), orders: { path: "/months", pipe: [...inPeriod, { sum: "orders" }] }, region: said("top") } } },
           total: { type: "Total", props: { label: "Revenue", unit: "USD", partWord: "month", name: "month", value: "revenue", parts: { path: "/months", pipe: inPeriod } } },
           period: { type: "Segmented", props: { label: "Period", stateKey: "period", options: [{ label: "Q2 2026", value: "Q2" }, { label: "Q1 2026", value: "Q1" }], defaultValue: "Q2" } },
@@ -153,6 +152,8 @@ const business: Conversation = {
           trend: { type: "LineChart", props: { title: "Revenue by month", unit: "USD", x: "month", xLabel: "Month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months", pipe: inPeriod } } },
           regions: { type: "Ranking", props: { title: "Revenue by region, against the quarter before", label: "region", value: "revenue", unit: "USD", change: "change", changeUnit: "%", data: { path: "/regions", pipe: inPeriod } } },
         }),
+        // True of the rows above whichever quarter is chosen: West +165,000, North +40,000, South +12,000.
+        text("why", "From the first quarter to the second, **West** added more than North and South put together."),
       ],
     },
   },
@@ -187,7 +188,7 @@ const learning: Conversation = {
       id: "learning",
       status: "complete",
       parts: [
-        text("concept", "With **simple interest** you earn the same amount every year, because interest is paid only on what you put in. With **compound interest**, each year's interest is added to the balance, so next year you earn interest on the interest too.\n\nThe gap is small at first and then widens quickly. Move the sliders to see it."),
+        text("concept", "**Simple interest** is paid only on what you put in. **Compound interest** is paid on the interest you have earned too, so the gap starts small and then widens quickly."),
         surface("calc", "root", {
           root: { type: "Card", props: {}, children: ["worth", "chart", "controls"] },
           controls: { type: "Grid", props: { columns: 2 }, children: ["rate", "years"] },
@@ -378,7 +379,7 @@ const compatibility: Conversation = {
     message: fromUIMessage(uiMessage, { trustedTools: ["findLateOrders"] }),
     descriptors: [
       { path: "/tools/call_1/late", kind: "metric", label: "Late orders", provenance: { source: "Sample order data" } },
-      { path: "/tools/call_1/orders", kind: "table", label: "Late orders", key: "id", provenance: { source: "Sample order data" } },
+      { path: "/tools/call_1/orders", kind: "table", label: "Days late, by order", key: "id", provenance: { source: "Sample order data" } },
     ],
   },
 };
@@ -444,7 +445,7 @@ const travel: Conversation = {
   },
 };
 
-export const CONVERSATIONS: readonly Conversation[] = [about, business, travel, learning, decision, technical, compatibility];
+export const CONVERSATIONS: readonly Conversation[] = [business, travel, learning, decision, technical, compatibility, about];
 
 /** The offline reply for questions no recorded answer matches. */
 export const OFFLINE: Answer = {

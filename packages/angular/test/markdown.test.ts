@@ -52,7 +52,7 @@ it("loads no image unless its origin is allowed", async () => {
 
 it("puts tables in a named scroll region, and gives task boxes a name", async () => {
   const c = html(await show("| Region | Revenue |\n| - | -: |\n| North | $1.9M |\n\n- [x] Closed\n- [ ] Audited"));
-  expect(c.querySelector(".prg-scroll[role=region][aria-label=Table] > table")).not.toBeNull();
+  expect(c.querySelector(".prg-scroll[role=region][aria-label='Table: Region, Revenue'] > table")).not.toBeNull();
   expect([...c.querySelectorAll("td")].map((td) => td.getAttribute("style"))).toEqual([null, "text-align: right;"]);
   expect([...c.querySelectorAll("input[type=checkbox]")].map((i) => [i.getAttribute("aria-label"), i.hasAttribute("disabled")])).toEqual([["Done", true], ["Not done", true]]);
   const result = await axe.run(c, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });

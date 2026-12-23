@@ -120,7 +120,8 @@ function bodyOf(page: Page): Rendered {
 }
 
 const icon = (d: string) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
-const LOGO = `<svg class="logo" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#7c1023"/><rect x="11" y="11" width="42" height="42" rx="9" fill="#fff"/><rect x="19" y="32" width="6" height="11" rx="1.5" fill="#e6c1c7"/><rect x="29" y="26" width="6" height="17" rx="1.5" fill="#c3707f"/><rect x="39" y="19" width="6" height="24" rx="1.5" fill="#7c1023"/><rect x="17" y="44.5" width="30" height="2.5" rx="1.25" fill="#15181a"/></svg>`;
+/** A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */
+const LOGO = `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z"/></svg>`;
 const GLASS = "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5";
 
 function rail(current: string): string {

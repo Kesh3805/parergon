@@ -90,7 +90,7 @@ function inferFields(rows: readonly unknown[]): ManifestField[] {
       else if (a.type !== t) {
         // A date-like string column with a plain string is a string column.
         if ((a.type === "date" && t === "string") || (a.type === "string" && t === "date")) t = "string";
-        else t = "mixed";
+        else t = t === "other" || a.type === "other" ? "other" : "mixed";
         a.type = t;
       }
     }
@@ -103,53 +103,27 @@ function inferFields(rows: readonly unknown[]): ManifestField[] {
   });
 }
 
-function timeOrder(rows: readonly unknown[], field: string): { valid: boolean; ordered: boolean } {
-  let kind: "number" | "string" | undefined;
-  let length = -1;
-  let previous: number | string | undefined;
-  let ordered = true;
-  for (const row of rows) {
-    const value = read(row, field);
-    if (typeof value === "number" && Number.isFinite(value)) {
-      if (kind === "string") return { valid: false, ordered: false };
-      kind = "number";
-    } else if (isDateLike(value)) {
-      if (kind === "number") return { valid: false, ordered: false };
-      if (length !== -1 && value.length !== length) return { valid: false, ordered: false };
-      kind = "string";
-      length = value.length;
-    } else {
-      return { valid: false, ordered: false };
-    }
-    if (previous !== undefined && !(previous < value)) ordered = false;
-    previous = value;
-  }
-  return { valid: rows.length > 0, ordered: ordered && rows.length > 0 };
+const NO_TIME = { valid: false, ordered: false, reversed: false };
+
+/** Times that can be compared: all numbers, or dates all written to the same length. */
+function timeOrder(rows: readonly unknown[], field: string): typeof NO_TIME {
+  const values = rows.map((row) => read(row, field)) as (number | string)[];
+  const same = values.every((v) => Number.isFinite(v)) || values.every((v) => isDateLike(v) && v.length === String(values[0]).length);
+  if (values.length === 0 || !same) return NO_TIME;
+  const every = (test: (a: number | string, b: number | string) => boolean) => values.every((v, i) => i === 0 || test(values[i - 1]!, v));
+  return { valid: true, ordered: every((a, b) => a < b), reversed: values.length > 1 && every((a, b) => a > b) };
 }
 
 /** Compares row-level `unit` strings without recording them. */
 function rowUnits(rows: readonly unknown[], descriptorUnit: string | undefined): "uniform" | "mixed" | "none" {
-  let seen: string | undefined = descriptorUnit;
-  let any = false;
-  for (const row of rows) {
-    const value = read(row, "unit");
-    if (typeof value !== "string") continue;
-    any = true;
-    if (seen === undefined) seen = value;
-    else if (seen !== value) return "mixed";
-  }
-  return descriptorUnit !== undefined || any ? "uniform" : "none";
+  const units = new Set([descriptorUnit, ...rows.map((row) => read(row, "unit"))].filter((u) => typeof u === "string"));
+  return units.size > 1 ? "mixed" : units.size ? "uniform" : "none";
 }
 
-function keyUniqueness(rows: readonly unknown[], key: string): { present: boolean; unique: boolean } {
-  const seen = new Set<string | number | boolean>();
-  for (const row of rows) {
-    const value = read(row, key);
-    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return { present: false, unique: false };
-    if (seen.has(value)) return { present: true, unique: false };
-    seen.add(value);
-  }
-  return { present: true, unique: true };
+/** Whether a field names each row once; undefined when some row has no plain value there. */
+function isUnique(rows: readonly unknown[], key: string): boolean | undefined {
+  const values = rows.map((row) => read(row, key));
+  return values.every((v) => /string|number|boolean/.test(typeof v)) ? new Set(values).size === values.length : undefined;
 }
 
 export function buildManifest(data: unknown, descriptors: readonly DataDescriptor[], options: ManifestOptions = {}): Manifest {
@@ -198,14 +172,17 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
 
     const common = { index, path, kind, role, label, unit, factId, provenance, duplicateOf, units: unit !== undefined ? ("uniform" as const) : ("none" as const) };
     const finish = (status: EntryStatus, extra: { readonly [K in keyof ManifestEntry]?: ManifestEntry[K] | undefined } = {}): void => {
-      const presentable = status !== "missing" && status !== "invalid";
-      entries.push(defined({ ...common, ...extra, status, usable: presentable && duplicateOf === undefined }) as ManifestEntry);
+      entries.push(defined({ ...common, ...extra, status, usable: status !== "missing" && status !== "invalid" && duplicateOf === undefined }) as ManifestEntry);
+    };
+
+    const fail = (message: string, code?: DiagnosticCode, severity?: DiagnosticSeverity): void => {
+      say(message, code, severity);
+      finish("invalid");
     };
 
     const resolution = resolvePointer(data, path, options.annotations);
     if (resolution.state === "invalid") {
-      say(`: data could not be read (${resolution.reason})`, "value.invalid", "error");
-      finish("invalid");
+      fail(`: data could not be read (${resolution.reason})`, "value.invalid", "error");
       continue;
     }
     if (resolution.state === "missing") {
@@ -220,12 +197,9 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
         continue;
       }
       const value = resolution.value;
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        say(": a metric must be a finite number", "value.invalid");
-        finish("invalid", { valueType: typeOf(value) });
-        continue;
-      }
-      finish("ok", { valueType: "number" });
+      const isFinite = Number.isFinite(value);
+      if (!isFinite) say(": a metric must be a finite number", "value.invalid");
+      finish(isFinite ? "ok" : "invalid", { valueType: typeOf(value) });
       continue;
     }
 
@@ -238,25 +212,25 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     const value = resolution.value;
     const problem = checkJsonValue(value, limits);
     if (problem !== undefined) {
-      say(`: data is not JSON-like or exceeds limits (${problem})`, "data.invalid", "error");
-      finish("invalid");
+      fail(`: data is not JSON-like or exceeds limits (${problem})`, "data.invalid", "error");
       continue;
     }
 
+    const declaredMeasures = stringList(raw["measures"]);
     if (kind === "record") {
       if (!isPlainObject(value)) {
-        say(": a record must be an object");
-        finish("invalid");
+        fail(": a record must be an object");
         continue;
       }
-      finish("ok", { fields: inferFields([value]) });
+      const fields = inferFields([value]);
+      // The unit of a record belongs to the fields that were named for it, and to no other.
+      finish("ok", { fields, measures: declaredMeasures && fields.filter((f) => f.type === "number" && declaredMeasures.includes(f.name)).map((f) => f.name) });
       continue;
     }
 
     // series | table | list: an array of plain-object rows.
     if (!Array.isArray(value) || !value.every((row) => isPlainObject(row))) {
-      say(`: a ${kind} must be an array of objects`);
-      finish("invalid");
+      fail(`: a ${kind} must be an array of objects`);
       continue;
     }
     const rows = value as readonly unknown[];
@@ -268,10 +242,10 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     if (rawTime !== undefined) {
       if (isPlainObject(rawTime) && typeof rawTime["field"] === "string" && typeof rawTime["grain"] === "string" && GRAINS.has(rawTime["grain"])) {
         const field = rawTime["field"];
-        const order = BLOCKED_KEYS.has(field) ? { valid: false, ordered: false } : timeOrder(rows, field);
+        const order = BLOCKED_KEYS.has(field) ? NO_TIME : timeOrder(rows, field);
         time = { field, grain: rawTime["grain"] as NonNullable<DataDescriptor["time"]>["grain"], ...order };
         if (!order.valid) say(": time field is absent or not date-like in some rows", "value.invalid");
-        else if (!order.ordered) say(": time values are not strictly ascending", "value.invalid");
+        else if (!order.ordered && !order.reversed) say(": time values are not strictly ascending", "value.invalid");
       } else {
         say(": malformed time declaration ignored");
       }
@@ -280,13 +254,10 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let key: string | undefined;
     let keyUnique: boolean | undefined;
     if (typeof raw["key"] === "string" && !BLOCKED_KEYS.has(raw["key"])) {
-      const check = keyUniqueness(rows, raw["key"]);
-      if (!check.present) say(": key field is missing or not scalar in some rows");
-      else {
-        key = raw["key"];
-        keyUnique = check.unique;
-        if (!check.unique) say(": key values are not unique; rows are kept separate and unkeyed");
-      }
+      keyUnique = isUnique(rows, raw["key"]);
+      if (keyUnique === undefined) say(": key field is missing or not scalar in some rows");
+      else key = raw["key"];
+      if (keyUnique === false) say(": key values are not unique; rows are kept separate and unkeyed");
     }
 
     const declaredDimensions = stringList(raw["dimensions"]);
@@ -298,7 +269,6 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       dimensions = fields.filter((f) => f.type === "string" && f.name !== time?.field && f.name !== "unit").map((f) => f.name);
     }
 
-    const declaredMeasures = stringList(raw["measures"]);
     let measures: string[];
     if (declaredMeasures) {
       measures = declaredMeasures.filter((m) => fieldMap.get(m)?.type === "number");
@@ -310,7 +280,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     }
 
     const uniqueFields = fields
-      .filter((f) => !f.nullable && (f.type === "string" || f.type === "number" || f.type === "date") && keyUniqueness(rows, f.name).unique)
+      .filter((f) => !f.nullable && f.type !== "boolean" && isUnique(rows, f.name))
       .map((f) => f.name);
 
     finish("ok", {
@@ -323,6 +293,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       key,
       keyUnique,
       time,
+      whole: raw["whole"] !== false && undefined,
     });
   }
 

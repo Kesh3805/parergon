@@ -27,6 +27,10 @@ Three things happened there:
 2. `descriptors` told Parergon that `/total` is a figure in US dollars. With no model involved, it chose a KPI.
 3. The line under the figure is your `provenance`, word for word. Leave it out and nothing is claimed.
 
+## Let it describe the data
+
+When you only want to see something, skip the description: `descriptors={describeData(result)}`, from `@parergon/react/describe`, works it out from names and values. [What it reads, and what it leaves out](/automatic).
+
 ## See what was refused
 
 Pass `onDiagnostic` while you build. Anything the engine turns down is reported there with a code and a reason. Where a plan was refused, your readers see "Part of this answer could not be shown."

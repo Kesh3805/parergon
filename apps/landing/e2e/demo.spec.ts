@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const axe = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
+const axe = async (page: Page, within = "html") => (await new AxeBuilder({ page }).include(within).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
 const QUESTIONS = { "How did sales do?": "$2,747,000", "Plan a Lisbon trip": "2 h 45 min", "Find me a tent": "Save $36", "Is everything up?": "99.94%" };
 const work = (page: Page) => page.locator(".work");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
@@ -36,21 +36,154 @@ test("an answer arrives a piece at a time, and a new question stops the last", a
   await expect(work(page)).not.toContainText("tent");
 });
 
-test("the layout follows the shape of the data, and says why", async ({ page }) => {
+test("your own JSON is drawn as you type it, and it says why", async ({ page }) => {
   await page.goto("/");
-  const picks = page.locator(".picks");
+  const own = page.locator(".own");
+  const live = own.locator(".live");
+  const found = own.getByRole("status");
   for (const [name, says, drawn] of [
-    ["Six months", "It draws a line chart", ".prg-surface svg path"],
-    ["Months out of order", "It draws a table", "table:visible"],
-    ["Three regions", "It draws a donut", ".prg-surface svg"],
-    ["Eight stores", "It draws bars and a table", "table:visible"],
-    ["A to-do list", "It draws a checklist", ".prg-surface li"],
-    ["One figure", "It draws a figure", ".prg-surface"],
+    ["Energy use", "line chart", ".prg-surface svg path"],
+    ["Energy use", "bars and table", "table:visible"],
+    ["An order", "list of facts", "table:visible"],
+    ["API health", "7 rows, with dates in order", ".prg-surface svg path"],
+    ["A to-do list", "checklist", ".prg-surface li"],
+    ["Dates out of order", "not in order, so no line", "table:visible"],
   ] as const) {
     await press(page, name);
-    await expect(picks.getByRole("status")).toContainText(says);
-    await expect(picks.locator(`.live ${drawn}`).first()).toBeVisible();
+    await expect(found).toContainText(says);
+    await expect(live.locator(drawn).first()).toBeVisible();
   }
+  const box = own.getByRole("textbox", { name: "Your JSON" });
+  await box.fill('{"currency":"EUR","revenue":1250,"orders":31}');
+  await expect(live).toContainText("€1,250");
+  await expect(live).toContainText("31");
+  await expect(live).not.toContainText("€31");
+  // Half-typed text keeps the last picture and says what is wrong.
+  await box.press("End");
+  await box.press("Backspace");
+  await expect(found).toHaveText("Line 1: This { is never closed.");
+  await expect(live).toContainText("€1,250");
+  await box.fill('["a","b"]');
+  await expect(found).toContainText("nothing in it to draw");
+  await box.fill('[{"shop":"A","sold":3},{"shop":"B","sold":5}]');
+  await own.getByRole("button", { name: "Descriptors" }).click();
+  await expect(live).toContainText('"measures": ["sold"]');
+  await own.getByRole("button", { name: "Code" }).click();
+  await expect(live).toContainText("describeData(result)");
+  await own.getByRole("button", { name: "Clear" }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("");
+  await own.getByRole("button", { name: "Preview" }).click();
+  await expect(live).toContainText("Paste some JSON, or pick a sample.");
+});
+
+test("what a button put in the box can be taken back, with the keys or without", async ({ page }) => {
+  await page.goto("/");
+  const own = page.locator(".own");
+  const box = page.locator("#json");
+  const mine = `[${Array.from({ length: 6 }, (_, i) => `{"shop":"Shop ${i}","sold":${i}}`).join(",")}]`;
+  await box.fill(mine);
+  await own.getByRole("button", { name: "Format" }).click();
+  await expect(box).toHaveValue(/^\[\n {2}\{"shop": "Shop 0", "sold": 0\},\n/);
+  await expect(own.getByRole("button", { name: "Format" })).toHaveCount(0);
+  await press(page, "An order");
+  await expect(box).toHaveValue(/A-2291/);
+  // The focus is on the sample button, and the keys still work.
+  await page.keyboard.press("Control+z");
+  await expect(box).toHaveValue(/Shop 5/);
+  await page.keyboard.press("Control+z");
+  await expect(box).toHaveValue(mine);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(box).toHaveValue(/^\[\n/);
+  // What is typed is taken back by the browser, and then the button is.
+  await box.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.type("x");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect(box).toHaveValue(mine);
+  await own.getByRole("button", { name: "Clear" }).click();
+  await own.getByRole("button", { name: "Undo" }).click();
+  await expect(box).toHaveValue(mine);
+  await expect(box).toBeFocused();
+  // Tab leaves the box.
+  await page.keyboard.press("Tab");
+  await expect(box).not.toBeFocused();
+});
+
+test("the mistake is marked, and marking it moves no letter", async ({ page }) => {
+  await page.goto("/");
+  const box = page.locator("#json");
+  await box.fill('{\n  "a": 1\n  "b": 2\n}');
+  await expect(page.locator(".editor .off")).toHaveText('"b"');
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  expect(await page.locator(".editor pre code").evaluate((el) => el.textContent)).toBe('{\n  "a": 1\n  "b": 2\n}\n');
+  const [layer, typed] = await page.evaluate(() => [".editor pre", "#json"].map((s) => document.querySelector(s)!.getBoundingClientRect().height));
+  expect(layer).toBe(typed);
+});
+
+test("a long text is typed in without a wait, and its table stays in its card", async ({ page }) => {
+  await page.goto("/");
+  const rows = JSON.stringify(Array.from({ length: 900 }, (_, i) => ({ id: i, name: `Customer ${i}`, email: `c${i}@example.com`, active: i % 2 === 0, total: i * 13.5, city: "Oslo" })));
+  await page.locator("#json").evaluate((el: HTMLTextAreaElement, value) => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, rows);
+  await expect(page.locator(".own .found")).toContainText("900 rows, too many for bars");
+  expect((await page.locator(".own .live").boundingBox())!.height).toBeLessThan(800);
+  const slowest = await page.locator("#json").evaluate(async (el: HTMLTextAreaElement) => {
+    el.focus();
+    const waits: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const from = performance.now();
+      document.execCommand("insertText", false, " ");
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+      waits.push(performance.now() - from);
+    }
+    return waits.sort((a, b) => a - b)[5]!;
+  });
+  // It is about 16 ms on a quiet machine. This leaves room for a busy one.
+  expect(slowest).toBeLessThan(120);
+});
+
+test("the descriptors and the code can be copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await press(page, "Descriptors");
+  await press(page, "Copy the descriptors");
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))[0]).toMatchObject({ path: "/total_cost", kind: "metric", unit: "GBP" });
+  await press(page, "Code");
+  await press(page, "Copy the code");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("describeData(result)");
+});
+
+test("on a phone, the data and the first figure drawn from it are on one screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#own");
+  const figure = page.locator(".own .live").getByText("£412.60");
+  await page.locator(".own").evaluate((el) => el.scrollIntoView());
+  const seen = async () => (await figure.boundingBox())!;
+  expect((await seen()).y + (await seen()).height).toBeLessThan(700);
+  const box = page.locator("#json");
+  const before = (await page.locator(".editor").boundingBox())!.height;
+  await box.focus();
+  await expect.poll(async () => (await page.locator(".editor").boundingBox())!.height).toBeGreaterThan(before + 100);
+  // A button under the open box still takes the first press.
+  await press(page, "Descriptors");
+  await expect(page.getByRole("button", { name: "Descriptors", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await page.locator(".editor").boundingBox())!.height).toBe(before);
+});
+
+test("pasted JSON is sent nowhere, and no markup in it runs", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(r.url()));
+  await page.locator("#json").fill('{"name":"<img src=x onerror=alert(1)>","link":"javascript:alert(1)","total":7}');
+  await expect(page.locator(".own .live")).toContainText("<img src=x");
+  expect(await page.locator(".own .live img, .own .live a").count()).toBe(0);
+  expect(sent.filter((url) => !new URL(url).pathname.startsWith("/files/"))).toEqual([]);
 });
 
 for (const order of [["Compare with last year", "Break June down by product"], ["Break June down by product", "Compare with last year"]]) {
@@ -78,6 +211,8 @@ for (const order of [["Compare with last year", "Break June down by product"], [
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`every state reads well to everyone, ${colorScheme}`, async ({ page }) => {
+    // It checks every state in turn, which a busy machine does slowly.
+    test.slow();
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/");
     await press(page, "Compare with last year");
@@ -89,6 +224,28 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`text that is wrong or draws nothing reads well to everyone, ${colorScheme}`, async ({ page }) => {
+    // It checks every state in turn, which a busy machine does slowly.
+    test.slow();
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/");
+    for (const text of ['{"a": 1,}', '{"hourly":{"time":["a","b"],"temp":[4,6]}}', "[]"]) {
+      await page.locator("#json").fill(text);
+      await expect(page.locator("#found")).toContainText(/comma|yet|empty/);
+      expect(await axe(page, ".own"), text).toEqual([]);
+    }
+    await press(page, "Descriptors");
+    expect(await axe(page, ".own"), "Descriptors").toEqual([]);
+  });
+}
+
+test("what is typed can be seen when the system picks the colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  expect(await page.locator("#json").evaluate((el) => getComputedStyle(el).color)).not.toBe("rgba(0, 0, 0, 0)");
+});
 
 test("every answer fits, from the narrowest phone up", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -103,12 +260,65 @@ test("every answer fits, from the narrowest phone up", async ({ page }) => {
   }
 });
 
-test("the code on the page is what draws the first answer", async ({ page }) => {
+test("the code on the page is what draws the result beside it", async ({ page }) => {
   await page.goto("/");
-  const types = (within: string) => page.locator(`${within} .prg-surface [class^="prg-"]`).evaluateAll((all) => all.map((el) => el.className));
-  expect((await types(".work")).length).toBeGreaterThan(5);
-  expect(await types(".start .live")).toEqual(await types(".work"));
+  const start = page.locator(".start");
+  await expect(start.locator("[data-point]").first()).toHaveText("  descriptors={describeData(result)}\n");
+  // Every label in the descriptors shown is on the result beside them, and so is the total.
+  const said = JSON.parse((await start.getByRole("region", { name: "The descriptors for the sales data" }).textContent())!) as { label: string }[];
+  expect(said.length).toBe(3);
+  for (const { label } of said) await expect(start.locator(".live")).toContainText(label);
+  await expect(start.locator(".live")).toContainText("$2,747,000");
   await expect(page.locator(".work")).toContainText("Parergon picked this layout from the data.");
   await press(page, "Plan a Lisbon trip");
   await expect(page.locator(".work")).toContainText("This layout is a plan, as a model would write it.");
+});
+
+test("with more data the model types more on one side, and no more on the other", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const race = page.locator(".race");
+  const typed = race.locator('[data-lane="typed"]');
+  const drawn = race.locator('[data-lane="drawn"]');
+  // Every figure on the typed side is one the other side has too.
+  const total = { "6 months": "$2,747,000", "2 years": "$10,399,000", "5 years": "$22,413,000" };
+  const counted: number[] = [];
+  for (const [span, sum] of Object.entries(total)) {
+    await race.getByRole("button", { name: span }).click();
+    for (const side of [typed, drawn]) await expect(side).toContainText(sum);
+    counted.push(Number((await typed.locator(".clock b").innerText()).replace(/\D/g, "")));
+    expect(Number((await drawn.locator(".clock b").innerText()).replace(/\D/g, ""))).toBeLessThan(70);
+  }
+  expect(counted[2]! / counted[0]!).toBeGreaterThan(5);
+  await expect(drawn.getByRole("img")).toBeVisible();
+});
+
+test("the comparison plays by itself once, and can be played again", async ({ page }) => {
+  await page.goto("/");
+  const race = page.locator(".race");
+  const typed = race.locator('[data-lane="typed"]');
+  await race.locator(".pair").first().scrollIntoViewIfNeeded();
+  await expect(typed).toContainText("$522,000");
+  await race.getByRole("button", { name: "Play again" }).click();
+  await expect(typed).not.toContainText("$522,000");
+  await expect(race.locator('[data-lane="drawn"]')).toContainText("$2,747,000");
+  await expect(typed).toContainText("$522,000");
+});
+
+test("the comparison never plays over a choice the reader made", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto("/");
+  const race = page.locator(".race");
+  // The buttons are in view and the panels are not yet.
+  await race.locator(".trades").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + scrollY - innerHeight + 10));
+  await race.getByRole("button", { name: "2 years" }).click();
+  await race.locator(".after").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await expect(race.getByRole("button", { name: "2 years" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a list too long to draw is said to be too long", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Your JSON" }).fill(JSON.stringify(Array.from({ length: 10_001 }, (_, i) => ({ a: i }))));
+  await expect(page.locator("main")).toContainText("This is more than Parergon draws at once");
 });

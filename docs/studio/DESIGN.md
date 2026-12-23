@@ -6,7 +6,9 @@ The Studio is the playground for Parergon (PRD P11). It is a developer tool for 
 
 The Studio shares the showcase's wall, type and oxblood. It has three habits of its own.
 
-- **One frame, and it means something.** A plain oxblood frame marks the answer the devtools are reading; the others lie on the wall without one. Round a catalog example the frame turns grey while the JSON is broken and orange when the engine refuses it. The state is also said in words.
+- **The mark is a ribbon folded once into a P** (`docs/assets/logo.svg`, 23 Dec 2026). It is drawn plain in oxblood beside the name, and in white on an oxblood rounded tile where it stands alone. Two earlier marks were rejected by the product owner: a frame with chart blocks in it, and an empty frame with its opening off centre.
+- **It opens on an explanation.** The first tab shows where one figure came from: the app's rows, the ones left out, each step, and what is drawn. It is worked out by the engine from the answer on screen, so what the reader picks in the answer changes it too.
+- **One frame, and it means something.** A thin (3 px) oxblood frame marks the answer the devtools are reading; the others lie on the wall without one. Round a catalog example the frame turns grey while the JSON is broken and orange when the engine refuses it. The state is also said in words.
 - **Lists are lists.** The catalog, its text and the questions on the start screen lie straight on the wall. A name and what belongs to it are joined by dotted leaders where they used to sit in boxes. Only what can be edited or inspected is a sheet.
 - **Big, tight headings** carry the pages. Everything else stays small and calm.
 
@@ -37,20 +39,19 @@ Parergon's own layout, tokens and components were written for this project.
 ## Layout
 
 ```
-┌ header: logo ··················· + New chat · Search ⌃K · Inspect · ⌨ · ☀ ☾ ▭ ┐
+┌ header: logo ································ + New chat · Search ⌃K · ☾ ┐
 ├──────────────── chat ──────────────────┬┬──────────── devtools ──────────────┤
-│ Chat                        Rich|Text  ││ Devtools  Show revenue by region   │
-│                 ┌──────────────────────┐││ Source Nodes Events Data Issues …  │
-│                 │ Show revenue by region│││ ‹ › Event 8 of 8   0.25× 1× 4× Inst │
-│                 └──────────────────────┘││ Text      ▆ text ▆ text ▆           │
-│ (P) Revenue by region (sample data)…   ││ Surface              ▆ snapshot     │
-│     [Region ▾] [KPI] [KPI] [chart]     ││ Lifecycle ▆ start             ▆ end │
-│     [! Surface #bad refused · Why]     ││ #8 message.end complete             │
-│     8 events          In devtools Replay││ #1 message.start …    │ event JSON  │
-│ [suggested question] [suggested …]     ││                ┌ drawer: Kpi #sum ┐ │
-│ ┌ Ask about revenue, deploys… ──── ↑ ┐ ││                │ data → pipe → …  │ │
-│ Offline: recorded scenarios, no model  ││                └──────────────────┘ │
-└────────────────────────────────────────┴┴────────────────────────────────────┘
+│ Click a figure…  Inspect Brand Rich|Text ││ Explain Data Events JSON Code Issues │
+│                                        ││ Quarter revenue   Kpi #sum           │
+│  Show revenue by region                ││ o your data at /monthly      6 rows  │
+│  Revenue by region (sample data)…      ││ |   the rows, the unused crossed off │
+│     [Region v]                         ││ o keep rows where region is North    │
+│     [KPI, outlined] [KPI] [chart]      ││ o add up revenue                     │
+│     [! Surface #bad refused · Why]     ││ * drawn as Kpi             $558,750  │
+│ [suggested question] [suggested …]     ││ -----------------------------------  │
+│ ( Ask a question …                 ^ ) ││ Every part of this answer, with what │
+│ Offline: recorded scenarios, no model  ││ each one shows now                   │
+└────────────────────────────────────────┴┴──────────────────────────────────────┘
 ```
 
 - **A chat, not a player.** The left pane is a conversation. Each question gets an answer that streams into its own engine store event by event, through the same reducer path a live transport uses: forward steps dispatch only the new events, and the Parergon renderer draws the text, surfaces and refusals as they land. A short beat precedes the first event, then text arrives a few words at a time and structure lands with a pause, so an answer reads like a model streaming. There is no play or pause button. Each question is the title of its framed answer, which reads at 15.5 px / 1.6. From ChatGPT's web chat, which readers already know, come the rest: a single breathing dot shows before the first token and then rides at the end of the latest paragraph while text streams; quiet icon actions sit under each answer (Copy, Stream again, Show in devtools), shown on hover except under the latest answer; and a "scroll to the latest message" button appears at the edge of the frame when the end is out of view. Reduced motion stops the dot's breathing.
@@ -65,25 +66,25 @@ Parergon's own layout, tokens and components were written for this project.
   - the spec a model sends for the example, with Copy. From 1240 px it stays beside the example it changes.
   The list names what each component will take only from your data.
   The Image example shows its alt text because the Studio allows no image origins; the page says so. A permalink (`#c=<Component>`) opens a component.
-- **Header.** Logo, the Chat and Catalog switch, New chat, the command palette (Ctrl K, ⌘K on macOS; it lists every question as "Ask", and focus returns where it was), Inspect (I), the keyboard shortcuts sheet (?) and theme icons.
-- **Devtools pane.** It describes one answer, named in its header: the newest, or the one whose Inspect you pressed or whose node you clicked. These tabs share one sliding indicator:
-  - Source: CodeMirror JSON for that answer's scenario, with lint, fault injection and a status line. A valid edit re-renders the answer in the chat.
-  - Nodes: the role tree, with the automatic composition manifest when present.
+- **Header.** Logo, the Chat and Catalog switch, New chat, the command palette (Ctrl K, ⌘K on macOS; it lists every question as "Ask", and focus returns where it was), and one theme button. Trials is named here only while it is open; it is reached from Search or by link, as is the keyboard shortcuts sheet (?).
+- **Devtools pane.** It describes one answer, named in its header: the newest, or the one whose Inspect you pressed or whose node you clicked. The header is left out while there is only one answer. These tabs share one sliding indicator, in the order of the story:
+  - JSON: CodeMirror JSON for that answer's scenario, with lint, fault injection and a status line. A valid edit re-renders the answer in the chat.
+  - Explain (first): one part explained, over the list of every part with the value it shows now. It opens on the figure that was worked out from rows. Pointing at a row outlines the part in the answer. A composed answer also says why it looks as it does.
   - Events: the timeline and the event list.
-  - Data: a JSON tree with "read by" dependents and tool grounding.
+  - Data: opens on what the explained part reads; a JSON tree with "read by" dependents and tool grounding.
   - Issues.
-  - Actions log: calls made from that answer.
-  - Export: React, JSONL or Vitest.
+  - Actions log: calls made from that answer. It is there only when the answer can make one.
+  - Code: the least React that draws the answer, the same with its events replayed, the events as JSONL, or a Vitest test.
 - **Timeline (Events tab).** Step chevrons, "Event N of M", the refusal count (N and P jump between refusals), "Streaming" while the answer streams or "Jump to end" after scrubbing, and the answer streaming speed (0.25×, 1×, 4×, instant; S cycles; PRD §12 "configurable speed"). Four 26 px tracks carry 12 px labels with colour keys and tooltips. Wide marks print their event type, refused marks print "refused", and host action calls appear as diamonds on Lifecycle. A caption names the current event. Dragging, or ← and →, moves that answer back in time; the chat shows "Viewing event N of M" under it.
-- **Refusals leave a trace.** A refused surface renders an orange placeholder inside the answer ("Surface #bad refused · 3 reasons", with Why), and the answer's footer shows "1 surface refused", which opens Issues. Its nodes appear in the Nodes tree, faded and marked "not rendered", and are selectable. Issues nests each refused surface's causes under it, with a one-line fix per diagnostic code (`hints.ts`) and "Reveal in source" for nodes that never rendered.
-- **Inspect.** With Inspect on, hovering an answer shows an X-ray box and tag; clicking a node selects it, moves the devtools to that answer and opens the inspector drawer over the devtools. The drawer holds:
+- **Refusals leave a trace.** A refused surface renders an orange placeholder inside the answer ("Surface #bad refused · 3 reasons", with Why), and the answer's footer shows "1 surface refused", which opens Issues. Its nodes appear in the list of parts, faded and marked "not rendered", and are selectable. Issues nests each refused surface's causes under it, with a one-line fix per diagnostic code (`hints.ts`) and "Reveal in source" for nodes that never rendered.
+- **Inspect.** On a wide screen a click on a figure, chart or table explains it; controls keep their own clicks. With Inspect on, controls can be picked too: hovering an answer shows an X-ray box and tag; clicking a node selects it, moves the devtools to that answer and explains it in the first tab, or in a bottom sheet on a phone. It holds:
   - an ancestor breadcrumb (every crumb a 24 px button);
   - binding provenance as a flow: data → each pipe step with its intermediate value (state operands resolved, e.g. `state.region ("North") → 3 rows`) → value → shown (as the component formats it), plus "written by #k" (a jump);
   - local state, actions (registered or not), children, props and node diagnostics;
   - for a refused surface or node: why it was refused, with fixes, the offering event, and the props as sent.
 - **Message ids.** Each answer is streamed under its own message id (`t1`, `t2`, …) so two answers to the same question never share DOM ids; Source shows the scenario as written, while Events and Export show the events as streamed.
 - **Split.** The chat/devtools split is resizable from 36–70 % by pointer or keyboard: it is a focusable `separator` (arrow keys in 2 % steps, Home and End, double-click resets).
-- **Compact (≤ 980 px).** The chat and the devtools take turns filling the screen, switched in the header. At 660 px and below the theme and shortcuts buttons leave the header; both are in Search. The drawer becomes a bottom sheet at 46 % of the viewport with a grip that expands it to 86 %, and the selected node scrolls into view above it. Touch tags a node on press in inspect mode. The split handle is hidden and the track labels become a row above the timeline. Tabs, icon buttons, theme buttons and Send are 44 px to the touch, though switches are painted 36 px tall so they stay pills; the catalog list is put away behind Browse; the tab strip fades at an edge that has more tabs. Below 420 px the brand name is visually hidden and only the logo shows.
+- **Compact (≤ 980 px).** The chat and the devtools take turns filling the screen, switched in the header. At 660 px and below the theme button leaves the header; it is in Search. The drawer becomes a bottom sheet at 46 % of the viewport with a grip that expands it to 86 %, and the selected node scrolls into view above it. Touch tags a node on press in inspect mode. The split handle is hidden and the track labels become a row above the timeline. Tabs, icon buttons, theme buttons and Send are 44 px to the touch, though switches are painted 36 px tall so they stay pills; the catalog list is put away behind Browse; the tab strip fades at an edge that has more tabs. Below 420 px the brand name is visually hidden and only the logo shows.
 - **Four spaces, one Studio.** PRD §12 describes four spaces: Examples, Playground, Catalog, Diagnostics. The Studio folds them into one workspace. Examples is the chat's suggested questions and the palette's Ask list. Playground is the chat plus Source and the timeline. Diagnostics is the Issues tab plus the inspector. The Rich/Text toggle covers "compare text fallback and rich presentation". Catalog is the Catalog space. The consolidation is proposed as PC-10 in `docs/genesis/PRD_CHANGE_PROPOSALS.md`; the PRD is unchanged.
 
 ## Tokens
@@ -101,7 +102,7 @@ Parergon's own layout, tokens and components were written for this project.
 - Refusals are orange, not red: next to an oxblood frame a red would read as decoration.
 - The tracks are muted so the timeline does not outshout the oxblood frame, and were checked with the palette validator. A still quieter set suggested in review failed it: text and surface could not be told apart.
 - There is one "selected" style: a filled pill that slides.
-- Corners nest: a 40px frame, 22px sheets, 12px controls, 8px rows, and full pills for switches. Square corners were used until 16 Dec 2026 and rejected in review as dated.
+- Corners nest: a 34px frame, 22px sheets, 12px controls, 8px rows, and full pills for switches. Square corners were used until 16 Dec 2026 and rejected in review as dated.
 - The type is Familjen Grotesk at 14 px, with Geist Mono at 11–12 px for code, ids and events. Both are self-hosted through `@fontsource-variable`.
 - Paper lies on the wall with one small shadow. Only what can be edited or inspected is paper.
 
