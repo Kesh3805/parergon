@@ -1,30 +1,22 @@
 /** Draws every page to HTML. Runs at build time, and on request in development. */
-import { DEFAULT_LIMITS } from "@parergon/core";
-import { defaultCatalog } from "@parergon/react";
-import { agentCatalog, agentPacks } from "@parergon/react/agents";
-import { extraCatalog } from "@parergon/react/extras";
 import { Markdown } from "@parergon/react/markdown";
-import { businessCatalog, packs } from "@parergon/react/packs";
 import type { ComponentType, ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { everything, GROUPS as KINDS } from "../../studio/src/everything";
+import { GROUPS as KINDS } from "../../studio/src/everything";
 import { FIXTURES, fixtureSpec } from "../../studio/src/catalog-fixtures";
-import { childrenLabel, list, propRows } from "../../studio/src/contract";
+import { ALL, componentPage, propTable, rulesOf, sourceOf, tableOf, textOf, TYPES, type Table } from "./content";
 import { ComponentDemo } from "./demos";
 import { setMarkdown } from "./host";
-import { codeBlock, escape, inline, markdown, type Heading, type Rendered } from "./markdown";
+import { codeBlock, escape, inline, markdown, plain, type Heading, type Rendered } from "./markdown";
+import { headOf, titleOf } from "./machine";
 import { GROUPS, PAGES, REPO, SITE, type Page } from "./site";
+
+export { ALL } from "./content";
+export { appPage, machineFiles, markdownOf } from "./machine";
 
 setMarkdown(Markdown);
 
-const texts = import.meta.glob<string>("./pages/*.md", { eager: true, query: "?raw", import: "default" });
-const sources = import.meta.glob<string>("./examples/*", { eager: true, query: "?raw", import: "default" });
 const examples = import.meta.glob<{ default: ComponentType }>("./examples/*.tsx", { eager: true });
-
-const TYPES = KINDS.flatMap((k) => k.types);
-const componentPage = (type: string): Page => ({ path: `components/${type.toLowerCase()}`, title: type, description: FIXTURES[type]!.use });
-/** Every page there is, in reading order. */
-export const ALL: readonly Page[] = PAGES.flatMap((p) => (p.path === "components" ? [p, ...TYPES.map(componentPage)] : [p]));
 
 let drawn = 0;
 /** Each piece is its own React root, so each gets its own ids. */
@@ -36,14 +28,8 @@ const live = (key: string, element: ReactElement) => `<div class="work"><div cla
 const table = (label: string, head: readonly string[], rows: readonly (readonly string[])[]) =>
   `<div class="scroll" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td data-label="${head[i]!.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;")}">${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
 
-const source = (file: string) => {
-  const code = sources[`./examples/${file}`];
-  if (code === undefined) throw new Error(`No example ${file}`);
-  return codeBlock(code, "ts", file);
-};
-
-/** KB of compressed JavaScript on top of the default catalog, measured on 17 Dec 2026, after the review. */
-const AGENT_SIZES: { readonly [K in keyof typeof agentPacks]: string } = { research: "7.0 KB", work: "7.6 KB", approvals: "7.9 KB", automations: "8.4 KB", memory: "5.5 KB", files: "4.3 KB" };
+const drawnTable = (t: Table) => table(t.label, t.head, t.rows.map((r) => r.map(inline)));
+const source = (file: string) => codeBlock(sourceOf(file), "ts", file.split("/").at(-1));
 
 function directive(name: string, argument: string): string {
   switch (name) {
@@ -57,14 +43,11 @@ function directive(name: string, argument: string): string {
       return source(argument);
     case "components":
       return wall();
-    case "packs":
-      return table("Packs", ["Pack", "For", "Its own cards"], Object.entries(packs).map(([name, p]) => [`<code>packs.${name}</code>`, escape(p.about), p.own.map((t) => `<a href="/components/${t.toLowerCase()}">${t}</a>`).join(", ")]));
-    case "agents":
-      return table("Agent packs", ["Pack", "For", "Its own cards", "Adds"], Object.entries(agentPacks).map(([name, p]) => [`<code>agentPacks.${name}</code>`, escape(p.about), p.own.map((t) => `<a href="/components/${t.toLowerCase()}">${t}</a>`).join(", "), AGENT_SIZES[name as keyof typeof agentPacks]]));
-    case "limits":
-      return table("Limits", ["Limit", "Default"], Object.entries(DEFAULT_LIMITS).map(([k, v]) => [`<code>${k}</code>`, v.toLocaleString("en-US")]));
-    default:
-      throw new Error(`Unknown directive ::${name}`);
+    default: {
+      const found = tableOf(name);
+      if (!found) throw new Error(`Unknown directive ::${name}`);
+      return drawnTable(found);
+    }
   }
 }
 
@@ -83,25 +66,15 @@ const wall = () =>
 const h2 = (h: Heading) => `<h2 id="${h.id}"><a href="#${h.id}">${h.text}</a></h2>`;
 
 function componentBody(type: string): Rendered {
-  const definition = everything[type]!.definition;
   const fixture = FIXTURES[type]!;
-  const rows = propRows(definition) ?? [];
-  const props = rows.length
-    ? table("Props", ["Prop", "Type", "Needed", "Value"], rows.map((r) => [`<code>${r.name}</code>`, `<code>${escape(r.type)}</code>`, r.required ? "Yes" : "No", r.binding === "must" ? "<strong>Only from your data</strong>" : r.binding === "may" ? "Written, or from your data" : "Written"]))
-    : "<p>Takes no props.</p>";
-  const rules: [string, string | undefined][] = [
-    ["Children", childrenLabel(definition)],
-    ["Links checked in", list(definition.urlProps)],
-    ["Calls your actions from", list(definition.actionProps)],
-    ["Name for screen readers (not checked)", definition.a11y?.nameProp ? `From ${definition.a11y.nameProp}` : undefined],
-    ["Text alternative", definition.a11y?.requiresTextAlternative ? "Required" : undefined],
-  ];
+  const said = propTable(type);
+  const props = said.rows.length ? drawnTable(said) : "<p>Takes no props.</p>";
   const [a, b, c] = ["Props", "Rules", "Spec and data"].map((text): Heading => ({ level: 2, id: text.toLowerCase().replace(/ /g, "-"), text })) as [Heading, Heading, Heading];
   return {
     headings: [a, b, c],
     html: `${live(`c:${type}`, <ComponentDemo type={type} />)}${fixture.note ? `<p>${inline(fixture.note)}</p>` : ""}
 ${h2(a)}${props}
-${h2(b)}<p>The engine checks these before anything is drawn, unless it says otherwise.</p><dl class="rules">${rules.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v!)}</dd></div>`).join("")}</dl>
+${h2(b)}<p>The engine checks these before anything is drawn, unless it says otherwise.</p><dl class="rules">${rulesOf(type).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join("")}</dl>
 ${h2(c)}<p>The model sends <code>nodes</code>. Your app supplies <code>data</code>. This is the example above: <a href="${SITE}studio/#c=${type}">edit it in the Studio</a> and watch it change there.</p>${codeBlock(fixtureSpec(type, fixture), "json", `${type}.json`)}`,
   };
 }
@@ -111,9 +84,7 @@ function bodyOf(page: Page): Rendered {
   const known = bodies.get(page.path);
   if (known) return known;
   const type = TYPES.find((t) => componentPage(t).path === page.path);
-  const text = texts[`./pages/${page.path || "index"}.md`];
-  if (!type && text === undefined) throw new Error(`No text for /${page.path}`);
-  const body = type ? componentBody(type) : markdown(text!.replaceAll("{{count}}", String(Object.keys(defaultCatalog).length)).replaceAll("{{extras}}", String(Object.keys(extraCatalog).length)).replaceAll("{{agents}}", String(Object.keys(agentCatalog).length)).replaceAll("{{cards}}", String(Object.keys(businessCatalog).length)).replaceAll("{{packs}}", String(Object.keys(packs).length)), directive);
+  const body = type ? componentBody(type) : markdown(textOf(page.path), directive);
   const result = page.path === "components" ? { html: body.html, headings: KINDS.map((k): Heading => ({ level: 2, id: k.id, text: k.label })) } : body;
   bodies.set(page.path, result);
   return result;
@@ -150,7 +121,7 @@ function shell(page: Page, body: Rendered): string {
   const turn = (p: Page | undefined, label: string, rel: string) => (p ? `<a href="/${p.path}" rel="${rel}"><span>${label}</span><b>${p.title}</b></a>` : "<span></span>");
   return `<a class="skip" href="#text">Skip to the text</a>
 <div class="site">${rail(page.path)}
-<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Turn AI responses into interfaces" : page.title}</h1><p>${inline(page.description)}</p></header>${contents}
+<main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Turn AI responses into interfaces" : (page.heading ?? page.title)}</h1><p>${inline(page.description)}</p></header>${contents}
 ${body.html}
 <nav class="turns" aria-label="Next and previous page">${turn(before, "Back", "prev")}${turn(after, "Next", "next")}</nav></article>${toc}</main></div>
 <dialog class="search" aria-label="Search the docs"><form method="dialog">${icon(GLASS)}<input type="search" placeholder="Search the docs" aria-label="Search the docs" role="combobox" aria-expanded="true" aria-controls="hits" aria-autocomplete="list" autocomplete="off" spellcheck="false" /><button>Close</button></form><div id="hits" role="listbox" aria-label="Results"></div><p class="none" role="status"></p></dialog>`;
@@ -163,11 +134,11 @@ export function renderPage(path: string, template: string): { readonly html: str
   const body: Rendered = page ? bodyOf(page) : { html: `<p>It may have moved. Start from the <a href="/">introduction</a>, or search.</p>`, headings: [] };
   const shown = page ?? MISSING;
   const fill: Record<string, string> = {
-    title: escape(shown.path === "" ? "Parergon docs" : `${shown.title} | Parergon docs`),
-    description: escape(shown.description),
+    title: escape(titleOf(shown)),
+    description: escape(plain(shown.description)),
     body: shell(shown, body),
   };
-  return { found: page !== undefined, html: template.replace(/%(title|description|body)%/g, (_, key: string) => fill[key]!) };
+  return { found: page !== undefined, html: template.replace("</head>", () => `${page ? headOf(page) : '<meta name="robots" content="noindex" />'}\n  </head>`).replace(/%(title|description|body)%/g, (_, key: string) => fill[key]!) };
 }
 
 /** Pages and their headings. Loaded when the search box opens. */
