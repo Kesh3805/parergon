@@ -47,3 +47,44 @@ export async function violations(el: Element) {
   const result = await axe.run(el, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
   return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`);
 }
+
+/** Elements, attributes and words, with ids numbered in the order they are met, since each renderer names its own. */
+export function outline(root: Element, whole = false): string[] {
+  const ids = new Map<string, string>();
+  const named = (v: string) => v.split(" ").map((id) => ids.get(id) ?? (ids.set(id, `#${ids.size}`), ids.get(id)!)).join(" ");
+  const out: string[] = [];
+  const visit = (n: Node, depth: number) => {
+    const pad = "  ".repeat(depth);
+    if (n.nodeType === Node.TEXT_NODE) {
+      // Neighbouring text is one text: the two split it differently.
+      const last = out.at(-1);
+      const words = n.textContent!.replace(/\s+/g, " ");
+      if (last?.startsWith(`${pad}"`)) out[out.length - 1] = `${last.slice(0, -1)}${words}"`;
+      else out.push(`${pad}"${words}"`);
+      return;
+    }
+    if (n.nodeType !== Node.ELEMENT_NODE) return;
+    const el = n as HTMLElement;
+    const tag = el.localName;
+    // Angular's own elements are not in the layout; what they hold is.
+    if (tag === "prg-failed") return;
+    const box = tag === "prg-node" || tag === "prg-markdown" || tag === "prg-plain-text" || tag === "parergon-message";
+    if (tag.startsWith("prg-") && !box) {
+      el.childNodes.forEach((c) => visit(c, depth));
+      return;
+    }
+    const attrs = [...el.attributes]
+      .filter((a) => !/^(prg\w*|ng-.*|_ng.*|value|checked|selected|open|text|node|frame|style)$/i.test(a.name))
+      // The test bed names its own root.
+      .filter((a) => a.name !== "id" || el !== root)
+      .map((a) => `${a.name}=${/^(id|for|name|aria-labelledby|aria-controls)$/.test(a.name) ? named(a.value) : /^c[xy]$/.test(a.name) ? Number(a.value) : a.value.trim()}`)
+      .sort();
+    const style = [...el.style].filter((p) => p !== "display").map((p) => `${p}:${el.style.getPropertyValue(p)}`).sort();
+    const state = ["value", "checked", "open", "disabled", "tabIndex"].flatMap((k) => (k in el && tag !== "li" && tag !== "button" ? [`${k}:${(el as never as Record<string, unknown>)[k]}`] : []));
+    out.push(`${pad}${box ? "div" : tag} ${[...attrs, ...style, ...state].join(" | ")}`);
+    el.childNodes.forEach((c) => visit(c, depth + 1));
+  };
+  if (whole) visit(root, 0);
+  else root.childNodes.forEach((c) => visit(c, 0));
+  return out.filter((line) => !/^ *" *"$/.test(line));
+}

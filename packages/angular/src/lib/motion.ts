@@ -6,12 +6,19 @@
  * fresh render gives. A first render moves nothing, and neither does a reader who asked for less motion.
  */
 import { afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, type Signal } from "@angular/core";
+import { PRG_CONTEXT } from "./context.js";
 
 export const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const ROLL_MS = 220;
 const GLIDE_MS = 240;
 
 export const still = (): boolean => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Whether a part may move now: not for a reader who asked for less, nor where the message has motion off or is on its first render. */
+export function moving(): () => boolean {
+  const context = inject(PRG_CONTEXT, { optional: true });
+  return () => !still() && (context?.arrival.moves() ?? true);
+}
 
 /** Where a running animation has an element right now, so the next one can set out from there. */
 const shiftOf = (el: Element, pseudo?: string) => {
@@ -22,6 +29,7 @@ const shiftOf = (el: Element, pseudo?: string) => {
 
 /** The pill behind tabs or options slides to the one picked, and a tab's panel fades in. At rest both are plain CSS. */
 export function pillSlide(list: Signal<ElementRef<HTMLElement> | undefined>, selected: Signal<number>): void {
+  const moves = moving();
   let last: number | undefined;
   afterRenderEffect({
     mixedReadWrite: () => {
@@ -32,7 +40,7 @@ export function pillSlide(list: Signal<ElementRef<HTMLElement> | undefined>, sel
       last = at;
       // Where the options scroll, the one picked is in view.
       if (el && to && el.scrollWidth > el.clientWidth) el.scrollLeft = to.offsetLeft - el.offsetLeft - (el.clientWidth - to.offsetWidth) / 2;
-      if (!from || !to || from === to || !to.animate || still()) return;
+      if (!from || !to || from === to || !to.animate || !moves()) return;
       const was = shiftOf(from, "::after");
       to.animate([{ transform: `translateX(${from.offsetLeft + was.x - to.offsetLeft}px)`, width: `${was.width}px` }, { transform: "none", width: `${to.offsetWidth}px` }], { duration: 280, easing: EASE, pseudoElement: "::after" });
       // From 0.4: a panel that starts from nothing reads as a blink.
@@ -45,6 +53,7 @@ const slid = (share: number, dir: number) => `translateX(${(share - 1) * 100 * d
 
 /** Rows that change places travel there with their bars, and new ones fade in. */
 export function reorder(ref: Signal<ElementRef<HTMLElement> | undefined>, order: Signal<{ readonly keys: readonly string[]; readonly shares: readonly number[] }>): void {
+  const moves = moving();
   let places: ReadonlyMap<string, readonly [top: number, share: number]> | undefined;
   let shown = "";
   afterRenderEffect({
@@ -61,7 +70,7 @@ export function reorder(ref: Signal<ElementRef<HTMLElement> | undefined>, order:
       const rows = [...list.children] as HTMLElement[];
       const tops = rows.map((row) => row.offsetTop - list.offsetTop);
       places = new Map(keys.map((k, i) => [k, [tops[i]!, shares[i]!] as const]));
-      if (!before || still()) return;
+      if (!before || !moves()) return;
       const dir = getComputedStyle(list).direction === "rtl" ? -1 : 1;
       rows.forEach((row, i) => {
         const was = before.get(keys[i]!);
@@ -74,6 +83,24 @@ export function reorder(ref: Signal<ElementRef<HTMLElement> | undefined>, order:
         const bar = row.querySelector("[data-bar]");
         if (bar && was[1] !== shares[i]) bar.animate([{ transform: bar.getAnimations().length ? `translateX(${shiftOf(bar).x}px)` : slid(was[1], dir) }, { transform: slid(shares[i]!, dir) }], { duration: 360, easing: EASE });
       });
+    },
+  });
+}
+
+/** Rows that join a table already on screen fade in where they belong. Rows already there do not move, and many at once are simply there. */
+export function newRows(ref: Signal<ElementRef<HTMLElement> | undefined>, keys: Signal<readonly string[]>): void {
+  const moves = moving();
+  let known: ReadonlySet<string> | undefined;
+  afterRenderEffect({
+    write: () => {
+      const now = keys();
+      const before = known;
+      known = new Set(now);
+      if (!before || !moves()) return;
+      const rows = ref()?.nativeElement.children;
+      const fresh = now.flatMap((k, i) => (before.has(k) ? [] : [rows?.[i]]));
+      if (fresh.length > 30) return;
+      for (const row of fresh) row?.animate?.([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: EASE });
     },
   });
 }
@@ -95,6 +122,7 @@ export class PrgFigure {
 
   constructor() {
     const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const moves = moving();
     let last: { readonly text: string; readonly value: number; readonly at: number } | undefined;
     afterRenderEffect({
       write: (cleanup) => {
@@ -104,7 +132,7 @@ export class PrgFigure {
         if (from?.text === text) return;
         const now = performance.now();
         last = { text, value, at: from ? now : -Infinity };
-        if (!from || now - from.at < ROLL_MS || still()) return;
+        if (!from || now - from.at < ROLL_MS || !moves()) return;
         const overlay = document.createElement("span");
         overlay.className = "prg-roll";
         overlay.setAttribute("aria-hidden", "true");
@@ -149,6 +177,10 @@ export interface Range {
   readonly step: number;
 }
 
+/** How many sliders are held just now: a chart keeps its scale while one is. */
+let held = 0;
+export const isSliding = (): boolean => held > 0;
+
 /**
  * A range input whose thumb follows the finger exactly and comes to rest on a step. Only real steps
  * are ever reported: between them, the thumb moves and the value does not. Keys and assistive
@@ -164,6 +196,7 @@ export class Glide {
   private fresh = false;
   private started = false;
   private drop: (() => void) | undefined;
+  private readonly moves = moving();
 
   constructor(ref: Signal<ElementRef<HTMLInputElement> | undefined>, range: Signal<Range>) {
     this.el = () => ref()?.nativeElement;
@@ -179,7 +212,7 @@ export class Glide {
     this.target = range.value;
     if (!el) return;
     if (this.drop) this.show(el, this.shown);
-    else if (!this.started || this.shown === range.value || still()) this.rest(el);
+    else if (!this.started || this.shown === range.value || !this.moves()) this.rest(el);
     else this.travel(el, () => this.target);
     this.started = true;
   }
@@ -232,7 +265,7 @@ export class Glide {
       this.target = next;
       // A press beside the thumb brings it over; from then on it is under the finger.
       if (this.frame) this.show(el, this.shown);
-      else if (far && !still()) this.travel(el, () => this.raw);
+      else if (far && this.moves()) this.travel(el, () => this.raw);
       else this.show(el, raw);
     }
     return next;
@@ -249,11 +282,13 @@ export class Glide {
     const release = (up: PointerEvent) => {
       if (up.pointerId !== e.pointerId) return;
       this.drop?.();
-      if (still()) this.rest(el);
-      else this.travel(el, () => this.target);
+      if (this.moves()) this.travel(el, () => this.target);
+      else this.rest(el);
     };
+    held++;
     this.drop = () => {
       this.drop = undefined;
+      held--;
       removeEventListener("pointerup", release);
       removeEventListener("pointercancel", release);
     };

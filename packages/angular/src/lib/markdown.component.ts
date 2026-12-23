@@ -1,6 +1,7 @@
 import { DOCUMENT } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal } from "@angular/core";
 import { checkUrl, DEFAULT_LIMITS, displayableText, type UrlPolicy } from "@parergon/core";
+import { PRG_CONTEXT, renderError } from "./context.js";
 import type { Element as HastElement, ElementContent, Root } from "@parergon/markdown";
 
 type Lib = typeof import("@parergon/markdown");
@@ -8,7 +9,15 @@ type Lib = typeof import("@parergon/markdown");
 // Loaded once, on first use, so an app that never shows Markdown never downloads it.
 let lib: Lib | undefined;
 let loading: Promise<Lib> | undefined;
-const load = (): Promise<Lib> => (loading ??= import("@parergon/markdown").then((m) => (lib = m)));
+const load = (): Promise<Lib> =>
+  (loading ??= import("@parergon/markdown").then(
+    (m) => (lib = m),
+    (error: unknown) => {
+      // The next text to be drawn tries again.
+      loading = undefined;
+      throw error;
+    },
+  ));
 
 const MATHML = "http://www.w3.org/1998/Math/MathML";
 const TABLE = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
@@ -104,7 +113,13 @@ export class PrgMarkdown {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.live = false));
-    if (!lib) load().then(() => this.live && this.ready.set(true), () => undefined);
+    const context = inject(PRG_CONTEXT, { optional: true });
+    // Tried again when the text has ended, and not with every word that arrives.
+    const tried = computed(() => this.streaming() || this.text());
+    effect(() => {
+      tried();
+      if (!lib) load().then(() => this.live && this.ready.set(true), (error: unknown) => this.live && context?.report(renderError("Markdown", error)));
+    });
     effect(() => {
       const text = this.text();
       const streaming = this.streaming();
