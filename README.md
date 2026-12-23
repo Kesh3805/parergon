@@ -101,7 +101,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 |---|---|
 | `packages/core` (`@parergon/core`) | Zero-dependency engine: protocol types and guards, bindings with value states, operator pipes and local state, an RFC 6902 subset, a Standard Schema registry, the surface validator, the streaming reducer and store, resolved frames, replay, automatic-mode composition, and the AI SDK and A2UI adapters |
 | `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 39 built-in components, extras, business cards, agent cards, lazy Markdown, SVG charts, host actions, brands and motion |
-| `packages/angular` (`@parergon/angular`) | A renderer for Angular 22, on the same definitions and stylesheet. It is new, and [draws part of the catalog](https://parergon.ostriumlabs.org/docs/angular/) |
+| `packages/angular` (`@parergon/angular`) | A renderer for Angular 22, on the same definitions and stylesheet. It is new. It [draws the built-in catalog](https://parergon.ostriumlabs.org/docs/angular/), and not yet the cards of `extras` and `packs` |
 | `packages/markdown` (`@parergon/markdown`) | The Markdown parser and sanitizer both renderers use |
 | `packages/trials` | Not for apps. It makes other layouts of one answer, shows that each says the same, and holds [a trial](docs/trials-protocol.md) of which people read best. No one has taken part yet |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
@@ -253,7 +253,7 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, the Angular renderer draws only part of the catalog, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, the Angular renderer lacks the extra cards, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
 
 ## Develop
 

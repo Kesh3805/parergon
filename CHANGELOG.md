@@ -6,6 +6,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `@parergon/angular` draws the whole built-in catalog: CodeBlock, Citation, Image, Checklist, Timeline and Markdown are new. It lays out data on its own (`descriptors`, `mode`, and `describeData` in `@parergon/angular/describe`), takes shared settings (`provideParergon`), brands, motion, source lines, streaming text, annotations and components of your own, and its charts set a shared selection (ADR-051).
+- `@parergon/angular/grid`, `/viz`, `/gate` and `/runs`: the grid, the larger charts, gated actions, and runs with the workspace, held to React's markup by tests (ADR-051).
 - `describeData(result)` in `@parergon/react/describe` writes the descriptors for automatic mode from the data alone, with fixed rules and no model. `toolDescriptors` does the same for the tool results in a message, by the name of the tool (ADR-050).
 - `whole: false` on a descriptor says its rows are not parts of one total, so they are never drawn as slices.
 - On the front page: paste your own JSON and see the layout, and a simulation of how much a model types with and without Parergon.
@@ -30,6 +32,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- `<parergon-message>` no longer takes `registry`, and `drawnTypes` is no longer exported from `@parergon/angular`: a `catalog` replaces both.
 - Automatic mode draws a series that arrives newest first as a line, oldest first. It used to stay a table.
 - Automatic mode charts a single measure that has no unit. It used to stay a table.
 - A Markdown table's scroll region is named after its columns ("Table: Month, Revenue"), so two tables on a page can be told apart. The same in React and Angular.
