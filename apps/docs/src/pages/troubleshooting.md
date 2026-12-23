@@ -13,6 +13,8 @@ A plan is accepted whole or not at all, so one wrong part takes the plan with it
 | `action.*` | The store was not given your action names. Pass `policy: { actions: Object.keys(actions) }` |
 | `surface.*`, `node.*` | A child that is not there, a loop, or a plan over a [limit](/protocol#limits) |
 
+[Every code, with what to do about it](/agents#error-codes).
+
 ## Nothing appears at all
 
 - **No styles.** Import `@parergon/react/styles.css` once.

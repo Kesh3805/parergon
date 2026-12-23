@@ -22,16 +22,20 @@ async function axe(page: Page) {
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
+/** Split, so that a slow computer has time for each part. */
+const PARTS = [PAGES.slice(0, 10), PAGES.slice(10, 19), PAGES.slice(19)];
+
 for (const scheme of ["light", "dark"] as const)
-  test(`no page has an accessibility violation, in ${scheme}`, async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    for (const path of PAGES) {
-      await page.goto(path);
-      if (await page.locator("[data-live]").count()) await ready(page);
-      expect.soft(await axe(page), `/${path}`).toEqual([]);
-    }
-  });
+  for (const [part, pages] of PARTS.entries())
+    test(`no page has an accessibility violation, in ${scheme}, part ${part + 1}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      for (const path of pages) {
+        await page.goto(path);
+        if (await page.locator("[data-live]").count()) await ready(page);
+        expect.soft(await axe(page), `/${path}`).toEqual([]);
+      }
+    });
 
 test("every page is whole before any script runs, and links only to pages that exist", async ({ browser, request, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL: baseURL! });
