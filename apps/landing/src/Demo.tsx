@@ -15,7 +15,7 @@ function eventsOf(answer: Answer, words: string, plan: boolean): StreamEvent[] {
   const parts: object[] = [
     { type: "message.start", data: answer.data },
     ...(words.match(/(?:\S+\s*){1,3}/g) ?? []).map((delta) => ({ type: "text.delta", partId: "words", delta })),
-    ...(plan ? [{ type: "surface.snapshot", surface: { id: "plan", revision: 0, rootId: "root", nodes: answer.nodes } }] : []),
+    ...(plan && answer.nodes ? [{ type: "surface.snapshot", surface: { id: "plan", revision: 0, rootId: "root", nodes: answer.nodes } }] : []),
     { type: "message.end" },
   ];
   return parts.map((part, seq) => ({ v: 1, messageId: ID, streamId: "page", seq, ...part }) as StreamEvent);
@@ -75,11 +75,12 @@ export function Demo() {
             </button>
           ))}
         </div>
+        <p className="by">{answer.nodes ? "This layout is a plan, as a model would write it." : "Parergon picked this layout from the data."} A sample answer, written ahead.</p>
         <div className="shown" key={view} data-view={view}>
           {view === "json" ? (
-            <Json label="This answer as JSON" value={{ text: answer.words, plan: answer.nodes }} />
+            <Json label="This answer as JSON" value={answer.nodes ? { text: answer.words, plan: answer.nodes } : { message: answer.words, data: answer.data, descriptors: answer.says }} />
           ) : (
-            <ParergonMessage key={`${asked}${turn}`} store={run[view].store} messageId={ID} mode={view === "ui" ? "planned" : "markdown"} />
+            <ParergonMessage key={`${asked}${turn}`} store={run[view].store} messageId={ID} mode={view === "ui" ? "auto" : "markdown"} {...(answer.says ? { descriptors: answer.says } : {})} />
           )}
         </div>
       </div>

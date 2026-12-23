@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const axe = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
-const QUESTIONS = { "How did sales do this half?": "$2,747,000", "Plan four days in Lisbon": "2 h 45 min", "Find me a backpack under $150": "Save $36", "Are our services healthy?": "99.94%" };
+const QUESTIONS = { "How did sales do?": "$2,747,000", "Plan a Lisbon trip": "2 h 45 min", "Find me a tent": "Save $36", "Is everything up?": "99.94%" };
 const work = (page: Page) => page.locator(".work");
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
@@ -25,15 +25,15 @@ test("each question is answered as an interface, as text and as JSON", async ({ 
 
 test("an answer arrives a piece at a time, and a new question stops the last", async ({ page }) => {
   await page.goto("/");
-  await press(page, "Plan four days in Lisbon");
+  await press(page, "Plan a Lisbon trip");
   // The words come before the plan does.
   await expect(work(page)).toContainText("Fly out");
   await expect(work(page)).toContainText("MD 218");
-  await press(page, "Find me a backpack under $150");
-  await press(page, "Are our services healthy?");
+  await press(page, "Find me a tent");
+  await press(page, "Is everything up?");
   await expect(work(page)).toContainText("Payments had two bad days early on and has been steady since.");
   await expect(work(page)).toContainText("99.94%");
-  await expect(work(page)).not.toContainText("backpack");
+  await expect(work(page)).not.toContainText("tent");
 });
 
 test("the layout follows the shape of the data, and says why", async ({ page }) => {
@@ -101,4 +101,14 @@ test("every answer fits, from the narrowest phone up", async ({ page }) => {
       expect(wide, `${question} at ${width}px`).toEqual([]);
     }
   }
+});
+
+test("the code on the page is what draws the first answer", async ({ page }) => {
+  await page.goto("/");
+  const types = (within: string) => page.locator(`${within} .prg-surface [class^="prg-"]`).evaluateAll((all) => all.map((el) => el.className));
+  expect((await types(".work")).length).toBeGreaterThan(5);
+  expect(await types(".start .live")).toEqual(await types(".work"));
+  await expect(page.locator(".work")).toContainText("Parergon picked this layout from the data.");
+  await press(page, "Plan a Lisbon trip");
+  await expect(page.locator(".work")).toContainText("This layout is a plan, as a model would write it.");
 });

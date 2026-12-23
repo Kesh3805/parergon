@@ -27,7 +27,7 @@ Parergon is an open-source React SDK that draws AI answers as interactive charts
 
 ## Try it
 
-[Open the front page](https://parergon.ostriumlabs.org/) and ask one of its four questions. Each answer can be seen as plain text, as Parergon draws it, and as the JSON a model would send. Those answers were written ahead, and the page calls no model.
+[Open the front page](https://parergon.ostriumlabs.org/) and ask one of its four questions. The first is laid out by Parergon from the data, and the code for it is on the page. Each answer can be seen as plain text, as Parergon draws it, and as the JSON a model would send. Those answers were written ahead, and the page calls no model.
 
 ## Who it is for
 

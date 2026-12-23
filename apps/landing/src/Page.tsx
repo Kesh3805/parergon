@@ -4,9 +4,10 @@ import { Markdown } from "@parergon/react/markdown";
 import { packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
-import { bill, first, forecast, forged, honest, spoken } from "./answers";
+import { bill, forecast, forged, honest, spoken } from "./answers";
 import { Demo, FollowUp, registry } from "./Demo";
-import { coloured, Json } from "./Json";
+import { ANSWERS } from "./asks";
+import { coloured, Json, pretty } from "./Json";
 import { choiceFor, RESULTS, type Result } from "./picks";
 import { changeTheme, useTheme } from "./theme";
 
@@ -18,13 +19,14 @@ export function Page() {
       <Hero />
       <main>
         <Picks />
+        <Start />
         <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
           <FollowUp />
         </Section>
         <Refusal />
         <Cards />
-        <Start />
       </main>
+      <Foot />
     </ParergonProvider>
   );
 }
@@ -72,7 +74,7 @@ function Hero() {
       </nav>
       <div className="pitch">
         <h1>Turn AI responses into interfaces.</h1>
-        <p>Parergon is an open-source React SDK. It draws your AI’s answers as interactive charts, tables, cards and forms while they stream, with your model, your data and your design.</p>
+        <p>Parergon is an open-source React SDK. It draws AI answers as interactive charts, tables, cards and forms while they stream. It can pick the layout from your data, or your model can write it.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Get started
@@ -229,21 +231,18 @@ function Cards() {
   );
 }
 
+/** The first screen's sales answer, as an app would write it. Made from what is drawn there, so the two cannot differ. */
+const { words, says, data } = ANSWERS.sales;
+const js = (value: unknown) => pretty(value, 66).replace(/"(\w+)": /g, "$1: ");
 const CODE = `import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import { brands } from "@parergon/react/brand";
 import "@parergon/react/styles.css";
 
-const text = "Revenue reached a new high.";
-const result = { total: 2747000 };
-const descriptors = [{
-  path: "/total",
-  kind: "metric",
-  label: "Revenue",
-  unit: "USD",
-  provenance: { source: "Finance export", asOf: "2026-06-30" },
-}];
+const descriptors = ${js(says)};
 
-export const Answer = () => (
-  <ParergonProvider>
+// Pass what your model said, and what your query returned.
+export const Answer = ({ text, result }) => (
+  <ParergonProvider brand={brands.gallery}>
     <ParergonMessage
       message={text}
       data={result}
@@ -256,17 +255,17 @@ function Start() {
   return (
     <Section
       id="start"
-      title="Add it to your React app"
+      title="This is all the code"
       intro={
         <>
-          <p>Give it the answer, your data, and a line that says what the data is. It takes messages from the AI SDK, and parts of AG-UI and A2UI, so it can sit inside the chat you have.</p>
-          <p>It works with React 18 and 19, and what loads first is under 45&nbsp;KB of JavaScript, compressed, besides React. It is early, open source under Apache 2.0, and not on npm yet, so for now you run it from GitHub.</p>
+          <p>It draws the sales answer from the top of this page. Your model writes the sentence, your app passes the data, and no layout is written by anyone.</p>
+          <p>It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
-            <a className="button" href={REPO}>
-              Get it on GitHub
-            </a>
-            <a className="quiet" href="docs/quick-start/">
+            <a className="button" href="docs/quick-start/">
               Read the quick start
+            </a>
+            <a className="quiet" href="docs/automatic/">
+              What it chooses, and why
             </a>
           </p>
         </>
@@ -282,20 +281,30 @@ function Start() {
         <figure>
           <figcaption>What it draws</figcaption>
           <div className="live made">
-            <ParergonMessage message={first.text} data={first.result} descriptors={first.descriptors} />
+            <ParergonMessage message={words} data={data} descriptors={says} />
           </div>
         </figure>
       </div>
-      <footer>
-        <p className="motto">A parergon is the frame around a work.</p>
-        <nav aria-label="Elsewhere">
-          <a href="docs/">Docs</a>
-          <a href="showcase/">Showcase</a>
-          <a href="studio/">Studio</a>
-          <a href={REPO}>GitHub</a>
-        </nav>
-        <span>Every company and figure here is made up. The answers were written ahead, and this page calls no model.</span>
-      </footer>
     </Section>
+  );
+}
+
+function Foot() {
+  return (
+    <footer>
+      <p className="motto">A parergon is the frame around a work.</p>
+      <p className="go">
+        <a className="button" href="docs/quick-start/">
+          Get started
+        </a>
+      </p>
+      <nav aria-label="Elsewhere">
+        <a href="docs/">Docs</a>
+        <a href="showcase/">Showcase</a>
+        <a href="studio/">Studio</a>
+        <a href={REPO}>GitHub</a>
+      </nav>
+      <span>Every company and figure here is made up. The answers were written ahead, and this page calls no model.</span>
+    </footer>
   );
 }

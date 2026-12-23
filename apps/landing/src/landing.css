@@ -290,6 +290,11 @@ h2 {
   transition: transform 120ms var(--ease), background-color 180ms, color 180ms;
 }
 
+.asks button {
+  padding: 0 14px;
+  font-size: 0.9375rem;
+}
+
 :is(.asks, .next) button:active {
   transform: scale(0.97);
 }
@@ -315,6 +320,13 @@ h2 {
 .work .switch button {
   min-height: 40px;
   padding: 0 16px;
+}
+
+/* Who laid this answer out, said where it is seen. */
+.by {
+  padding: 0 8px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
 }
 
 .shown {
@@ -494,8 +506,8 @@ mark {
 .framed,
 .live,
 .work {
-  border: 10px solid var(--frame);
-  border-radius: 46px;
+  border: 6px solid var(--frame);
+  border-radius: 42px;
   background: var(--mat);
   box-shadow: var(--hung);
 }
@@ -600,10 +612,6 @@ main > section:first-child {
   font-size: 0.8125rem;
 }
 
-.made {
-  font-size: 1.25rem;
-}
-
 .t-str {
   color: var(--t-str);
 }
@@ -642,6 +650,8 @@ pre:focus-visible {
 }
 
 footer {
+  width: min(1320px, 100% - 2 * clamp(22px, 5vw, 80px));
+  margin: 0 auto;
   display: grid;
   gap: 18px;
   padding: 120px 0 48px;
@@ -772,7 +782,7 @@ footer span {
   .framed,
   .live,
   .work {
-    border-width: 8px;
+    border-width: 5px;
     border-radius: 36px;
   }
 
@@ -939,6 +949,6 @@ footer span {
 @media (min-width: 1021px) {
   .pitch {
     align-self: start;
-    margin-top: max(24px, 50svh - 250px);
+    margin-top: clamp(24px, 12svh, 120px);
   }
 }

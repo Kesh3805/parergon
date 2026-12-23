@@ -22,7 +22,7 @@ export function coloured(code: string): ReactNode[] {
 }
 
 /** An object two spaces in, with whatever fits kept on one line. */
-function pretty(value: unknown, room: number, pad = ""): string {
+export function pretty(value: unknown, room: number, pad = ""): string {
   const flat = JSON.stringify(value);
   if (flat.length <= room - pad.length || typeof value !== "object" || value === null) return flat.replace(/("(?:[^"\\]|\\.)*")|([:,])/g, (_, s, p) => s ?? `${p} `);
   const deeper = `${pad}  `;

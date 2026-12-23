@@ -1,8 +1,8 @@
 /**
- * The first screen's questions, each answered ahead as a model would answer it: some words, a plan that names
- * components and points at data, and the data. Beside each is the same answer in Markdown, written as well as it can be.
+ * The first screen's questions, each answered ahead as a model would answer it: some words, the data, and either a
+ * description of the data or a plan that names components and points at it. Beside each is the same answer in Markdown, written as well as it can be.
  */
-import type { JsonValue, Surface } from "@parergon/react";
+import type { DataDescriptor, JsonValue, Surface } from "@parergon/react";
 
 type Node = Surface["nodes"][string];
 /** Nodes keyed by id, as the engine takes them. */
@@ -17,18 +17,21 @@ const REGIONS = {
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 const total = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) * 1000;
-const byRegion = Object.entries(REGIONS).map(([region, { now, before }]) => ({ region, revenue: total(now), gain: total(now) - total(before), change: Math.round((total(now) / total(before) - 1) * 1000) / 10 }));
+const byRegion = Object.entries(REGIONS).map(([region, { now, before }]) => ({ region, revenue: total(now), gain: total(now) - total(before) }));
 export const sales = {
   rows: Object.entries(REGIONS).flatMap(([region, { now, before }]) => MONTHS.map((month, i) => ({ region, month, revenue: now[i]! * 1000, lastYear: before[i]! * 1000 }))),
   regions: byRegion,
   products: [["West", 96, 71, 47], ["North", 52, 68, 43], ["South", 61, 39, 45]].flatMap(([region, ...sold]) => ["Backpacks", "Jackets", "Boots"].map((product, i) => ({ region, product, revenue: Number(sold[i]) * 1000 }))),
 };
-const months = MONTHS.map((month, i) => ({ month, revenue: total(Object.values(REGIONS).map((r) => r.now[i]!)) }));
+const months = MONTHS.map((_, i) => ({ month: `2026-0${i + 1}`, revenue: total(Object.values(REGIONS).map((r) => r.now[i]!)) }));
 
 export interface Answer {
   readonly question: string;
   readonly words: string;
-  readonly nodes: Record<string, Node>;
+  /** The layout, when a model wrote one. */
+  readonly nodes?: Record<string, Node>;
+  /** What the data is, when Parergon picks the layout. */
+  readonly says?: readonly DataDescriptor[];
   readonly data: JsonValue;
   /** The same answer with nothing but text. */
   readonly text: string;
@@ -39,27 +42,27 @@ const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 export const ANSWERS = {
   sales: {
-    question: "How did sales do this half?",
+    question: "How did sales do?",
     words: "Sales grew every month after February, and West did most of it. North hardly moved.",
-    data: { months, regions: byRegion } as unknown as JsonValue,
-    nodes: nodesOf({
-      root: { type: "Card", props: {}, children: ["total", "trend", "regions"] },
-      total: { type: "Kpi", props: { label: "Revenue, January to June", unit: "USD", value: { path: "/months", pipe: [{ sum: "revenue" }] }, delta: { path: "/regions", pipe: [{ sum: "gain" }] }, deltaLabel: "on last year", goodWhen: "up" } },
-      trend: { type: "LineChart", props: { title: "By month", unit: "USD", x: "month", y: ["revenue"], labels: ["Revenue"], data: { path: "/months" } } },
-      regions: { type: "Ranking", props: { title: "By region, against last year", label: "region", value: "revenue", unit: "USD", change: "change", changeUnit: "%", data: { path: "/regions" } } },
-    }),
-    text: `Revenue from January to June was **${money(total(months.map((m) => m.revenue / 1000)))}**, up ${money(byRegion.reduce((n, r) => n + r.gain, 0))} on last year.
+    data: { total: total(months.map((m) => m.revenue / 1000)), months, regions: byRegion.map(({ region, revenue }) => ({ region, revenue })) },
+    // No plan: Parergon lays this one out from the descriptions.
+    says: [
+      { path: "/total", kind: "metric", label: "Revenue, January to June", unit: "USD" },
+      { path: "/months", kind: "series", label: "By month", unit: "USD", time: { field: "month", grain: "month" } },
+      { path: "/regions", kind: "table", label: "By region", unit: "USD" },
+    ],
+    text: `Revenue from January to June was **${money(total(months.map((m) => m.revenue / 1000)))}**.
 
 | Month | Revenue |
 |---|---|
-${months.map((m) => `| ${m.month} | ${money(m.revenue)} |`).join("\n")}
+${MONTHS.map((m, i) => `| ${m} | ${money(months[i]!.revenue)} |`).join("\n")}
 
 By region:
 
-${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}, up ${r.change}%`).join("\n")}`,
+${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}`).join("\n")}`,
   },
   trip: {
-    question: "Plan four days in Lisbon",
+    question: "Plan a Lisbon trip",
     words: "Fly out on Friday morning and stay in the old town. Sintra is the one day trip worth the train.",
     data: {
       flight: { airline: "Meridian", flight: "MD 218", from: "LHR", originCity: "London", to: "LIS", destinationCity: "Lisbon", departure: "2026-06-12T09:10+01:00", arrival: "2026-06-12T11:55+01:00", terminal: "5", gate: "B42", seat: "14A", status: "On time" },
@@ -89,31 +92,31 @@ ${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}, up ${r.change}%`)
 4. Mon 15 June: The river, and a slow lunch`,
   },
   shop: {
-    question: "Find me a backpack under $150",
-    words: "Two fit. The Trail 40 is on sale and is the better one for walking. The City 22 is for a laptop.",
+    question: "Find me a tent",
+    words: "Two fit. The Ridge 2 is on sale and is light enough to carry. The Meadow 3 has more room, and suits a car.",
     data: {
-      trail: { name: "Trail 40 backpack", brand: "Fernhill", price: 129, was: 165, currency: "USD", rating: 4.6, reviews: 1284, stock: 6, description: "Forty litres, a framed back and a cover for the rain." },
-      city: { name: "City 22 backpack", brand: "Fernhill", price: 89, currency: "USD", rating: 4.4, reviews: 612, stock: 40, description: "Twenty-two litres, with a padded sleeve for a laptop." },
+      ridge: { name: "Ridge 2 tent", brand: "Fernhill", price: 179, was: 215, currency: "USD", rating: 4.6, reviews: 1284, stock: 6, description: "Sleeps two, weighs 1.9 kg and packs to the size of a loaf." },
+      meadow: { name: "Meadow 3 tent", brand: "Fernhill", price: 149, currency: "USD", rating: 4.4, reviews: 612, stock: 40, description: "Sleeps three, with a porch for boots and bags." },
     },
     nodes: nodesOf({
-      root: { type: "Stack", props: {}, children: ["trail", "city"] },
-      trail: { type: "Product", props: { data: { path: "/trail" } } },
-      city: { type: "Product", props: { data: { path: "/city" } } },
+      root: { type: "Stack", props: {}, children: ["ridge", "meadow"] },
+      ridge: { type: "Product", props: { data: { path: "/ridge" } } },
+      meadow: { type: "Product", props: { data: { path: "/meadow" } } },
     }),
-    text: `**1. Fernhill Trail 40 backpack**: $129 (was $165, you save $36)
+    text: `**1. Fernhill Ridge 2 tent**: $179 (was $215, you save $36)
 
 - Rated 4.6 from 1,284 reviews
-- Forty litres, a framed back and a cover for the rain
+- Sleeps two, weighs 1.9 kg and packs to the size of a loaf
 - Only 6 left
 
-**2. Fernhill City 22 backpack**: $89
+**2. Fernhill Meadow 3 tent**: $149
 
 - Rated 4.4 from 612 reviews
-- Twenty-two litres, with a padded sleeve for a laptop
+- Sleeps three, with a porch for boots and bags
 - In stock`,
   },
   health: {
-    question: "Are our services healthy?",
+    question: "Is everything up?",
     words: "Yes, all three are up. Payments had two bad days early on and has been steady since.",
     data: { errors: 0.04, errorChange: -0.03, slow: 212, slowChange: -18, services: [{ service: "Website", days: days({ 41: 99.4 }) }, { service: "Payments", days: days({ 12: 96.1, 13: 99.2 }) }, { service: "Search", days: days({ 55: 99.1 }) }] },
     nodes: nodesOf({
