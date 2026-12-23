@@ -1,4 +1,4 @@
-import type { Brand } from "./brand.js";
+import type { Brand } from "./style.js";
 
 /**
  * Original brands, each passing checkBrand. Their series were checked with a categorical
