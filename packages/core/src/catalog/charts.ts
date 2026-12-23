@@ -188,19 +188,30 @@ const readItems = (p: XYProps, row: Row, y?: (v: number) => number): Reading[] =
 
 const tooMuch = (p: XYProps, rows: readonly unknown[]): string | undefined => (p.y.length > SERIES ? `${p.y.length} lines would be too many to tell apart` : rows.length * p.y.length > MAX_CHART_POINTS ? "there are too many points to draw" : undefined);
 
-/** The scale a line chart reads against: it need not start at zero, a bar chart's always does. */
-export function lineTicks(p: XYProps): readonly number[] {
+/** The least and most a scale must hold. A line need not start at zero; bars always do. */
+export function lineRange(p: XYProps): readonly [low: number, high: number] {
   const vals = numbers(rowsOf(p.data), p.y);
-  if (vals.length === 0) return niceTicks(0, 1, TICKS);
+  if (vals.length === 0) return [0, 1];
   const min = Math.min(...vals);
   const max = Math.max(...vals);
-  return niceTicks(min > max / 2 && min < max ? Math.max(0, min - (max - min) * 0.2) : Math.min(0, min), max, TICKS);
+  return [min > max / 2 && min < max ? Math.max(0, min - (max - min) * 0.2) : Math.min(0, min), max];
+}
+export function barRange(p: XYProps): readonly [low: number, high: number] {
+  const vals = numbers(rowsOf(p.data), p.y);
+  return [Math.min(0, ...vals), Math.max(0, ...vals)];
 }
 
-export function barTicks(p: XYProps): readonly number[] {
-  const vals = numbers(rowsOf(p.data), p.y);
-  return niceTicks(Math.min(0, ...vals), Math.max(0, ...vals), TICKS);
+/**
+ * The scale's steps. While a slider is held, give the steps already on show as `held`: they stay as they are,
+ * unless values leave them or shrink to less than half. A scale that kept changing would send a falling line upwards.
+ */
+export function scaleTicks([low, high]: readonly [number, number], held?: readonly number[]): readonly number[] {
+  const top = held?.[held.length - 1] ?? 0;
+  return held && low >= held[0]! && high <= top && high > top / 2 ? held : niceTicks(low, high, TICKS);
 }
+/** The scale a line chart reads against: it need not start at zero, a bar chart's always does. */
+export const lineTicks = (p: XYProps): readonly number[] => scaleTicks(lineRange(p));
+export const barTicks = (p: XYProps): readonly number[] => scaleTicks(barRange(p));
 
 export function lineChart(p: XYProps, width = CHART_WIDTH, ticks = lineTicks(p)): ChartShape {
   const rows = rowsOf(p.data);

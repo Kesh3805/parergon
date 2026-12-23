@@ -55,6 +55,10 @@ const surfaces: Record<string, Nodes> = {
   BarChart: { a: { type: "BarChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], unit: "%" } } },
   DonutChart: { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts", pipe: [{ limit: 2 }] }, label: "label", value: "value" } } },
   "DonutChart that is not a whole": { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts" }, label: "label", value: "change" } } },
+  "BarChart that chooses": { a: { type: "BarChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], unit: "%", selectKey: "p", defaultSelected: "Direct" } } },
+  "LineChart that chooses": { a: { type: "LineChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value", "change"], labels: ["Value", "Change"], selectKey: "p" } } },
+  "LineChart alone that chooses": { a: { type: "LineChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], selectKey: "p" } } },
+  "DonutChart that chooses": { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts", pipe: [{ limit: 2 }] }, label: "label", value: "value", selectKey: "p" } } },
   Sparkline: { a: { type: "Sparkline", props: { label: "Trend", data: { path: "/parts" }, y: "change" } } },
   Calculation: { a: { type: "Calculation", props: { label: "Twice", stateKey: "t", how: "add", unit: "USD", terms: [{ label: "A", value: { path: "/rev" } }, { label: "B", value: { path: "/rev" } }] } } },
   Steps: { a: { type: "Steps", props: { title: "Process", items: { path: "/tasks" }, labelKey: "title", statusKey: "status", detailKey: "by" } } },
@@ -65,6 +69,8 @@ async function drawn(nodes: Nodes) {
   const { host, unmount } = await drawnByReact({ message: message(nodes), data, mode: "planned" }, { actions, url });
   // Until the part is here, a component's shape holds its place.
   await vi.waitFor(() => expect(host.querySelector("[data-prg-shape]")).toBeNull(), { timeout: 10_000 });
+  // Choosing in a chart loads on demand too. Slices are chosen from the legend, so they add nothing to see.
+  if (Object.values(nodes).some((n) => /^(Bar|Line)Chart$/.test(n.type) && "selectKey" in (n.props ?? {})) && !host.querySelector(".prg-legend button")) await vi.waitFor(() => expect(host.querySelector(".prg-picks")).not.toBeNull(), { timeout: 10_000 });
   if (host.querySelector(".prg-markdown")) await vi.waitFor(() => expect(host.querySelector(".prg-plain")).toBeNull(), { timeout: 10_000 });
   return { el: host.querySelector(".prg-surface")!, unmount };
 }
@@ -73,6 +79,9 @@ it.each(Object.entries(surfaces))("%s", async (name, nodes) => {
   const want = await drawn(nodes);
   const { el, codes } = await show({ message: message(nodes), data, actions, urlPolicy: url });
   if (el.querySelector(".prg-markdown")) await vi.waitFor(() => expect(el.querySelector(".prg-plain")).toBeNull(), { timeout: 10_000 });
+  // Two frames after it is drawn, a chart starts to glide.
+  const steady = (root: Element) => root.querySelectorAll(".prg-plot svg:not([data-steady])").length === 0;
+  await vi.waitFor(() => expect([steady(want.el), steady(el)]).toEqual([true, true]));
   // A list that is not there is refused, in both, and its name stands in.
   expect(codes().filter((c) => c !== "value.missing")).toEqual(name === "Checklist with none" ? ["props.invalid"] : []);
   expect(outline(el.querySelector(".prg-surface")!)).toEqual(outline(want.el));

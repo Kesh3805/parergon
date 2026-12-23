@@ -147,9 +147,9 @@ export class PrgFallback {
               </dl>
             </section>
           }
-          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
-          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
-          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" [picked]="picked()" /> }
+          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
+          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
+          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
           @case ("Calculation") { <prg-calculation [node]="n" [uid]="uid()" /> }
           @case ("Select") { <div prgSelect [node]="n" [frame]="frame()" [uid]="uid()"></div> }
           @case ("Slider") { <div prgSlider [node]="n" [frame]="frame()" [uid]="uid()"></div> }
