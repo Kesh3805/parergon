@@ -65,6 +65,9 @@
     "./gate.css": {
       "default": "./gate.css"
     },
+    "./runs.css": {
+      "default": "./runs.css"
+    },
     "./extras.css": {
       "default": "./extras.css"
     },

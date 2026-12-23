@@ -34,7 +34,7 @@ interface Span {
   selector: "parergon-grid",
   hostDirectives: [PrgScope],
   // Its `id` names the table, for the question; it is not an attribute of the page.
-  host: { "[attr.id]": "null" },
+  host: { "[attr.id]": "null", style: "display: block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (table(); as t) {

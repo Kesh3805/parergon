@@ -51,6 +51,7 @@ function carrySpan(chart: NormalizedChart | undefined, was: Carried<Span | undef
 @Component({
   selector: "parergon-chart",
   hostDirectives: [PrgScope],
+  host: { style: "display: block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (chart(); as c) {

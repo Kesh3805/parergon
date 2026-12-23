@@ -11,7 +11,6 @@ import { PRG_CONFIG, type ParergonConfig } from "./context.js";
   selector: "[prgScope]",
   host: {
     class: "prg-message",
-    style: "display: block",
     "[style]": "style()",
     "[attr.data-parergon-theme]": "config().theme ?? 'system'",
     "[attr.data-parergon-brand]": "config().brand?.name ?? null",

@@ -12,15 +12,31 @@
  * to finish for its size to be right. On a narrow screen it is a sheet from the bottom.
  */
 import {
+  compareNotes,
+  drawerWidth as clampDrawer,
+  DRAWER_MAX,
+  DRAWER_MIN,
   emptyDock,
-  freshness,
+  exportArtifact,
+  exportName,
+  freshnessText,
+  kindOf,
+  lineageRows,
+  MAIN_MIN,
   pinArtifact,
+  pinFreshness,
   pinKey,
+  shownOf,
+  shownPin,
+  subjectOf,
+  titleOf,
   unpin,
   type Artifact,
+  type ArtifactRecord,
   type Dock,
-  type Freshness,
+  type LiveArtifact,
   type Pin,
+  type Subject,
 } from "@parergon/core/runs";
 import {
   createContext,
@@ -44,39 +60,10 @@ function useScope(className: string) {
   return { className: `prg-message ${className}`, "data-parergon-theme": theme, "data-parergon-brand": brandName, "data-prg-motion": motion, style: brandStyle };
 }
 
-interface Live {
-  readonly runId: string;
-  readonly artifact: Artifact;
-  /** Drawn from a restored run: it can be opened, but a pin of it is historical, not current. */
-  readonly history: boolean;
-}
-
-/** What the host receives when the reader promotes an artifact: this revision, with its lineage. */
-export interface ArtifactRecord {
-  readonly key: string;
-  readonly runId: string;
-  readonly artifactId: string;
-  readonly revision: number;
-  readonly kind?: string | undefined;
-  readonly title?: string | undefined;
-  readonly surface: NonNullable<Artifact["surface"]>;
-  readonly data: unknown;
-  readonly lineage?: Artifact["lineage"];
-}
-
-/**
- * The file an export gives the reader: the artifact as data, never a picture of it, so the figures
- * stay figures and the lineage goes with them.
- */
-export function exportArtifact(record: ArtifactRecord): string {
-  const { key: _, ...rest } = record;
-  return JSON.stringify({ parergon: "artifact", v: 1, ...rest }, null, 2);
-}
-
 interface WorkspaceValue {
   readonly promote?: { readonly label: string; readonly run: (record: ArtifactRecord) => void } | undefined;
   readonly dock: Dock;
-  readonly live: ReadonlyMap<string, Live>;
+  readonly live: ReadonlyMap<string, LiveArtifact>;
   readonly open: string | null;
   see(runId: string, artifact: Artifact, history: boolean): () => void;
   pin(runId: string, artifact: Artifact): void;
@@ -110,13 +97,7 @@ export interface ParergonWorkspaceProps {
   readonly promoteLabel?: string;
 }
 
-const MIN_W = 320;
-const MAX_W = 760;
-/** The conversation keeps at least this much beside an open drawer. */
-const MAIN_MIN = 420;
-const clampW = (w: number) => Math.round(Math.min(MAX_W, Math.max(MIN_W, w)));
-
-export function ParergonWorkspace({ children, dock: given, defaultDock, onDockChange, now = () => new Date(), drawerWidth = 440, label = "Pinned", onPromote, promoteLabel = "Promote" }: ParergonWorkspaceProps): ReactNode {
+export function ParergonWorkspace({ children, dock: given, defaultDock, onDockChange, now = () => new Date(), drawerWidth: startWidth = 440, label = "Pinned", onPromote, promoteLabel = "Promote" }: ParergonWorkspaceProps): ReactNode {
   const [own, setOwn] = useState<Dock>(defaultDock ?? emptyDock());
   const dock = given ?? own;
   const dockRef = useRef(dock);
@@ -130,7 +111,7 @@ export function ParergonWorkspace({ children, dock: given, defaultDock, onDockCh
     },
     [given, onDockChange],
   );
-  const [live, setLive] = useState<ReadonlyMap<string, Live>>(new Map());
+  const [live, setLive] = useState<ReadonlyMap<string, LiveArtifact>>(new Map());
   const [open, setOpen] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const clock = useRef(now);
@@ -183,7 +164,7 @@ export function ParergonWorkspace({ children, dock: given, defaultDock, onDockCh
     if (open && !subject) setOpen(null);
   }, [open, subject]);
 
-  const [width, setWidth] = useState(() => clampW(drawerWidth));
+  const [width, setWidth] = useState(() => clampDrawer(startWidth));
   // Beside the conversation only while the conversation keeps a readable width; otherwise a sheet.
   // Measured on the workspace itself, so it is right inside a narrow column on a wide screen too.
   const root = useRef<HTMLDivElement>(null);
@@ -209,37 +190,6 @@ export function ParergonWorkspace({ children, dock: given, defaultDock, onDockCh
   );
 }
 
-interface Subject {
-  readonly key: string;
-  readonly pin?: Pin;
-  readonly live?: Live;
-}
-
-function subjectOf(key: string, dock: Dock, live: ReadonlyMap<string, Live>): Subject | undefined {
-  const pin = dock.pins.find((p) => p.key === key);
-  const l = live.get(key);
-  const shown = l && l.artifact.state === "hydrated" ? l : undefined;
-  return pin || shown ? { key, ...(pin ? { pin } : {}), ...(shown ? { live: shown } : {}) } : undefined;
-}
-
-const when = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-};
-
-/** What a pin is, in a few words a reader can trust. */
-export function freshnessText(f: Freshness, pin: Pin): string {
-  if (f.kind === "current") return "Current";
-  if (f.kind === "stale") return `Revision ${pin.revision}; ${f.latest} is newer`;
-  return pin.lineage?.asOf ? `As of ${when(pin.lineage.asOf)}` : `Pinned ${when(pin.pinnedAt)}`;
-}
-
-/** What freshness compares a pin with: only a run that is still going on, never a restored one. */
-const liveOf = (l: Live | undefined) => (l && !l.history ? l.artifact : undefined);
-
-const kindOf = (a: { kind?: string | undefined }) => a.kind ?? "artifact";
-const titleOf = (a: { title?: string | undefined; kind?: string | undefined }) => a.title ?? `Untitled ${kindOf(a)}`;
-
 /** The pins, beside the conversation: one press opens one in the drawer. */
 function ParergonDock({ label = "Pinned" }: { readonly label?: string }): ReactNode {
   const ws = useWorkspace();
@@ -251,7 +201,7 @@ function ParergonDock({ label = "Pinned" }: { readonly label?: string }): ReactN
     <nav {...scope} aria-label={label}>
       <ul>
         {dock.pins.map((pin) => {
-          const f = freshness(pin, liveOf(live.get(pin.key)));
+          const f = pinFreshness(pin, live.get(pin.key));
           return (
             <li key={pin.key} data-freshness={f.kind}>
               <button type="button" className="prg-dock-open" aria-current={open === pin.key ? "true" : undefined} onClick={(e) => ws.show(pin.key, e.currentTarget)}>
@@ -303,29 +253,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: "compare", label: "Compare" },
 ];
 
-interface Shown {
-  readonly key: string;
-  readonly runId: string;
-  readonly artifactId: string;
-  readonly kind?: string | undefined;
-  readonly title?: string | undefined;
-  readonly revision: number;
-  readonly surface: NonNullable<Artifact["surface"]>;
-  readonly data: unknown;
-  readonly lineage?: Artifact["lineage"];
-}
-
-/** The live artifact when the run still shows it, else the pinned copy: the newest the reader can see. */
-function shownOf(s: Subject): Shown {
-  if (s.live) {
-    const a = s.live.artifact;
-    return { key: s.key, runId: s.live.runId, artifactId: a.id, kind: a.kind, title: a.title, revision: a.revision ?? 0, surface: a.surface!, data: a.data ?? null, lineage: a.lineage };
-  }
-  const p = s.pin!;
-  return { key: p.key, runId: p.runId, artifactId: p.artifactId, kind: p.kind, title: p.title, revision: p.revision, surface: p.surface, data: p.data, lineage: p.lineage };
-}
-
-function Artwork({ shown }: { readonly shown: Shown }) {
+function Artwork({ shown }: { readonly shown: ArtifactRecord }) {
   return (
     <ParergonMessage
       key={`${shown.key}:${shown.revision}`}
@@ -345,7 +273,7 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
   useEffect(() => heading.current?.focus(), []);
   const scope = useScope("prg-ws-drawer");
   const shown = shownOf(subject);
-  const f = subject.pin ? freshness(subject.pin, liveOf(subject.live)) : undefined;
+  const f = subject.pin ? pinFreshness(subject.pin, subject.live) : undefined;
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -368,7 +296,7 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     const dx = e.clientX - drag.current.x;
-    onWidth(clampW(drag.current.w + (rtl() ? dx : -dx)));
+    onWidth(clampDrawer(drag.current.w + (rtl() ? dx : -dx)));
   };
   const up = () => {
     drag.current = null;
@@ -376,10 +304,10 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
   const edgeKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const grow = rtl() ? "ArrowRight" : "ArrowLeft";
     const shrink = rtl() ? "ArrowLeft" : "ArrowRight";
-    const next = e.key === grow ? width + 24 : e.key === shrink ? width - 24 : e.key === "Home" ? MIN_W : e.key === "End" ? MAX_W : undefined;
+    const next = e.key === grow ? width + 24 : e.key === shrink ? width - 24 : e.key === "Home" ? DRAWER_MIN : e.key === "End" ? DRAWER_MAX : undefined;
     if (next === undefined) return;
     e.preventDefault();
-    onWidth(clampW(next));
+    onWidth(clampDrawer(next));
   };
 
   return (
@@ -393,7 +321,7 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
         }
       }}
     >
-      <div className="prg-ws-edge" role="separator" aria-orientation="vertical" aria-label="Drawer width" aria-valuemin={MIN_W} aria-valuemax={MAX_W} aria-valuenow={width} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={edgeKey} />
+      <div className="prg-ws-edge" role="separator" aria-orientation="vertical" aria-label="Drawer width" aria-valuemin={DRAWER_MIN} aria-valuemax={DRAWER_MAX} aria-valuenow={width} tabIndex={0} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={edgeKey} />
       <header className="prg-ws-head">
         <div className="prg-ws-name">
           <h2 id={`${id}-h`} ref={heading} tabIndex={-1}>
@@ -465,28 +393,20 @@ function Drawer({ subject, width, onWidth, onClose }: { readonly subject: Subjec
 const DATA_CHARS = 20_000;
 
 /** Saves the export as a file, from the page, with nothing sent anywhere. */
-function download(shown: Shown) {
+function download(shown: ArtifactRecord) {
   if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
   const url = URL.createObjectURL(new Blob([exportArtifact(shown)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${(shown.title ?? shown.artifactId).replace(/[^\w.-]+/g, "-").toLowerCase()}-r${shown.revision}.json`;
+  a.download = exportName(shown);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function DataLineage({ shown, pin }: { readonly shown: Shown; readonly pin?: Pin | undefined }) {
+function DataLineage({ shown, pin }: { readonly shown: ArtifactRecord; readonly pin?: Pin | undefined }) {
   const l = shown.lineage;
   const json = useMemo(() => JSON.stringify(shown.data, null, 2) ?? "null", [shown.data]);
-  const rows: [string, ReactNode][] = [];
-  if (l) {
-    rows.push(["Source", l.source]);
-    if (l.asOf) rows.push(["As of", when(l.asOf)]);
-    if (l.rowCount !== undefined) rows.push(["Rows", l.rowCount.toLocaleString("en-US")]);
-    if (l.revision) rows.push(["Data revision", l.revision]);
-  }
-  rows.push(["Artifact revision", String(shown.revision)]);
-  if (pin) rows.push(["Pinned", when(pin.pinnedAt)]);
+  const rows = lineageRows(shown, pin);
   return (
     <div className="prg-ws-data">
       {l ? null : <p className="prg-ws-note">The host did not say where these figures came from.</p>}
@@ -524,19 +444,13 @@ function DataLineage({ shown, pin }: { readonly shown: Shown; readonly pin?: Pin
 }
 
 /** Two artifacts side by side, each with its own lineage; what differs about where they came from is said. */
-function Compare({ subject, shown }: { readonly subject: Subject; readonly shown: Shown }) {
+function Compare({ subject, shown }: { readonly subject: Subject; readonly shown: ArtifactRecord }) {
   const ws = useWorkspace()!;
   const others = ws.dock.pins.filter((p) => p.key !== subject.key || (subject.live && p.revision !== shown.revision));
   const [with_, setWith] = useState<string | null>(others[0]?.key ?? null);
   const other = others.find((p) => p.key === with_) ?? others[0];
   if (!other) return <p className="prg-ws-note">Pin another artifact, or an earlier revision of this one, to compare it here.</p>;
-  const a = shown.lineage;
-  const b = other.lineage;
-  const notes: string[] = [];
-  if (other.key === subject.key) notes.push(`The same artifact: revision ${shown.revision} beside the pinned revision ${other.revision}.`);
-  if (a && b && a.source !== b.source) notes.push(`From different sources: ${a.source} and ${b.source}.`);
-  if (a?.asOf && b?.asOf && a.asOf !== b.asOf) notes.push(`Read at different times: ${when(a.asOf)} and ${when(b.asOf)}.`);
-  if (!a || !b) notes.push("One of them does not say where its figures came from.");
+  const notes = compareNotes(shown, other);
   return (
     <div className="prg-ws-compare">
       {others.length > 1 ? (
@@ -562,7 +476,7 @@ function Compare({ subject, shown }: { readonly subject: Subject; readonly shown
         </figure>
         <figure>
           <figcaption>{titleOf(other)}</figcaption>
-          <Artwork shown={{ key: `${other.key}@${other.revision}`, runId: other.runId, artifactId: other.artifactId, kind: other.kind, title: other.title, revision: other.revision, surface: other.surface, data: other.data, lineage: other.lineage }} />
+          <Artwork shown={shownPin(other)} />
         </figure>
       </div>
     </div>

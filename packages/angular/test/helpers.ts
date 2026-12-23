@@ -105,7 +105,7 @@ export function outline(root: Element, whole = false): string[] {
       return;
     }
     const attrs = [...el.attributes]
-      .filter((a) => !/^(prg\w*|ng-.*|_ng.*|value|checked|selected|open|text|node|frame|style)$/i.test(a.name))
+      .filter((a) => !/^(prg\w*|ng-.*|_ng.*|value|checked|selected|open|text|node|frame|style|mode|promotelabel)$/i.test(a.name))
       // The test bed names its own root.
       .filter((a) => a.name !== "id" || el !== root)
       .map((a) => `${a.name}=${/^(id|for|name|aria-labelledby|aria-describedby|aria-controls)$/.test(a.name) ? named(a.value) : /^c[xy]$/.test(a.name) ? Number(a.value) : a.value.trim()}`)
