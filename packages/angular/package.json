@@ -55,6 +55,24 @@
   "exports": {
     "./styles.css": {
       "default": "./styles.css"
+    },
+    "./grid.css": {
+      "default": "./grid.css"
+    },
+    "./viz.css": {
+      "default": "./viz.css"
+    },
+    "./gate.css": {
+      "default": "./gate.css"
+    },
+    "./extras.css": {
+      "default": "./extras.css"
+    },
+    "./packs.css": {
+      "default": "./packs.css"
+    },
+    "./agents.css": {
+      "default": "./agents.css"
     }
   },
   "sideEffects": [

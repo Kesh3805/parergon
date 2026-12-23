@@ -1,5 +1,6 @@
 export { ParergonMessage, type ParergonMode } from "./lib/message.component.js";
-export { provideParergon, type ParergonConfig, type ParergonMotion, type ParergonTheme } from "./lib/context.js";
+export { PrgScope } from "./lib/scope.directive.js";
+export { PRG_CONFIG, provideParergon, type ParergonConfig, type ParergonMotion, type ParergonTheme } from "./lib/context.js";
 export { defaultCatalog, defineComponent, registryFromCatalog, standardRegistry, type Catalog, type CatalogEntry, type PrgPart, type PrgPartComponent } from "./lib/catalog.js";
 export { PrgChildren, PrgNode } from "./lib/node.component.js";
 export { PrgSurface } from "./lib/surface.component.js";
