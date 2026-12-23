@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<p align="center"><strong>Answers you can change.</strong></p>
+<p align="center"><strong>Turn AI responses into interfaces.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml"><img src="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -23,20 +23,22 @@
   <a href="https://parergon.ostriumlabs.org/docs/status/">Status</a>
 </p>
 
-Parergon turns an AI's answer into something you can work with. Change a guess, ask what if, and the same answer grows. It can say which numbers are yours and which are guesses. For React 18 and 19, with an Angular renderer started. Early, and not on npm yet.
+Parergon is an open-source React SDK that draws AI answers as interactive charts, tables, cards and forms while they stream. Bring your own model, data and design. It works with React 18 and 19, and an Angular renderer is started. It is early, and not on npm yet.
 
 ## Try it
 
-[Open the front page](https://parergon.ostriumlabs.org/). Someone has $30,000 saved, spends $3,200 a month, and asks if they can take six months off. The answer says yes or no, shows the savings running down, and lists the numbers it rests on. Three came from the question. Two are guesses, and say so. Change any of them, then ask "What if I keep one client?". The client joins the same answer, and your changes stay.
+[Open the front page](https://parergon.ostriumlabs.org/) and ask one of its four questions. Each answer can be seen as plain text, as Parergon draws it, and as the JSON a model would send. Those answers were written ahead, and the page calls no model.
 
-The plans on that page were written ahead, and it calls no model. It draws them with the engine in this repository, and it knows two follow-ups.
+## Who it is for
+
+React developers whose AI app gets structured results back, such as rows from a database or the output of a tool, and has to show them well. If your answers are mostly prose, a Markdown component is enough.
 
 ## How it works
 
 - The model sends a small plan in JSON, and never code. The engine checks it and draws it.
-- A number the reader gave is data, and the plan points at it. A guess is typed as the start of a control. The library says so under any `Calculation` that rests on one; the marks beside each slider on the front page are a component of that page.
+- With no plan at all, fixed rules pick the layout from the shape of your data: a trend becomes a line, a few parts become a donut, dates out of order become a table.
 - A follow-up is a patch to the same answer. Your app applies it with `store.revise`, and what the reader changed is kept.
-- In a report about your company, a guess is not good enough. There a KPI, a table or a chart may only point at data your app supplied. If a model types a number into one, that plan is refused, and the reader still gets the text.
+- A KPI, a table or a chart may only point at data your app supplied. If a model types a number into one, that plan is refused, and the reader still gets the text.
 
 A first answer, with no model at all:
 

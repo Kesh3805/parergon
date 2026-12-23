@@ -385,3 +385,17 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 **Known limits.** Without `storage` a reload forgets an approval that was sent. "Shown" means on the page, not scrolled into view. No Angular card, and no sample in the Studio's gallery yet. No person has tried it, with or without a screen reader.
 
 ## ADR-048 — Answers you can change (replaced by ADR-049)
+
+## ADR-049 — What Parergon is, and what it is not · Accepted for the front page, proposed for the scope (23 Dec 2026)
+
+**Context.** The front page of ADR-048 led with a savings calculator and the words "Answers you can change". It never said that Parergon is a React SDK, and the owner and an outside review both read it as a finance tool. The engine had not changed: nearly all of that demo lived in the page.
+
+**Decision.** Parergon turns AI responses into interfaces. It is a React SDK for developers whose AI app gets structured results and has to show them. The front page says so first, then shows four kinds of answer, the layout being picked from data, a follow-up, a refused figure, the cards, and the code. The savings demo is removed.
+
+**The order of what matters.** It looks good without work. It picks a fitting layout from the data and can say why. Figures come from the app. It fits into a chat that already exists.
+
+**Paused until an app outside this repository uses it.** New components and card packs, more of the Angular renderer, new protocols, themes, anything hosted. Fixes to what exists go on.
+
+**A new feature must answer three questions.** Who needs it, what they do today instead, and why they would switch.
+
+**Not known yet.** Whether developers want this. No app outside this repository uses it, it is not on npm, and it has not been compared with writing the components by hand, the AI SDK or json-render. The first real test is one app with real queries, timed against building the same screen by hand.

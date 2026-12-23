@@ -1,4 +1,4 @@
-Parergon turns an AI's answer into something you can work with: change a number, ask a follow-up, and the same answer grows. The [front page](https://parergon.ostriumlabs.org/) has one to try. Below is a smaller one, arriving.
+Parergon is a React SDK that draws AI answers as charts, tables, cards and forms while they stream. You bring the model, the data and the design. Here is one answer arriving.
 
 ::live streaming
 

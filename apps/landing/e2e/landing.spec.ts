@@ -54,7 +54,7 @@ test("a kept theme is there before any of the page's own script", async ({ page 
 
 test("a typed figure is refused by the engine, and the reason is the engine's", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "In a company report, a guess is refused" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Figures come from your data" })).toBeVisible();
   const framed = page.locator(".framed");
   await page.getByRole("button", { name: "It points at your data" }).click();
   await expect(framed.getByText("$1,520,000")).toBeVisible();
@@ -143,8 +143,7 @@ test("on a phone, the page never grows wider than the screen, whichever cards ar
 test("it reads without script", async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Answers you can change.");
-  await expect(page.locator(".asked .ask")).toContainText("Can I take six months off?");
-  await expect(page.locator(".work .runway-said")).toHaveText("Yes, with $800 to spare.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Turn AI responses into interfaces.");
+  await expect(page.locator(".work")).toContainText("$2,747,000");
   await page.close();
 });

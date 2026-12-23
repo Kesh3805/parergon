@@ -5,19 +5,22 @@ import { packs, type PackName } from "@parergon/react/packs";
 import { packExamples } from "@parergon/react/packs/examples";
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { bill, first, forecast, forged, honest, spoken } from "./answers";
-import { ASKS, patchFor, planFor, type Ask } from "./plan";
-import { registry, Scenario } from "./Scenario";
+import { Demo, FollowUp, registry } from "./Demo";
+import { coloured, Json } from "./Json";
+import { choiceFor, RESULTS, type Result } from "./picks";
 import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
 
 export function Page() {
-  const [asked, setAsked] = useState<readonly Ask[]>([]);
   return (
     <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
-      <Hero asked={asked} onAsk={setAsked} />
+      <Hero />
       <main>
-        <Patch asked={asked} />
+        <Picks />
+        <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
+          <FollowUp />
+        </Section>
         <Refusal />
         <Cards />
         <Start />
@@ -49,8 +52,8 @@ function ThemeSwitch() {
   );
 }
 
-/** The claim, and an answer the reader can change. */
-function Hero({ asked, onAsk }: { asked: readonly Ask[]; onAsk: (asked: readonly Ask[]) => void }) {
+/** What it is, and four answers to see it with. */
+function Hero() {
   return (
     <header className="hero">
       <nav aria-label="Parergon">
@@ -68,18 +71,18 @@ function Hero({ asked, onAsk }: { asked: readonly Ask[]; onAsk: (asked: readonly
         <ThemeSwitch />
       </nav>
       <div className="pitch">
-        <h1>Answers you can change.</h1>
-        <p>Parergon turns an AI’s answer into something you can work with. Correct a guess, ask what if, and the same answer grows. Every number you can change says whose it is.</p>
+        <h1>Turn AI responses into interfaces.</h1>
+        <p>Parergon is an open-source React SDK. It draws your AI’s answers as interactive charts, tables, cards and forms while they stream, with your model, your data and your design.</p>
         <p className="go">
-          <a className="button" href="#patch">
-            See how it works
+          <a className="button" href="docs/quick-start/">
+            Get started
           </a>
-          <a className="quiet" href="docs/">
-            Read the docs
+          <a className="quiet" href={REPO}>
+            View on GitHub
           </a>
         </p>
       </div>
-      <Scenario asked={asked} onAsk={onAsk} />
+      <Demo />
     </header>
   );
 }
@@ -96,39 +99,36 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-/** What the last follow-up sent, as it was sent. Before one is asked, the first is shown. */
-function Patch({ asked }: { asked: readonly Ask[] }) {
-  const last = asked.at(-1) ?? "client";
-  const ops = patchFor(asked.slice(0, -1), last);
-  const size = (value: unknown) => JSON.stringify(value).length.toLocaleString("en-US");
+/** Automatic mode, and its reasons: the engine picks from the shape of the data, with no model. */
+function Picks() {
+  const [result, setResult] = useState<Result>("months");
+  const { data, says } = RESULTS[result];
+  const { drawn, why } = choiceFor(result);
   return (
-    <Section
-      id="patch"
-      title="A follow-up changes the answer. It doesn’t start over."
-      intro={<p>Ask “{ASKS[last]}” and only the parts that change are sent. Whatever you moved stays where you put it. These answers were written ahead to show it: this page calls no model.</p>}
-    >
+    <Section id="picks" title="It picks the layout from your data" intro={<p>Describe a result once and Parergon decides how to show it. This needs no second call to a model. When you want more control, let your model plan the layout instead.</p>}>
+      <div className="trades" role="group" aria-label="The result your app has">
+        {(Object.keys(RESULTS) as Result[]).map((key) => (
+          <button key={key} type="button" aria-pressed={key === result} onClick={() => setResult(key)}>
+            {RESULTS[key].label}
+          </button>
+        ))}
+      </div>
       <div className="pair">
-        <pre tabIndex={0} role="region" aria-label="What the follow-up sends">
-          {ops.map(({ op, node }) => (
-            <code key={node.id}>
-              <b>{op}</b> {coloured(JSON.stringify(node))}
-            </code>
-          ))}
-        </pre>
-        <dl className="facts">
-          <div>
-            <dt>{size(ops)} characters</dt>
-            <dd>is this follow-up. The answer it changes took {size(planFor(asked.slice(0, -1)))}.</dd>
+        <figure>
+          <figcaption>Your data, and what it is</figcaption>
+          <Json label="The data and its description" value={{ data, describe: says }} />
+        </figure>
+        <figure>
+          <figcaption>
+            <div role="status">
+              It draws {drawn}
+              <small>{why}</small>
+            </div>
+          </figcaption>
+          <div className="live" key={result}>
+            <ParergonMessage message={{ id: result, status: "complete", parts: [] }} data={data} descriptors={[says]} mode="auto" />
           </div>
-          <div>
-            <dt>No code</dt>
-            <dd>comes from the model. It names parts your app already has, and each one is checked before it is drawn.</dd>
-          </div>
-          <div>
-            <dt>Marked guesses</dt>
-            <dd>stay marked until you change them, and so does every sum that uses one.</dd>
-          </div>
-        </dl>
+        </figure>
       </div>
     </Section>
   );
@@ -148,7 +148,7 @@ function Refusal() {
     setSaid(undefined);
   };
   return (
-    <Section id="refusal" title="In a company report, a guess is refused" intro={<p>A guess you can change is fine for your own plans. A report on your business is different: there the model may only point at your data, and a figure it types itself is never drawn.</p>}>
+    <Section id="refusal" title="Figures come from your data" intro={<p>In a chart, a table or a card, the model points at your data and never types the number. If it types one anyway, that part is not drawn.</p>}>
       <div className="try">
         <div className="switch" role="group" aria-label="Where the figure comes from">
           <button type="button" aria-pressed={pick === "points"} onClick={() => choose("points")}>
@@ -209,7 +209,7 @@ function Cards() {
   const [name, setName] = useState<PackName>("shop");
   const { own } = packs[name];
   return (
-    <Section id="cards" title="Cards that know the trade" intro={<p>Give one an order, a flight or a set of readings. It finds the fields and does the sums. The receipt here was sent with a total $20 too high, and it says so.</p>}>
+    <Section id="cards" title="Components for real products" intro={<p>Charts, tables and forms are built in, and so are cards for common records. Give one an order or a flight and it finds the fields. This receipt was sent with a total $20 too high, and it says so. You can swap any of them for your own.</p>}>
       <div className="trades" role="group" aria-label="Business">
         {PACKS.map(([id, pack]) => (
           <button key={id} type="button" aria-pressed={id === name} onClick={() => setName(id)}>
@@ -252,34 +252,14 @@ export const Answer = () => (
   </ParergonProvider>
 );`;
 
-/** Light colour for the example: strings, keys, JSX tags and a few words. Built as elements, so nothing is parsed as HTML. */
-const TOKEN = /("[^"\n]*")|(<\/?[A-Z]\w*|(?<!=)\/?>)|\b(import|from|const|export)\b|(\w+)(?=:\s)|(\w+)(?==\{)/g;
-const KINDS = ["str", "tag", "word", "key", "key"] as const;
-function coloured(code: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  let at = 0;
-  for (const m of code.matchAll(TOKEN)) {
-    const i = m.slice(1).findIndex((g) => g !== undefined);
-    if (m.index > at) out.push(code.slice(at, m.index));
-    out.push(
-      <span key={m.index} className={`t-${KINDS[i]}`}>
-        {m[0]}
-      </span>,
-    );
-    at = m.index + m[0].length;
-  }
-  out.push(code.slice(at));
-  return out;
-}
-
 function Start() {
   return (
     <Section
       id="start"
-      title="Put it in your chat"
+      title="Add it to your React app"
       intro={
         <>
-          <p>Give it the answer, your data, and a line that says what the data is. No model has to plan anything yet. Start there, and let it plan more later.</p>
+          <p>Give it the answer, your data, and a line that says what the data is. It takes messages from the AI SDK, and parts of AG-UI and A2UI, so it can sit inside the chat you have.</p>
           <p>It works with React 18 and 19, and what loads first is under 45&nbsp;KB of JavaScript, compressed, besides React. It is early, open source under Apache 2.0, and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href={REPO}>

@@ -11,7 +11,7 @@ import { DEFAULT_LIMITS } from "../protocol/limits.js";
 import type { JsonValue, Part, ToolPart } from "../protocol/types.js";
 import type { NormalizedMessageInput } from "../stream/message.js";
 
-export type UIToolStateLike = "input-streaming" | "input-available" | "approval-requested" | "approval-responded" | "output-available" | "output-error";
+export type UIToolStateLike = "input-streaming" | "input-available" | "approval-requested" | "approval-responded" | "output-available" | "output-error" | "output-denied";
 
 export interface UITextPartLike {
   readonly type: "text";

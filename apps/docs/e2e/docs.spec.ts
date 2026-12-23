@@ -43,7 +43,7 @@ test("every page is whole before any script runs, and links only to pages that e
   await page.goto("components/ranking/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ranking");
   await page.getByRole("link", { name: "All docs" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Show AI answers as charts, tables and forms");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Turn AI responses into interfaces");
   await page.close();
 });
 

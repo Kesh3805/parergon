@@ -15,8 +15,6 @@
   --mat: light-dark(#f1f3f3, #15191a);
   --refused: light-dark(#873400, #ff9057);
   --refused-wash: light-dark(#f6e3d8, #3a2216);
-  --guess: light-dark(#fbe7b8, #4a3a12);
-  --on-guess: light-dark(#5e4300, #f6d98c);
   --fill: light-dark(#7c1023, #cc415c);
   /* Hover moves a fill away from white text, never towards it: lighter by day, darker at night. */
   --fill-hover: light-dark(#8c2d3d, #b43951);
@@ -265,58 +263,72 @@ h2 {
   gap: 8px 18px;
 }
 
-/* The question, as a reader would ask it in a chat. */
-.ask {
-  justify-self: end;
-  max-width: 80%;
-  margin: 0 4px;
-  padding: 10px 18px;
-  border-radius: 22px 22px 6px 22px;
-  background: var(--paper);
-  box-shadow: var(--lifted);
-  font-weight: 500;
-}
-
-/* The conversation: what was asked, the one answer, and what to ask next. */
+/* What to ask, and the one answer. */
 .talk {
-  align-self: center;
   display: grid;
-  gap: 16px;
+  align-content: start;
+  gap: 18px;
   min-width: 0;
 }
 
-.asked {
-  display: grid;
+.asks {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.asked .ask {
-  animation: said 420ms var(--ease) backwards;
+:is(.asks, .next) button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  font: 600 1rem/1.1 var(--sans);
+  cursor: pointer;
+  transition: transform 120ms var(--ease), background-color 180ms, color 180ms;
 }
 
-@keyframes said {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-    transform-origin: 100% 100%;
-  }
+:is(.asks, .next) button:active {
+  transform: scale(0.97);
+}
+
+.asks button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--wall);
 }
 
 .work {
-  container: answer / inline-size;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 560px;
   padding: 14px;
 }
 
-.work:focus {
-  outline: none;
+.work .switch {
+  justify-self: start;
 }
 
-.asked .ask {
-  scroll-margin-top: 16px;
+.work .switch button {
+  min-height: 40px;
+  padding: 0 16px;
 }
 
-.work .prg-message {
-  animation: drawn 560ms var(--ease) 160ms backwards;
+.shown {
+  min-width: 0;
+  padding: 0 6px 6px;
+  animation: drawn 320ms var(--ease) backwards;
+}
+
+.shown pre {
+  max-height: 560px;
+  padding: 22px 24px;
+  border-radius: 24px;
+  overflow: auto;
+  box-shadow: none;
 }
 
 @keyframes drawn {
@@ -326,28 +338,15 @@ h2 {
   }
 }
 
+:is(.live, .work):focus {
+  outline: none;
+}
+
 .next {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   min-height: 48px;
-}
-
-.next button {
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: var(--lifted);
-  color: var(--ink);
-  font: 600 1rem/1.1 var(--sans);
-  cursor: pointer;
-  transition: transform 120ms var(--ease), background-color 180ms;
-}
-
-.next button:active {
-  transform: scale(0.97);
 }
 
 .next .again {
@@ -357,273 +356,6 @@ h2 {
   box-shadow: none;
   color: var(--ink-2);
   font-weight: 500;
-}
-
-/* The answer, and what the savings do */
-.runway {
-  display: grid;
-  gap: 6px;
-}
-
-.runway-said {
-  font-size: clamp(1.75rem, 7cqi, 2.375rem);
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-
-.runway[data-short] .runway-said {
-  color: var(--refused);
-}
-
-.runway-why {
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.runway-plot {
-  position: relative;
-  height: clamp(72px, 13svh, 128px);
-  margin: 10px 7px 0 0;
-}
-
-.runway-plot svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.runway-plot .phase {
-  fill: var(--groove);
-  opacity: 0.55;
-}
-
-.runway-plot .has {
-  fill: var(--fill);
-  opacity: 0.16;
-}
-
-.runway-plot .lacks {
-  fill: var(--refused);
-  opacity: 0.22;
-}
-
-.runway-plot line {
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-  stroke-width: 3;
-}
-
-.runway-plot .has-line {
-  stroke: var(--fill);
-}
-
-.runway-plot .lacks-line {
-  stroke: var(--refused);
-}
-
-.runway-plot .nil {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-}
-
-.runway-end {
-  position: absolute;
-  right: -7px;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-  border: 3px solid var(--paper);
-  border-radius: 50%;
-  background: var(--fill);
-}
-
-.runway[data-short] .runway-end {
-  background: var(--refused);
-}
-
-.runway-axis {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-right: 7px;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.runway-axis span {
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.runway-axis span + span {
-  text-align: right;
-}
-
-/* The sums are there to be checked, not to compete with the verdict. */
-.work .prg-accordion {
-  --prg-size-big: 1.1875rem;
-}
-
-/* A number to change. Side by side only while its name fits on one line. */
-.work .prg-grid.prg-grid {
-  align-items: end;
-  gap: 14px 24px;
-}
-
-@container answer (max-width: 440px) {
-  .work .prg-grid.prg-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.assume {
-  display: grid;
-  gap: 2px;
-  animation: said 420ms var(--ease) backwards;
-}
-
-.assume-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-weight: 600;
-}
-
-.assume-head output {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.assume input {
-  width: 100%;
-  height: 28px;
-  margin: 0;
-  appearance: none;
-  background: none;
-  cursor: grab;
-  touch-action: pan-y;
-}
-
-.assume input:active {
-  cursor: grabbing;
-}
-
-.assume input::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--fill) var(--at), var(--groove) var(--at));
-}
-
-.assume input::-moz-range-track {
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--fill) var(--at), var(--groove) var(--at));
-}
-
-.assume input::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  margin-top: -8px;
-  appearance: none;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 25%), 0 5px 12px -4px rgb(0 0 0 / 40%);
-  transition: transform 120ms var(--ease);
-}
-
-.assume input::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 25%), 0 5px 12px -4px rgb(0 0 0 / 40%);
-}
-
-.assume input:active::-webkit-slider-thumb {
-  transform: scale(1.15);
-}
-
-.assume-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 28px;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-.whose {
-  color: var(--ink-2);
-}
-
-/* A guess is the one to look at: it is the only thing here with a wash behind it. */
-[data-whose="guess"] .whose {
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: var(--guess);
-  color: var(--on-guess);
-  font-weight: 600;
-}
-
-[data-whose="set"] .whose {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.assume-foot button {
-  min-height: 28px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--link);
-  font: 500 0.875rem/1 var(--sans);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
-.limits {
-  display: grid;
-  gap: 8px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: var(--mat);
-  animation: said 420ms var(--ease) backwards;
-}
-
-.limits h3 {
-  margin: 0;
-  font-size: 1.0625rem;
-}
-
-.limits ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.limits li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.limits b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.limits li[data-off] b {
-  color: var(--ink-2);
-  font-weight: 400;
 }
 
 /* Below it ------------------------------------------------------------------------- */
@@ -638,38 +370,42 @@ main > section {
   gap: 22px;
 }
 
-/* What a follow-up sends, one part to a line, beside what that means. */
-.patch pre {
-  align-content: start;
-  gap: 12px;
-  font-size: 0.8125rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.patch pre b {
-  color: var(--link);
-  font-weight: 600;
-}
-
-.facts {
-  display: grid;
-  align-content: center;
-  gap: 30px;
-  margin: 0;
-  padding: 0 clamp(0px, 3vw, 48px);
-}
-
-.facts dt {
-  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
-
-.facts dd {
-  margin: 4px 0 0;
+/* What was said about a figure, under its name. */
+figcaption small {
+  display: block;
+  min-height: 1.55em;
   color: var(--ink-2);
-  text-wrap: pretty;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.picks .pair pre,
+.pair.grows pre {
+  align-content: start;
+  font-size: 0.8125rem;
+}
+
+.picks .trades {
+  margin: 0;
+}
+
+.pair.grows {
+  align-items: start;
+}
+
+.pair.grows pre {
+  max-height: 560px;
+  overflow: auto;
+}
+
+.grows .live {
+  align-items: start;
+  padding: 20px;
+}
+
+.picks .live > *,
+.grows .live > * {
+  animation: drawn 320ms var(--ease) backwards;
 }
 
 /* A plan that is refused */
@@ -777,7 +513,8 @@ mark {
   border-color: var(--groove);
 }
 
-.patch,
+.picks,
+.follow,
 .refusal,
 .start {
   display: grid;
@@ -1055,6 +792,12 @@ footer span {
     font-size: 0.8125rem;
   }
 
+  /* The data scrolls in its own box, so what it becomes is not far below. */
+  .picks .pair pre {
+    max-height: 250px;
+    overflow: auto;
+  }
+
   /* The example wraps rather than scrolls sideways. */
   .sample pre {
     white-space: pre-wrap;
@@ -1063,13 +806,41 @@ footer span {
     line-height: 1.7;
   }
 
-  .switch {
+  /* The questions are one row that scrolls sideways, so the answer is in the first screen. */
+  .asks {
+    position: relative;
+    flex-wrap: nowrap;
+    margin: -6px -22px;
+    padding: 6px 22px 14px;
+    overflow-x: auto;
+    scroll-padding-inline: 22px;
+    scrollbar-width: none;
+  }
+
+  .asks::-webkit-scrollbar {
+    display: none;
+  }
+
+  .asks button {
+    flex: none;
+  }
+
+  .work .switch {
+    justify-self: stretch;
+  }
+
+  .work .switch button {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .try .switch {
     flex-direction: column;
     width: 100%;
     border-radius: 26px;
   }
 
-  .switch button {
+  .try .switch button {
     padding: 6px 14px;
   }
 
@@ -1121,7 +892,7 @@ footer span {
 /* Without script the frames are plain, and what cannot work is not offered. */
 @media (scripting: none) {
   .next,
-  .assume input,
+  .asks,
   .theme,
   .switch,
   .trades {

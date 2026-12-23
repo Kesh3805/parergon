@@ -2,7 +2,7 @@
   "name": "@parergon/react",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Show AI answers as charts, tables and forms in React. The model picks the components, and your app supplies every figure.",
+  "description": "Turn AI responses into interfaces: charts, tables, cards and forms in React, drawn from your data while the answer streams.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {
