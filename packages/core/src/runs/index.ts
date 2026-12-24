@@ -29,6 +29,9 @@ import type { JsonValue, Surface } from "../protocol/types.js";
 import type { Registry } from "../registry/registry.js";
 import { validateSurface } from "../validate/surface.js";
 
+export * from "./words.js";
+export * from "./workspace.js";
+
 export const RUN_PROTOCOL_VERSION = 1 as const;
 
 /** Where an artifact's figures came from. Shown to the reader; never used to fetch anything. */

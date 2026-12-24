@@ -1,22 +1,36 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal } from "@angular/core";
-import { computeFrame, createRegistry, DEFAULT_LIMITS, messageFromText, normalizeMessage, type Diagnostic, type EngineStore, type Frame, type JsonValue, type Message, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
-import { standardDefinitions } from "@parergon/core/catalog";
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, forwardRef, inject, input, output, signal, untracked, type Signal } from "@angular/core";
+import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Part, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
+import { brandStyle, type Brand } from "@parergon/core/brand";
 import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
-import { PrgMarkdown } from "./markdown.component.js";
-import { DRAWN, PrgNode } from "./node.component.js";
+import { Arrival } from "./arrival.js";
+import { defaultCatalog, registryFromCatalog, type Catalog } from "./catalog.js";
+import { PRG_CONFIG, PRG_CONTEXT, type ParergonConfig, type ParergonMotion, type ParergonTheme, type PrgContext } from "./context.js";
 import { PRG_LOCAL_STATE, type PrgLocalState } from "./state.js";
+import { PrgSurface } from "./surface.component.js";
+import { PrgText } from "./text.component.js";
 
-/** The components this package draws, checked by the same definitions React uses. Nothing it cannot draw is accepted. */
-export const standardRegistry: Registry = createRegistry(Object.values(standardDefinitions).filter((d) => DRAWN.has(d.type)));
+/** markdown: words only · auto (the default): the surfaces the model wrote, else one laid out from `descriptors` · planned: the model's surfaces only. */
+export type ParergonMode = "markdown" | "auto" | "planned";
 
-export type ParergonTheme = "system" | "light" | "dark";
-
+const COMPOSED_SURFACE_ID = "parergon-auto";
+const NO_DIAGNOSTICS: readonly Diagnostic[] = Object.freeze([]);
 const NO_STATE: { readonly [key: string]: unknown } = Object.freeze({});
 
 /** Each surface's local state, kept for one message: a new message starts from its defaults. */
 interface Local {
   readonly owner: string | undefined;
   readonly surfaces: { readonly [surfaceId: string]: { readonly values: { readonly [key: string]: unknown }; readonly version: number } };
+}
+
+/** The words of an answer that could not be read as one. */
+function textOf(input: unknown): string {
+  if (typeof input === "string") return input;
+  const parts = (input as { parts?: unknown } | null | undefined)?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .map((p: { type?: unknown; text?: unknown } | null | undefined) => (p?.type === "text" && typeof p.text === "string" ? p.text : ""))
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 interface Shown {
@@ -29,15 +43,17 @@ interface Shown {
  * One answer: its words, and the surfaces the model chose, drawn from the host's data.
  *
  * Give it a finished `message` (the same JSON the React renderer takes, or plain text), or a `store`
- * and `messageId` to follow a stream. Nothing the model sends is run: surfaces are checked against
- * the definitions in `@parergon/core/catalog`, and a figure comes only from `data`.
+ * and `messageId` to follow a stream. With `descriptors` and no surface from a model, the answer lays
+ * out your data itself. Nothing the model sends is run: surfaces are checked against the definitions
+ * of the catalog, and a figure comes only from `data`.
  */
 @Component({
   selector: "parergon-message",
-  imports: [PrgNode, PrgMarkdown],
+  imports: [PrgSurface, PrgText],
   providers: [
     { provide: PRG_LOCAL_STATE, useExisting: forwardRef(() => ParergonMessage) },
     { provide: PRG_ACTION_HOST, useExisting: forwardRef(() => ParergonMessage) },
+    { provide: PRG_CONTEXT, useExisting: forwardRef(() => ParergonMessage) },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A custom element is inline, and an inline box cannot be a size container: every container query in
@@ -45,9 +61,12 @@ interface Shown {
   host: {
     class: "prg-message",
     style: "display: block",
-    "[attr.data-parergon-theme]": "theme()",
+    "[style]": "brandStyleNow()",
+    "[attr.data-parergon-theme]": "theme() ?? config().theme ?? 'system'",
+    "[attr.data-parergon-brand]": "brandNow()?.name ?? null",
+    "[attr.data-prg-motion]": "motionNow()",
     "[attr.data-status]": "current()?.status ?? null",
-    "[attr.aria-busy]": "streaming() || null",
+    "[attr.aria-busy]": "busy() || null",
   },
   template: `
     @if (current(); as m) {
@@ -55,7 +74,7 @@ interface Shown {
         @if (gaps().has(i)) { <p class="prg-omitted">Part of this answer could not be shown.</p> }
         @switch (part.type) {
           @case ("text") {
-            <prg-markdown [text]="part.text" [streaming]="streaming() && i === lastText()" [urlPolicy]="urlPolicy()" />
+            <prg-text [text]="part.text" [streaming]="busy() && i === lastText()" />
           }
           @case ("tool") {
             @if (part.state !== "complete") {
@@ -64,7 +83,7 @@ interface Shown {
           }
           @case ("surface") {
             @if (frames().get(part.id); as f) {
-              <div class="prg-surface" [attr.data-surface]="f.surfaceId"><prg-node [id]="f.rootId" [frame]="f" [streaming]="streaming()" /></div>
+              <div prgSurface [frame]="f" [streaming]="busy()"></div>
             }
           }
         }
@@ -77,7 +96,7 @@ interface Shown {
     }
   `,
 })
-export class ParergonMessage implements PrgLocalState, PrgActionHost {
+export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext {
   /** A finished message, or plain text. Ignored when `store` is given. */
   readonly message = input<unknown>();
   /** Your data, which bound props read. The model never supplies a figure. */
@@ -86,18 +105,33 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
   /** A store that a stream feeds (`createEngineStore`), and the message in it to show. */
   readonly store = input<EngineStore>();
   readonly messageId = input<string>();
-  readonly theme = input<ParergonTheme>("system");
-  /** The definitions to check surfaces against. Default: the standard set this package draws. */
-  readonly registry = input<Registry>(standardRegistry);
-  /** Which links and images in the text may be followed. Default: https, http and mailto links; no images. */
+  /** For plain text: whether more of it is still arriving. */
+  readonly streaming = input(false);
+  /** What is known about values of `data`: loading, withheld and so on. */
+  readonly annotations = input<DataAnnotations>();
+  /**
+   * What your data is. With none of the model's surfaces in the message, the answer is laid out from
+   * these: `describeData(data)` in `@parergon/angular/describe` writes them. In every mode, a source
+   * named in `provenance` is shown under the figures it stands for.
+   */
+  readonly descriptors = input<readonly DataDescriptor[]>();
+  readonly mode = input<ParergonMode>("auto");
+
+  // These may be set once for every message with `provideParergon`; set here, they win.
+  readonly theme = input<ParergonTheme>();
+  /** The components an answer may use. Default: `defaultCatalog`; spread it to add your own. */
+  readonly catalog = input<Catalog>();
+  /** Which links and images may be followed. Default: https, http and mailto links; no images. */
   readonly urlPolicy = input<UrlPolicy>();
   /**
    * What a Button or a Form may run, by name. An answer that names any other action is refused. A store
    * checks what it is given itself, so give it the same names: `policy: { actions: Object.keys(actions) }`.
    */
-  readonly actions = input<HostActions>({});
+  readonly actions = input<HostActions>();
   /** Fields of your data that hold money in cents, such as `["amount"]`, when their names do not say so. As `policy.cents`. */
   readonly cents = input<readonly string[]>();
+  readonly brand = input<Brand>();
+  readonly motion = input<ParergonMotion>();
   /** Everything refused or corrected, once each; and each action refused or failed, as it happens. */
   readonly diagnostic = output<Diagnostic>();
 
@@ -106,25 +140,38 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
   /** Each surface's last frame, so a node that shows the same thing keeps its identity. */
   private readonly previous = new Map<string, Frame>();
 
-  readonly hostActions = this.actions;
-  /** By content, so actions or a policy written out in a template do not check the answer again. */
-  private readonly policyKey = computed(() => JSON.stringify([Object.keys(this.actions()).sort(), this.urlPolicy() ?? null, this.cents() ?? []]));
+  protected readonly config: Signal<ParergonConfig> = inject(PRG_CONFIG, { optional: true }) ?? signal<ParergonConfig>({}).asReadonly();
+  readonly hostActions = computed(() => this.actions() ?? this.config().actions ?? {});
+  readonly catalogNow = computed(() => this.catalog() ?? this.config().catalog ?? defaultCatalog);
+  readonly markdownNow = computed(() => this.config().markdown);
+  readonly descriptorsNow = this.descriptors;
+  private readonly registry = computed(() => registryFromCatalog(this.catalogNow()));
+  protected readonly motionNow = computed(() => this.motion() ?? this.config().motion ?? "auto");
+  /** By content, so a brand, actions or a policy written out in a template do no work again. */
+  protected readonly brandNow = computed(() => this.brand() ?? this.config().brand, { equal: (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b) });
+  protected readonly brandStyleNow = computed(() => brandStyle(this.brandNow()));
+  private readonly policyKey = computed(() => JSON.stringify([Object.keys(this.hostActions()).sort(), this.urlPolicy() ?? this.config().urlPolicy ?? null, this.cents() ?? this.config().cents ?? []]));
   private readonly policy = computed<Policy>(() => {
     const [actions, url, cents] = JSON.parse(this.policyKey()) as [string[], UrlPolicy | null, string[]];
     return url ? { actions, url, cents } : { actions, cents };
   });
+  readonly urlPolicyNow = computed(() => this.policy().url);
+  readonly arrival = new Arrival(
+    () => this.motionNow() !== "none",
+    () => this.busy(),
+  );
   private gone = false;
   /** Each stored surface is checked once, however often its text or data changes. */
   private readonly results = new WeakMap<Surface, { readonly registry: Registry; readonly policy: Policy; readonly result: ReturnType<typeof validateSurface> }>();
 
   protected readonly snapshot = computed<Shown>(() => {
-    if (this.store()) return { message: undefined, diagnostics: [], fallback: "" };
+    if (this.store()) return { message: undefined, diagnostics: NO_DIAGNOSTICS, fallback: "" };
     const input = this.message();
-    const raw: unknown = typeof input === "string" ? messageFromText(this.id(), input, "complete") : input;
-    const data = this.data();
-    const withData = raw && typeof raw === "object" && data !== undefined ? { ...(raw as object), data } : raw;
-    const result = normalizeMessage(withData, { limits: DEFAULT_LIMITS, registry: this.registry(), policy: this.policy() });
-    if (!result.ok) return { message: undefined, diagnostics: result.diagnostics, fallback: typeof input === "string" ? input : "" };
+    const raw: unknown = typeof input === "string" ? messageFromText(this.id(), input, this.streaming() ? "streaming" : "complete") : input;
+    const [data, annotations] = [this.data(), this.annotations()];
+    const withHost = raw && typeof raw === "object" ? { ...(raw as object), ...(data !== undefined ? { data } : {}), ...(annotations !== undefined ? { annotations } : {}) } : raw;
+    const result = normalizeMessage(withHost, { limits: DEFAULT_LIMITS, registry: this.registry(), policy: this.policy() });
+    if (!result.ok) return { message: undefined, diagnostics: result.diagnostics, fallback: textOf(input) };
     return { message: result.message, diagnostics: result.diagnostics, fallback: "" };
   });
 
@@ -132,8 +179,8 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
   private readonly laid = computed<Message | undefined>(() => {
     this.version();
     const m = this.store()?.getMessage(this.messageId() ?? "");
-    const data = this.data();
-    return m && data !== undefined ? { ...m, data: data as JsonValue } : m;
+    const [data, annotations] = [this.data(), this.annotations()];
+    return m && (data !== undefined || annotations !== undefined) ? { ...m, data: data === undefined ? m.data : (data as JsonValue), annotations: annotations ?? m.annotations } as Message : m;
   });
 
   /**
@@ -167,9 +214,33 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
     return { message: parts.length < m.parts.length ? { ...m, parts, refused } : m, diagnostics };
   });
 
-  protected readonly current = computed<Message | undefined>(() => (this.store() ? this.checked().message : this.snapshot().message));
+  private readonly given = computed<Message | undefined>(() => (this.store() ? this.checked().message : this.snapshot().message));
 
-  protected readonly streaming = computed(() => this.current()?.status === "streaming");
+  /** Automatic mode asks only whether there are words, not what they say, so text that streams lays nothing out again. */
+  private readonly prose = computed(() => this.given()?.parts.some((p) => p.type === "text" && p.text.trim() !== "") ?? false);
+  private readonly wanted = computed(() => {
+    const m = this.given();
+    return m !== undefined && this.mode() === "auto" && (this.descriptors()?.length ?? 0) > 0 && !m.parts.some((p) => p.type === "surface");
+  });
+  private readonly givenId = computed(() => this.given()?.id);
+  private readonly givenData = computed(() => this.given()?.data);
+  private readonly composed = computed(() => (this.wanted() ? compose({ messageId: this.givenId()!, data: this.givenData(), descriptors: this.descriptors()!, text: this.prose() ? "prose" : "", surfaceId: COMPOSED_SURFACE_ID }) : undefined));
+
+  /** The message as it is shown, with the surface automatic mode laid out for it. */
+  protected readonly current = computed<Message | undefined>(() => {
+    const m = this.given();
+    const surface = this.composed()?.surface;
+    if (!m || !surface) return m;
+    const part: Part = { type: "surface", id: surface.id, surface };
+    // An answer made of figures opens with them: below the text, every new line would push them down.
+    const leads = this.descriptors()!.some((d) => d.role !== "evidence");
+    // What was refused stood between the parts, which have all moved down one.
+    const refused = (m.refused ?? []).map((r) => ({ ...r, at: r.at + +leads }));
+    return { ...m, refused, parts: leads ? [part, ...m.parts] : [...m.parts, part] };
+  });
+
+  /** A store with nothing for this message yet is an answer still on its way. */
+  protected readonly busy = computed(() => (this.current() ? this.current()!.status === "streaming" : this.store() !== undefined));
 
   protected readonly frames = computed(() => {
     const m = this.current();
@@ -178,15 +249,16 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
     const local = this.local();
     const surfaces = local.owner === m?.id ? local.surfaces : {};
     const frames = new Map<string, Frame>();
-    if (!m) return frames;
+    if (!m || this.mode() === "markdown") return frames;
     for (const part of m.parts) {
       if (part.type !== "surface") continue;
       const own = surfaces[part.id];
       const before = this.previous.get(part.id);
       // The store's own frame is of its own data, checked against its own definitions.
-      const kept = store && this.data() === undefined && store.config.registry === this.registry() ? store.getFrame(m.id, part.id) : undefined;
-      const state = store ? { state: store.getLocalState(m.id, part.id) } : { state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 };
-      const frame = kept ?? computeFrame(m, part.surface, { registry: this.registry(), policy: this.policy(), limits: store?.config.limits ?? DEFAULT_LIMITS, ...state }, before?.messageId === m.id ? before : undefined);
+      const kept = store && this.data() === undefined && this.annotations() === undefined && store.config.registry === this.registry() ? store.getFrame(m.id, part.id) : undefined;
+      const context: FrameContext = { registry: this.registry(), policy: this.policy(), limits: store?.config.limits ?? DEFAULT_LIMITS, ...(store ? { state: store.getLocalState(m.id, part.id) } : { state: own?.values ?? NO_STATE, stateVersion: own?.version ?? 0 }) };
+      const last = before?.messageId === m.id ? before : undefined;
+      const frame = kept ?? (last && isFrameCurrent(last, m, part.surface, context) ? last : computeFrame(m, part.surface, context, last));
       frames.set(part.id, frame);
       this.previous.set(part.id, frame);
     }
@@ -196,15 +268,16 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
   /** Said only once the answer has ended: until then a corrected surface may still take its place. */
   protected readonly gaps = computed(() => {
     const m = this.current();
-    return new Set(!m || this.streaming() ? [] : (m.refused ?? []).map((r) => Math.min(r.at, m.parts.length)));
+    return new Set(!m || this.busy() || this.mode() === "markdown" ? [] : (m.refused ?? []).map((r) => Math.min(r.at, m.parts.length)));
   });
 
   protected readonly lastText = computed(() => this.current()?.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1) ?? -1);
 
-
   /** An action may end after the answer has left the page. */
   report(diagnostic: Diagnostic): void {
-    if (!this.gone) this.diagnostic.emit(diagnostic);
+    if (this.gone) return;
+    this.diagnostic.emit(diagnostic);
+    untracked(this.config).onDiagnostic?.(diagnostic);
   }
 
   frameNow(surfaceId: string): Frame | undefined {
@@ -238,20 +311,22 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost {
       read();
       cleanup(store.subscribe(read));
     });
-    const said = new Set<string>();
+    // Each problem is said once while it lasts: apps often build a message afresh for every render.
+    let said = new Set<string>();
     effect(() => {
-      const kept = this.current() && this.store()?.getDiagnostics(this.messageId()!);
-      const found = [...this.snapshot().diagnostics, ...(kept || []), ...this.checked().diagnostics, ...[...this.frames().values()].flatMap((f) => f.diagnostics).filter((d) => !this.streaming() || d.code !== "value.missing")];
-      for (const d of found) {
-        const key = `${d.code}|${d.surfaceId ?? ""}|${d.nodeId ?? ""}|${d.message}`;
-        if (said.has(key)) continue;
-        said.add(key);
-        this.diagnostic.emit(d);
-      }
+      const kept = this.current() && this.store()?.getDiagnostics(this.messageId() ?? "");
+      const found = [...this.snapshot().diagnostics, ...(kept || []), ...this.checked().diagnostics, ...(this.composed()?.diagnostics ?? []), ...[...this.frames().values()].flatMap((f) => f.diagnostics).filter((d) => !this.busy() || d.code !== "value.missing")];
+      const now = new Map(found.map((d) => [JSON.stringify(d), d]));
+      const before = said;
+      said = new Set(now.keys());
+      // Whoever listens may read and set signals of their own.
+      untracked(() => {
+        for (const [key, d] of now) if (!before.has(key)) this.report(d);
+      });
     });
+    afterNextRender({ read: () => void (this.arrival.live = true) });
     destroy.onDestroy(() => {
       this.gone = true;
-      said.clear();
     });
   }
 }

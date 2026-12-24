@@ -30,7 +30,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "runs", title: "Runs and artifacts", description: "Hold a place for a chart before its data arrives, show the work while it runs, and pick up after a reload." },
       { path: "charts", title: "Charts", description: "One checked description of a chart, drawn in SVG or Canvas, with a table and keys for every reader." },
       { path: "workspace", title: "Workspace", description: "Scroll a large table, sort and select it, and turn a selection on a table or a chart into a question." },
-      { path: "angular", title: "Angular", description: "The same answers in an Angular app: figures, tables and callouts, checked by the same rules." },
+      { path: "angular", title: "Angular", description: "The same answers in an Angular app: automatic layout, the built-in components, and the entries for grids, charts, runs and gated actions." },
       { path: "models-and-agents", title: "Models and agents", description: "Tell a model what it can use, and read answers from the AI SDK, A2UI or AG-UI." },
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
       { path: "gated-actions", title: "Gated actions", description: "Show exactly what an action would change, and carry out only the plan that was read and approved." },

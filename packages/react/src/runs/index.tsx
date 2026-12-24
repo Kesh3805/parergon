@@ -4,14 +4,17 @@
  * are shown while they run and folded into one line when they are done, and whose prose points at
  * its artifacts with `[[artifact:<id>]]`. Loaded on its own, so the first load does not grow.
  */
-import type { Diagnostic } from "@parergon/core";
 import {
-  reduceRun,
+  endWords,
+  lineageLine,
+  placeWords,
+  runLine,
   splitProse,
-  summarizeRun,
+  STEP_WORD,
+  stepNote,
   type Artifact,
-  type RunConfig,
   type RunState,
+  type RunStore,
   type Step,
 } from "@parergon/core/runs";
 import {
@@ -31,78 +34,13 @@ import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
 import { PlaceActions, useWorkspace } from "./workspace.js";
 
-export { ParergonWorkspace, exportArtifact, freshnessText, useWorkspace, type ArtifactRecord, type ParergonWorkspaceProps } from "./workspace.js";
+export { ParergonWorkspace, useWorkspace, type ParergonWorkspaceProps } from "./workspace.js";
 
 export * from "@parergon/core/runs";
-
-/* A store, for hosts that receive events one at a time --------------------------------------- */
-
-export interface RunStore {
-  readonly getState: () => RunState | undefined;
-  /** Applies one event; returns what it said about it. */
-  readonly push: (event: unknown) => readonly Diagnostic[];
-  /** Starts again from a state, such as one rebuilt from a snapshot. */
-  readonly reset: (state: RunState | undefined) => void;
-  readonly subscribe: (listener: () => void) => () => void;
-}
-
-export function createRunStore(
-  config: RunConfig = {},
-  initial?: RunState,
-): RunStore {
-  let state = initial;
-  const listeners = new Set<() => void>();
-  const tell = () => listeners.forEach((l) => l());
-  return {
-    getState: () => state,
-    push(event) {
-      const result = reduceRun(state, event, config);
-      if (result.state !== state) {
-        state = result.state;
-        tell();
-      }
-      return result.diagnostics;
-    },
-    reset(next) {
-      state = next;
-      tell();
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
 
 export function useRun(store: RunStore): RunState | undefined {
   return useSyncExternalStore(store.subscribe, store.getState, store.getState);
 }
-
-/* Words -------------------------------------------------------------------------------------- */
-
-const seconds = (ms: number) =>
-  `${ms < 10_000 ? (ms / 1000).toFixed(1) : Math.round(ms / 1000)} s`;
-const plural = (n: number, one: string, many: string) =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-
-function day(iso: string): string {
-  const time = Date.parse(iso);
-  if (!Number.isFinite(time)) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(time);
-}
-
-const STEP_WORD: Record<Step["status"], string> = {
-  running: "Running",
-  done: "Done",
-  failed: "Failed",
-  recovered: "Done on a later try",
-  unfinished: "Did not finish",
-};
 
 /* Pieces ------------------------------------------------------------------------------------- */
 
@@ -125,25 +63,13 @@ function StepRow({ step }: { step: Step }) {
   const mark = useRef<HTMLSpanElement>(null);
   useCoordinated(row, "tool.start", `step:${step.id}`, "start");
   useCoordinated(mark, SETTLE_EVENT[step.status], `mark:${step.id}`, step.status);
-  const last = step.attempts[step.attempts.length - 1]!;
-  const tries = step.attempts.length;
   return (
     <li ref={row} className="prg-run-step" data-status={step.status}>
       <span ref={mark} className="prg-run-mark" aria-hidden="true" />
       <span className="prg-run-label">{step.label}</span>
       <small>
         <span className="prg-sr">{STEP_WORD[step.status]}. </span>
-        {step.status === "recovered"
-          ? `Try ${tries}`
-          : step.status === "failed" && tries > 1
-            ? `${tries} tries`
-            : null}
-        {step.status === "recovered" && last.meta?.durationMs !== undefined
-          ? ", "
-          : null}
-        {last.meta?.durationMs !== undefined
-          ? seconds(last.meta.durationMs)
-          : null}
+        {stepNote(step)}
       </small>
     </li>
   );
@@ -172,55 +98,30 @@ function Steps({ run }: { run: RunState }) {
     );
   }
   // Done: one line that says where the figures came from, and the steps behind it on request.
-  const sum = summarizeRun(run);
-  const parts = [
-    sum.sources.length ? plural(sum.sources.length, "source", "sources") : null,
-    sum.rows !== undefined ? plural(sum.rows, "row", "rows") : null,
-    sum.durationMs !== undefined ? seconds(sum.durationMs) : null,
-  ].filter(Boolean);
+  const sum = runLine(run);
   return (
     <details className="prg-run-sum">
       <summary>
         <span className="prg-run-line">
-          <span>
-            {parts.length
-              ? parts.join(", ")
-              : plural(sum.steps, "step", "steps")}
-          </span>
-          {sum.recovered ? (
-            <span className="prg-run-note">
-              {sum.recovered === 1
-                ? "One step worked on a second try"
-                : `${sum.recovered} steps worked on a later try`}
-            </span>
-          ) : null}
+          <span>{sum.line}</span>
+          {sum.recovered ? <span className="prg-run-note">{sum.recovered}</span> : null}
           {sum.failed ? (
             <span className="prg-run-note" data-tone="bad">
-              {plural(sum.failed, "step", "steps")} did not finish
+              {sum.failed}
             </span>
           ) : null}
         </span>
       </summary>
       {list}
-      {sum.sources.length ? (
-        <p className="prg-run-from">From {sum.sources.join(", ")}</p>
-      ) : null}
+      {sum.from ? <p className="prg-run-from">{sum.from}</p> : null}
     </details>
   );
 }
-
-const NOT_SHOWN: Record<"failed" | "refused" | "missing", string> = {
-  failed: "did not arrive",
-  refused: "could not be shown",
-  missing: "never arrived",
-};
 
 function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; history?: boolean | undefined }) {
   const ws = useWorkspace();
   const figure = useRef<HTMLElement>(null);
   useCoordinated(figure, artifact.state === "hydrated" ? "artifact.hydrate" : undefined, `artifact:${artifact.id}`, `${artifact.state}:${artifact.revision ?? 0}`);
-  const kind = artifact.kind ?? "part";
-  const name = artifact.title ? `${kind} “${artifact.title}”` : `The ${kind}`;
   const style = {
     minHeight: artifact.layout?.minHeight,
     aspectRatio:
@@ -234,20 +135,14 @@ function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; 
         style={style}
         aria-busy="true"
       >
-        <span className="prg-run-wait">
-          Getting {artifact.title ?? `the ${kind}`}
-        </span>
+        <span className="prg-run-wait">{placeWords(artifact)}</span>
       </div>
     );
   }
   if (artifact.state !== "hydrated") {
-    const which = name.charAt(0).toUpperCase() + name.slice(1);
     return (
       <div className="prg-run-place" data-state={artifact.state} role="note">
-        {which} {NOT_SHOWN[artifact.state]}
-        {artifact.state === "failed" && artifact.reason
-          ? `: ${artifact.reason}`
-          : "."}
+        {placeWords(artifact)}
       </div>
     );
   }
@@ -279,15 +174,7 @@ function Place({ artifact, run, history }: { artifact: Artifact; run: RunState; 
       />
       {lineage || ws ? (
         <figcaption className="prg-run-lineage">
-          {lineage ? <span className="prg-run-source">{[
-            lineage.source,
-            lineage.asOf ? `as of ${day(lineage.asOf)}` : null,
-            lineage.rowCount !== undefined
-              ? plural(lineage.rowCount, "row", "rows")
-              : null,
-          ]
-            .filter(Boolean)
-            .join(", ")}</span> : null}
+          {lineage ? <span className="prg-run-source">{lineageLine(lineage)}</span> : null}
           {ws ? <PlaceActions runId={run.runId} artifact={artifact} history={history} /> : null}
           {lineage?.query ? (
             <details>
@@ -337,6 +224,7 @@ export function ParergonRun({
   const placed = new Set(
     segments.flatMap((s) => ("artifactId" in s ? [s.artifactId] : [])),
   );
+  const ended = endWords(run);
   const rest = run.order.filter((id) => !placed.has(id));
   return (
     <LiveRun.Provider value={watched}>
@@ -373,13 +261,9 @@ export function ParergonRun({
       {rest.map((id) => (
         <Place key={id} artifact={run.artifacts[id]!} run={run} history={history} />
       ))}
-      {run.status === "incomplete" ||
-      run.status === "error" ||
-      run.status === "cancelled" ? (
+      {ended ? (
         <p className="prg-run-ended" role="note">
-          {run.status === "cancelled"
-            ? "This answer was stopped."
-            : "This answer did not finish. What arrived is shown."}
+          {ended}
         </p>
       ) : null}
     </div>

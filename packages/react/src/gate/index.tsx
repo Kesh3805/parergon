@@ -10,15 +10,13 @@
  * what will change comes only from the host's reply to `prepare`.
  */
 import { canonicalStringify } from "@parergon/core";
-import { createGate, emptyGate, restoreGate, type Gate, type GateHost, type GateState, type GateValue, type Plan, type PlanChange, type SavedGate } from "@parergon/core/gate";
+import { changeWords, createGate, emptyGate, GATE_FALLBACK, GATE_NONE, GATE_PART, gateDefinition, gateFace, gateWords, GATE_MARK, leftWords, minutesLeft, planNews, restoreGate, type Gate, type GateHost, type GateState, type PlanChange, type SavedGate } from "@parergon/core/gate";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Alert, Lines } from "../agents/shared.js";
 import { useBeforePaint } from "../arrival.js";
-import { formatCell, stateOf, STATE_LABEL } from "../catalog/format.js";
-import { s } from "../catalog/schema.js";
+import { stateOf, STATE_LABEL } from "../catalog/format.js";
 import { Icon } from "../icons.js";
-import { Head, Pill, price, Quiet } from "../packs/card.js";
-import { gapOf, tidy } from "../sets/shared.js";
+import { Head, Pill, Quiet } from "../packs/card.js";
 import type { Catalog, ComponentRenderProps } from "../types.js";
 
 export * from "@parergon/core/gate";
@@ -150,7 +148,7 @@ export function GatedAction({ action, input, scope = "" }: GatedActionProps) {
     move(held !== undefined && status !== "idle");
   }
   const now = other && sent ? held : wanted;
-  if (!now) return <Unavailable>This action is not available.</Unavailable>;
+  if (!now) return <Unavailable>{GATE_NONE}</Unavailable>;
   return (
     <GateCard
       gate={now.gate}
@@ -168,70 +166,11 @@ const Unavailable = ({ children }: { readonly children: ReactNode }) => (
   </section>
 );
 
-type Tone = "good" | "bad" | "warn";
-const PILL: Partial<Record<GateState["status"], readonly [string, Tone?]>> = {
-  ready: ["Needs an answer", "warn"],
-  executing: ["Sent"],
-  done: ["Done", "good"],
-  unknown: ["Not known", "warn"],
-  expired: ["Ran out of time"],
-  changed: ["Out of date", "warn"],
-  declined: ["Declined"],
-};
-const MARK = { good: "success", bad: "danger", warn: "warning" } as const;
-
-const listed = (names: readonly string[]) => (names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}` : names[0]!);
-
-/** What differs between the plan on show and the one its reader saw before it. */
-function news(plan: Plan, previous: Plan) {
-  const same = (a: unknown, b: unknown) => canonicalStringify(a ?? null) === canonicalStringify(b ?? null);
-  const rows = new Set(plan.changes.filter((c) => !previous.changes.some((p) => same(p, c))));
-  const fields = [...rows].map((c) => c.field);
-  const gone = previous.changes.filter((p) => !plan.changes.some((c) => c.field === p.field)).map((p) => `${p.field} (no longer there)`);
-  const names = [
-    ...(same(plan.title, previous.title) ? [] : ["what is done"]),
-    ...(same(plan.target, previous.target) ? [] : ["what it acts on"]),
-    ...new Set([...fields, ...gone]),
-    ...(same(plan.effects, previous.effects) ? [] : ["what else it does"]),
-    ...(same(plan.undo, previous.undo) ? [] : ["whether it can be undone"]),
-  ];
-  return { rows, names };
-}
-
-/** Where things stand, in words. The one place a change of state is announced from. */
-function words(state: GateState, short: boolean, moved: boolean, fresh: ReturnType<typeof news> | undefined): { readonly say: string; readonly tone?: Tone } {
-  const { status, said, during } = state;
-  switch (status) {
-    case "idle":
-      return { say: `${moved ? "This is about something else now, so it starts again. " : ""}You see what would change first. Nothing happens until you approve it.` };
-    case "preparing":
-      return { say: "Working out what would change." };
-    case "ready":
-      if (short) return { say: "Less than a minute left to answer. After that you can ask for a new plan.", tone: "warn" };
-      if (!fresh) return { say: "Nothing has been done yet." };
-      return fresh.names.length > 0 ? { say: `This is a new plan. Different from the last one: ${listed(fresh.names)}.`, tone: "warn" } : { say: "This is a new plan. It says the same as the last one." };
-    case "expired":
-      return { say: "This plan ran out of time. Nothing was done." };
-    case "changed":
-      return { say: `${said ? `${said.replace(/[.\s]+$/, "")}. ` : "Something this rests on has changed. "}Nothing was done. Look at a new plan before you answer.`, tone: "warn" };
-    case "executing":
-      return { say: (state.attempt?.tries ?? 1) > 1 ? "Your approval was sent again. Waiting for an answer." : "Your approval was sent. Waiting for an answer." };
-    case "done":
-      return { say: said ?? "It was done.", tone: "good" };
-    case "failed":
-      return during === "prepare" ? { say: `${said ?? "The plan could not be shown."} Nothing was done.`, tone: "bad" } : { say: `It was not done${said ? `: ${said}` : "."}`, tone: "bad" };
-    case "unknown":
-      return { say: "No answer came back, so it is not known whether this was done. Sending it again uses the same number, so that it can be recognised and not done twice.", tone: "warn" };
-    case "declined":
-      return { say: "You declined. Nothing was done." };
-  }
-}
-
-/** How long is left, in words that change seldom enough to read. */
+/** How long is left, looked at once a second and drawn again once a minute. */
 function useLeft(state: GateState): { readonly text: string | undefined; readonly short: boolean } {
   const { deadline } = state;
   const running = state.status === "ready" && deadline !== undefined;
-  const count = () => (running ? Math.max(0, Math.floor((deadline - Date.now()) / 60_000)) : -1);
+  const count = () => minutesLeft(state, Date.now());
   const [minutes, set] = useState(count);
   useEffect(() => {
     set(count);
@@ -239,9 +178,7 @@ function useLeft(state: GateState): { readonly text: string | undefined; readonl
     const timer = setInterval(() => set(count), 1_000);
     return () => clearInterval(timer);
   }, [running, deadline]);
-  if (!running || minutes < 0) return { text: undefined, short: false };
-  const [n, unit] = minutes >= 2880 ? [Math.floor(minutes / 1440), "day"] : minutes >= 120 ? [Math.floor(minutes / 60), "hour"] : [minutes, "minute"];
-  return { text: minutes < 1 ? undefined : `You have about ${n} ${unit}${n === 1 ? "" : "s"} to answer.`, short: minutes < 1 };
+  return { text: running ? leftWords(minutes) : undefined, short: running && minutes >= 0 && minutes < 1 };
 }
 
 export interface GateCardProps {
@@ -278,19 +215,15 @@ export function GateCard({ gate, label, fingerprint, moved = false, onNext }: Ga
     if (had.current && !box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
   });
 
-  const fresh = useMemo(() => (status === "ready" && plan && previous ? news(plan, previous) : undefined), [status, plan, previous]);
-  const { say, tone } = words(state, left.short, moved, fresh);
-  const pill = status === "failed" && state.during === "execute" ? (["Not done", "bad"] as const) : PILL[status];
-  const over = status === "expired" || status === "changed" || status === "declined" || status === "failed";
-  const heading = status === "ready" ? "What will change" : over && !state.attempt ? "What it would have changed" : "What you approved";
-  const ask = { idle: "Show what would change", preparing: "Working it out", expired: "Get a new plan", changed: "Get a new plan", declined: "Look at it again", failed: state.during === "prepare" ? "Try again" : "Get a new plan" }[status as string];
-  const off = status !== "ready" || !state.open;
+  const fresh = useMemo(() => (status === "ready" && plan && previous ? planNews(plan, previous) : undefined), [status, plan, previous]);
+  const { say, tone } = gateWords(state, left.short, moved, fresh);
+  const { pill, heading, over, ask, off } = gateFace(state);
 
   return (
     <section ref={box} tabIndex={-1} className="prg-x prg-o prg-gate" data-status={status} aria-labelledby={`${id}-h`}>
       <Head id={id} name={plan?.title ?? label} under={plan?.target} aside={pill ? <Pill tone={pill[1]}>{pill[0]}</Pill> : null} />
       <div className="prg-g-said" role="status" data-tone={tone}>
-        {tone ? <Icon name={MARK[tone]} /> : null}
+        {tone ? <Icon name={GATE_MARK[tone]} /> : null}
         <span>
           <bdi>{say}</bdi>
         </span>
@@ -352,11 +285,8 @@ export function GateCard({ gate, label, fingerprint, moved = false, onNext }: Ga
   );
 }
 
-const shown = (v: GateValue, unit: string | undefined) => (typeof v === "number" ? price(v, unit) : [formatCell(v), unit].filter(Boolean).join(" "));
-
-function Change({ of: { field, before, after, unit }, fresh }: { readonly of: PlanChange; readonly fresh: boolean }) {
-  const [was, will] = [before, after].map((v) => (v === undefined ? undefined : shown(v, unit)));
-  const by = typeof before === "number" && typeof after === "number" ? tidy(after - before) : 0;
+function Change({ of, fresh }: { readonly of: PlanChange; readonly fresh: boolean }) {
+  const { was, will, same, note } = changeWords(of);
   const part = (Tag: "del" | "ins", value: string | undefined) =>
     value === undefined ? null : (
       <Tag>
@@ -364,15 +294,14 @@ function Change({ of: { field, before, after, unit }, fresh }: { readonly of: Pl
         <bdi>{value}</bdi>
       </Tag>
     );
-  const note = before === undefined ? "New" : after === undefined ? "Removed" : before === after ? undefined : by !== 0 ? `${by > 0 ? "+" : ""}${price(...gapOf(by, unit))}` : was!.replace(/\s+/g, " ").trim() === will!.replace(/\s+/g, " ").trim() ? "These look the same and are not" : undefined;
   return (
     <div>
       <dt>
-        <bdi>{field}</bdi>
+        <bdi>{of.field}</bdi>
         {fresh ? <span className="prg-g-new">Different</span> : null}
       </dt>
       <dd>
-        {before !== undefined && before === after ? (
+        {same ? (
           <span>
             <bdi>{`${will!}, unchanged`}</bdi>
           </span>
@@ -394,7 +323,7 @@ const inAnswer = ({ props, node }: ComponentRenderProps<{ readonly action: strin
   const state = stateOf(node, "/input");
   if (state !== "present") return <Unavailable>{STATE_LABEL[state]}</Unavailable>;
   // Preparing with part of the input would be preparing something else.
-  if (node.bindings.some((b) => b.propPointer.startsWith("/input") && (b.withheld?.length ?? 0) > 0)) return <Unavailable>Part of what this acts on is withheld or still loading.</Unavailable>;
+  if (node.bindings.some((b) => b.propPointer.startsWith("/input") && (b.withheld?.length ?? 0) > 0)) return <Unavailable>{GATE_PART}</Unavailable>;
   // The key is message/surface/node/type: everything before the last three is the message.
   return <GatedAction action={props.action} input={props.input} scope={node.stateKey.split("/").slice(0, -3).join("/")} />;
 };
@@ -404,19 +333,11 @@ const inAnswer = ({ props, node }: ComponentRenderProps<{ readonly action: strin
  * Make it once, outside your components. A name that is not among them is refused as the answer is checked.
  */
 export function gateCatalog(actions: { readonly [name: string]: Pick<GatedActionHost, "label"> }): Catalog {
-  const names = Object.keys(actions);
   return Object.freeze({
     GatedAction: {
-      definition: {
-        type: "GatedAction",
-        role: "interactive",
-        description: `Lets the reader see exactly what an action of the app would change, and then approve or decline it. The app writes everything on it. action: ${names.map((n) => `${n} (${actions[n]!.label})`).join(", ")}. input: where the thing it acts on is, a path. Do not say what will change or that anything was done.`,
-        props: s.object({ action: s.literal(...names), input: s.any().optional() }),
-        bindable: ["input"],
-        requiresBinding: ["input"],
-      },
+      definition: gateDefinition(actions),
       component: inAnswer as never,
-      fallbackText: () => "An action that needs your approval",
+      fallbackText: () => GATE_FALLBACK,
     },
   });
 }

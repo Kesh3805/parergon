@@ -12,8 +12,9 @@
     "skipLibCheck": true,
     "declaration": true,
     "useDefineForClassFields": false,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    "paths": { "@parergon/angular": ["./src/public-api.ts"], "@parergon/angular/*": ["./*/index.ts"] }
   },
   "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true },
-  "include": ["src", "test"]
+  "include": ["src", "test", "describe", "brand", "grid", "viz", "gate", "runs"]
 }

@@ -37,6 +37,8 @@ import { hasOwn, isPlainObject } from "../protocol/guards.js";
 
 /* What the host says ------------------------------------------------------------------------ */
 
+export * from "./words.js";
+
 export type GateValue = string | number | boolean;
 
 /** One thing that would change. Leave `before` out for something new, `after` for something taken away. */

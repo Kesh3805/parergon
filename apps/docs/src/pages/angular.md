@@ -1,12 +1,12 @@
 `@parergon/angular` shows the same answers in an Angular app. It reads the same messages and checks them against the same component definitions as React (`@parergon/core/catalog`; a test holds the two equal). It writes the same markup, so the same stylesheet gives it the same look. The model still never supplies a figure: every number comes from your data.
 
-It is new, and smaller than the React package. What it draws today:
+It draws every component in React's built-in catalog:
 
 | Kind | Components |
 |---|---|
-| Words | Heading, Text, Callout |
+| Words | Heading, Text, Markdown, Callout, CodeBlock, Citation, Image |
 | Layout | Stack, Row, Grid, Card, Section, Divider, Tabs, Accordion |
-| Figures | Kpi, Table, KeyValue, Progress, Ranking, Gauge, Steps, Calculation |
+| Figures | Kpi, Table, KeyValue, Progress, Ranking, Gauge, Steps, Checklist, Timeline, Calculation |
 | Charts | LineChart, BarChart, DonutChart, Sparkline |
 | Controls | Select, Segmented, Choices, Slider, Stepper, TextField, Checkbox, Switch |
 | Actions | Button, Form |
@@ -15,7 +15,15 @@ Charts are drawn from geometry in `@parergon/core/catalog` (`lineChart`, `barCha
 
 Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React uses: GFM tables and task lists, code with a copy button, footnotes, and maths drawn as MathML. Raw HTML is dropped, and the page is built element by element from the sanitized tree; nothing is set with `innerHTML`. Links follow `urlPolicy` (by default https, http and mailto), and images load only from origins it allows. The parser loads on first use, with the text shown as its paragraphs until then, and KaTeX only when a block holds maths. While an answer streams, only the block that changed is parsed, and a paragraph that grows stays the same element. Ten samples are drawn by both renderers and compared with one set of files, so the two produce the same DOM.
 
-The rest is not drawn yet: CodeBlock, Citation, Image, Checklist and Timeline, the chart workspace (`@parergon/react/viz`), the grid, runs and the workspace. A component this package does not know shows its words, never a blank, and its definitions refuse it, so a model told about these types cannot use the others.
+A component this package does not know shows its words, never a blank, and the message's checks refuse it.
+
+What React has and this package does not:
+
+- the cards of `extras` and `packs`
+- the agent cards and the experience layer
+- `@parergon/react/prompt`, which tells a model what it may use
+
+It has not been used in a real app outside this project, and server rendering has not been tried.
 
 ## Install
 
@@ -45,6 +53,66 @@ export class Answer {
 ```
 
 `message` takes the same JSON the React renderer takes, or plain text. `data` is yours: a `Kpi` whose value is bound to `/revenue` shows `$4,812,000`, and a literal number from the model is refused. If a figure is missing or null, the answer says so ("No value", "Not available"), never 0. `diagnostic` reports each thing refused or corrected, once.
+
+## Laid out from the data
+
+Give `descriptors` and a message with no layout of its own, and the layout is worked out from the data. `describeData` writes the descriptors from a tool's result, with fixed rules and no model:
+
+```ts
+import { describeData } from "@parergon/angular/describe";
+
+result = await this.api.orders();
+descriptors = describeData(this.result);
+```
+
+```html
+<parergon-message message="Orders are up." [data]="result" [descriptors]="descriptors" />
+```
+
+Work them out once for each result and not in the template, where they would be worked out again at every check. A `computed` does that. `toolDescriptors` does the same for the tool results in a message, by the tool's name. `tidy` opens nested results first, and corrections work [as they do in React](/automatic). [How the layout is chosen](/how-it-works).
+
+`mode` says who may lay an answer out:
+
+- `"auto"` (the default): the model's layout if there is one, else one from `descriptors`
+- `"planned"`: the model's only
+- `"markdown"`: words only
+
+A source named in a descriptor's `provenance` is shown under its figures in every mode.
+
+## Settings every message shares
+
+```ts
+import { provideParergon } from "@parergon/angular";
+import { brands } from "@parergon/angular/brand";
+
+bootstrapApplication(App, {
+  providers: [provideParergon({ theme: "system", brand: brands.graphite, onDiagnostic: (d) => console.warn(d.code, d.message) })],
+});
+```
+
+It also takes `motion`, `catalog`, `actions`, `urlPolicy`, `cents` and `markdown` (a component of yours that draws Markdown in place of ours). Give a function to `inject` your services and return a signal, so that a theme switch reaches every answer. An input on a message wins over the shared setting. A route or a component can provide its own.
+
+## Your own components
+
+```ts
+import { defaultCatalog, defineComponent, s, type PrgPart } from "@parergon/angular";
+
+@Component({ selector: "app-seats", template: `<p>{{ part().props.free }} seats free</p>` })
+class Seats {
+  readonly part = input.required<PrgPart<{ free: number }>>();
+}
+
+const catalog = {
+  ...defaultCatalog,
+  Seats: defineComponent<{ free: number }>({
+    definition: { type: "Seats", role: "data", props: s.object({ free: s.number() }), bindable: ["free"], requiresBinding: ["free"] },
+    component: Seats,
+    fallbackText: (p) => `${p.free} seats free`,
+  }),
+};
+```
+
+`part()` holds the checked props, `state` for local state and `action(name)` for a registered action. `<prg-children [part]="part()" />` draws what is inside. With `requiresBinding`, a number the model typed is refused. If your component throws, the reader gets `fallbackText` and the rest of the answer stays.
 
 ## Controls
 
@@ -105,4 +173,59 @@ The component follows the store with signals and is `OnPush`. It works without z
 
 ## Themes
 
-`theme` is `"system"` (the default), `"light"` or `"dark"`, as in React. Brands, motion profiles and the experience layer are not in this package yet.
+`theme` is `"system"` (the default), `"light"` or `"dark"`, as in React. `brand` takes the same object as [React's](/theming), and `motion="none"` turns movement off. Movement is always off for readers who ask their system for less.
+
+An element of yours that holds a part outside any message (a gated action, for example) needs `prgScope`, which gives it the theme and brand: `<div prgScope>…</div>`.
+
+## The grid and larger charts
+
+```ts
+import { ParergonGrid } from "@parergon/angular/grid";
+import { ParergonChart } from "@parergon/angular/viz";
+import "@parergon/angular/grid.css";
+import "@parergon/angular/viz.css";
+```
+
+```html
+<parergon-grid id="stores" title="Stores" [fields]="fields" [data]="rows" [onAsk]="ask" />
+<parergon-chart [spec]="spec" [data]="months" [onAsk]="ask" />
+```
+
+They take the same fields and specs as [React's](/charts). `onAsk` is a function and not an event: with it there is a button to ask about a selection, and without it there is none. Put charts in an element with `prgVizGroup` to read them at the same point together.
+
+## Gated actions
+
+```ts
+import { PrgGatedAction, provideGates } from "@parergon/angular/gate";
+import "@parergon/angular/extras.css";
+import "@parergon/angular/packs.css";
+import "@parergon/angular/agents.css";
+import "@parergon/angular/gate.css";
+
+providers: [provideGates({ actions: { refund_order: { label: "Refund an order", prepare, execute } } })];
+```
+
+```html
+<div prgScope><prg-gated-action action="refund_order" [input]="orderId" /></div>
+```
+
+The rules, and what your server must still check, are in [Gated actions](/gated-actions). To let an answer show one, spread `gateCatalog` into your `catalog`.
+
+## Runs and the workspace
+
+```ts
+import { createRunStore, ParergonRun, ParergonWorkspace } from "@parergon/angular/runs";
+import "@parergon/angular/runs.css";
+
+run = createRunStore({ registry: standardRegistry });
+// on each event from your server:
+this.run.push(event);
+```
+
+```html
+<parergon-workspace [(dock)]="dock">
+  <parergon-run [store]="run" [text]="answerText" />
+</parergon-workspace>
+```
+
+The events are the ones in [Runs and artifacts](/runs), and pins work as in [Workspace](/workspace). Pass `onPromote` to add a button that hands you an open artifact.

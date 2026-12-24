@@ -2,49 +2,15 @@
  * Angular must write the markup React does, so one stylesheet serves both. The same surface is drawn
  * by both here and compared element by element. React comes from its build, which `pnpm build` makes.
  */
-import { message, show, type Nodes } from "./helpers";
+import { message, outline, show, type Nodes } from "./helpers";
 import { drawnByReact } from "./react.mjs";
 
 afterEach(() => document.body.replaceChildren());
 
-/** Elements, attributes and words, with ids numbered in the order they are met, since each renderer names its own. */
-function outline(root: Element): string[] {
-  const ids = new Map<string, string>();
-  const named = (v: string) => v.split(" ").map((id) => ids.get(id) ?? (ids.set(id, `#${ids.size}`), ids.get(id)!)).join(" ");
-  const out: string[] = [];
-  const visit = (n: Node, depth: number) => {
-    const pad = "  ".repeat(depth);
-    if (n.nodeType === Node.TEXT_NODE) {
-      // Neighbouring text is one text: the two split it differently.
-      const last = out.at(-1);
-      const words = n.textContent!.replace(/\s+/g, " ");
-      if (last?.startsWith(`${pad}"`)) out[out.length - 1] = `${last.slice(0, -1)}${words}"`;
-      else out.push(`${pad}"${words}"`);
-      return;
-    }
-    if (n.nodeType !== Node.ELEMENT_NODE) return;
-    const el = n as HTMLElement;
-    const tag = el.localName;
-    // Angular's own elements are not in the layout; what they hold is.
-    if (tag.startsWith("prg-") && tag !== "prg-node") {
-      el.childNodes.forEach((c) => visit(c, depth));
-      return;
-    }
-    const attrs = [...el.attributes]
-      .filter((a) => !/^(prg\w*|ng-.*|_ng.*|value|checked|selected|open|text|node|frame|style)$/i.test(a.name))
-      .map((a) => `${a.name}=${/^(id|for|name|aria-labelledby|aria-controls)$/.test(a.name) ? named(a.value) : a.value.trim()}`)
-      .sort();
-    const style = [...el.style].filter((p) => p !== "display").map((p) => `${p}:${el.style.getPropertyValue(p)}`).sort();
-    const state = ["value", "checked", "open", "disabled", "tabIndex"].flatMap((k) => (k in el && tag !== "li" && tag !== "button" ? [`${k}:${(el as never as Record<string, unknown>)[k]}`] : []));
-    out.push(`${pad}${tag === "prg-node" ? "div" : tag} ${[...attrs, ...style, ...state].join(" | ")}`);
-    el.childNodes.forEach((c) => visit(c, depth + 1));
-  };
-  root.childNodes.forEach((c) => visit(c, 0));
-  return out.filter((line) => !/^ *" *"$/.test(line));
-}
-
 const parts = [{ label: "Direct", value: 40, change: 2, note: "Up on June" }, { label: "Partners", value: 25.5, change: -1 }, { label: "Web", value: null }];
-const data = { parts, rev: 420, tasks: [{ title: "Draft", status: "done" }, { title: "Review", status: "active", by: "Mina" }, { title: "Ship", status: "waiting" }, { title: "Undo", status: "failed" }] };
+const code = "const q3 = await revenue({ by: \"region\" });\nconsole.log(q3);";
+const data = { parts, photo: "https://img.example/a.png", events: [{ on: "2026-10-12", what: "Kick-off" }, { on: null, what: "Review" }, { on: 3, what: "Third" }], todo: [{ what: "Book", done: true }, { what: "Pay", done: "yes" }], rev: 420, tasks: [{ title: "Draft", status: "done" }, { title: "Review", status: "active", by: "Mina" }, { title: "Ship", status: "waiting" }, { title: "Undo", status: "failed" }] };
+const url = { origins: ["https://img.example", "https://example.com"] };
 const actions = { save: { handler: () => "ok", confirm: "Save it?" } };
 const press = (props: object = {}) => ({ type: "Button", props: { label: "Save", onPress: { action: "save" }, ...props } });
 
@@ -68,21 +34,56 @@ const surfaces: Record<string, Nodes> = {
   Ranking: { a: { type: "Ranking", props: { title: "Ranked", data: { path: "/parts" }, label: "label", value: "value", unit: "%", change: "change", selectKey: "p", defaultSelected: "Direct" } } },
   Gauge: { a: { type: "Gauge", props: { label: "Done", value: { path: "/rev" }, max: { path: "/rev" }, unit: "kg" } } },
   "Gauge without a value": { a: { type: "Gauge", props: { label: "Done", value: { path: "/none" } } } },
+  CodeBlock: { a: { type: "CodeBlock", props: { code, language: "ts", title: "Fetch it" } } },
+  "CodeBlock without a name": { a: { type: "CodeBlock", props: { code } } },
+  Citation: { a: { type: "Citation", props: { label: "Annual report", href: "https://example.com/r", source: "Finance" } } },
+  "Citation, not linked": { a: { type: "Citation", props: { label: "Annual report", source: "Finance" } } },
+  Image: { a: { type: "Image", props: { src: { path: "/photo" }, alt: "The harbour", caption: "In spring", size: "small" } } },
+  Checklist: { a: { type: "Checklist", props: { title: "Before we go", items: { path: "/todo" }, labelKey: "what", doneKey: "done" } } },
+  "Checklist with none": { a: { type: "Checklist", props: { items: { path: "/none" }, labelKey: "what", doneKey: "done" } } },
+  Timeline: { a: { type: "Timeline", props: { title: "Plan", items: { path: "/events" }, labelKey: "what", dateKey: "on" } } },
+  Markdown: { a: { type: "Markdown", props: { text: "**Bold** and [a link](https://example.com).\n\n- one\n- two" } } },
+  Kpi: { a: { type: "Kpi", props: { label: "Revenue", value: { path: "/rev" }, unit: "USD", delta: { path: "/parts/0/change" }, deltaLabel: "vs Q2", goodWhen: "up" } } },
+  "Kpi, not there": { a: { type: "Kpi", props: { label: "Revenue", value: { path: "/none" } } } },
+  Table: { a: { type: "Table", props: { caption: "Mix", rows: { path: "/parts" }, rowKey: "label", selectKey: "p", defaultSelected: "Web", columns: [{ key: "label", label: "Channel" }, { key: "value", label: "Share", unit: "%" }] } } },
+  "Table with no rows": { a: { type: "Table", props: { caption: "Mix", rows: { path: "/none" }, columns: [{ key: "label", label: "Channel" }] } } },
+  KeyValue: { a: { type: "KeyValue", props: { title: "First", data: { path: "/parts/0" } } } },
+  Progress: { a: { type: "Progress", props: { label: "Paid", value: { path: "/parts/0/value" }, max: { path: "/rev" }, unit: "USD" } } },
+  Callout: { a: { type: "Callout", props: { title: "Note", text: "Provisional", tone: "warning" } } },
+  "Row, Card and Section": { a: { type: "Row", props: { justify: "between" }, children: ["b", "c"] }, b: { type: "Card", props: { title: "One" }, children: ["d"] }, c: { type: "Section", props: { title: "Two" }, children: ["e"] }, d: { type: "Heading", props: { text: "Deep", level: 4 } }, e: { type: "Divider" } },
+  LineChart: { a: { type: "LineChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value", "change"], unit: "%" } } },
+  BarChart: { a: { type: "BarChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], unit: "%" } } },
+  DonutChart: { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts", pipe: [{ limit: 2 }] }, label: "label", value: "value" } } },
+  "DonutChart that is not a whole": { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts" }, label: "label", value: "change" } } },
+  "BarChart that chooses": { a: { type: "BarChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], unit: "%", selectKey: "p", defaultSelected: "Direct" } } },
+  "LineChart that chooses": { a: { type: "LineChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value", "change"], labels: ["Value", "Change"], selectKey: "p" } } },
+  "LineChart alone that chooses": { a: { type: "LineChart", props: { title: "Share", data: { path: "/parts" }, x: "label", y: ["value"], selectKey: "p" } } },
+  "DonutChart that chooses": { a: { type: "DonutChart", props: { title: "Share", data: { path: "/parts", pipe: [{ limit: 2 }] }, label: "label", value: "value", selectKey: "p" } } },
+  Sparkline: { a: { type: "Sparkline", props: { label: "Trend", data: { path: "/parts" }, y: "change" } } },
+  Calculation: { a: { type: "Calculation", props: { label: "Twice", stateKey: "t", how: "add", unit: "USD", terms: [{ label: "A", value: { path: "/rev" } }, { label: "B", value: { path: "/rev" } }] } } },
   Steps: { a: { type: "Steps", props: { title: "Process", items: { path: "/tasks" }, labelKey: "title", statusKey: "status", detailKey: "by" } } },
 };
 
 /** React's drawing, once its parts that load on demand are here. */
 async function drawn(nodes: Nodes) {
-  const { host, unmount } = await drawnByReact(message(nodes), data, actions);
+  const { host, unmount } = await drawnByReact({ message: message(nodes), data, mode: "planned" }, { actions, url });
   // Until the part is here, a component's shape holds its place.
   await vi.waitFor(() => expect(host.querySelector("[data-prg-shape]")).toBeNull(), { timeout: 10_000 });
+  // Choosing in a chart loads on demand too. Slices are chosen from the legend, so they add nothing to see.
+  if (Object.values(nodes).some((n) => /^(Bar|Line)Chart$/.test(n.type) && "selectKey" in (n.props ?? {})) && !host.querySelector(".prg-legend button")) await vi.waitFor(() => expect(host.querySelector(".prg-picks")).not.toBeNull(), { timeout: 10_000 });
+  if (host.querySelector(".prg-markdown")) await vi.waitFor(() => expect(host.querySelector(".prg-plain")).toBeNull(), { timeout: 10_000 });
   return { el: host.querySelector(".prg-surface")!, unmount };
 }
 
-it.each(Object.entries(surfaces))("%s", async (_, nodes) => {
+it.each(Object.entries(surfaces))("%s", async (name, nodes) => {
   const want = await drawn(nodes);
-  const { el, codes } = await show({ message: message(nodes), data, actions });
-  expect(codes().filter((c) => c !== "value.missing")).toEqual([]);
+  const { el, codes } = await show({ message: message(nodes), data, actions, urlPolicy: url });
+  if (el.querySelector(".prg-markdown")) await vi.waitFor(() => expect(el.querySelector(".prg-plain")).toBeNull(), { timeout: 10_000 });
+  // Two frames after it is drawn, a chart starts to glide.
+  const steady = (root: Element) => root.querySelectorAll(".prg-plot svg:not([data-steady])").length === 0;
+  await vi.waitFor(() => expect([steady(want.el), steady(el)]).toEqual([true, true]));
+  // A list that is not there is refused, in both, and its name stands in.
+  expect(codes().filter((c) => c !== "value.missing")).toEqual(name === "Checklist with none" ? ["props.invalid"] : []);
   expect(outline(el.querySelector(".prg-surface")!)).toEqual(outline(want.el));
   want.unmount();
 });

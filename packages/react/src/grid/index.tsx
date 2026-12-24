@@ -7,8 +7,7 @@
  * Sort button does the same without a mouse or a modifier key. Shift with a click or an arrow selects rows; the
  * selection is totalled where it can be, and can be handed to the host as a question.
  */
-import { askAbout, cellText, columnize, filterIndex, filterText, sortIndex, summarize, type AskContext, type Column, type ColumnSource, type FieldSpec, type Filter, type SortKey } from "@parergon/core/grid";
-import { formatValue } from "@parergon/core/viz";
+import { askAbout, cellText, columnize, filterIndex, filterText, firstWay, pressSort, sortIndex, summarize, totalText, turned, typedFilters, wayWords, type AskContext, type Column, type ColumnSource, type FieldSpec, type SortKey, type Typed } from "@parergon/core/grid";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useParergon } from "../provider.js";
 
@@ -35,49 +34,8 @@ const COL_MAX = 640;
 const COL_AUTO = 120;
 const COL_RANGE = 200;
 
-/** What the reader typed into a column's filter: text for "contains", or a lowest and highest figure. */
-type Typed = { readonly text?: string; readonly min?: string; readonly max?: string };
-
-/** Typed filters become core filters; a figure that is not a number is left out, never guessed at. */
-function toFilters(typed: Readonly<Record<string, Typed>>, kinds: ReadonlyMap<string, "measure" | "text">): Filter[] {
-  const out: Filter[] = [];
-  const num = (s: string | undefined) => {
-    const t = s?.replace(/[,\s$€£%]/g, "");
-    return t && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : undefined;
-  };
-  for (const [key, t] of Object.entries(typed)) {
-    if (kinds.get(key) === "measure") {
-      const min = num(t.min);
-      const max = num(t.max);
-      if (min !== undefined || max !== undefined) out.push({ key, op: "range", ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) });
-    } else if (t.text?.trim()) out.push({ key, op: "contains", text: t.text.trim() });
-  }
-  return out;
-}
-
 /** Before anyone has sorted: there is nothing to announce yet. */
 const UNSORTED: readonly SortKey[] = [];
-
-/** The way a column sorts first: figures from the largest, words from A. */
-const firstWay = (c: Column): SortKey["direction"] => (c.kind === "measure" ? "descending" : "ascending");
-const turned = (d: SortKey["direction"]): SortKey["direction"] => (d === "ascending" ? "descending" : "ascending");
-const wayWords = (c: Column, d: SortKey["direction"]) => {
-  const up = d === "ascending";
-  if (c.semantic === "time" || c.semantic === "year") return up ? "oldest first" : "newest first";
-  return c.kind === "measure" ? (up ? "smallest first" : "largest first") : up ? "A to Z" : "Z to A";
-};
-
-/**
- * The sort after a column is pressed: its first way, then the other, then not at all. On its own it
- * becomes the whole sort; with `further` the other columns stay, and a new one goes after them.
- */
-function pressed(sort: readonly SortKey[], c: Column, further: boolean): readonly SortKey[] {
-  const old = sort.find((k) => k.key === c.key);
-  const next = !old ? { key: c.key, direction: firstWay(c) } : old.direction === firstWay(c) ? { key: c.key, direction: turned(old.direction) } : undefined;
-  if (!further) return next ? [next] : [];
-  if (!old) return [...sort, next!];
-  return sort.flatMap((k) => (k !== old ? [k] : next ? [next] : []));
-}
 
 export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, includeFigures = false }: ParergonGridProps): ReactNode {
   const { theme, brandStyle, brandName, motion } = useParergon();
@@ -97,7 +55,7 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   const deferred = useDeferredValue(typed);
   const kinds = useMemo(() => new Map((table?.columns ?? []).map((c) => [c.key, c.kind] as const)), [table]);
-  const filters = useMemo(() => toFilters(deferred, kinds), [deferred, kinds]);
+  const filters = useMemo(() => typedFilters(deferred, kinds), [deferred, kinds]);
   const order = useMemo(() => {
     if (!table) return new Uint32Array();
     const kept = filters.length ? filterIndex(table, filters) : undefined;
@@ -175,12 +133,11 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const picked = selected ? order.subarray(selected.from, selected.to + 1) : undefined;
   const measures = table.columns.filter((c) => c.kind === "measure" && c.semantic !== "time" && c.semantic !== "year");
   const totals = picked ? measures.map((c) => ({ c, s: summarize(table, c.key, picked) })) : [];
-  const words = (c: (typeof measures)[number], s: ReturnType<typeof summarize>) => (s.sum !== undefined ? `${c.label}, total ${formatValue(s.sum, c.semantic, c.unit)}` : s.mean !== undefined ? `${c.label}, average ${formatValue(s.mean, c.semantic, c.unit)}` : `${c.label}, no values`);
   const ask = () => {
     if (!picked || !onAsk) return;
     const head = table.columns[0]!;
     const span = picked.length === 1 ? cellText(head, picked[0]!) : `${picked.length.toLocaleString("en-US")} rows, from ${cellText(head, picked[0]!)} to ${cellText(head, picked[picked.length - 1]!)}`;
-    onAsk(askAbout({ sourceId: table.id, title, span, rows: picked.length, fields: measures.map((c) => ({ id: c.key, label: c.label })), figures: totals.map(({ c, s }) => ({ label: c.label, text: words(c, s) })), ...(filters.length ? { filters: filters.map((f) => filterText(table, f)) } : {}) }, { includeFigures }));
+    onAsk(askAbout({ sourceId: table.id, title, span, rows: picked.length, fields: measures.map((c) => ({ id: c.key, label: c.label })), figures: totals.map(({ c, s }) => ({ label: c.label, text: totalText(c, s) })), ...(filters.length ? { filters: filters.map((f) => filterText(table, f)) } : {}) }, { includeFigures }));
   };
   // While filtering, a figure column keeps room for its lowest and highest boxes.
   const auto = (c: (typeof table.columns)[number]) => (filtering && c.kind === "measure" && c.semantic !== "time" ? COL_RANGE : COL_AUTO);
@@ -230,7 +187,7 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
   const many = sorted.length > 1;
   const said = sorted.length ? `Sorted by ${sorted.map(({ c, k }) => `${c.label}, ${wayWords(c, k.direction)}`).join("; then ")}` : sort === UNSORTED ? "" : "Not sorted";
   const rest = table.columns.filter((c) => !sorted.some((x) => x.c === c));
-  const press = (c: Column) => (e: MouseEvent) => setSort(pressed(sort, c, e.shiftKey || e.ctrlKey || e.metaKey));
+  const press = (c: Column) => (e: MouseEvent) => setSort(pressSort(sort, c, e.shiftKey || e.ctrlKey || e.metaKey));
   const drop = (i: number) => {
     setSort(sort.filter((k) => k.key !== sorted[i]!.k.key));
     // Its button goes with it: focus moves to the one that takes its place, or to the list of columns.
@@ -400,7 +357,7 @@ export function ParergonGrid({ id, title, fields, data, height = 360, onAsk, inc
             <span>
               <b>{picked.length.toLocaleString("en-US")} selected</b>
               {totals.map(({ c, s }) => (
-                <span key={c.key}>{words(c, s)}</span>
+                <span key={c.key}>{totalText(c, s)}</span>
               ))}
             </span>
             {onAsk ? (

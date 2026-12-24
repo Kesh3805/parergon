@@ -3,7 +3,7 @@ import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { createEngineStore, type Diagnostic } from "@parergon/core";
 import axe from "axe-core";
-import { ParergonMessage, standardRegistry } from "../src/public-api";
+import { defaultCatalog, ParergonMessage, standardRegistry } from "../src/public-api";
 
 type N = { id: string; component: string; props?: object; children?: string[] };
 const surface = (root: string, components: N[]) => ({ id: "s1", revision: 0, rootId: root, nodes: Object.fromEntries(components.map((c) => [c.id, { id: c.id, type: c.component, props: c.props ?? {}, ...(c.children ? { children: c.children } : {}) }])) });
@@ -68,13 +68,14 @@ it("draws a table with row headers and the same number words as React", async ()
   expect(result.violations).toEqual([]);
 });
 
-it("shows the words of a type it does not draw yet, never a blank", async () => {
+it("draws a heading and a callout, and its registry knows every type React's catalog has", async () => {
   const f = await show({ message: answer([{ id: "root", component: "Stack", children: ["h", "x"] }, { id: "h", component: "Heading", props: { text: "Summary", level: 2 } }, { id: "x", component: "Callout", props: { title: "Note", text: "Figures are provisional.", tone: "warning" } }]) });
   const el: HTMLElement = f.nativeElement;
   expect(el.querySelector("h2.prg-heading")!.textContent).toBe("Summary");
   expect(el.querySelector(".prg-callout")!.getAttribute("role")).toBe("note");
   expect(standardRegistry.has("LineChart")).toBe(true);
-  expect(standardRegistry.has("Image")).toBe(false);
+  expect(standardRegistry.has("Image")).toBe(true);
+  expect(Object.keys(defaultCatalog)).toHaveLength(39);
 });
 
 it("plain text is shown as it is", async () => {

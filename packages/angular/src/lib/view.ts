@@ -18,6 +18,7 @@ export const ICONS = {
   warning: "M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.01",
   danger: "M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.8v3.8M8 11v.01",
   table: "M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6",
+  todo: "M8 14A6 6 0 108 2a6 6 0 000 12z",
 } as const;
 
 /** One of the marks above, on the svg element itself. Always beside words, never instead of them. */

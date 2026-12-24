@@ -14,6 +14,7 @@
  */
 import { formatValue, measure, MEASURES, type FieldSpec } from "../viz/index.js";
 
+export * from "./header.js";
 export type { FieldSpec, Semantic } from "../viz/index.js";
 
 export type Column =

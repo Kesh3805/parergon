@@ -316,7 +316,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Version policy.** Angular 22 only, the version it is built and tested with. Angular's compiler needs TypeScript 6.0, so the Angular packages carry their own TypeScript while the rest of the repository stays on 7. The Analog plugin imports TypeScript without declaring it; `packageExtensions` declares it so each Angular package gets its own.
 
-**Not built.** CodeBlock, Citation, Image, Checklist and Timeline, the chart workspace, the grid, runs, the workspace, source lines, brands and motion profiles. A type it does not draw shows its words, and the registry it ships refuses the rest, so nothing is silently dropped. ng-packagr is deprecated in favour of the CLI's library builder; it still builds, and moving is a change of tool, not of output.
+**Not built (at the time; ADR-051 built them).** CodeBlock, Citation, Image, Checklist and Timeline, the chart workspace, the grid, runs, the workspace, source lines, brands and motion profiles. A type it does not draw shows its words, and the registry it ships refuses the rest, so nothing is silently dropped. ng-packagr is deprecated in favour of the CLI's library builder; it still builds, and moving is a change of tool, not of output.
 
 **Failed on the way.** React taking its definitions from core by reference cost 0.2 KB gzip on first load (definitions apart from the components compress worse), which put the React entry over its 45 KB budget (it was at 44.99). A more compact form of the shared definitions compressed worse still. Moving the schema builder and formatting to core cost nothing, so only the definitions stay written twice, held equal by the test. A standalone component that draws itself recursively was not found in its own template under the JIT compiler the tests use; importing itself with `forwardRef` fixes it in both compilers. Strict template checking in the AOT build caught two loose index types that the JIT tests could not.
 
@@ -350,7 +350,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Charts set it too (22 Dec 2026).** A bar picks its row by `x`, a slice its row by `label`, a line its `y` field. Legend names are toggles in the first load. Presses on the marks, and named buttons over bars for the keyboard, are in a part loaded on demand and laid over the plot, so nothing moves. Where a press would be a guess (a shared or missing name, two lines running together) the mark only follows. A bar chart's legend names series, which the key does not hold, so it is not pressable.
 
-**Not done yet.** Charts in Angular follow a selection and cannot set it; a table or ranking row there can.
+**Angular (closed 24 Dec 2026).** Charts there set the selection too, by the same rules (ADR-051).
 
 ## ADR-046 — Variance: where a change is, by a method that adds up · Proposed (22 Dec 2026)
 
@@ -396,6 +396,8 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Paused until an app outside this repository uses it.** New components and card packs, more of the Angular renderer, new protocols, themes, anything hosted. Fixes to what exists go on.
 
+**Lifted for Angular (24 Dec 2026).** The owner asked for the Angular renderer to be completed without waiting for an outside app. The rest of the pause stands (ADR-051).
+
 **A new feature must answer three questions.** Who needs it, what they do today instead, and why they would switch.
 
 **Not known yet.** Whether developers want this. No app outside this repository uses it, it is not on npm, and it has not been compared with writing the components by hand, the AI SDK or json-render. The first real test is one app with real queries, timed against building the same screen by hand.
@@ -419,3 +421,21 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 **Known limits.** It reads English field names. Times written as epoch numbers are shown as numbers. A name can mislead it, so its output is meant to be read and kept.
 
 **Not taken.** The same review advised metric definitions a model cannot rename. It would add a second contract to learn before any app has asked for one.
+
+## ADR-051 — Angular gets what React has, on shared rules · Accepted (24 Dec 2026)
+
+**Context.** ADR-049 paused the Angular renderer until an app outside this repository used it. The owner lifted that for Angular only. It had no automatic mode, which is the main thing Parergon offers, and six types of the catalog showed only their words.
+
+**Decision.** Angular draws the whole built-in catalog, lays data out by itself, and has the entries `describe`, `brand`, `grid`, `viz`, `gate` and `runs`. No component was added that React lacks.
+
+**The gaps closed.** Shared settings (`provideParergon`), brands, motion, streaming plain text, annotations, source lines, components of the app's own, a replacement for Markdown, a component that throws giving way to its sentence, new table rows settling in, `onDiagnostic`, and a chart scale that holds still while a slider moves. Charts set a shared selection.
+
+**What is shared.** Rules and words that touch no page moved to core, and React reads them there: how the grid sorts, filters and says so, what a gate says in each state, prices, brands, source lines, what a run says of its steps, and what the workspace says of a pin. React's first load is unchanged at 44.97 KB. The chart painters need a canvas and core has no DOM types, so Angular keeps a copy that a test holds byte for byte equal to React's.
+
+**How it is held to React.** Tests draw the same input in both and compare elements, attributes and text, at rest and after each step of clicking, typing and dragging. The class names are React's, so one stylesheet serves both.
+
+**Functions as inputs.** `onAsk`, `onPromote` and `onNext` are inputs that take a function. An Angular output cannot tell whether anyone listens, and a button that does nothing must not be drawn.
+
+**Not built.** The cards of `extras` and `packs` (about 6,000 lines of drawing with little to share), the agent cards, the experience layer, and the model prompt. The run and the larger charts therefore move as React's do outside its experience layer.
+
+**Not known.** No app outside this repository uses it. Server rendering has not been tried, and no person has tested it with a screen reader.

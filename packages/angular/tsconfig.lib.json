@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "outDir": "out-tsc", "types": [], "declarationMap": false },
+  "compilerOptions": { "outDir": "out-tsc", "types": [], "paths": {}, "declarationMap": false },
   "angularCompilerOptions": { "compilationMode": "partial" },
-  "include": ["src"],
+  "include": ["src", "describe", "brand", "grid", "viz", "gate", "runs"],
   "exclude": ["test"]
 }

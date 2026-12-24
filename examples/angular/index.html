@@ -4,21 +4,37 @@
     <meta charset="utf-8" />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Parergon in Angular</title>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; background: #f6f6f4; color: #1b1b1b; }
       main { max-width: 720px; margin: 48px auto; padding: 0 20px; }
-      app-root { display: grid; gap: 24px; }
+      app-root, app-answers, app-entries { display: grid; gap: 24px; min-width: 0; }
+      app-root > *, app-answers > *, app-entries > * { min-width: 0; }
       header { display: grid; gap: 6px; }
       h1 { font-size: 1.25rem; margin: 0; }
       .note { color: #5c5c5c; font-size: 0.875rem; margin: 0; }
-      app-root > button { font: inherit; padding: 8px 16px; border: 0; border-radius: 999px; background: #1b1b1b; color: white; cursor: pointer; justify-self: start; }
-      app-root > button:active { scale: 0.97; }
+      .go { font: inherit; padding: 8px 16px; border: 0; border-radius: 999px; background: #1b1b1b; color: white; cursor: pointer; justify-self: start; }
+      .go:active { scale: 0.97; }
       h2 { font-size: 1.0625rem; margin: 16px 0 0; }
+      h2 + .note { margin-top: -16px; }
+      .pick { display: flex; flex-wrap: wrap; gap: 4px; }
+      .pick button { font: inherit; font-size: 0.875rem; padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+      .pick button[aria-pressed="true"] { background: #e6e6e2; }
+      /* On a wide page an open drawer gets room beside the conversation. */
+      @media (min-width: 1240px) { .prg-ws[data-drawer="open"] { width: 1180px; margin-left: calc(50% - 590px); } }
+      .seats { margin: 0; display: grid; gap: 10px; }
+      .seats figcaption { font-weight: 600; }
+      .seats div { display: flex; flex-wrap: wrap; gap: 6px; }
+      .seats i { width: 14px; height: 14px; border-radius: 5px 5px 7px 7px; background: #2f7d5b; }
+      .seats i.taken { background: #d5d5d0; }
       @media (prefers-color-scheme: dark) {
         body { background: #131312; color: #ececea; }
         .note { color: #a3a3a0; }
-        app-root > button { background: #ececea; color: #131312; }
+        .go { background: #ececea; color: #131312; }
+        .pick button[aria-pressed="true"] { background: #2b2b29; }
+        .seats i { background: #63b58f; }
+        .seats i.taken { background: #3a3a37; }
       }
     </style>
   </head>

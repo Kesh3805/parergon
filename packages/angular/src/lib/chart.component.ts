@@ -1,5 +1,8 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild } from "@angular/core";
-import { barChart, CHART_WIDTH, donutChart, lineChart, rowsOf, sparkline, type ChartShape, type ChartTable } from "@parergon/core/catalog";
+import { NgTemplateOutlet } from "@angular/common";
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
+import { barChart, barRange, CHART_WIDTH, donutChart, lineChart, lineRange, rowsOf, scaleTicks, sparkline, type ChartShape, type ChartTable } from "@parergon/core/catalog";
+import { isSliding } from "./motion.js";
+import { choiceOf, PrgPicks } from "./picks.component.js";
 import { ICONS } from "./view.js";
 
 /** The data behind a chart, or a table that stands for it, saying why. */
@@ -34,29 +37,31 @@ export class PrgChartTable {
 /**
  * A line, bar or donut chart from the geometry in `@parergon/core/catalog`, drawn at the width it is
  * given and redrawn when that changes. Pointing at it reads the values out where a legend would be,
- * so no tooltip covers the plot. When a chart would mislead, the table stands in its place.
+ * so no tooltip covers the plot. When a chart would mislead, the table stands in its place. With a
+ * `selectKey`, its marks and legend names choose in the shared selection, as a table's rows do.
  */
 @Component({
   selector: "prg-chart",
-  imports: [PrgChartTable],
+  imports: [NgTemplateOutlet, PrgChartTable, PrgPicks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: "display: contents" },
   template: `
+    <ng-template #named let-text let-i="i">@if (choice().can[i]) {<button type="button" class="prg-pick" [attr.aria-pressed]="on(i)" (click)="choose(i)">{{ text }}</button>} @else {{{ text }}}</ng-template>
     @let c = shape();
     @if (c.kind === "table") {
       <figure class="prg-chart"><prg-chart-table [table]="c.table" /></figure>
     } @else {
-      <figure class="prg-chart" [attr.data-parts]="c.parts ? '' : null" [attr.data-picking]="picked() !== undefined ? '' : null" [attr.aria-labelledby]="uid() + '-t'">
+      <figure class="prg-chart" [attr.data-parts]="c.parts ? '' : null" [attr.data-picking]="picking() || null" [attr.aria-labelledby]="uid() + '-t'">
         <figcaption class="prg-chart-title" [id]="uid() + '-t'">{{ c.title }}</figcaption>
         @if (c.readout && !c.readout.labelled) {
-          @let i = active() ?? c.readout.at.length - 1;
+          @let i = shownAt() ?? c.readout.at.length - 1;
           @let items = c.readout.items[i]!;
           @let many = items.length > 1;
-          <div class="prg-read" [attr.data-headline]="(c.rest === 'latest' && !many) || null" [attr.data-many]="many || null" [attr.data-quiet]="(c.rest === 'hover' && active() === undefined) || null">
+          <div class="prg-read" [attr.data-headline]="(c.rest === 'latest' && !many) || null" [attr.data-many]="many || null" [attr.data-quiet]="(c.rest === 'hover' && shownAt() === undefined) || null">
             <ul class="prg-legend" [attr.aria-label]="many ? 'Legend' : 'Value'">
               @for (item of items; track item.series) {
-                <li>
-                  @if (many) { <span class="prg-swatch" [attr.data-series]="item.series" aria-hidden="true"></span><span>{{ item.name }}</span> }
+                <li [attr.data-picked]="(c.rest === 'latest' && on(item.series)) || null">
+                  @if (many) { <span class="prg-swatch" [attr.data-series]="item.series" aria-hidden="true"></span><span>@if (c.rest === "latest") {<ng-container [ngTemplateOutlet]="named" [ngTemplateOutletContext]="{ $implicit: item.name, i: item.series }" />} @else {{{ item.name }}}</span> }
                   <span class="prg-legend-value">{{ item.text }}</span>
                 </li>
               }
@@ -66,8 +71,8 @@ export class PrgChartTable {
         }
         <div class="prg-chart-main">
           <div #plot class="prg-plot">
-            <svg [attr.viewBox]="'0 0 ' + width() + ' ' + c.height" role="img" [attr.aria-label]="c.summary" [attr.data-pointed]="active() === undefined ? null : ''" [attr.data-steady]="steady() ? '' : null" (pointermove)="point($event)" (pointerdown)="point($event)" (mouseleave)="active.set(undefined)">
-              @if (active() !== undefined && c.readout) { <line class="prg-cursor" x1="0" x2="0" y1="4" [attr.y2]="c.readout.bottom" [style.transform]="'translateX(' + c.readout.xs[active()!] + 'px)'" /> }
+            <svg #svg [attr.viewBox]="'0 0 ' + width() + ' ' + c.height" role="img" [attr.aria-label]="c.summary" [attr.data-pointed]="shownAt() === undefined ? null : ''" [attr.data-steady]="steady() ? '' : null" (pointermove)="point($event)" (pointerdown)="point($event)" (mouseleave)="active.set(undefined)">
+              @if (shownAt() !== undefined && c.readout) { <line class="prg-cursor" x1="0" x2="0" y1="4" [attr.y2]="c.readout.bottom" [style.transform]="'translateX(' + c.readout.xs[shownAt()!] + 'px)'" /> }
               @if (c.axis; as a) {
                 <g class="prg-axes" aria-hidden="true">
                   @for (t of a.ticks; track t.y) {
@@ -82,34 +87,35 @@ export class PrgChartTable {
                 </g>
               }
               @for (line of c.lines ?? []; track line.series) {
-                <g class="prg-line" [attr.data-picked]="marks().series.has(line.series) || null">
+                <g class="prg-line" [attr.data-picked]="on(line.series) || null">
                   <path [attr.d]="line.d" class="prg-series" [attr.data-series]="line.series" fill="none" />
                   @for (d of line.dots; track d.key) { <circle class="prg-dot" [attr.data-series]="line.series" [attr.cx]="d.x" [attr.cy]="d.y" /> }
                 </g>
               }
               @for (b of c.bars ?? []; track b.key) {
-                <rect class="prg-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [attr.data-series]="b.series" [attr.data-on]="b.index === active() || null" [attr.data-picked]="marks().rows.has(b.index) || null" [attr.data-negative]="b.negative || null" [style.--prg-at]="b.at" />
+                <rect class="prg-bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [attr.data-series]="b.series" [attr.data-on]="b.index === shownAt() || null" [attr.data-picked]="on(b.index) || null" [attr.data-negative]="b.negative || null" [style.--prg-at]="b.at" />
               }
               @for (l of c.barLabels ?? []; track $index) {
                 <text class="prg-bar-label" [attr.data-none]="l.none || null" [style.transform]="'translate(' + l.x + 'px, ' + l.y + 'px)'" text-anchor="middle" aria-hidden="true">{{ l.text }}</text>
               }
               @if (c.slices) {
-                <g class="prg-ring">@for (s of c.slices; track s.series) { <path [attr.d]="s.d" class="prg-slice" [attr.data-series]="s.series" [attr.data-picked]="marks().rows.has(s.series) || null" /> }</g>
+                <g class="prg-ring">@for (s of c.slices; track s.series) { <path [attr.d]="s.d" class="prg-slice" [attr.data-series]="s.series" [attr.data-picked]="on(s.series) || null" /> }</g>
               }
               @if (c.total; as t) {
                 <text [attr.x]="t.x" [attr.y]="t.y" text-anchor="middle" dominant-baseline="middle" class="prg-donut-total" [attr.font-size]="t.size" aria-hidden="true">{{ t.text }}</text>
               }
-              @if (active() !== undefined && c.readout) {
-                @for (item of c.readout.items[active()!]!; track item.series) {
-                  @if (item.y !== undefined) { <circle class="prg-dot" [attr.data-series]="item.series" [attr.cx]="c.readout.xs[active()!]" [attr.cy]="item.y" r="4" /> }
+              @if (shownAt() !== undefined && c.readout) {
+                @for (item of c.readout.items[shownAt()!]!; track item.series) {
+                  @if (item.y !== undefined) { <circle class="prg-dot" [attr.data-series]="item.series" [attr.cx]="c.readout.xs[shownAt()!]" [attr.cy]="item.y" r="4" /> }
                 }
               }
             </svg>
+            @if (selectKey()) {<prg-picks [choice]="choice()" [title]="c.title" [line]="c.rest === 'latest'" [svg]="svg" [width]="width()" [height]="c.height" [readout]="c.readout" (choose)="choose($event)" (point)="active.set($event)" />}
           </div>
           @if (c.parts) {
             <ul class="prg-parts" aria-label="Legend">
               @for (p of c.parts; track $index; let i = $index) {
-                <li [attr.data-picked]="marks().rows.has(i) || null"><span class="prg-swatch" [attr.data-series]="i" aria-hidden="true"></span><span class="prg-part-name">{{ p.name }}</span><span class="prg-part-value">{{ p.value }}</span><span class="prg-legend-value">{{ p.share }}</span></li>
+                <li [attr.data-picked]="on(i) || null"><span class="prg-swatch" [attr.data-series]="i" aria-hidden="true"></span><span class="prg-part-name"><ng-container [ngTemplateOutlet]="named" [ngTemplateOutletContext]="{ $implicit: p.name, i }" /></span><span class="prg-part-value">{{ p.value }}</span><span class="prg-legend-value">{{ p.share }}</span></li>
               }
             </ul>
           }
@@ -129,8 +135,12 @@ export class PrgChart {
   readonly type = input.required<"LineChart" | "BarChart" | "DonutChart">();
   readonly props = input.required<Record<string, unknown>>();
   readonly uid = input.required<string>();
-  /** What a shared selection has picked: a chart only follows it, and marks what matches. */
+  /** What a shared selection has picked: the chart marks what matches. */
   readonly picked = input<string | undefined>(undefined);
+  /** The state key the selection lives under. Without one, the chart has nothing to press. */
+  readonly selectKey = input<string>();
+  /** The name of the mark chosen, or null when the one chosen is let go. */
+  readonly pick = output<string | null>();
 
   protected readonly icons = ICONS;
   protected readonly width = signal(CHART_WIDTH);
@@ -139,34 +149,54 @@ export class PrgChart {
   protected readonly steady = signal(false);
   private readonly plot = viewChild<ElementRef<HTMLElement>>("plot");
 
+  /** The scale on show. It holds still while a slider is held, and settles when it is let go. */
+  private ticks: readonly number[] | undefined;
+  private readonly settled = signal(0);
+
   protected readonly shape = computed<ChartShape>(() => {
+    this.settled();
     const p = this.props() as never;
     const w = this.width();
     const type = this.type();
-    return type === "LineChart" ? lineChart(p, w) : type === "BarChart" ? barChart(p, w) : donutChart(p, w);
+    if (type === "DonutChart") return donutChart(p, w);
+    this.ticks = scaleTicks(type === "LineChart" ? lineRange(p) : barRange(p), isSliding() ? this.ticks : undefined);
+    return type === "LineChart" ? lineChart(p, w, this.ticks) : barChart(p, w, this.ticks);
+  });
+  /** The data can shrink under a resting pointer. */
+  protected readonly shownAt = computed(() => {
+    const [at, c] = [this.active(), this.shape()];
+    return at === undefined || c.kind === "table" || !c.readout ? undefined : Math.min(at, c.readout.xs.length - 1);
   });
 
-  /** The rows (bars, slices) and series (lines) that match the pick. */
-  protected readonly marks = computed(() => {
-    const picked = this.picked();
-    const rows = new Set<number>();
-    const series = new Set<number>();
-    if (picked === undefined) return { rows, series };
+  /** The marks by the value that names each: a line's field, a bar's or a slice's row. */
+  protected readonly choice = computed(() => {
     const p = this.props();
-    if (this.type() === "LineChart") {
-      (Array.isArray(p["y"]) ? (p["y"] as unknown[]) : []).forEach((key, i) => key === picked && series.add(i));
-    } else {
-      const field = this.type() === "BarChart" ? p["x"] : p["label"];
-      rowsOf(p["data"]).forEach((r, i) => {
-        const v = typeof field === "string" ? r[field] : undefined;
-        if ((typeof v === "string" || typeof v === "number") && String(v) === picked) rows.add(i);
-      });
-    }
-    return { rows, series };
+    const field = this.type() === "BarChart" ? p["x"] : p["label"];
+    const names = this.type() === "LineChart" ? (Array.isArray(p["y"]) ? (p["y"] as unknown[]) : []) : rowsOf(p["data"]).map((r) => (typeof field === "string" ? r[field] : undefined));
+    return choiceOf(this.selectKey(), names, this.picked());
   });
+  protected readonly picking = computed(() => this.choice().picked !== undefined && this.choice().ids.includes(this.choice().picked!));
+  protected on(i: number): boolean {
+    const { ids, picked } = this.choice();
+    return picked !== undefined && ids[i] === picked;
+  }
+  protected choose(i: number): void {
+    this.pick.emit(this.on(i) ? null : this.choice().ids[i]!);
+  }
 
   constructor() {
     const destroy = inject(DestroyRef);
+    effect((cleanup) => {
+      this.shape();
+      if (!isSliding()) return;
+      const rest = () => this.settled.update((n) => n + 1);
+      addEventListener("pointerup", rest);
+      addEventListener("pointercancel", rest);
+      cleanup(() => {
+        removeEventListener("pointerup", rest);
+        removeEventListener("pointercancel", rest);
+      });
+    });
     afterNextRender(() => {
       const el = this.plot()?.nativeElement;
       if (!el) return;

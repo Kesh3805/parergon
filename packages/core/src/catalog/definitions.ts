@@ -23,6 +23,9 @@ export const standardDefinitions = {
   Heading: { type: "Heading", role: "text", props: s.object({ text: s.string(), level: s.literal(2, 3, 4).optional() }), bindable: ["text"] },
   Text: { type: "Text", role: "text", props: s.object({ text: s.string(), tone: tone("default", "muted", "strong") }), bindable: ["text"] },
   Callout: { type: "Callout", role: "text", props: s.object({ title: s.string().optional(), text: s.string(), tone: tone("info", "success", "warning", "danger") }) },
+  Markdown: { type: "Markdown", role: "text", props: s.object({ text: s.string() }), bindable: ["text"] },
+  Citation: { type: "Citation", role: "text", props: s.object({ label: s.string(), href: s.string().optional(), source: s.string().optional() }), urlProps: ["href"] },
+  CodeBlock: { type: "CodeBlock", role: "text", props: s.object({ code: s.string(), language: s.string().optional(), title: s.string().optional() }), bindable: ["code"] },
   Stack: container("Stack", s.object({ gap: gap() })),
   Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional(), justify: s.literal("start", "center", "end", "between").optional() })),
   Grid: container("Grid", s.object({ columns: s.number().optional() })),
@@ -88,6 +91,10 @@ export const standardDefinitions = {
   Ranking: { type: "Ranking", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()).optional(), label: s.string(), value: s.string(), unit: s.string().optional(), change: s.string().optional(), changeUnit: s.string().optional(), ...pick }), bindable: ["data", "defaultSelected"], requiresBinding: ["data"], a11y: { nameProp: "title" } },
   Gauge: { type: "Gauge", role: "data", props: s.object({ label: s.string(), value: s.nullableNumber().optional(), max: s.number().optional(), unit: s.string().optional() }), bindable: ["value", "max"], requiresBinding: ["value", "max"], a11y: named },
   Steps: { type: "Steps", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()).optional(), labelKey: s.string(), statusKey: s.string(), detailKey: s.string().optional() }), bindable: ["items"], requiresBinding: ["items"] },
+  // An image loads only from an origin the host allows; anywhere else its text stands in.
+  Image: { type: "Image", role: "media", props: s.object({ src: s.string(), alt: s.string(), caption: s.string().optional(), size: s.literal("small", "medium").optional() }), urlProps: ["src"], bindable: ["src"], allowBoundUrl: true, a11y: { nameProp: "alt", requiresTextAlternative: true } },
+  Checklist: { type: "Checklist", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()), labelKey: s.string(), doneKey: s.string() }), bindable: ["items"], requiresBinding: ["items"] },
+  Timeline: { type: "Timeline", role: "planning", props: s.object({ title: s.string().optional(), items: s.array(s.any()), labelKey: s.string(), dateKey: s.string() }), bindable: ["items"], requiresBinding: ["items"] },
 } as const satisfies Record<string, ComponentDefinition>;
 
 export type StandardType = keyof typeof standardDefinitions;

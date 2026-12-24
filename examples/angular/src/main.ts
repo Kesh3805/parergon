@@ -1,8 +1,10 @@
 import "@parergon/angular/styles.css";
 import { Component, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { ParergonMessage, standardRegistry, type HostActions } from "@parergon/angular";
+import { ParergonMessage, provideParergon, standardRegistry, type HostActions } from "@parergon/angular";
 import { createEngineStore } from "@parergon/core";
+import { Answers } from "./answers.js";
+import { Entries } from "./entries.js";
 
 // What the model chose: words, and which figures to show. The figures come from data, below.
 const answer = {
@@ -152,18 +154,20 @@ const words = streamedAnswer.split(/(?<=[ \n])/);
 
 @Component({
   selector: "app-root",
-  imports: [ParergonMessage],
+  imports: [Answers, Entries, ParergonMessage],
   template: `
     <header>
       <h1>Parergon in Angular</h1>
       <p class="note">The model chose the components; every figure comes from the app's data. NPS has no value, and says so.</p>
     </header>
-    <parergon-message [message]="answer" [data]="data" theme="system" />
+    <parergon-message [message]="answer" [data]="data" />
     <h2>An answer to work with</h2>
     <p class="note">The controls change local state; the app runs the one action it registered.</p>
-    <parergon-message [message]="plan" [data]="planData" [actions]="actions" theme="system" />
-    <button type="button" (click)="stream()">Stream an answer</button>
-    @if (streamed()) { <parergon-message [store]="store" messageId="live" theme="system" /> }
+    <parergon-message [message]="plan" [data]="planData" [actions]="actions" />
+    <button type="button" class="go" (click)="stream()">Stream an answer</button>
+    @if (streamed()) { <parergon-message [store]="store" messageId="live" /> }
+    <app-answers />
+    <app-entries />
   `,
 })
 class App {
@@ -197,4 +201,5 @@ class App {
   }
 }
 
-bootstrapApplication(App).catch((e) => console.error(e));
+// What every answer on the page shares.
+bootstrapApplication(App, { providers: [provideParergon({ theme: "system", onDiagnostic: (d) => console.warn(d.code, d.message) })] }).catch((e) => console.error(e));

@@ -1,5 +1,6 @@
 "use client";
 /** What the sets share: a panel with a title, the state of a missing list, and one way to move between cells. */
+import { tidy } from "@parergon/core/catalog";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { formatNumber, isCurrency, noRows } from "../catalog/format.js";
@@ -11,10 +12,7 @@ export const isName = (v: unknown) => v !== null && v !== undefined && v !== "" 
 export const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 /** Custom properties, which React's own type does not know. */
 export const vars = (v: Record<`--${string}`, string | number>) => v as CSSProperties;
-/** Adding decimals leaves dust: 0.1 + 0.2 is 0.3 to the person reading it. */
-export const tidy = (n: number) => (Number.isSafeInteger(n) ? n : Number(n.toPrecision(12)));
-/** How far apart two figures are, and in what. Two percentages are points apart, not a percentage. */
-export const gapOf = (n: number, unit: string | undefined): readonly [number, string | undefined] => (unit === "ratio" ? [tidy(n * 100), "points"] : [tidy(n), unit === "%" ? "points" : unit]);
+export { gapOf, tidy } from "@parergon/core/catalog";
 
 /** How many rows the host gave. One withheld whole is no longer a row, and still counts. */
 export const sizeOf = (data: unknown) => (Array.isArray(data) ? data.length : 0);
