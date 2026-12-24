@@ -684,6 +684,13 @@ article > :is(p, ul, ol, aside, dl) a,
   overflow-wrap: normal;
   white-space: nowrap;
 }
+/* Its samples have spaces to break at, and a sentence around them. */
+.scroll[aria-label="Error codes"] td code {
+  white-space: normal;
+}
+.scroll thead td {
+  border: 0;
+}
 /* On a phone each row is read down, with its column's name over each value: no column is out of sight. */
 @media (max-width: 640px) {
   .scroll thead {

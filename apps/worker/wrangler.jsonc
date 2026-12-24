@@ -7,15 +7,15 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "parergon.ostriumlabs.org", "custom_domain": true }],
-  // Made by `pnpm site`. Only the API, and what is not there, run the Worker.
+  // Made by `pnpm site`. Only the API, the tools for agents, and what is not there, run the Worker.
   "assets": {
     "directory": "../../_site",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/mcp"]
   },
   // Set with `wrangler secret`, and kept by Cloudflare. Locally it is read from .env at the root.
   "secrets": { "required": ["GEMINI_API_KEY"] },
-  "ratelimits": [{ "name": "PACE", "namespace_id": "7301", "simple": { "limit": 6, "period": 60 } }, { "name": "READS", "namespace_id": "7302", "simple": { "limit": 3, "period": 60 } }],
+  "ratelimits": [{ "name": "PACE", "namespace_id": "7301", "simple": { "limit": 6, "period": 60 } }, { "name": "READS", "namespace_id": "7302", "simple": { "limit": 3, "period": 60 } }, { "name": "MCP", "namespace_id": "7303", "simple": { "limit": 60, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Budget"] }],
   "observability": { "enabled": true }
