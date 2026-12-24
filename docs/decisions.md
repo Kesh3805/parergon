@@ -439,3 +439,43 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 **Not built.** The cards of `extras` and `packs` (about 6,000 lines of drawing with little to share), the agent cards, the experience layer, and the model prompt. The run and the larger charts therefore move as React's do outside its experience layer.
 
 **Not known.** No app outside this repository uses it. Server rendering has not been tried, and no person has tested it with a screen reader.
+
+## ADR-052 — An app may draw every answer itself · Proposed (24 Dec 2026)
+
+**Context.** A team with a design system has its own metric, table and chart. A brand changes how ours look, not how they behave, so they would have two of everything. Replacing one of ours already worked by writing a whole catalog entry, but it was not documented, and its props were typed by hand. A critical outside review named this the first reason such a team would refuse.
+
+**Decision.** Two ways, both keeping every rule. `replaceComponents` swaps the component of a type and leaves its definition alone. `createAnswer`, in an entry of its own, draws answers with an app's components only. Prop types are worked out from the schemas that check them, so the two cannot disagree.
+
+**Only a table is required.** Automatic layout picks from twelve types. Four hold others and eight show data, and those eight can all be said as rows. So a type that is not connected is shown in the app's table with the same figures. Refusing it would make a team build eight components before the first answer; drawing ours would bring back what they came to avoid. A control or a button has no such stand-in and is refused.
+
+**One engine.** What an answer is at a moment (`answer-state.ts`) no longer lives in the component that draws it, and both ways use it. A test draws the same data both ways and compares the types chosen. Without React, the headless entry with the engine is 24.3 KB compressed, against 44.9 KB for the styled one.
+
+**Found on the way.** A message given data and no words drew nothing. It now draws the data.
+
+**Not built.** Slots inside our components, such as a chart's tooltip alone, and source to copy into an app. Both wait for a team that asks. Angular does not have this yet.
+
+**Not known.** No team outside this repository has tried it, and it has not been run with an existing component library.
+
+## ADR-053 — Three degrees of support, and a freeze · Accepted (24 Dec 2026)
+
+**Context.** There are over a hundred components, four packages and no outside users. Each component owes work at every release: its schema, partial data, streaming, keyboard, phones, themes and docs. The same outside review said that polish was standing in for meeting a developer who might refuse.
+
+**Decision.** Parts are core, optional or examples, and the docs say which. Core is the built-in catalog, automatic layout, the engine, and an app's own components. The extras, the grid, larger charts, runs and gated actions are optional. Business and agent cards are examples. Nothing was deleted.
+
+**Frozen until an outside user asks.** New card types, new frameworks, more of Angular, new motion, and front page redesigns. Fixes go on everywhere.
+
+**Order of work.** An app's own components (ADR-052), server rendering, proof in more than one design system, then a public alpha tried by people who have never seen this repository. MCP Apps comes after that, if teams arrive with servers. Vue, Svelte, web components and React Native wait for demand.
+
+**What would change this.** Three of ten outside teams asking for the same thing on the frozen list.
+
+## ADR-054 — No currency sign on an amount that may be cents · Accepted (24 Dec 2026)
+
+**Context.** A plain chat app returned `{ currency: "USD", amount: 124050 }` in cents, and automatic layout drew $124,050 with no warning. Whole dollars look the same, so no rule about size or round numbers can tell them apart. A figure that is wrong with confidence costs more trust than one with no sign.
+
+**Decision.** A whole number beside a currency code gets no sign. The code is shown as a fact of its own, and `onProblem` says `cents-or-whole` with the path and the currency. A fix with the unit `"USD"` or `"USD/100"` settles it. The app writes that once, in its code; nothing is remembered in the browser.
+
+**What settles it without asking.** One amount with a part of a unit, for every amount that currency covers in the result. A name that says it, such as `total_usd` or `amount_cents`. A currency with no smaller unit, such as yen.
+
+**What it costs.** A service that sends whole dollars has to say so once. Several figures whose unit is not known no longer share an axis, so some charts become tables until then.
+
+**Not covered.** A descriptor written by hand is taken at its word. A result that mixes cents and dollars, with a part of a unit in one of them, is still read as whole units.

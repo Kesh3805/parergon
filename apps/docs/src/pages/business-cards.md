@@ -1,5 +1,7 @@
 A chart fits any business. A boarding pass fits one. These cards are made for one job each, and a model needs to know very little to use them.
 
+These are examples more than a promise: they work and are tested, but [may move or change](/status) before the core does.
+
 ## Point a card at a record
 
 The model names a card and says where the record is. The card finds the fields, reads common names for each, and works out the rest: the hours in the air, the nights, the total.

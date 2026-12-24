@@ -42,6 +42,7 @@ export const GROUPS: readonly { readonly title: string; readonly pages: readonly
       { path: "actions", title: "Actions", description: "Let an answer ask for something to be done, while your app keeps the decision." },
       { path: "gated-actions", title: "Gated actions", description: "Show exactly what an action would change, and carry out only the plan that was read and approved." },
       { path: "custom-components", title: "Your own components", description: "Add a component to the catalog, with rules the engine enforces." },
+      { path: "your-design-system", title: "Your design system", description: "Draw every answer with the components your app already has. Connect them once, and new tool results need no new code." },
       { path: "experience", title: "Motion and feel", description: "Choose how quietly or expressively answers move, per part of your app, with the reader's setting always first." },
       { path: "theming", title: "Theming", description: "Give answers your colours, type and corners, in light and dark." },
       { path: "troubleshooting", title: "Troubleshooting", description: "What to check when part of an answer is missing." },

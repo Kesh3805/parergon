@@ -4,10 +4,10 @@
  * and validate them the same way. React keeps its own copy beside each component, so that its first load
  * holds one and not two; `shared-definitions.test.ts` fails when the copies differ.
  */
-import type { ComponentDefinition } from "../registry/index.js";
-import { actionRef, s } from "./schema.js";
+import type { ComponentDefinition, StandardSchemaV1 } from "../registry/index.js";
+import { actionRef, s, type Schema } from "./schema.js";
 
-const tone = (...v: string[]) => s.literal(...v).optional();
+const tone = <const T extends string>(...v: readonly T[]) => s.literal(...v).optional();
 const gap = () => s.literal("sm", "md", "lg").optional();
 /** A shared selection: the state key that holds the chosen id, and the id chosen at first. */
 const pick = { selectKey: s.string().optional(), defaultSelected: s.any().optional() };
@@ -17,7 +17,7 @@ const named = { nameProp: "label" } as const;
 const choice = { label: s.string(), options: s.array(s.any()), stateKey: s.string(), defaultValue: s.any().optional() };
 const range = { label: s.string(), min: s.number(), max: s.number(), step: s.number().optional(), stateKey: s.string(), defaultValue: s.number().optional(), unit: s.string().optional() };
 const toggle = { label: s.string(), stateKey: s.string(), defaultValue: s.boolean().optional() };
-const container = (type: string, props: ReturnType<typeof s.object>): ComponentDefinition => ({ type, role: "layout", props, children: "any", bindable: [] });
+const container = <P extends Schema>(type: string, props: P) => ({ type, role: "layout", props, children: "any", bindable: [] }) as const;
 
 export const standardDefinitions = {
   Heading: { type: "Heading", role: "text", props: s.object({ text: s.string(), level: s.literal(2, 3, 4).optional() }), bindable: ["text"] },
@@ -98,3 +98,6 @@ export const standardDefinitions = {
 } as const satisfies Record<string, ComponentDefinition>;
 
 export type StandardType = keyof typeof standardDefinitions;
+
+/** What a shared component is given once its props have passed: pointers are values by then, and a figure the data lacks is undefined. */
+export type StandardProps<T extends StandardType> = StandardSchemaV1.InferOutput<(typeof standardDefinitions)[T]["props"]>;

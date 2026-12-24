@@ -1,7 +1,6 @@
 import { checkSchema, diag, isActionRef, structuralEqual, type FrameNode } from "@parergon/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParergon } from "./provider.js";
-import type { ActionState } from "./types.js";
+import type { ActionState, ProviderValue } from "./types.js";
 
 /** One press of a control: what it will do, fixed at that moment. */
 interface Attempt {
@@ -26,8 +25,7 @@ const newAttemptId = (): string => `${[...crypto.getRandomValues(new Uint32Array
  * An attempt is captured when the control is pressed; confirming sends that, never what data or a
  * patch has since put in its place.
  */
-export function useNodeActions(node: FrameNode | undefined, messageId: string) {
-  const { actions, onDiagnostic } = useParergon();
+export function useNodeActions(node: FrameNode | undefined, messageId: string, { actions, onDiagnostic }: Pick<ProviderValue, "actions" | "onDiagnostic">) {
   const [states, setStates] = useState<{ readonly [prop: string]: AttemptState }>({});
   const inFlight = useRef(new Set<string>());
 

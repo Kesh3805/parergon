@@ -547,6 +547,65 @@ article > :is(p, ul, ol, aside, dl) a,
   font-size: 14.5px;
 }
 
+/* A card in someone else's design: none of it comes from Parergon. */
+.house {
+  display: grid;
+  gap: 22px;
+  font-size: 15.5px;
+}
+.house > * {
+  margin: 0;
+}
+.house .metric {
+  display: grid;
+  gap: 2px;
+}
+.house .metric strong {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.house .columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.house .columns li {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 4px;
+  height: 190px;
+  text-align: center;
+}
+.house .columns i {
+  width: min(100%, 72px);
+  margin-inline: auto;
+  border-radius: 14px;
+  background: #2f7d6b;
+}
+.house table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.house caption {
+  padding-bottom: 8px;
+  font-weight: 650;
+  text-align: start;
+}
+.house :is(th, td) {
+  padding: 8px 0;
+  font-weight: 400;
+  text-align: start;
+}
+.house [data-align="end"] {
+  text-align: end;
+}
+
 /* Code ---------------------------------------------------------------------------------------- */
 
 .code {

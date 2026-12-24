@@ -4,8 +4,16 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ## Unreleased
 
+### Changed
+
+- Whole amounts beside a currency code get no currency sign until something shows they are not cents. `124050` beside `"USD"` was drawn as $124,050, which is a hundred times too much when a service sends cents. `onProblem` now asks with `cents-or-whole`, and `toolDescriptors` has an `onProblem` too. To settle it, give the unit as `"USD"` or `"USD/100"`.
+
 ### Added
 
+- `createAnswer({ components })` in `@parergon/react/headless` draws every answer with an app's own components: no stylesheet, no class names and no element of ours. Only a table must be given; what is not connected yet is shown in it (ADR-052).
+- `replaceComponents(defaultCatalog, { Kpi })` swaps some built-in components and keeps their rules. The props of every built-in type are typed from its schema (`StandardProps`).
+- `examples/your-design`: three tool results in three design systems, with under 30 lines to connect each.
+- The status page says which parts are core, which are optional and which are examples (ADR-053).
 - `tidy(result)` in `@parergon/react/describe` makes columns from values up to four levels inside rows, lists of one, column names beside rows, and names that are dates. It takes names for cells that have none. It converts nothing and reports what it leaves.
 - Corrections for `describeData` and `toolDescriptors`: by path, rename a part or field, set or remove a unit, hide it, or keep rows in a table. `onProblem` reports one that does not fit. A descriptor has `fields` for the same notes (ADR-050).
 - `@parergon/angular` draws the whole built-in catalog: CodeBlock, Citation, Image, Checklist, Timeline and Markdown are new. It lays out data on its own (`descriptors`, `mode`, and `describeData` in `@parergon/angular/describe`), takes shared settings (`provideParergon`), brands, motion, source lines, streaming text, annotations and components of your own, and its charts set a shared selection (ADR-051).
@@ -46,6 +54,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Fixed
 
+- `ParergonMessage` given data and no words drew nothing. It now draws the data.
 - A token redraws only its own message. Before, it redrew every message that shared the store, and every message in a list the host redraws. `getVersion` takes a message id.
 - `ParergonProvider` takes `cents`, the list of fields that hold cents. Without it a React app could not vouch for one whose name does not say so, except in a store of its own.
 - A `Calculation` that rests on a control the model placed says so ("Rests on suggested values: Days") until the reader sets it. Before, a slider starting at a made-up figure could pass as a worked-out one.

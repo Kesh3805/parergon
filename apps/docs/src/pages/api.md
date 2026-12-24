@@ -59,6 +59,7 @@ The store belongs to no framework. It comes from `@parergon/core`, which has no 
 |---|---|
 | `defaultCatalog` | The {{count}} built-in components |
 | `defineComponent({ definition, component, fallbackText })` | Types one of your own |
+| `replaceComponents(catalog, components)` | Draws some types with [your own components](/your-design-system) |
 | `registryFromCatalog(catalog)` | The registry a store needs |
 | `s` | A small schema builder |
 | `describeSchema(schema)` | Reads a schema made with `s` |
@@ -207,13 +208,13 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 |---|---|
 | `describeData(data, fixes?, onProblem?)` | Descriptors worked out from the data, for automatic mode, with your [corrections](/automatic#correct-what-it-guessed) |
 | `tidy(result, columns?)` | `{ data, sourceOf, issues }`: [values inside each row](/automatic#values-inside-each-row) made into columns |
-| `toolDescriptors(message, tools)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, to fixes, or to `"auto"` |
+| `toolDescriptors(message, tools, onProblem?)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, to fixes, or to `"auto"`. `onProblem(problem, toolName)` hears what `describeData` would report |
 
 | Type | What it is |
 |---|---|
 | `Fix` | `false`, or `{ label?, unit?: string \| null, table?: true }` |
 | `Fixes` | A `Fix` for each path, with `*` for every row |
-| `FixProblem` | `{ path, reason }`, where `reason` is `"nothing-there"`, `"not-a-number"` or `"mixed-currencies"` |
+| `FixProblem` | `{ path, reason, currency? }`, where `reason` is `"nothing-there"`, `"not-a-number"`, `"mixed-currencies"` or `"cents-or-whole"`. The last has a `currency` |
 | `Tidied` | `{ data: unknown, sourceOf(path), issues: readonly TidyIssue[] }`. `sourceOf` returns a `Source` or `undefined` |
 | `Source` | `{ path, from: "value" \| "key" }`, a place in `result` |
 | `TidyIssue` | `{ path, reason }`, where `reason` is `"collision"`, `"mixed-shapes"`, `"too-deep"`, `"too-large"`, `"uneven-rows"`, `"bad-headers"`, `"a-list"` or `"no-names"` |

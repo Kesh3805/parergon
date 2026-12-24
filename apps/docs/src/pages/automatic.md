@@ -9,7 +9,7 @@ Describe a result once, not on every render: `useMemo(() => describeData(result)
 What its rules do:
 
 - A unit comes from a field's own name, such as `latency_ms`, a `currency` beside it, or a `unit` every row shares. Otherwise none is shown. A fraction such as 0.042 under a percent name gets no percent sign.
-- Amounts beside `"USD"` are read as dollars. Some services send cents: give the unit as `"USD/100"`, or the figure is a hundred times too large. A code in small letters, such as `"usd"`, puts no sign on amounts.
+- Whole amounts beside `"USD"` may be dollars or cents, and nothing in them says which. They get no sign, the currency is shown beside them, and `onProblem` says `cents-or-whole`. Settle it with the unit `"USD"`, or `"USD/100"` for cents. An amount such as 12.50 settles it for all amounts in that currency, and so does a name such as `total_usd`. A code in small letters, such as `"usd"`, puts no sign on amounts.
 - Money in two currencies stays in a table, as do several figures when nothing says they share a unit.
 - Ids, coordinates, account numbers and times in seconds or milliseconds are never amounts. Ids are never grouped by thousands. Paging objects are left out.
 - A line needs dates at about even gaps. Rows marked forecast, budget or estimate are not joined to rows without the mark.
@@ -74,13 +74,14 @@ Corrections apply before the layout is picked, because a unit decides what may s
 
 Hiding changes what is shown and protects nothing. Do not send secret data to the browser.
 
-The third argument, `onProblem`, is told when a correction does not fit:
+The third argument, `onProblem`, is told when a correction does not fit, or is needed:
 
 | `reason` | What happened |
 |---|---|
 | `nothing-there` | Nothing was found at that path |
 | `not-a-number` | You gave a unit to a value that is not a number, so it is not used |
 | `mixed-currencies` | The rows name more than one currency or unit, so your unit is not used |
+| `cents-or-whole` | Whole amounts beside a currency may be cents, so they have no sign. Give their unit |
 
 ## Describe your data
 

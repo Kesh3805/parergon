@@ -14,6 +14,7 @@ import "@parergon/react/styles.css";
 | Import | What is in it |
 |---|---|
 | `@parergon/react` | The provider, the message, the default components |
+| `@parergon/react/headless` | `createAnswer`: answers drawn by your own components, with none of our styles or charts |
 | `@parergon/react/extras` | 34 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning, insight and analysis. Styles in `extras.css` |
 | `@parergon/react/packs` | 26 business cards in 11 packs, `suggest`, `compose`, and `Design`, a card the model lays out. Styles in `packs.css` |
 | `@parergon/react/agents` | 15 cards for an agent's work in 6 packs: sources, evidence, plans, runs, approvals, memory and files. Styles in `agents.css`, after `extras.css` and `packs.css` |

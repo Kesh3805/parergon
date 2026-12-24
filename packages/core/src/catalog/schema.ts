@@ -13,55 +13,62 @@ export type SchemaInfo =
   | { readonly kind: "array"; readonly item: SchemaInfo }
   | { readonly kind: "object"; readonly shape: { readonly [key: string]: SchemaInfo & { readonly optional: boolean } } };
 
-export interface Schema extends StandardSchemaV1 {
+/** `T` is what a value that passed is; `Optional` whether an object may leave it out. */
+export interface Schema<T = unknown, Optional extends boolean = boolean> extends StandardSchemaV1<T> {
   readonly check: Check;
-  readonly isOptional: boolean;
+  readonly isOptional: Optional;
   readonly info: SchemaInfo;
-  optional(): Schema;
+  optional(): Schema<T, true>;
 }
 
-function make(check: Check, info: SchemaInfo, isOptional = false): Schema {
-  const schema: Schema = {
+type Shape = { readonly [key: string]: Schema };
+type TypeOf<S> = S extends Schema<infer T> ? T : never;
+type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K] extends Schema<unknown, false> ? never : K }[keyof S];
+type Flat<T> = { [K in keyof T]: T[K] };
+type ObjectOf<S extends Shape> = Flat<{ readonly [K in Exclude<keyof S, OptionalKeys<S>>]: TypeOf<S[K]> } & { readonly [K in OptionalKeys<S>]?: TypeOf<S[K]> | undefined }>;
+
+function make<T, O extends boolean = false>(check: Check, info: SchemaInfo, isOptional = false as O): Schema<T, O> {
+  const schema: Schema<T, O> = {
     check,
     isOptional,
     info,
-    optional: () => make(check, info, true),
+    optional: () => make<T, true>(check, info, true),
     "~standard": {
       version: 1,
       vendor: "parergon",
       validate(value: unknown) {
         const issues: StandardSchemaV1.Issue[] = [];
         check(value, [], issues);
-        return issues.length > 0 ? { issues } : { value };
+        return issues.length > 0 ? { issues } : { value: value as T };
       },
     },
   };
   return schema;
 }
 
-const typed = (name: string, test: (v: unknown) => boolean, info: SchemaInfo): Schema =>
-  make((value, path, issues) => {
+const typed = <T>(name: string, test: (v: unknown) => boolean, info: SchemaInfo) =>
+  make<T>((value, path, issues) => {
     if (!test(value)) issues.push({ message: `expected ${name}`, path: [...path] });
   }, info);
 
 export const s = {
-  string: () => typed("string", (v) => typeof v === "string", { kind: "string" }),
-  number: () => typed("number", (v) => typeof v === "number" && Number.isFinite(v), { kind: "number" }),
+  string: () => typed<string>("string", (v) => typeof v === "string", { kind: "string" }),
+  number: () => typed<number>("number", (v) => typeof v === "number" && Number.isFinite(v), { kind: "number" }),
   /** A bound number that may legitimately be null (value state "null"). */
-  nullableNumber: () => typed("number or null", (v) => v === null || (typeof v === "number" && Number.isFinite(v)), { kind: "nullable-number" }),
-  boolean: () => typed("boolean", (v) => typeof v === "boolean", { kind: "boolean" }),
-  any: () => make(() => undefined, { kind: "any" }),
-  literal: <T extends string | number>(...values: readonly T[]) => typed(values.join(" | "), (v) => values.includes(v as T), { kind: "literal", values }),
-  array: (item: Schema) =>
-    make((value, path, issues) => {
+  nullableNumber: () => typed<number | null>("number or null", (v) => v === null || (typeof v === "number" && Number.isFinite(v)), { kind: "nullable-number" }),
+  boolean: () => typed<boolean>("boolean", (v) => typeof v === "boolean", { kind: "boolean" }),
+  any: () => make<unknown>(() => undefined, { kind: "any" }),
+  literal: <const T extends string | number>(...values: readonly T[]) => typed<T>(values.join(" | "), (v) => values.includes(v as T), { kind: "literal", values }),
+  array: <T>(item: Schema<T>) =>
+    make<readonly T[]>((value, path, issues) => {
       if (!Array.isArray(value)) {
         issues.push({ message: "expected array", path: [...path] });
         return;
       }
       value.forEach((v, i) => item.check(v, [...path, i], issues));
     }, { kind: "array", item: item.info }),
-  object: (shape: { readonly [key: string]: Schema }) =>
-    make((value, path, issues) => {
+  object: <S extends Shape>(shape: S) =>
+    make<ObjectOf<S>>((value, path, issues) => {
       if (typeof value !== "object" || value === null || Array.isArray(value)) {
         issues.push({ message: "expected object", path: [...path] });
         return;

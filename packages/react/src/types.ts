@@ -1,4 +1,5 @@
 import type { ActionRef, ComponentDefinition, Diagnostic, FrameNode, Policy, StandardSchemaV1 } from "@parergon/core";
+import type { StandardProps, StandardType } from "@parergon/core/catalog";
 import type { ComponentType, ReactNode, CSSProperties } from "react";
 
 export type ActionStatus = "idle" | "confirming" | "pending" | "success" | "error";
@@ -43,6 +44,25 @@ export function defineComponent<P>(entry: CatalogEntry<P>): CatalogEntry<never> 
 }
 
 export type Catalog = { readonly [type: string]: CatalogEntry<never> };
+
+/** Your own components for the types Parergon already knows, each given that type's props. */
+export type OwnComponents = { readonly [T in StandardType]?: ComponentType<ComponentRenderProps<StandardProps<T>>> };
+
+/**
+ * A catalog that draws some of its types with your components:
+ * `replaceComponents(defaultCatalog, { Kpi: ({ props }) => <Metric {...props} /> })`.
+ * What each type means does not change: the same props are checked, the same figures must come from
+ * your data, and automatic layout and what a model is told stay as they were.
+ */
+export function replaceComponents(catalog: Catalog, components: OwnComponents): Catalog {
+  const next: { [type: string]: CatalogEntry<never> } = { ...catalog };
+  for (const [type, component] of Object.entries(components)) {
+    const entry = catalog[type];
+    if (!entry) throw new Error(`replaceComponents: this catalog has no "${type}". Add one with defineComponent.`);
+    if (component) next[type] = { ...entry, component: component as never };
+  }
+  return next;
+}
 
 export interface HostAction {
   /**

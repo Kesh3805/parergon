@@ -2,7 +2,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 
 ## Works today
 
-- React 18 and 19, with server rendering.
+- React 18 and 19, with server rendering. Tests take over the server's HTML in a browser page for automatic layout, every business and agent card, a stream that goes on, and [your own components](/your-design-system), and check that dates do not depend on the time zone. It has not been tried inside Next.js.
 - {{count}} components in the default catalog, {{extras}} extras, {{cards}} business cards in {{packs}} packs, {{agents}} cards for agents and one card a model designs, four brands, and light and dark.
 - Streaming with lost, repeated and out of order events.
 - Automatic mode, planned answers, actions, and your own components.
@@ -11,6 +11,18 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 - A second reading of an answer that passed, by a model that did not write it. It can ask for a change and cannot approve anything.
 - Both packages, packed and installed with npm in a new folder, under React 18 and 19. [One example app](https://github.com/Kesh3805/parergon/tree/main/examples/ai-sdk) runs on the AI SDK with a real model.
 - The first JavaScript load is under 45 KB, compressed, without React. Styles add about 14 KB. Markdown loads with the first text, and maths when an answer has some. Every change is checked against that limit.
+
+## What we stand behind
+
+Not every part is promised to the same degree.
+
+| Part | What to expect |
+|---|---|
+| **Core.** The {{count}} built-in components, automatic layout, streaming, checks and actions, [your own components](/custom-components) and [your design system](/your-design-system) | Fixed first. A change that breaks you is in the changelog, with what to do |
+| **Optional.** The {{extras}} [extras](/api), [grid and workspace](/workspace), [larger charts](/charts), [runs](/runs) and [gated actions](/gated-actions) | Mistakes are fixed. Names and props may still change |
+| **Examples.** The {{cards}} [business cards](/business-cards) and {{agents}} [agent cards](/agent-cards) | They are tested and work. They may move or be dropped, and no new ones are planned until apps ask for them |
+
+Each optional part and example is an import of its own, so what you do not import costs you nothing.
 
 ## Not there yet
 

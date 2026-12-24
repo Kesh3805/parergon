@@ -1,5 +1,7 @@
 An assistant that works on its own has more to show than an answer. It has a plan, sources, a run that takes an hour, and a question before it spends money. These {{agents}} cards are for that.
 
+These are examples more than a promise: they work and are tested, but [may move or change](/status) before the core does.
+
 ## Your app keeps the record
 
 Each card draws a record your app keeps about its agent. A model names the card and says where the record is. It cannot write "approved", "12 sources" or "finished in 4 seconds", because none of those are its to say.
