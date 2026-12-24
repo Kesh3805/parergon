@@ -303,8 +303,27 @@
 .prg-heading {
   margin: 0;
 }
+/* A reset such as Tailwind's takes these from every page. `revert` gives them back as the browser has them. */
+.prg-markdown :is(ul, ol) {
+  list-style: revert;
+  padding-inline-start: revert;
+}
+.prg-markdown :is(h1, h2, h3, h4, h5, h6),
+.prg-heading {
+  font-size: revert;
+}
+.prg-markdown :is(h4, h5, h6) {
+  margin-block: revert;
+  font-weight: revert;
+}
+.prg-markdown hr {
+  margin-block: revert;
+  border: revert;
+  color: revert;
+}
 .prg-markdown a,
 .prg-citation a {
+  text-decoration-line: underline;
   color: var(--prg-accent);
   text-underline-offset: 2px;
 }
