@@ -81,10 +81,33 @@ describe("Motion after arrival", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("marks the cell that changed, not its row, and nothing when the whole table is another one", () => {
+    const marked: string[] = [];
+    const had = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, frames: unknown) {
+      if (JSON.stringify(frames).includes("backgroundColor")) marked.push(this.textContent ?? "");
+      return {} as Animation;
+    } as typeof had;
+    try {
+      const { set } = open();
+      set("/rows", [{ id: "a", v: 1 }, { id: "b", v: 7 }]);
+      expect(marked).toEqual(["7"]);
+      set("/rows", [{ id: "b", v: 7 }, { id: "a", v: 1 }]);
+      expect(marked).toEqual(["7"]);
+      set("/rows", [{ id: "b", v: 8 }, { id: "a", v: 9 }]);
+      expect(marked).toEqual(["7", "8", "9"]);
+      reduce = true;
+      set("/rows", [{ id: "b", v: 8 }, { id: "a", v: 3 }]);
+      expect(marked).toEqual(["7", "8", "9"]);
+    } finally {
+      Element.prototype.animate = had;
+    }
+  });
+
   it("moves rows that join, not rows that were there or that changed place", () => {
     const moved: string[] = [];
-    const animate = vi.fn(function (this: HTMLElement) {
-      moved.push(this.textContent!);
+    const animate = vi.fn(function (this: HTMLElement, frames: object) {
+      if (JSON.stringify(frames).includes("transform")) moved.push(this.textContent!);
     });
     Object.defineProperty(Element.prototype, "animate", { configurable: true, value: animate });
     try {

@@ -142,10 +142,31 @@ const Receipt = one(
         {mixed ? <p className="prg-x-note">{units.includes(null) ? "A currency here is not known" : "These are in different currencies"}, so they are not added up.</p> : null}
         {bad > 0 ? <p className="prg-x-note">{plural(bad, "line")} without a price that can be read{total === undefined ? ", so there is no total" : ""}.</p> : total === undefined && !mixed ? <p className="prg-x-note">Part of this is missing or withheld, so there is no total.</p> : null}
         {whole && r.total !== undefined && !same(sum) && !within ? (
-          <p className="prg-o-alert">
-            <Icon name="warning" />
-            The lines here add up to {money(sum)}, not {money(r.total)}.
-          </p>
+          // Opened, it marks every amount that was added and says how far out the total is.
+          <details className="prg-o-alert prg-receipt-check">
+            <summary>
+              <Icon name="warning" />
+              <span>
+                The lines here add up to {money(sum)}, not {money(r.total)}.
+              </span>
+            </summary>
+            <dl>
+              {(
+                [
+                  ["Added up here", sum],
+                  ["On the bill", r.total],
+                  [r.total > sum ? "Too much by" : "Too little by", tidy(Math.abs(r.total - sum))],
+                ] as const
+              ).map(([name, v]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>
+                    <bdi>{money(v)}</bdi>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         ) : null}
         {r.due ? <Quiet>Due {moment(r.due).text}</Quiet> : null}
       </>

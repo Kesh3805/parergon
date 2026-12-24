@@ -617,6 +617,21 @@
     background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   }
 }
+/* The cell pointed at, and the heading it belongs to: in a wide table the eye loses which column it is in. */
+@media (hover: hover) {
+  .prg-table tbody tr > td:hover {
+    background: color-mix(in srgb, var(--prg-text) 8%, transparent);
+  }
+  .prg-table:has(tbody > tr > :nth-child(2):hover) thead th:nth-child(2),
+  .prg-table:has(tbody > tr > :nth-child(3):hover) thead th:nth-child(3),
+  .prg-table:has(tbody > tr > :nth-child(4):hover) thead th:nth-child(4),
+  .prg-table:has(tbody > tr > :nth-child(5):hover) thead th:nth-child(5),
+  .prg-table:has(tbody > tr > :nth-child(6):hover) thead th:nth-child(6),
+  .prg-table:has(tbody > tr > :nth-child(7):hover) thead th:nth-child(7),
+  .prg-table:has(tbody > tr > :nth-child(8):hover) thead th:nth-child(8) {
+    color: var(--prg-text);
+  }
+}
 /* The row chosen in a shared selection: a soft wash of the accent, rounded at its two ends. */
 .prg-table tbody tr[data-picked] :is(th, td) {
   border-bottom-color: transparent;

@@ -1,18 +1,15 @@
-import { ParergonMessage, ParergonProvider, type Diagnostic, type JsonValue } from "@parergon/react";
+import { ParergonMessage, ParergonProvider, type JsonValue } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
-import { packs, type PackName } from "@parergon/react/packs";
-import { describeData, type Fixes } from "@parergon/react/describe";
-import { packExamples } from "@parergon/react/packs/examples";
-import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { bill, forecast, forged, honest, spoken } from "./answers";
+import type { Fixes } from "@parergon/react/describe";
+import { memo, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { changed, Corrections, PartRow, Units } from "./Correct";
-import { Demo, FollowUp, registry } from "./Demo";
-import { ANSWERS } from "./asks";
+import { FollowUp, registry } from "./Demo";
+import { Hero } from "./Hero";
 import { format, pretty } from "./format";
 import { Code, Copy, Json, Typed } from "./Json";
 import { HIDDEN, MAX_TEXT, readText, SAMPLES, type Reading, type Sample } from "./own";
-import { Race } from "./Race";
+import { Cut, Hall, Lanes, Yours } from "./Rooms";
 import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
@@ -20,16 +17,32 @@ const REPO = "https://github.com/Kesh3805/parergon";
 export function Page() {
   return (
     <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
-      <Hero />
+      <Hero bar={<Bar />} />
+      {/* Each section wakes by itself, so a slow phone answers a tap between them. */}
       <main>
-        <Race />
-        <Own />
-        <Start />
-        <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
-          <FollowUp />
-        </Section>
-        <Refusal />
-        <Cards />
+        <Suspense>
+          <Own />
+        </Suspense>
+        <Suspense>
+          <Lanes />
+        </Suspense>
+        <Suspense>
+          <Hall />
+        </Suspense>
+        <Suspense>
+          <Cut />
+        </Suspense>
+        <Suspense>
+          <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
+            <FollowUp />
+          </Section>
+        </Suspense>
+        <Suspense>
+          <Start />
+        </Suspense>
+        <Suspense>
+          <Yours />
+        </Suspense>
       </main>
       <Foot />
     </ParergonProvider>
@@ -39,7 +52,7 @@ export function Page() {
 /** A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */
 function Mark() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
+    <svg viewBox="-1 -1 34 34" aria-hidden="true">
       <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
     </svg>
   );
@@ -60,38 +73,22 @@ function ThemeSwitch() {
   );
 }
 
-/** What it is, and four answers to see it with. */
-function Hero() {
+function Bar() {
   return (
-    <header className="hero">
-      <nav aria-label="Parergon">
-        <a className="name" href="./" aria-current="page">
-          <Mark /> Parergon
-        </a>
-        <a href="docs/">Docs</a>
-        <a href="showcase/">Showcase</a>
-        <a className="mid" href="studio/">
-          Studio
-        </a>
-        <a className="far" href={REPO}>
-          GitHub
-        </a>
-        <ThemeSwitch />
-      </nav>
-      <div className="pitch">
-        <h1>Turn AI responses into interfaces.</h1>
-        <p>Interactive answers like ChatGPT’s, inside your own app, with your own components. Parergon is an open-source React SDK that draws charts, tables, cards and forms while the answer streams.</p>
-        <p className="go">
-          <a className="button" href="docs/quick-start/">
-            Get started
-          </a>
-          <a className="quiet" href="#own">
-            Try your own data
-          </a>
-        </p>
-      </div>
-      <Demo />
-    </header>
+    <nav aria-label="Parergon">
+      <a className="name" href="./" aria-current="page">
+        <Mark /> Parergon
+      </a>
+      <a href="docs/">Docs</a>
+      <a href="showcase/">Showcase</a>
+      <a className="mid" href="studio/">
+        Studio
+      </a>
+      <a className="far" href={REPO}>
+        GitHub
+      </a>
+      <ThemeSwitch />
+    </nav>
   );
 }
 
@@ -408,104 +405,6 @@ const Drawn = memo(function Drawn({ read }: { readonly read: Reading }) {
   return <ParergonMessage message={OWN_MESSAGE} data={read.data as JsonValue} descriptors={read.says} mode="auto" />;
 });
 
-/** The check, done in front of the reader by the real engine. */
-function Refusal() {
-  const [pick, setPick] = useState<"points" | "types" | "says">("types");
-  const typed = pick === "types";
-  const [said, setSaid] = useState<string>();
-  const now = { points: honest, types: forged, says: spoken }[pick];
-  const heard = useCallback((d: Diagnostic) => {
-    if (d.severity === "error") setSaid((had) => had ?? d.message);
-  }, []);
-  const choose = (next: typeof pick) => {
-    setPick(next);
-    setSaid(undefined);
-  };
-  return (
-    <Section id="refusal" title="Figures come from your data" intro={<p>In a chart, a table or a card, the model points at your data and never types the number. If it types one anyway, that part is not drawn.</p>}>
-      <div className="try">
-        <div className="switch" role="group" aria-label="Where the figure comes from">
-          <button type="button" aria-pressed={pick === "points"} onClick={() => choose("points")}>
-            It points at your data
-          </button>
-          <button type="button" aria-pressed={typed} onClick={() => choose("types")}>
-            It types its own
-          </button>
-          <button type="button" aria-pressed={pick === "says"} onClick={() => choose("says")}>
-            It says it in a sentence
-          </button>
-        </div>
-        <div className="pair" key={pick} data-pick={pick}>
-          <figure>
-            <figcaption>The model sends</figcaption>
-            <pre tabIndex={0} role="region" aria-label="What the model sends" data-prose={pick === "says" || undefined}>
-              <code>
-                {now.sent[0]}
-                <mark>{now.value}</mark>
-                {now.sent[1]}
-              </code>
-            </pre>
-          </figure>
-          <figure>
-            <figcaption>The reader sees</figcaption>
-            <div className="framed">
-              <ParergonMessage message={now.message} data={forecast} mode="planned" onDiagnostic={heard} />
-            </div>
-          </figure>
-        </div>
-        <p className="verdict" role="status">
-          {pick === "says" ? (
-            <>
-              Not checked. Parergon checks the figures in charts, tables and cards. It does not check what a model writes in a sentence or a label. <a href="docs/security/">What it does and does not stop</a>
-            </>
-          ) : typed ? (
-            <>
-              Refused, because the plan typed <code>{forged.value}</code> itself. The reader keeps the sentence, and your app is told why: <code>{said ?? "checking"}</code>
-            </>
-          ) : (
-            <>
-              Accepted. The plan says <code>{'{"path":"/forecast"}'}</code> and your app has the number.
-            </>
-          )}
-        </p>
-      </div>
-    </Section>
-  );
-}
-
-const PACKS = Object.entries(packs) as [PackName, (typeof packs)[PackName]][];
-const cardMessage = (type: string) => ({ id: `card-${type}`, status: "complete", parts: [{ type: "surface", id: "card", surface: { id: "card", revision: 0, rootId: "card", nodes: { card: { id: "card", ...packExamples[type]!.node } } } }] }) as never;
-/** The same example, with a total that does not match its lines. */
-const dataFor = (type: string) => (type === "Receipt" ? Object.fromEntries(Object.keys(packExamples[type]!.data as object).map((key) => [key, bill])) : packExamples[type]!.data);
-const MESSAGES = Object.fromEntries(Object.keys(packExamples).map((type) => [type, cardMessage(type)]));
-
-function Cards() {
-  const [name, setName] = useState<PackName>("shop");
-  const { own } = packs[name];
-  return (
-    <Section id="cards" title="Components for real products" intro={<p>Charts, tables and forms are built in, and so are cards for common records. Give one an order or a flight and it finds the fields. This receipt was sent with a total $20 too high, and it says so. You can swap any of them for your own.</p>}>
-      <div className="trades" role="group" aria-label="Business">
-        {PACKS.map(([id, pack]) => (
-          <button key={id} type="button" aria-pressed={id === name} onClick={() => setName(id)}>
-            {pack.label}
-          </button>
-        ))}
-      </div>
-      {/* On a phone the cards are one row that scrolls sideways, so it can be reached by keyboard there. */}
-      <div className="wall" key={name} data-count={own.length} role="region" aria-label={`Cards for ${packs[name].label}`} tabIndex={0}>
-        {own.map((type, i) => (
-          <div key={type} style={{ "--i": i } as CSSProperties}>
-            <ParergonMessage message={MESSAGES[type]!} data={dataFor(type)} mode="planned" />
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/** The first screen's sales data, with nothing said about it. */
-const { words, data } = ANSWERS.sales;
-const guessed = describeData(data);
 const WHOLE = `import { useMemo } from "react";
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
@@ -531,7 +430,7 @@ function Start() {
       intro={
         <>
           <p>describeData reads a result and works out its labels, units and dates. ParergonMessage picks a layout from that. The labels come from your field names. Where one is wrong, write that descriptor yourself.</p>
-          <p>It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
+          <p>There is <a href="docs/angular/">an Angular version</a> too, with most of the same parts. It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href="docs/quick-start/">
               Read the quick start
@@ -543,25 +442,12 @@ function Start() {
         </>
       }
     >
-      <div className="pair sample">
-        <figure>
-          <figcaption>React</figcaption>
-          <div className="steps">
-            <Code label="Example code" code={ONE} point="describeData(result)" />
-            <details>
-              <summary>Full example, with the provider and styles</summary>
-              <Code label="Full example" code={WHOLE} />
-            </details>
-            <h3>What describeData returns here</h3>
-            <Json label="The descriptors for the sales data" value={guessed} />
-          </div>
-        </figure>
-        <figure>
-          <figcaption>Result, from the sales data at the top of this page</figcaption>
-          <div className="live made">
-            <ParergonMessage message={words} data={data} descriptors={guessed} />
-          </div>
-        </figure>
+      <div className="steps">
+        <Code label="Example code" code={ONE} point="describeData(result)" />
+        <details>
+          <summary>Full example, with the provider and styles</summary>
+          <Code label="Full example" code={WHOLE} />
+        </details>
       </div>
     </Section>
   );

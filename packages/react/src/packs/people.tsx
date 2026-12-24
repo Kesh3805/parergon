@@ -76,7 +76,12 @@ const Uptime = many(
               <strong>{!adds || r.known.length === 0 ? "No value" : formatNumber(Math.floor((100 * r.known.reduce((n, v) => n + v, 0)) / r.known.length) / 100, "%")}</strong>
               <span className="prg-uptime-days" aria-hidden="true">
                 {r.days.map((d, n) => (
-                  <i key={n} data-level={level(d)} style={vars({ "--prg-i": n })} />
+                  <i
+                    key={n}
+                    data-level={level(d)}
+                    data-read={adds ? `${n === r.days.length - 1 ? "Last day" : `${plural(r.days.length - 1 - n, "day")} before`}: ${isNumber(d) ? formatNumber(d, "%") : "no reading"}` : undefined}
+                    style={vars({ "--prg-i": n, "--prg-at": (n + 0.5) / r.days.length })}
+                  />
                 ))}
               </span>
               <span className="prg-sr">{`${plural(r.days.filter((d) => isNumber(d) && d < 100).length, "day")} of ${r.days.length} below 100%`}</span>
