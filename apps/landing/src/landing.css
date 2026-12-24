@@ -363,6 +363,13 @@ h2 {
   outline: none;
 }
 
+/* An answer in its frame, and what can be asked of it next. */
+.talk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
 .next {
   display: flex;
   flex-wrap: wrap;

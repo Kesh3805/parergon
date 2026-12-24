@@ -18,6 +18,14 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("nothing touches the frame round a live answer", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.querySelector(".next")!.getBoundingClientRect().top - document.querySelector(".talk .live")!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(16);
+  }
+});
+
 for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
   test(`the ${other} theme can be chosen on a ${system} system, and is kept`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: system });
