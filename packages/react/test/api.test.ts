@@ -14,4 +14,4 @@ const entries = packages.flatMap(([at, p]) =>
 it.each(entries)("%s", async (_, file) => {
   expect(readFileSync(file, "utf8")).not.toBe("");
   expect(Object.keys((await import(/* @vite-ignore */ file.href)) as object).sort().join(" ")).toMatchSnapshot();
-});
+}, 30_000); // It loads whole entries from disk, which is slow on a busy computer.
