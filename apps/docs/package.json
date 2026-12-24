@@ -10,6 +10,7 @@
     "build": "vite build --outDir dist --assetsDir files --emptyOutDir && vite build --ssr src/render.tsx --outDir .server --emptyOutDir && node scripts/prerender.mjs dist",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit",
+    "test": "vitest run",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -20,12 +21,16 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@ai-sdk/react": "4.0.206",
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@types/node": "^24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "ai": "7.1.10",
     "typescript": "7.0.2",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vitest": "5.1.2",
+    "zod": "4.1.13"
   }
 }

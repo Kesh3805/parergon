@@ -15,15 +15,17 @@ export interface Rendered {
 }
 
 export const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*]/g, "");
-const slug = (text: string) => plain(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*]/g, "");
+export const slug = (text: string) => plain(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function inline(text: string): string {
-  return text
-    .split(/(`[^`]+`)/)
-    .map((part) => (/^`.+`$/.test(part) ? `<code>${escape(part.slice(1, -1))}</code>` : escape(part).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>")))
-    .join("")
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${href}">${label}</a>`);
+  // Code is set aside first: nothing in it is Markdown, and bold may reach across it.
+  const codes: string[] = [];
+  return escape(text.replace(/`([^`]+)`/g, (_, code: string) => `\u0001${codes.push(`<code>${escape(code)}</code>`) - 1}\u0002`))
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `<a href="${href}">${label}</a>`)
+    .replace(/\u0001(\d+)\u0002/g, (_, n: string) => codes[Number(n)]!);
 }
 
 const NAMES: Record<string, string> = { sh: "Terminal", bash: "Terminal", json: "JSON", text: "Text", ts: "TypeScript", tsx: "TypeScript", js: "JavaScript", jsx: "JavaScript", css: "CSS", html: "HTML" };

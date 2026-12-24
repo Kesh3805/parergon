@@ -10,7 +10,7 @@ let early = true;
 let budget: "ok" | "visitor" | "site" = "ok";
 const take = vi.fn(async () => budget);
 const env = (more: Partial<Env> = {}) =>
-  ({ ASSETS: { fetch: async () => new Response("page") }, GEMINI_API_KEY: KEY, PACE: { limit: async () => ({ success: pace }) }, READS: { limit: async () => ({ success: reads }) }, BUDGET: { getByName: () => ({ take, mayRead: async () => early }) }, ...more }) as unknown as Env;
+  ({ ASSETS: { fetch: async () => new Response("page") }, MCP: { limit: async () => ({ success: true }) }, GEMINI_API_KEY: KEY, PACE: { limit: async () => ({ success: pace }) }, READS: { limit: async () => ({ success: reads }) }, BUDGET: { getByName: () => ({ take, mayRead: async () => early }) }, ...more }) as unknown as Env;
 const reply = (plan: unknown, status = 200) => new Response(JSON.stringify(status === 200 ? { candidates: [{ content: { parts: [{ text: JSON.stringify(plan) }] } }] } : { error: { message: KEY } }), { status });
 const ask = (body: unknown, headers: Record<string, string> = {}, more?: Partial<Env>) =>
   handle(new Request(`${SITE}/api/ask`, { method: "POST", headers: { origin: SITE, "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) }), env(more));

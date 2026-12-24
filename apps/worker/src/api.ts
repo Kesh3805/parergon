@@ -1,12 +1,12 @@
 /**
  * GET /api/live says whether questions can be answered. POST /api/ask answers one. It takes a question and nothing
- * else: the rules, the model and the data are fixed here, so the key cannot be put to another use.
+ * else: the rules, the model and the data are fixed here, so the key cannot be put to another use. /mcp is in mcp.ts.
  */
 import type { Budget } from "./budget.js";
 import { answer, MODEL } from "./gemini.js";
+import { mcp, type McpEnv } from "./mcp.js";
 
-export interface Env {
-  readonly ASSETS: Fetcher;
+export interface Env extends McpEnv {
   readonly GEMINI_API_KEY?: string;
   readonly PACE: RateLimit;
   /** How many answers a minute may be read twice. The key allows 15 calls a minute, and people waiting for a first answer come before a second look at someone else's. */
@@ -43,6 +43,7 @@ async function missing(request: Request, env: Env): Promise<Response> {
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname === "/mcp") return mcp(request, env);
   if (!url.pathname.startsWith("/api/")) {
     const found = await env.ASSETS.fetch(request);
     return found.status === 404 ? missing(request, env) : found;

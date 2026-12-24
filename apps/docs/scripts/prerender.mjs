@@ -8,7 +8,7 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const out = resolve(process.argv[2] ?? "dist");
-const { ALL, renderPage, searchIndex } = await import(pathToFileURL(resolve(".server/render.js")).href);
+const { ALL, machineFiles, markdownOf, renderPage, searchIndex } = await import(pathToFileURL(resolve(".server/render.js")).href);
 const template = readFileSync(resolve(out, "index.html"), "utf8");
 const known = new Set(ALL.map((p) => p.path));
 const broken = [];
@@ -32,9 +32,16 @@ for (const path of [...known, "404"]) {
   const file = path === "404" ? resolve(out, "404.html") : resolve(out, path, "index.html");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, page);
+  if (path !== "404") writeFileSync(resolve(out, path, "index.md"), markdownOf(path));
 }
 for (const [from, to, id] of links) if (!ids.get(to).has(id)) broken.push(`/${from} links to /${to}#${id}, which does not exist`);
 if (broken.length) throw new Error(`Broken links:\n${broken.join("\n")}`);
+// For the root of the site: scripts/site.mjs moves them there.
+for (const [path, text] of Object.entries(machineFiles())) {
+  const file = resolve(out, "root", path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+}
 writeFileSync(resolve(out, "search.json"), JSON.stringify(searchIndex()));
 console.log(`${known.size} pages written to ${out}`);
 process.exit(0);
