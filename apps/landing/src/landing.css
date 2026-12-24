@@ -1,6 +1,6 @@
 /* The landing page: one live answer in a plain frame. The same wall, paper and oxblood as the other sites. */
 :root {
-  --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Familjen Grotesk Variable", "Until Familjen", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
   --wall: light-dark(#dfe3e4, #08090a);
   --paper: light-dark(#ffffff, #181c1e);
@@ -57,6 +57,21 @@ body {
   color: var(--ink);
   font: 400 1.0625rem/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* As wide as the real letters, so nothing moves when they arrive. */
+@font-face {
+  font-family: "Until Familjen";
+  font-weight: 400 500;
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 93.3%;
+}
+
+@font-face {
+  font-family: "Until Familjen";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Liberation Sans");
+  size-adjust: 91.6%;
 }
 
 /* One quiet scrollbar, as on the other three sites: a round thumb, no arrows, no track. Windows draws its own otherwise. */
@@ -304,14 +319,6 @@ h2 {
   gap: 8px 18px;
 }
 
-/* What to ask, and the one answer. */
-.talk {
-  display: grid;
-  align-content: start;
-  gap: 18px;
-  min-width: 0;
-}
-
 .asks {
   display: flex;
   flex-wrap: wrap;
@@ -343,45 +350,6 @@ h2 {
 .asks button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--wall);
-}
-
-.work {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-height: 560px;
-  padding: 14px;
-}
-
-.work .switch {
-  justify-self: start;
-}
-
-.work .switch button {
-  min-height: 40px;
-  padding: 0 16px;
-}
-
-/* Who laid this answer out, said where it is seen. */
-.by {
-  padding: 0 8px 4px;
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
-
-.shown {
-  min-width: 0;
-  padding: 0 6px 6px;
-  animation: drawn 320ms var(--ease) backwards;
-}
-
-.shown pre {
-  max-height: 560px;
-  padding: 22px 24px;
-  border-radius: 24px;
-  overflow: auto;
-  box-shadow: none;
 }
 
 @keyframes drawn {
@@ -927,13 +895,6 @@ figcaption small {
   }
 }
 
-/* A plan that is refused */
-.try {
-  display: grid;
-  gap: 24px;
-  justify-items: start;
-}
-
 .switch {
   display: flex;
   padding: 4px;
@@ -1010,26 +971,19 @@ mark {
   color: var(--ink);
 }
 
-.framed,
-.live,
-.work {
+.live {
   border: 6px solid var(--frame);
   border-radius: 42px;
   background: var(--mat);
   box-shadow: var(--hung);
 }
 
-.framed,
 .live {
   display: grid;
   align-items: center;
   min-height: 300px;
   padding: 34px;
   font-size: 1.125rem;
-}
-
-:is([data-pick="types"], [data-pick="says"]) .framed {
-  border-color: var(--groove);
 }
 
 .own,
@@ -1080,30 +1034,6 @@ main > section:first-child {
   .trades button:hover:not([aria-pressed="true"]) {
     background: var(--groove);
   }
-}
-
-/* Rows with their tops in line; a short last row shares the width, so no card stands alone. */
-.wall {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: start;
-  gap: 26px;
-  border-radius: 24px;
-}
-
-.wall > div {
-  grid-column: span 2;
-  animation: hang 420ms var(--ease) calc(var(--i) * 55ms) backwards;
-}
-
-.wall:is([data-count="2"], [data-count="4"]) > div,
-.wall[data-count="5"] > div:nth-child(n + 4) {
-  grid-column: span 3;
-}
-
-/* Each card hangs on the wall like the rest of the page's paper. */
-.wall .prg-surface > .prg-node > * {
-  box-shadow: var(--lifted);
 }
 
 @keyframes hang {
@@ -1235,7 +1165,6 @@ pre code {
   overflow-wrap: anywhere;
 }
 
-.wall:focus-visible,
 pre:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 3px;
@@ -1316,11 +1245,6 @@ footer span {
     gap: 44px;
     align-content: start;
   }
-
-  .wall > div,
-  .wall:is([data-count]) > div {
-    grid-column: span 3;
-  }
 }
 
 @media (max-width: 720px) {
@@ -1364,45 +1288,11 @@ footer span {
     padding: 0 4px;
   }
 
-  /* The cards are one row that scrolls sideways, not a tower of them. */
-  /* Each row that scrolls sideways is what anything placed inside it is placed against, so nothing in a card off to the side reaches the page. */
-  .wall,
-  .wall[data-count="2"] {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    margin-inline: -22px;
-    padding: 6px 22px 30px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 22px;
-    scrollbar-width: none;
-    border-radius: 0;
-  }
-
-  .wall::-webkit-scrollbar {
-    display: none;
-  }
-
-  .wall > div {
-    flex: none;
-    width: min(84%, 340px);
-    scroll-snap-align: start;
-  }
-
-  .framed,
-  .live,
-  .work {
+  .live {
     border-width: 5px;
     border-radius: 36px;
   }
 
-  .work {
-    padding: 6px;
-  }
-
-  .framed,
   .live {
     min-height: 0;
     padding: 22px 18px;
@@ -1493,25 +1383,6 @@ footer span {
     flex: none;
   }
 
-  .work .switch {
-    justify-self: stretch;
-  }
-
-  .work .switch button {
-    flex: 1;
-    padding: 0 8px;
-  }
-
-  .try .switch {
-    flex-direction: column;
-    width: 100%;
-    border-radius: 26px;
-  }
-
-  .try .switch button {
-    padding: 6px 14px;
-  }
-
   /* One row that scrolls sideways, not a cloud of pills. */
   .trades {
     position: relative;
@@ -1563,12 +1434,6 @@ footer span {
     padding: 0 9px;
     font-size: 0.9375rem;
   }
-
-  .work .switch button {
-    padding: 0 4px;
-    font-size: 0.9375rem;
-    white-space: nowrap;
-  }
 }
 
 @media (max-height: 760px) and (min-width: 1021px) {
@@ -1590,10 +1455,6 @@ footer span {
   .switch,
   .trades {
     display: none;
-  }
-
-  .wall {
-    margin-top: 36px;
   }
 }
 

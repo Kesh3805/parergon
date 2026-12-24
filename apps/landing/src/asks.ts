@@ -1,6 +1,6 @@
 /**
  * The first screen's questions, each answered ahead as a model would answer it: some words, the data, and either a
- * description of the data or a plan that names components and points at it. Beside each is the same answer in Markdown, written as well as it can be.
+ * description of the data or a plan that names components and points at it.
  */
 import type { DataDescriptor, JsonValue, Surface } from "@parergon/react";
 
@@ -33,12 +33,8 @@ export interface Answer {
   /** What the data is, when Parergon picks the layout. */
   readonly says?: readonly DataDescriptor[];
   readonly data: JsonValue;
-  /** The same answer with nothing but text. */
-  readonly text: string;
 }
 
-const days = (dips: Record<number, number>) => Array.from({ length: 90 }, (_, i) => dips[i] ?? 100);
-const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 export const ANSWERS = {
   sales: {
@@ -51,15 +47,6 @@ export const ANSWERS = {
       { path: "/months", kind: "series", label: "By month", unit: "USD", time: { field: "month", grain: "month" } },
       { path: "/regions", kind: "table", label: "By region", unit: "USD" },
     ],
-    text: `Revenue from January to June was **${money(total(months.map((m) => m.revenue / 1000)))}**.
-
-| Month | Revenue |
-|---|---|
-${MONTHS.map((m, i) => `| ${m} | ${money(months[i]!.revenue)} |`).join("\n")}
-
-By region:
-
-${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}`).join("\n")}`,
   },
   trip: {
     question: "Plan a Lisbon trip",
@@ -78,18 +65,6 @@ ${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}`).join("\n")}`,
       flight: { type: "Flight", props: { data: { path: "/flight" } } },
       days: { type: "Timeline", props: { title: "Four days", items: { path: "/days" }, labelKey: "plan", dateKey: "date" } },
     }),
-    text: `**Flight MD 218** (Meridian)
-
-- London (LHR) 09:10 to Lisbon (LIS) 11:55, Friday 12 June
-- Terminal 5, gate B42, seat 14A
-- Status: on time
-
-**Four days**
-
-1. Fri 12 June: Alfama on foot, before the heat
-2. Sat 13 June: Belém: the tower, then custard tarts
-3. Sun 14 June: Sintra by train
-4. Mon 15 June: The river, and a slow lunch`,
   },
   shop: {
     question: "Find me a tent",
@@ -103,39 +78,6 @@ ${byRegion.map((r) => `- **${r.region}**: ${money(r.revenue)}`).join("\n")}`,
       ridge: { type: "Product", props: { data: { path: "/ridge" } } },
       meadow: { type: "Product", props: { data: { path: "/meadow" } } },
     }),
-    text: `**1. Fernhill Ridge 2 tent**: $179 (was $215, you save $36)
-
-- Rated 4.6 from 1,284 reviews
-- Sleeps two, weighs 1.9 kg and packs to the size of a loaf
-- Only 6 left
-
-**2. Fernhill Meadow 3 tent**: $149
-
-- Rated 4.4 from 612 reviews
-- Sleeps three, with a porch for boots and bags
-- In stock`,
-  },
-  health: {
-    question: "Is everything up?",
-    words: "Yes, all three are up. Payments had two bad days early on and has been steady since.",
-    data: { errors: 0.04, errorChange: -0.03, slow: 212, slowChange: -18, services: [{ service: "Website", days: days({ 41: 99.4 }) }, { service: "Payments", days: days({ 12: 96.1, 13: 99.2 }) }, { service: "Search", days: days({ 55: 99.1 }) }] },
-    nodes: nodesOf({
-      root: { type: "Stack", props: {}, children: ["figures", "uptime"] },
-      figures: { type: "Grid", props: { columns: 2 }, children: ["errors", "slow"] },
-      errors: { type: "Kpi", props: { label: "Requests that failed", unit: "%", value: { path: "/errors" }, delta: { path: "/errorChange" }, deltaLabel: "this week", goodWhen: "down" } },
-      slow: { type: "Kpi", props: { label: "Slowest 5% take", unit: "ms", value: { path: "/slow" }, delta: { path: "/slowChange" }, deltaLabel: "this week", goodWhen: "down" } },
-      uptime: { type: "Uptime", props: { data: { path: "/services" } } },
-    }),
-    text: `- **Requests that failed:** 0.04%, down 0.03 this week
-- **Slowest 5% take:** 212 ms, down 18 ms this week
-
-Uptime over the last 90 days:
-
-| Service | Days with a problem | Worst day |
-|---|---|---|
-| Website | 1 | 99.4% |
-| Payments | 2 | 96.1% |
-| Search | 1 | 99.1% |`,
   },
 } satisfies Record<string, Answer>;
 export type Asked = keyof typeof ANSWERS;

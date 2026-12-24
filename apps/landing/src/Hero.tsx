@@ -1,6 +1,7 @@
 /** The first screen: an answer, and a ribbon from each part of it back to the value it came from. */
+import { compose } from "@parergon/core";
 import { ParergonMessage, type DataDescriptor, type JsonValue } from "@parergon/react";
-import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ANSWERS, type Asked } from "./asks";
 import type { Strip } from "./cloth";
 import { coloured } from "./Json";
@@ -10,9 +11,11 @@ interface Month {
   readonly month: string;
   readonly revenue: number;
 }
-type Shown = Exclude<Asked, "health">;
+type Shown = Asked;
 const { months: MONTHS } = ANSWERS.sales.data as unknown as { months: readonly Month[] };
 const SAYS = (ANSWERS.sales.says as readonly DataDescriptor[]).slice(0, 2);
+/** Laid out by Parergon from the descriptions, once, and put after the words. */
+const LAID = compose({ messageId: "sales", data: ANSWERS.sales.data as JsonValue, descriptors: SAYS, text: "", surfaceId: "plan" }).surface!;
 /** Which node of the answer each part of the data ends in. */
 const TIES: Record<Shown, Record<string, string>> = {
   sales: { total: "d0.kpi", months: "d1.line" },
@@ -22,10 +25,14 @@ const TIES: Record<Shown, Record<string, string>> = {
 const SHOWN = Object.keys(TIES) as Shown[];
 const WORDS: Record<Shown, string> = { sales: "Sales dipped in February, then grew every month to June.", trip: ANSWERS.trip.words, shop: ANSWERS.shop.words };
 
-const planned = (id: Shown) => {
-  const { nodes } = ANSWERS[id] as { nodes?: object };
-  return nodes ? { id, status: "complete", parts: [{ type: "text", id: "t", text: WORDS[id] }, { type: "surface", id: "plan", surface: { id: "plan", revision: 0, rootId: "root", nodes } }] } : { id, status: "complete", parts: [{ type: "text", id: "t", text: WORDS[id] }] };
-};
+const planned = (id: Shown) => ({
+  id,
+  status: "complete",
+  parts: [
+    { type: "text", id: "t", text: WORDS[id] },
+    { type: "surface", id: "plan", surface: id === "sales" ? LAID : { id: "plan", revision: 0, rootId: "root", nodes: ANSWERS[id].nodes } },
+  ],
+});
 const MESSAGES = Object.fromEntries(SHOWN.map((id) => [id, planned(id)])) as Record<Shown, never>;
 
 /* The data, a line at a time -------------------------------------------------------------- */
@@ -115,7 +122,7 @@ function Amount({ value, row, onChange, onTrace }: { readonly value: number; rea
 /* The answer ------------------------------------------------------------------------------- */
 
 const Drawn = memo(function Drawn({ id, data }: { readonly id: Shown; readonly data: JsonValue }) {
-  return <ParergonMessage message={MESSAGES[id]} data={data} {...(id === "sales" ? { descriptors: SAYS } : {})} />;
+  return <ParergonMessage message={MESSAGES[id]} data={data} mode="planned" />;
 });
 
 interface Place {
@@ -129,8 +136,8 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
   const [asked, setAsked] = useState<Shown>("sales");
   const [months, setMonths] = useState(MONTHS);
   const [trace, setTrace] = useState<string>();
-  /** The other answers are made while nothing else happens, so a question is answered at once. */
-  const [ready, setReady] = useState(false);
+  /** How many answers are made. The others are made one by one while nothing else happens, so a question is answered at once. */
+  const [ready, setReady] = useState(1);
   const narrow = useNarrow();
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -142,6 +149,8 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
     const total = months.reduce((sum, m) => sum + m.revenue, 0);
     return { sales: { total, months } as unknown as JsonValue, trip: ANSWERS.trip.data as JsonValue, shop: ANSWERS.shop.data as unknown as JsonValue };
   }, [months]);
+  // While a number is dragged on a slow machine, the number keeps up and the chart follows.
+  const drawnFrom = useDeferredValue(data);
   const lines = useMemo(() => linesOf(asked, data[asked] as Record<string, JsonValue>), [asked, data]);
 
   const parts = Object.keys(TIES[asked]);
@@ -190,7 +199,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
       });
     });
     // The model's own words: grey, and only as far as the sentence.
-    if (!narrow) out.push({ key: "words", tone: "typed", a: [says.left + says.width - 34, says.top + says.height / 2, 24], b: [said.left - 10, said.top + Math.min(said.height / 2, 14), 18], turn: 2, pinch: 0.1 });
+    if (!narrow) out.push({ key: "words", tone: "typed", a: [says.left + says.width - 34, says.top + says.height / 2, 24], b: [said.left - 16, said.top + Math.min(said.height / 2, 14), 18], turn: 2, pinch: 0.1, drift: 9, reach: 0.995 });
     return out;
   }, [asked, narrow, cloth]);
 
@@ -218,14 +227,15 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
     return () => seen.disconnect();
   }, [strips, cloth]);
   useEffect(() => {
-    const later = () => startTransition(() => setReady(true));
+    if (ready >= SHOWN.length) return;
+    const later = () => startTransition(() => setReady((n) => n + 1));
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(later, { timeout: 2500 });
       return () => cancelIdleCallback(id);
     }
     const id = setTimeout(later, 1200);
     return () => clearTimeout(id);
-  }, []);
+  }, [ready]);
 
   /** Where a value is drawn: its point on the line, or its row in the list, or the card's figure. */
   const placeOf = useCallback(
@@ -362,10 +372,10 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
           </section>
         </div>
         <div className="answers" onPointerMove={find}>
-          {SHOWN.map((id) =>
-            id === asked || ready ? (
+          {SHOWN.map((id, i) =>
+            id === asked || i < ready ? (
               <div key={id} data-answer={id} data-now={id === asked || undefined} inert={id !== asked} aria-hidden={id !== asked || undefined}>
-                <Drawn id={id} data={data[id]} />
+                <Drawn id={id} data={drawnFrom[id]} />
               </div>
             ) : null,
           )}

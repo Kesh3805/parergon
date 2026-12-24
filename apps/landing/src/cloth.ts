@@ -3,14 +3,16 @@
  * canvas. It draws only while something moves: at rest it costs nothing. Without WebGL the same strips are drawn flat.
  */
 
+export type Tone = "data" | "typed" | "sheet";
+
 /** One end is `a`, the other `b`: how far along, where across, and how wide there. In pixels of the canvas's box. */
 export interface Strip {
   /** A strip that keeps its key moves to its new place. */
   readonly key: string;
   readonly a: readonly [along: number, across: number, wide: number];
   readonly b: readonly [along: number, across: number, wide: number];
-  /** Red is the app's data, grey is what a model typed. */
-  readonly tone: "data" | "typed";
+  /** Red is the app's data, grey is what a model typed. A sheet is a whole wall of cloth, deep enough to read white on. */
+  readonly tone: Tone;
   /** Half turns on the way. 1 shows its other side at the end; less only leans. */
   readonly turn?: number;
   /** How far it narrows in the middle, 0 to 1. A strip whose width is a measurement does not. */
@@ -27,7 +29,7 @@ export interface Strip {
 const enum V { A0, C0, W0, A1, C1, W1, Turn, Pinch, Drift, Reach, Shade, Push, COUNT }
 interface Live {
   key: string;
-  tone: "data" | "typed";
+  tone: Tone;
   loose: boolean;
   at: Float64Array;
   speed: Float64Array;
@@ -71,10 +73,11 @@ vec3 place(float t, float s) {
   mid += air.x * env * (9. * sin(7. * t - air.y * 5.2 + seed) + 4. * sin(13. * t - air.y * 7.9 + seed * 2.));
   mid += air.z * exp(-pow((t - air.w) / .2, 2.)) * env;
   // The cloth rises and falls on its way, which is what the light runs along.
-  float z = env * (17. * sin(8.2 * t + seed) + 7. * sin(17. * t + seed * 1.7) + air.x * 16. * sin(9. * t - air.y * 6. + seed));
+  float z = env * (1. + min(max(a.z, b.z), b.x - a.x) / 260.) * (17. * sin(8.2 * t + seed) + 7. * sin(17. * t + seed * 1.7) + air.x * 16. * sin(9. * t - air.y * 6. + seed));
   // It turns over about the middle, and its end is still curled while it unrolls.
   float where_ = .5 + .07 * sin(seed * 3.);
-  float turn = form.x * PI * smoothstep(where_ - .27, where_ + .27, t);
+  // One edge turns before the other, so it folds there and is never a point.
+  float turn = form.x * PI * smoothstep(where_ - .27, where_ + .27, t + s * .075);
   turn += (1. - form.w) * 2.2 * smoothstep(form.w - .3, form.w, t);
   if (thrown > 0.) half_ += thrown;
   float across = mid + s * half_ * (cos(turn) + .16 * sin(turn));
@@ -131,7 +134,7 @@ void main() {
   vec3 c = mix(deep, body, smoothstep(.25, .98, face));
   c = mix(c, lit, broad * face * (front ? .62 : .26));
   c += sheen * tight * face * face * (front ? .34 : .1);
-  if (!front) c = mix(c, deep, .38);
+  if (!front) c = mix(c, deep, .2);
   // A woven edge catches the light on its own.
   float edge = (1. - abs(cell.y)) * wide;
   c += sheen * .16 * (1. - smoothstep(.5, 1.6, edge)) * step(6., wide);
@@ -143,8 +146,8 @@ type Rgb = readonly [number, number, number];
 const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as unknown as Rgb;
 /** Deepest fold, cloth, where it faces the light, the shine on it, and the shadow under it. */
 const TONES = {
-  light: { data: ["#4a0714", "#8c1730", "#cf4a63", "#ffd9df", "#3c0812"], typed: ["#69767c", "#98a4a9", "#dde3e5", "#ffffff", "#20282b"] },
-  dark: { data: ["#4d0c1c", "#a32640", "#e0607a", "#ffdbe1", "#000000"], typed: ["#333d41", "#5e6b70", "#a3b0b5", "#f2f6f7", "#000000"] },
+  light: { data: ["#4a0714", "#8c1730", "#cf4a63", "#ffd9df", "#3c0812"], typed: ["#69767c", "#98a4a9", "#dde3e5", "#ffffff", "#20282b"], sheet: ["#4c0815", "#74132a", "#8f2239", "#a83a50", "#3c0812"] },
+  dark: { data: ["#4d0c1c", "#a32640", "#e0607a", "#ffdbe1", "#000000"], typed: ["#333d41", "#5e6b70", "#a3b0b5", "#f2f6f7", "#000000"], sheet: ["#2a050c", "#4c0c1a", "#641627", "#7a2a3b", "#000000"] },
 } as const;
 
 export class Cloth {

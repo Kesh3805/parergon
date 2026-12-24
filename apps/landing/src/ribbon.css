@@ -134,6 +134,14 @@ body {
   background: light-dark(#f7e3e6, #4a1c28);
 }
 
+/* The words beside the code. */
+main > .start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px);
+  gap: 32px clamp(32px, 6vw, 96px);
+  align-items: center;
+}
+
 /* A number that can be dragged says so with a dotted line, and with the pointer. */
 .amount {
   margin: 0 -5px;
@@ -163,7 +171,7 @@ body {
   position: relative;
   grid-area: 2 / 2;
   min-width: 0;
-  min-height: 560px;
+  min-height: 500px;
 }
 
 /* The answers not asked for wait underneath, already made. */
@@ -246,6 +254,382 @@ body {
   font-size: inherit;
 }
 
+/* Sections with cloth in them ------------------------------------------------------ */
+
+main > :is(.lanes, .hall, .cut, .yours) {
+  scroll-margin-top: 24px;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: 24px clamp(32px, 6vw, 96px);
+  align-items: end;
+}
+
+.top > div,
+.yours > div:first-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.top > div {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+
+.switch button {
+  white-space: nowrap;
+}
+
+.switch button[aria-pressed="true"] {
+  box-shadow: var(--rest);
+}
+
+.cut .verdict {
+  margin-top: 28px;
+  text-align: left;
+}
+
+:is(.flows, .stage, .hall) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.flows, .stage, .hall) > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.flows {
+  display: grid;
+  gap: 36px;
+  margin-top: 48px;
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+}
+
+.count {
+  display: grid;
+  padding: 20px 26px 22px;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: var(--raised);
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.count > :first-child {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.count b {
+  color: var(--ink);
+  font-size: clamp(3rem, 4.6vw, 4.25rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+.run {
+  height: 250px;
+}
+
+.ends {
+  height: 300px;
+  padding: 22px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: var(--raised);
+}
+
+.ends:has(.prg-surface) {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+.ends:focus-visible,
+.piece pre:focus-visible,
+.plan pre:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+/* The room: one sheet of cloth, with the cards laid on it. */
+main > .hall {
+  width: calc(100% - 24px);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: clamp(32px, 4vw, 56px);
+  background: linear-gradient(100deg, light-dark(#7c1a30, #4f0f1e), light-dark(#5e0c1c, #33070f));
+  color: #fff;
+}
+
+.hall .inside {
+  width: min(1320px, 100% - 2 * clamp(16px, 4.6vw, 68px));
+  margin: 0 auto;
+  padding: clamp(56px, 7vw, 104px) 0;
+}
+
+.hall .lead {
+  color: rgb(255 255 255 / 90%);
+}
+
+.hall .quiet {
+  margin-left: -8px;
+  color: #fff;
+  text-decoration-color: rgb(255 255 255 / 60%);
+}
+
+.hall :focus-visible {
+  outline-color: #fff;
+}
+
+.hall .wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  margin-top: clamp(36px, 4.4vw, 64px);
+  border-radius: 28px;
+}
+
+.hall .wall > div {
+  display: grid;
+  gap: 20px;
+}
+
+.piece {
+  color: var(--ink);
+  perspective: 1400px;
+}
+
+.face {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 640ms var(--ease);
+}
+
+.face > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+}
+
+.piece[data-open] .face {
+  transform: rotateY(180deg);
+}
+
+.piece .prg-surface {
+  border-radius: 28px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 24%), 0 26px 44px -22px rgb(0 0 0 / 62%);
+}
+
+.piece pre {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 22px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 24%), 0 26px 44px -22px rgb(0 0 0 / 62%);
+  font: 400 0.8125rem/1.6 var(--mono);
+  transform: rotateY(180deg);
+}
+
+.flip {
+  min-height: 44px;
+  margin: 4px 0 0 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: 500 0.9375rem/1 var(--sans);
+  cursor: pointer;
+  transition: background-color 160ms, transform 120ms var(--ease);
+}
+
+.flip:active {
+  transform: scale(0.97);
+}
+
+/* What is typed and what is pointed at. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 460px);
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 48px;
+}
+
+.plans {
+  display: grid;
+  gap: 16px;
+}
+
+:is(.plan, .have) {
+  margin: 0;
+  padding: 18px 26px 22px;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: var(--raised);
+}
+
+.stage figcaption {
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.stage pre {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  font: 400 0.875rem/1.7 var(--mono);
+  white-space: pre-wrap;
+}
+
+.plan pre {
+  min-height: calc(1.7em * 8);
+}
+
+.stage pre[data-prose] {
+  font: 400 1.0625rem/1.6 var(--sans);
+}
+
+.stage mark {
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: light-dark(#f7e3e6, #4a1c28);
+  color: inherit;
+  font-weight: 600;
+}
+
+.stage:not([data-pick="points"]) mark {
+  background: var(--refused-wash);
+  color: var(--refused);
+}
+
+.seen {
+  margin: 0;
+}
+
+.stage .framed {
+  display: grid;
+  align-content: center;
+  min-height: 210px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: change 420ms var(--ease) backwards;
+}
+
+.stage .framed .prg-surface {
+  border-radius: 28px;
+}
+
+/* In the app's own brand. */
+@property --g0 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b6e6e;
+}
+
+@property --g1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #063f41;
+}
+
+main > .yours {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: 40px clamp(32px, 6vw, 96px);
+  align-items: center;
+  width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: clamp(40px, 6vw, 88px) clamp(16px, 5.4vw, 88px);
+  border-radius: clamp(32px, 4vw, 56px);
+  background: radial-gradient(90% 110% at 74% 12%, var(--g0), var(--g1));
+  color: #fff;
+  transition: --g0 520ms ease, --g1 520ms ease;
+}
+
+.yours > div:first-child {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+.yours .lead {
+  color: rgb(255 255 255 / 90%);
+}
+
+.yours .switch {
+  background: rgb(0 0 0 / 30%);
+}
+
+.yours .switch button {
+  color: #fff;
+}
+
+.yours .switch button[aria-pressed="true"] {
+  background: #fff;
+  color: #15181a;
+}
+
+.yours > div:first-child :focus-visible {
+  outline-color: #fff;
+}
+
+.wearing {
+  min-width: 0;
+  color: var(--ink);
+}
+
+.wearing .prg-surface {
+  filter: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .flip:hover {
+    background: rgb(255 255 255 / 16%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+}
+
 @media (max-width: 1100px) {
   .pitch {
     flex-direction: column;
@@ -272,9 +656,79 @@ body {
   .answers {
     min-height: 0;
   }
+
+  /* The ribbons come down into the card, so the words are under it. */
+  .answers .prg-message {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .answers .prg-markdown {
+    order: 1;
+  }
+
+  /* The ribbon leaves the last of the two, so that is the one it is about. */
+  .stage:not([data-pick="points"]) .have {
+    order: -1;
+  }
+
+  .top,
+  main > :is(.yours, .start) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .run {
+    height: 120px;
+  }
+
+  .ends {
+    height: 240px;
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    gap: 130px;
+  }
+
+  .hall .wall {
+    display: flex;
+    margin-inline: calc(-1 * clamp(16px, 4.6vw, 68px));
+    padding: 4px clamp(16px, 4.6vw, 68px) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: clamp(16px, 4.6vw, 68px);
+    scrollbar-width: none;
+    border-radius: 0;
+  }
+
+  .hall .wall > div {
+    flex: none;
+    width: min(400px, 100vw - 84px);
+    align-content: start;
+    scroll-snap-align: start;
+  }
 }
 
 @media (max-width: 720px) {
+  :is(.top, .yours) .switch {
+    width: 100%;
+  }
+
+  :is(.top, .yours) .switch button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
   .hero {
     padding-top: 18px;
   }
@@ -315,5 +769,21 @@ body {
     min-height: calc(1.5rem * 12);
     font-size: 0.6875rem;
     line-height: 1.5rem;
+  }
+}
+
+/* The narrowest phones: the lines lose their indent, so the numbers stay whole. */
+@media (max-width: 374px) {
+  .sheet h2,
+  .json > div {
+    padding-inline: 14px;
+  }
+
+  .json {
+    font-size: 0.65rem;
+  }
+
+  .json > [data-key*="/"] {
+    text-indent: -4ch;
   }
 }
