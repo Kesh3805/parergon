@@ -56,7 +56,7 @@ uniform vec2 size;
 uniform vec3 a, b;
 uniform vec4 form;   // turn, pinch, drift, reach
 uniform vec4 air;    // stir, time, push, push at
-uniform float seed, down, cast;
+uniform float seed, down, thrown;
 out vec3 at, normal, along;
 out vec2 cell;
 out float wide;
@@ -65,7 +65,7 @@ float swing(float t) { return t * t * t * (t * (t * 6. - 15.) + 10.); }
 vec3 place(float t, float s) {
   float q = swing(clamp(t, 0., 1.));
   float env = sin(PI * clamp(t, 0., 1.));
-  float long = b.x - a.x;
+
   float half_ = mix(a.z, b.z, q) * (1. - form.y * env * env) * .5;
   float mid = mix(a.y, b.y, q) + form.z * sin(2. * PI * t) * env;
   mid += air.x * env * (9. * sin(7. * t - air.y * 5.2 + seed) + 4. * sin(13. * t - air.y * 7.9 + seed * 2.));
@@ -76,10 +76,10 @@ vec3 place(float t, float s) {
   float where_ = .5 + .07 * sin(seed * 3.);
   float turn = form.x * PI * smoothstep(where_ - .27, where_ + .27, t);
   turn += (1. - form.w) * 2.2 * smoothstep(form.w - .3, form.w, t);
-  if (cast > 0.) half_ += cast;
+  if (thrown > 0.) half_ += thrown;
   float across = mid + s * half_ * (cos(turn) + .16 * sin(turn));
   z += s * half_ * sin(turn) - .34 * half_ * s * s * cos(turn);
-  return vec3(mix(a.x, b.x, t) + (cast > 0. ? 0. : .05 * half_ * s * sin(2. * PI * t)), across, z);
+  return vec3(mix(a.x, b.x, t) + (thrown > 0. ? 0. : .05 * half_ * s * sin(2. * PI * t)), across, z);
 }
 void main() {
   float e = .004;
@@ -91,7 +91,7 @@ void main() {
   cell = p;
   wide = mix(a.z, b.z, swing(p.x)) * .5;
   vec2 xy = down > .5 ? o.yx : o.xy;
-  if (cast > 0.) xy += vec2(3., 15.);
+  if (thrown > 0.) xy += vec2(3., 15.);
   gl_Position = vec4(xy.x / size.x * 2. - 1., 1. - xy.y / size.y * 2., -o.z / 600., 1.);
 }`;
 
@@ -103,17 +103,17 @@ in float wide;
 uniform vec4 form;
 uniform vec3 deep, body, lit, sheen, under;
 uniform vec2 lamp;
-uniform float cast, shade, pulse, loose, dark, long;
+uniform float thrown, shade, pulse, loose, dark, span;
 out vec4 color;
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 void main() {
   // The end is rounded, like cloth that is still rolled.
-  float end = form.w + .002 - cell.y * cell.y * min(.5 * wide / long, .04) * step(form.w, .999);
+  float end = form.w + .002 - cell.y * cell.y * min(.5 * wide / span, .04) * step(form.w, .999);
   if (cell.x > end) discard;
   float fade = loose > .5 ? 1. - smoothstep(form.w - .34, form.w, cell.x) : 1.;
-  if (cast > 0.) {
+  if (thrown > 0.) {
     float soft = 1. - smoothstep(.1, 1., abs(cell.y));
-    color = vec4(under * .25, 1.) * soft * soft * cast * .009 * (dark > .5 ? 2.4 : 1.) * shade * fade * smoothstep(0., .12, cell.x) * smoothstep(1., .88, cell.x);
+    color = vec4(under * .25, 1.) * soft * soft * thrown * .009 * (dark > .5 ? 2.4 : 1.) * shade * fade * smoothstep(0., .12, cell.x) * smoothstep(1., .88, cell.x);
     return;
   }
   vec3 n = normalize(normal), t = normalize(along);
@@ -160,7 +160,7 @@ export class Cloth {
   private box = { width: 0, height: 0, ratio: 1 };
   private seen = true;
   private watch?: IntersectionObserver;
-  private pointer?: { x: number; y: number; at: number };
+  private pointer: { x: number; y: number; at: number } | undefined;
   down = false;
   dark = false;
 
@@ -404,14 +404,14 @@ export class Cloth {
       gl.uniform1f(this.u("shade"), v[V.Shade]!);
       gl.uniform1f(this.u("pulse"), s.pulse);
       gl.uniform1f(this.u("loose"), s.loose ? 1 : 0);
-      gl.uniform1f(this.u("long"), Math.max(1, v[V.A1]! - v[V.A0]!));
+      gl.uniform1f(this.u("span"), Math.max(1, v[V.A1]! - v[V.A0]!));
       // Its shadow falls on the ones before it, then the cloth is drawn. Only its own folds hide one another.
       gl.disable(gl.DEPTH_TEST);
-      gl.uniform1f(this.u("cast"), 13);
+      gl.uniform1f(this.u("thrown"), 13);
       gl.drawElements(gl.TRIANGLES, SEGMENTS * ACROSS * 6, gl.UNSIGNED_SHORT, 0);
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(this.u("cast"), 0);
+      gl.uniform1f(this.u("thrown"), 0);
       gl.drawElements(gl.TRIANGLES, SEGMENTS * ACROSS * 6, gl.UNSIGNED_SHORT, 0);
     }
   }

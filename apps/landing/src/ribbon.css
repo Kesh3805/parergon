@@ -1,0 +1,319 @@
+/* The page's own depth, and the first screen: the data, the cloth, the answer. */
+:root {
+  --rest: 0 0 0 1px light-dark(rgb(21 24 26 / 5%), rgb(255 255 255 / 7%)), 0 1px 2px light-dark(rgb(21 24 26 / 6%), rgb(0 0 0 / 40%)), 0 8px 20px -12px light-dark(rgb(21 24 26 / 18%), rgb(0 0 0 / 60%));
+  --raised: 0 0 0 1px light-dark(rgb(21 24 26 / 5%), rgb(255 255 255 / 8%)), 0 2px 4px light-dark(rgb(21 24 26 / 5%), rgb(0 0 0 / 40%)), 0 12px 24px -10px light-dark(rgb(21 24 26 / 14%), rgb(0 0 0 / 55%)), 0 40px 64px -32px light-dark(rgb(21 24 26 / 28%), rgb(0 0 0 / 80%));
+}
+
+body {
+  background: radial-gradient(120% 900px at 62% -120px, light-dark(#f5f7f7, #1b2022) 0%, light-dark(#e9ecec, #111516) 40%, var(--wall) 80%) no-repeat var(--wall);
+}
+
+.hero {
+  display: block;
+  min-height: 0;
+  padding: 20px 0 0;
+}
+
+.hero h1 {
+  margin-top: clamp(26px, 4.4svh, 52px);
+  font-size: clamp(2.75rem, 6.5vw, 5.95rem);
+  letter-spacing: -0.05em;
+}
+
+.pitch {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin-top: 22px;
+  padding: 0;
+}
+
+.lead {
+  max-width: 36em;
+  color: var(--ink-2);
+  font-size: 1.1875rem;
+  text-wrap: pretty;
+}
+
+.pitch .go {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 540px);
+  grid-template-rows: auto 1fr;
+  justify-content: space-between;
+  gap: 16px 0;
+  margin-top: 32px;
+}
+
+.scene > canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene > .asks {
+  z-index: 2;
+  grid-area: 1 / 2;
+}
+
+.asks button {
+  box-shadow: var(--rest);
+}
+
+.given {
+  z-index: 1;
+  grid-area: 1 / 1 / span 2;
+  align-self: center;
+  display: grid;
+  gap: 16px;
+}
+
+.says,
+.sheet {
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: var(--raised);
+}
+
+:is(.says, .sheet) h2 {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.says {
+  padding: 18px 26px 20px;
+}
+
+.says p {
+  min-height: 2.9em;
+  margin-top: 4px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  animation: change 320ms var(--ease) backwards;
+}
+
+.sheet {
+  padding: 18px 0 20px;
+  overflow: hidden;
+}
+
+.sheet h2 {
+  padding: 0 26px 8px;
+}
+
+.json {
+  min-height: calc(1.45rem * 12);
+  font: 400 0.8125rem/1.45rem var(--mono);
+  font-variant-ligatures: none;
+  animation: change 320ms var(--ease) backwards;
+}
+
+.json > div {
+  padding: 0 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  transition: background-color 180ms;
+}
+
+.json > [data-on] {
+  background: light-dark(#f7e3e6, #4a1c28);
+}
+
+/* A number that can be dragged says so with a dotted line, and with the pointer. */
+.amount {
+  margin: 0 -5px;
+  padding: 2px 5px;
+  border-radius: 8px;
+  color: light-dark(#7c1023, #f4a7b4);
+  font-weight: 600;
+  text-decoration: underline dotted 1.5px color-mix(in srgb, currentcolor 55%, transparent);
+  text-underline-offset: 0.28em;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  transition: background-color 160ms;
+}
+
+.amount:is(:hover, :active, :focus-visible) {
+  background: light-dark(#fff, #6a2838);
+}
+
+.amount:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+.answers {
+  z-index: 2;
+  position: relative;
+  grid-area: 2 / 2;
+  min-width: 0;
+  min-height: 560px;
+}
+
+/* The answers not asked for wait underneath, already made. */
+.answers > div {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(14px);
+  transition: opacity 120ms, transform 0s 120ms, visibility 0s 120ms;
+}
+
+.answers > [data-now] {
+  position: relative;
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms 60ms, transform 520ms var(--ease) 60ms;
+}
+
+.answers .prg-surface {
+  border-radius: 28px;
+}
+
+.thread {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+
+.thread[data-on] {
+  opacity: 1;
+}
+
+.thread circle {
+  fill: var(--paper);
+  stroke: var(--fill);
+  stroke-width: 3;
+}
+
+.thread path {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.55;
+}
+
+.thread[data-on] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms var(--ease);
+}
+
+@keyframes change {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.hint {
+  min-height: 48px;
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+
+.hint .quiet {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ink);
+  font-size: inherit;
+}
+
+@media (max-width: 1100px) {
+  .pitch {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .scene {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  .scene > .asks {
+    margin-bottom: 14px;
+  }
+
+  .given {
+    align-self: stretch;
+    margin-bottom: 118px;
+  }
+
+  .answers {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    padding-top: 18px;
+  }
+
+  .hero h1 {
+    margin-top: 18px;
+  }
+
+  .pitch {
+    gap: 18px;
+    margin-top: 16px;
+  }
+
+  .lead {
+    font-size: 1.0625rem;
+  }
+
+  .scene {
+    margin-top: 22px;
+  }
+
+  /* The sentence is in the answer, and the first screen has to reach the ribbons. */
+  .says {
+    display: none;
+  }
+
+  .sheet {
+    padding: 14px 0 12px;
+    border-radius: 24px;
+  }
+
+  .sheet h2,
+  .json > div {
+    padding-inline: 18px;
+  }
+
+  .json {
+    min-height: calc(1.5rem * 12);
+    font-size: 0.6875rem;
+    line-height: 1.5rem;
+  }
+}

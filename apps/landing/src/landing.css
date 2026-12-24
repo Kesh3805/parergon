@@ -281,7 +281,7 @@ h2 {
 }
 
 .name svg {
-  width: 30px;
+  width: 32px;
   fill: light-dark(#7c1023, #dc5a73);
 }
 
@@ -1341,7 +1341,7 @@ footer span {
   }
 
   .name svg {
-    width: 25px;
+    width: 27px;
   }
 
   .hero nav .far {

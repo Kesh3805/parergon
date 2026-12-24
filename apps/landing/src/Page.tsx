@@ -7,7 +7,8 @@ import { packExamples } from "@parergon/react/packs/examples";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { bill, forecast, forged, honest, spoken } from "./answers";
 import { changed, Corrections, PartRow, Units } from "./Correct";
-import { Demo, FollowUp, registry } from "./Demo";
+import { FollowUp, registry } from "./Demo";
+import { Hero } from "./Hero";
 import { ANSWERS } from "./asks";
 import { format, pretty } from "./format";
 import { Code, Copy, Json, Typed } from "./Json";
@@ -20,7 +21,7 @@ const REPO = "https://github.com/Kesh3805/parergon";
 export function Page() {
   return (
     <ParergonProvider registry={registry} markdown={Markdown} theme={useTheme()} brand={brands.gallery}>
-      <Hero />
+      <Hero bar={<Bar />} />
       <main>
         <Race />
         <Own />
@@ -39,7 +40,7 @@ export function Page() {
 /** A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */
 function Mark() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
+    <svg viewBox="-1 -1 34 34" aria-hidden="true">
       <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
     </svg>
   );
@@ -60,38 +61,22 @@ function ThemeSwitch() {
   );
 }
 
-/** What it is, and four answers to see it with. */
-function Hero() {
+function Bar() {
   return (
-    <header className="hero">
-      <nav aria-label="Parergon">
-        <a className="name" href="./" aria-current="page">
-          <Mark /> Parergon
-        </a>
-        <a href="docs/">Docs</a>
-        <a href="showcase/">Showcase</a>
-        <a className="mid" href="studio/">
-          Studio
-        </a>
-        <a className="far" href={REPO}>
-          GitHub
-        </a>
-        <ThemeSwitch />
-      </nav>
-      <div className="pitch">
-        <h1>Turn AI responses into interfaces.</h1>
-        <p>Interactive answers like ChatGPT’s, inside your own app, with your own components. Parergon is an open-source React SDK that draws charts, tables, cards and forms while the answer streams.</p>
-        <p className="go">
-          <a className="button" href="docs/quick-start/">
-            Get started
-          </a>
-          <a className="quiet" href="#own">
-            Try your own data
-          </a>
-        </p>
-      </div>
-      <Demo />
-    </header>
+    <nav aria-label="Parergon">
+      <a className="name" href="./" aria-current="page">
+        <Mark /> Parergon
+      </a>
+      <a href="docs/">Docs</a>
+      <a href="showcase/">Showcase</a>
+      <a className="mid" href="studio/">
+        Studio
+      </a>
+      <a className="far" href={REPO}>
+        GitHub
+      </a>
+      <ThemeSwitch />
+    </nav>
   );
 }
 

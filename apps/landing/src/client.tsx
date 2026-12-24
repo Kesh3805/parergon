@@ -5,6 +5,7 @@ import "@parergon/react/extras.css";
 import "@parergon/react/packs.css";
 import "./landing.css";
 import "./race.css";
+import "./ribbon.css";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { Page } from "./Page";
 
