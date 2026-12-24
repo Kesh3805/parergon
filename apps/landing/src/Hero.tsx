@@ -379,7 +379,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
           <section className="sheet" aria-label="Your app has">
             <h2>
               Your app has
-              {asked === "sales" ? <span className="pull">Drag a number</span> : null}
+              {asked === "sales" ? <span className="pull">Drag any month</span> : null}
             </h2>
             <div className="json" key={asked}>
               {lines.map((line, i) => (

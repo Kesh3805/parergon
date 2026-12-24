@@ -35,7 +35,7 @@ interface Live {
 const STEPS = 40;
 /** Critically damped: quick, and never past its place. */
 const MOVE = 15;
-const GROW = 6.2;
+const GROW = 9;
 
 const STOPS = [0, 0.22, 0.42, 0.66, 0.84, 1];
 /** One highlight on the way, and the same shade at both ends. */

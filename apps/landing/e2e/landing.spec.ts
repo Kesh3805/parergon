@@ -12,7 +12,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await axe(page)).toEqual([]);
-    await page.getByRole("button", { name: "It types its own" }).click();
+    await page.getByRole("button", { name: "Makes one up" }).click();
     expect(await axe(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -54,17 +54,17 @@ test("a kept theme is there before any of the page's own script", async ({ page 
 
 test("a typed figure is refused by the engine, and the reason is the engine's", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Figures come from your data" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The model can make up $9,000,000. Your data says $1,520,000." })).toBeVisible();
   const framed = page.locator(".framed");
-  await page.getByRole("button", { name: "It points at your data" }).click();
+  await page.getByRole("button", { name: "Points at your data" }).click();
   await expect(framed.getByText("$1,520,000")).toBeVisible();
-  await page.getByRole("button", { name: "It types its own" }).click();
+  await page.getByRole("button", { name: "Makes one up" }).click();
   await expect(framed.getByText("Part of this answer could not be shown.")).toBeVisible();
   await expect(framed.getByText("Next quarter should come in a little higher.")).toBeVisible();
   await expect(framed).not.toContainText("9,000,000");
   await expect(page.locator(".verdict code").last()).toContainText(/bind|data/i);
   // And what it does not check is said, not left to be found out.
-  await page.getByRole("button", { name: "It says it in a sentence" }).click();
+  await page.getByRole("button", { name: "Says it in a sentence" }).click();
   await expect(framed).toContainText("$9,000,000");
   await expect(page.locator(".verdict")).toContainText("does not check");
 });
@@ -72,8 +72,9 @@ test("a typed figure is refused by the engine, and the reason is the engine's", 
 test("a receipt whose total is wrong says so", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".wall")).toContainText("The lines here add up to $239.82, not $259.82.");
-  // Opened, it says by how much.
-  await page.locator(".prg-receipt-check summary").click();
+  // It opens as it is reached, and says by how much.
+  await page.locator(".prg-receipt-check").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
   await expect(page.getByText("Too much by")).toBeVisible();
   await expect(page.locator(".prg-receipt-check dd").last()).toHaveText("$20.00");
 });

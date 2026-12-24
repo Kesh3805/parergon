@@ -133,9 +133,9 @@ export function Lanes() {
       lanes.map(({ id, size }): Strip => {
         const r = at(`[data-lane="${id}"] .run`);
         // A character is as thick in one as in the other. The longest answer fills the space.
-        const wide = Math.max(2, (size / MOST) * (narrow ? 110 : 220));
+        const wide = Math.max(2, (size / MOST) * (narrow ? 110 : 160));
         const y = r.top + r.height / 2;
-        return { key: id, tone: id === "typed" ? "grey" : "red", a: [r.left - 30, y, wide], b: [r.right + 30, y, wide], drift: narrow ? 8 : 20 };
+        return { key: id, tone: id === "typed" ? "grey" : "red", a: [r.left, y, wide], b: [r.right + 30, y, wide], drift: narrow ? 8 : 20 };
       }),
     [span, narrow],
   );
@@ -212,8 +212,24 @@ const Piece = memo(function Piece({ type }: { readonly type: string }) {
 
 /** The page's one oxblood room. */
 export function Hall() {
+  const room = useRef<HTMLElement>(null);
+  // The receipt shows its working as it is reached: by itself, once.
+  useEffect(() => {
+    const check = room.current!.querySelector<HTMLDetailsElement>(".prg-receipt-check");
+    if (!check) return;
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry!.isIntersecting) return;
+        seen.disconnect();
+        check.open = true;
+      },
+      { rootMargin: "0px 0px -20% 0px" },
+    );
+    seen.observe(check);
+    return () => seen.disconnect();
+  }, []);
   return (
-    <section className="hall" aria-labelledby="cards">
+    <section className="hall" aria-labelledby="cards" ref={room}>
       <div className="inside">
         <div className="top">
           <h2 id="cards">Cards for the records your app already has</h2>
@@ -242,9 +258,9 @@ export function Hall() {
 /* A figure with nothing behind it --------------------------------------------------------------- */
 
 const WAYS = [
-  ["points", "It points at your data"],
-  ["types", "It types its own"],
-  ["says", "It says it in a sentence"],
+  ["points", "Points at your data"],
+  ["types", "Makes one up"],
+  ["says", "Says it in a sentence"],
 ] as const;
 type Way = (typeof WAYS)[number][0];
 
@@ -285,11 +301,11 @@ export function Cut() {
   return (
     <section className="cut" aria-labelledby="refusal">
       <div className="top">
-        <h2 id="refusal">Figures come from your data</h2>
+        <h2 id="refusal">The model can make up $9,000,000. Your data says $1,520,000.</h2>
         <div>
           <p className="lead">In a chart, a table or a card, the model points at your data and never types the number. If it types one anyway, that part is not drawn.</p>
           <Choices
-            label="Where the figure comes from"
+            label="What the model does"
             of={WAYS}
             now={pick}
             onPick={(next) => {

@@ -549,6 +549,26 @@
   height: 10px;
   background: radial-gradient(circle at 5px 5px, transparent 2.5px, var(--prg-s1) 3px 4.5px, transparent 5px) 0 0 / 10px 10px no-repeat, radial-gradient(circle at 5px 5px, var(--prg-s1) 4.5px, transparent 5px) 100% 0 / 10px 10px no-repeat, linear-gradient(var(--prg-rule) 0 0) center / calc(100% - 28px) 2px no-repeat;
 }
+/* Pointed at, the way is drawn from one end to the other. It says nothing about where the plane is. */
+.prg-flight-line i {
+  position: relative;
+}
+.prg-flight-line i::after {
+  content: "";
+  position: absolute;
+  inset: 4px 14px;
+  border-radius: 1px;
+  background: var(--prg-s1);
+  clip-path: inset(0 100% 0 0);
+}
+@media (hover: hover) {
+  .prg-flight-way:hover .prg-flight-line i::after {
+    clip-path: inset(0);
+  }
+  .prg-flight-way:hover .prg-flight-line bdi {
+    color: var(--prg-text);
+  }
+}
 [dir="rtl" i] .prg-flight-line i {
   scale: -1 1;
 }
@@ -1681,6 +1701,12 @@
   }
   .prg-o-under {
     animation: prg-o-fade 240ms 280ms ease-out backwards;
+  }
+  .prg-flight-line i::after {
+    transition: clip-path 280ms var(--prg-ease);
+  }
+  .prg-flight-line bdi {
+    transition: color 140ms ease-out;
   }
   .prg-uptime-days i {
     transition: opacity 140ms ease-out;

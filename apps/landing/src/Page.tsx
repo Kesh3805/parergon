@@ -21,6 +21,9 @@ export function Page() {
       {/* Each section wakes by itself, so a slow phone answers a tap between them. */}
       <main>
         <Suspense>
+          <Own />
+        </Suspense>
+        <Suspense>
           <Lanes />
         </Suspense>
         <Suspense>
@@ -28,9 +31,6 @@ export function Page() {
         </Suspense>
         <Suspense>
           <Cut />
-        </Suspense>
-        <Suspense>
-          <Own />
         </Suspense>
         <Suspense>
           <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>

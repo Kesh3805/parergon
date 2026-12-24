@@ -291,7 +291,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await press(page, question);
       expect(await axe(page, ".hero"), question).toEqual([]);
     }
-    for (const name of ["5 years", "It points at your data", "Ember"]) await press(page, name);
+    for (const name of ["5 years", "Points at your data", "Ember"]) await press(page, name);
     await page.getByRole("button", { name: "Show the data" }).first().click();
     expect(await axe(page)).toEqual([]);
   });

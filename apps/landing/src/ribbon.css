@@ -1,7 +1,7 @@
 /* The page's own depth, and the first screen: the data, the ribbons, the answer. */
 :root {
   --rest: 0 0 0 1px light-dark(rgb(21 24 26 / 5%), rgb(255 255 255 / 7%)), 0 1px 2px light-dark(rgb(21 24 26 / 6%), rgb(0 0 0 / 40%)), 0 8px 20px -12px light-dark(rgb(21 24 26 / 18%), rgb(0 0 0 / 60%));
-  --raised: 0 0 0 1px light-dark(rgb(21 24 26 / 5%), rgb(255 255 255 / 8%)), 0 2px 4px light-dark(rgb(21 24 26 / 5%), rgb(0 0 0 / 40%)), 0 12px 24px -10px light-dark(rgb(21 24 26 / 14%), rgb(0 0 0 / 55%)), 0 40px 64px -32px light-dark(rgb(21 24 26 / 28%), rgb(0 0 0 / 80%));
+  --raised: 0 0 0 1px light-dark(rgb(21 24 26 / 6%), rgb(255 255 255 / 8%)), 0 2px 4px light-dark(rgb(16 24 28 / 4%), transparent), 0 14px 32px -12px light-dark(rgb(16 24 28 / 12%), rgb(0 0 0 / 50%));
 }
 
 body {
@@ -16,7 +16,7 @@ body {
 
 .hero h1 {
   margin-top: clamp(26px, 4.4svh, 52px);
-  font-size: clamp(2.75rem, 6.5vw, 5.95rem);
+  font-size: clamp(2.75rem, 5.8vw, 5.25rem);
   letter-spacing: -0.05em;
 }
 
@@ -119,8 +119,8 @@ body {
 }
 
 .json {
-  min-height: calc(1.45rem * 12);
-  font: 400 0.8125rem/1.45rem var(--mono);
+  min-height: calc(1.5rem * 12);
+  font: 400 0.875rem/1.5rem var(--mono);
   font-variant-ligatures: none;
   animation: change 320ms var(--ease) backwards;
 }
@@ -366,22 +366,18 @@ main > :is(.lanes, .hall, .cut, .yours) {
 
 .flows {
   display: grid;
-  gap: 36px;
-  margin-top: 48px;
+  gap: 28px;
+  margin-top: 40px;
 }
 
 .flow {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) minmax(0, 440px);
+  grid-template-columns: 232px minmax(0, 1fr) minmax(0, 440px);
   align-items: center;
 }
 
 .count {
   display: grid;
-  padding: 20px 26px 22px;
-  border-radius: 28px;
-  background: var(--paper);
-  box-shadow: var(--raised);
   color: var(--ink-2);
   font-size: 0.9375rem;
   line-height: 1.4;
@@ -403,11 +399,11 @@ main > :is(.lanes, .hall, .cut, .yours) {
 }
 
 .run {
-  height: 250px;
+  height: 170px;
 }
 
 .ends {
-  height: 300px;
+  height: 232px;
   padding: 22px 26px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -463,7 +459,7 @@ main > .hall {
 
 .hall .wall {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.16fr) repeat(2, minmax(0, 1fr));
   gap: 24px;
   align-items: start;
   margin-top: clamp(36px, 4.4vw, 64px);
