@@ -370,6 +370,15 @@ html.resizing * {
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
+.brand a {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-height: 44px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
 .studio .logo {
   flex: none;
   width: 30px;
@@ -3182,8 +3191,17 @@ kbd {
     clip-path: inset(50%);
   }
 }
+/* The three round buttons at the end of the row are one size. */
 .studio.compact .top > :is(.new-chat, .cmdk) {
   flex: none;
+  min-height: 44px;
+}
+@media (min-width: 401px) {
+  .studio.compact .top > :is(.new-chat, .cmdk) {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
 }
 @media (max-width: 400px) {
   .studio.compact .spaces button {
@@ -3543,12 +3561,6 @@ textarea.prompt-input {
   padding: 4px 6px 16px;
 }
 
-/* A theme change is one picture replacing another, not every colour on its own way. */
-.repainting .studio,
-.repainting .studio * {
-  transition: none !important;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 220ms;
+.studio[data-theme="dark"] .orb {
+  --sun: 1;
 }

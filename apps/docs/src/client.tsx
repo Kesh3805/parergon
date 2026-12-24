@@ -12,12 +12,12 @@ import "@parergon/react/experience.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
+import { reveal } from "../../landing/src/switch/reveal";
 import { getTheme, setTheme } from "./theme";
 
 const examples = import.meta.glob<{ default: ComponentType }>("./examples/*.tsx");
 const root = document.body.dataset["root"] ?? "/";
 const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* Examples. The HTML already shows each one; the working one takes its place when it comes near. */
 
@@ -63,12 +63,13 @@ interface Entry {
   readonly d: string;
   readonly u: string;
   readonly in?: string;
+  /** The words under it. */
+  readonly w?: string;
 }
 const dialog = document.querySelector<HTMLDialogElement>("dialog.search")!;
 const input = dialog.querySelector("input")!;
 const hits = document.getElementById("hits")!;
 const none = dialog.querySelector<HTMLElement>(".none")!;
-let reveal: ViewTransition | undefined;
 let index: readonly Entry[] | undefined;
 let picked = 0;
 
@@ -76,14 +77,14 @@ const hrefOf = (u: string) => {
   const [path = "", hash] = u.split("#");
   return `${root}${path}${path ? "/" : ""}${hash ? `#${hash}` : ""}`;
 };
-/** Every word typed must be there; a title counts for more than a description. */
+/** Every word typed must be there; a title counts for more than a description, and both for more than the text. */
 function find(query: string): readonly Entry[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return index!.filter((e) => !e.in && !e.u.includes("/"));
   const score = (e: Entry) => {
     const title = e.t.toLowerCase();
     const text = `${title} ${e.in ?? ""} ${e.d}`.toLowerCase();
-    if (!words.every((w) => text.includes(w))) return 0;
+    if (!words.every((w) => text.includes(w))) return e.w && words.every((w) => text.includes(w) || e.w!.includes(w)) ? 0.1 : 0;
     return (title === words.join(" ") ? 8 : title.startsWith(words[0]!) ? 4 : words.every((w) => title.includes(w)) ? 2 : 1) + (e.in ? 0 : 0.5);
   };
   return index!
@@ -135,7 +136,7 @@ const list = () => {
       return a;
     }),
   );
-  none.textContent = found.length ? "" : `Nothing found for “${input.value.trim()}”.`;
+  none.textContent = found.length ? "" : `Nothing found for “${input.value.trim()}”. Try a component, such as Table, or a task, such as streaming.`;
   choose(0);
 };
 let loading: Promise<readonly Entry[]> | undefined;
@@ -204,19 +205,7 @@ document.addEventListener("click", (event) => {
       setTheme(theme);
       showTheme();
     };
-    if ("startViewTransition" in document && !still()) {
-      // The other theme spreads from the switch that asked for it.
-      const box = at("[data-set-theme]")!.getBoundingClientRect();
-      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      document.documentElement.dataset["reveal"] = "";
-      const now = (reveal = document.startViewTransition(apply));
-      void now.ready.then(
-        () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
-        () => {},
-      );
-      void now.finished.finally(() => reveal === now && delete document.documentElement.dataset["reveal"]);
-    } else apply();
+    reveal(at("[data-set-theme]")!, apply);
   }
   if (at("[data-find]")) void openSearch();
   const menu = at(".menu");

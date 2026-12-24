@@ -10,6 +10,7 @@ import { format, pretty } from "./format";
 import { Code, Copy, Json, Typed } from "./Json";
 import { HIDDEN, MAX_TEXT, readText, SAMPLES, type Reading, type Sample } from "./own";
 import { Cut, Hall, Lanes, Yours } from "./Rooms";
+import { Orb } from "./switch/Orb";
 import { changeTheme, useTheme } from "./theme";
 
 const REPO = "https://github.com/Kesh3805/parergon";
@@ -62,13 +63,7 @@ function Mark() {
 function ThemeSwitch() {
   return (
     <button type="button" className="theme" aria-label="Dark theme" aria-pressed={useTheme() === "dark"} onClick={(e) => changeTheme(e.currentTarget)}>
-      <svg className="sun" viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="3.6" />
-        <path d="M10 1.8v1.8M10 16.4v1.8M1.8 10h1.8M16.4 10h1.8M4.2 4.2l1.3 1.3M14.5 14.5l1.3 1.3M15.8 4.2l-1.3 1.3M5.5 14.5l-1.3 1.3" />
-      </svg>
-      <svg className="moon" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M17 11.9A7.3 7.3 0 0 1 8.1 3a7.3 7.3 0 1 0 8.9 8.9z" />
-      </svg>
+      <Orb />
     </button>
   );
 }

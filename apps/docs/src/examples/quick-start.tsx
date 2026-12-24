@@ -17,7 +17,11 @@ const descriptors: DataDescriptor[] = [
 export default function Answer() {
   return (
     <ParergonProvider onDiagnostic={(d) => console.warn(d.code, d.message)}>
-      <ParergonMessage message="The second quarter was the **strongest so far**." data={result} descriptors={descriptors} />
+      <ParergonMessage
+        message="The second quarter was the **strongest so far**."
+        data={result}
+        descriptors={descriptors}
+      />
     </ParergonProvider>
   );
 }

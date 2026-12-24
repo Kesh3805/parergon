@@ -28,6 +28,7 @@ test("nothing touches the frame round a live answer", async ({ page }) => {
 
 for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
   test(`the ${other} theme can be chosen on a ${system} system, and is kept`, async ({ page }) => {
+    test.setTimeout(60_000); // The check for accessibility reads the whole page.
     await page.emulateMedia({ colorScheme: system });
     await page.goto("/");
     const button = page.getByRole("button", { name: "Dark theme" });
@@ -167,4 +168,24 @@ test("a sentence the data no longer bears out is marked, and only then", async (
   await page.getByRole("button", { name: "Put it back" }).click();
   await expect(stale).toHaveCount(0);
   await expect(page.locator(".was[data-on]")).toHaveCount(0);
+});
+
+test("a second press on the way turns the light round, and nothing is left behind", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Dark theme" });
+  const box = (await button.boundingBox())!;
+  const press = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Held still part of the way, so that a slow machine cannot finish it first.
+  const light = () => page.evaluate(() => document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === "::view-transition-new(root)")?.playbackRate);
+  await press();
+  await expect.poll(light).toBe(1);
+  await page.evaluate(() => document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === "::view-transition-new(root)")!.pause());
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await press();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).not.toHaveAttribute("data-reveal");
+  await press();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).not.toHaveAttribute("data-reveal");
 });

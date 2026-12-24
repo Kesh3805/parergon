@@ -251,7 +251,7 @@ export function readText(typed: string, fixes: Fixes = {}): Reading | Refused {
     const base = e.path + (e.kind === "record" ? "/" : "/*/");
     return (e.fields ?? [])
       .filter((f) => f.type !== "other" && f.type !== "null")
-      .map((f) => ({ path: base + f.name.replace(/~/g, "~0").replace(/\//g, "~1"), name: f.name, label: humanize(f.name), unit: guess.find((d) => d.measures?.includes(f.name))?.unit, number: f.type === "number" }));
+      .map((f) => ({ path: base + f.name.replace(/~/g, "~0").replace(/\//g, "~1"), name: f.name, label: guess.map((d) => (d.fields?.[f.name] || undefined)?.label).find(Boolean) ?? humanize(f.name), unit: guess.find((d) => d.measures?.includes(f.name))?.unit, number: f.type === "number" }));
   };
   const parts = manifest.entries.flatMap((e) => {
     const drawn = [...new Set(nodes.filter((n) => n.id.startsWith(`d${e.index}.`)).flatMap((n) => NAMES[n.type] ?? []))];

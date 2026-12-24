@@ -159,6 +159,17 @@ textarea {
   gap: 8px;
 }
 
+.home {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-block: -5px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .logo {
   width: 30px;
   height: 30px;
@@ -685,16 +696,6 @@ textarea {
 }
 
 /* Motion ------------------------------------------------------------------------------------ */
-
-/* The other theme is uncovered from the switch (App.tsx): neither picture fades. */
-::view-transition-group(root) {
-  animation-duration: 420ms;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
 
 /* A work is hung: it comes to rest against the wall and its shadow tightens. */
 @keyframes hang {
