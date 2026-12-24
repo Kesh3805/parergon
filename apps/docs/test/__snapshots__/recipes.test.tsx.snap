@@ -1,9 +1,9 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the list > ai-sdk has a new version when it changes > ai-sdk@1.0.0 1`] = `"25284a8d7842e4fa"`;
+exports[`the list > ai-sdk has a new version when it changes > ai-sdk@1.1.0 1`] = `"d8aad98737ed8d7c"`;
 
 exports[`the list > model-plan has a new version when it changes > model-plan@1.0.0 1`] = `"f50002b18a333fbf"`;
 
 exports[`the list > own-component has a new version when it changes > own-component@1.0.0 1`] = `"48b64a76918f55cb"`;
 
-exports[`the list > tool-result has a new version when it changes > tool-result@1.0.0 1`] = `"dfa9cff87a1b5cc0"`;
+exports[`the list > tool-result has a new version when it changes > tool-result@1.1.0 1`] = `"0b5e60713449cf0f"`;

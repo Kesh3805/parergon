@@ -1,5 +1,5 @@
 /** Correcting what describeData worked out: a name, a unit, or not to show it. Each correction is a line of the code. */
-import type { Fix, Fixes } from "@parergon/react/describe";
+import type { Fix, FixProblem, Fixes } from "@parergon/react/describe";
 import { useId, useRef, useState } from "react";
 import type { Field, Part } from "./own";
 
@@ -93,21 +93,43 @@ function FieldRow({ field, fixes, onFix }: Props & { readonly field: Field }) {
 
 const WHY = { "nothing-there": "is not in this data", "not-a-number": "is not a number in every row, so its unit is not used", "mixed-currencies": "is in more than one currency, so its unit is not used" };
 
+/** Whole amounts beside a currency may be cents. Only a person who knows the service can say, so they are asked. */
+function Scale({ asked, fixes, onFix }: Props & { readonly asked: readonly FixProblem[] }) {
+  const currency = asked[0]?.currency;
+  if (currency === undefined) return null;
+  const say = (unit: string) => onFix(asked.reduce((all, { path }) => changed(all, path, { ...(all[path] || undefined), unit }), fixes));
+  return (
+    <p role="group" aria-label="Whole amounts or cents">
+      <span>
+        {asked.length === 1 ? <code>{asked[0]!.path}</code> : `${asked.length} fields`} in {currency}: whole amounts, or cents?
+      </span>
+      <button type="button" className="quiet" onClick={() => say(currency)}>
+        Whole {currency}
+      </button>
+      <button type="button" className="quiet" onClick={() => say(`${currency}/100`)}>
+        Cents
+      </button>
+    </p>
+  );
+}
+
 /** How many corrections there are, and any that did not fit this data. They stay, ready for data they do fit. */
-export function Corrections({ fixes, problems, onFix }: Props & { readonly problems: readonly { readonly path: string; readonly reason: keyof typeof WHY }[] }) {
+export function Corrections({ fixes, problems, onFix }: Props & { readonly problems: readonly FixProblem[] }) {
   const count = Object.keys(fixes).length;
-  if (count === 0) return null;
+  const asked = problems.filter((p) => p.reason === "cents-or-whole" && p.currency === problems.find((q) => q.currency)?.currency);
+  if (count === 0 && asked.length === 0) return null;
   return (
     <div className="corrections">
-      <p>
+      <Scale asked={asked} fixes={fixes} onFix={onFix} />
+      {count === 0 ? null : <p>
         <b>
           {count} {count === 1 ? "correction" : "corrections"}
         </b>
         <button type="button" className="quiet" onClick={() => onFix({})}>
           Remove all
         </button>
-      </p>
-      {problems.map(({ path, reason }, i) => (
+      </p>}
+      {problems.map(({ path, reason }, i) => reason === "cents-or-whole" ? null : (
         <p key={i}>
           <code>{path}</code> {WHY[reason]}.
         </p>

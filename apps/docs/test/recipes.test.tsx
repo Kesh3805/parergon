@@ -14,16 +14,16 @@ import { Answer } from "../src/recipes/tool-result/Answer";
 import { ParergonProvider } from "@parergon/react";
 
 const months = [
-  { month: "2026-04", revenue: 471000 },
+  { month: "2026-04", revenue: 471000.5 },
   { month: "2026-05", revenue: 489000 },
   { month: "2026-06", revenue: 522000 },
 ];
 
 describe("tool-result", () => {
   it("draws the total and a chart from the result alone", () => {
-    const html = renderToString(<Answer text="Revenue rose every month." result={{ currency: "USD", total: 1482000, months }} />);
+    const html = renderToString(<Answer text="Revenue rose every month." result={{ currency: "USD", total: 1482000.5, months }} />);
     expect(html).toContain("Revenue rose every month.");
-    expect(html).toContain("$1,482,000");
+    expect(html).toContain("$1,482,000.50");
     expect(html).toMatch(/aria-label="Line chart/);
   });
 });

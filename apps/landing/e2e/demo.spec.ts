@@ -125,14 +125,22 @@ test("your own JSON is drawn as you type it, and it says why", async ({ page }) 
   }
   const box = own.getByRole("textbox", { name: "Your JSON" });
   await box.fill('{"currency":"EUR","revenue":1250,"orders":31}');
+  // It may be cents, and only the reader knows.
+  await expect(live).toContainText("1,250");
+  await expect(live).not.toContainText("€");
+  await own.getByRole("button", { name: "Cents" }).click();
+  await expect(live).toContainText("€12.50");
+  await own.getByRole("button", { name: "Remove all" }).click();
+  await own.getByRole("button", { name: "Whole EUR" }).click();
   await expect(live).toContainText("€1,250");
   await expect(live).toContainText("31");
   await expect(live).not.toContainText("€31");
+  await own.getByRole("button", { name: "Remove all" }).click();
   // Half-typed text keeps the last picture and says what is wrong.
   await box.press("End");
   await box.press("Backspace");
   await expect(status).toHaveText("Line 1: This { is never closed.");
-  await expect(live).toContainText("€1,250");
+  await expect(live).toContainText("1,250");
   await box.fill('["a","b"]');
   await expect(found).toContainText("nothing in it to draw");
   await box.fill('[{"shop":"A","sold":3},{"shop":"B","sold":5}]');

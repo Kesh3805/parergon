@@ -2,10 +2,10 @@ nested_usd: KeyValue
   Payment: record
   - /currency
 
-nested_code: Kpi
-  Payment: amount (EUR): metric
+nested_code: Kpi, KeyValue
+  Payment: amount: metric
+  Payment: record
   - /currency
-  - /payment/currency_code
 
 cents: Kpi
   Amount cents: metric
@@ -35,9 +35,9 @@ decimals: Table
 pct: BarChart
   Sales by channel (%): table of sales_pct
 
-total_row: Table
-  Revenue by region (USD): table of revenue
-  - /currency
+total_row: KeyValue, Table
+  Details: record
+  Revenue by region: table of revenue
 
 hourly: Table
   Results (°C): table of temp
@@ -47,22 +47,20 @@ daily: LineChart
 
 missing: Table
   Results: table
-  - /*/currency
 
-outer: BarChart
-  Shops (USD): table of revenue
-  - /currency
-  - /shops/*/currency
+outer: KeyValue, BarChart, Table
+  Details: record
+  Shops: table of revenue
 
-notmoney: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi
-  Total (USD): metric
+notmoney: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue
+  Total: metric
   Total errors: metric
   Refund rate: metric
   Cost micros: metric
   Hours spent: metric
-  Revenue per user (USD): metric
+  Revenue per user: metric
   Users total: metric
-  - /currency
+  Details: record
 
 columns: nothing
   - /time/*
@@ -186,12 +184,12 @@ page_stats: KeyValue, BarChart
   Details: record
   Referrers: table of visits
 
-nested_totals: Kpi, Kpi, Kpi, BarChart
-  Totals: revenue (EUR): metric
-  Totals: refunds (EUR): metric
+nested_totals: KeyValue, Kpi, Kpi, Kpi, BarChart
+  Details: record
+  Totals: revenue: metric
+  Totals: refunds: metric
   Totals: orders: metric
-  By region (EUR): table of revenue
-  - /currency
+  By region: table of revenue
 
 uptime: Table
   Results: table
@@ -237,7 +235,6 @@ newest_first: LineChart
 
 two_currencies: Table
   Results: table
-  - /*/currency
 
 todos: Checklist
   Results: list
@@ -277,8 +274,7 @@ uneven_dates: Table
   Results: table of active_users
 
 region_each_day: BarChart, Table
-  Revenue by region (USD): table of revenue
-  - /*/currency
+  Revenue by region: table of revenue
 
 fraction_pct: BarChart
   Conversion pct by channel: table of conversion_pct
@@ -292,8 +288,7 @@ average_and_sum: LineChart, LineChart
   Total latency by date (ms): series of total_latency_ms
 
 region_and_world: Table
-  Revenue by market (GBP): table of revenue
-  - /*/currency
+  Revenue by market: table of revenue
 
 rolling_window: LineChart, Table
   Revenue last 30 days by date: series of revenue_last_30_days
@@ -303,12 +298,10 @@ coordinates: BarChart, Table
   Inventory by warehouse: table of inventory
 
 forecast_joined: Table
-  Results (USD): table of revenue
-  - /*/currency
+  Results: table of revenue
 
-part_of_a_month: BarChart, Table
-  Results (USD): table of revenue
-  - /*/currency
+part_of_a_month: Table
+  Results: table
 
 rollup: Table
   Headcount by department: table of headcount
@@ -412,10 +405,9 @@ public/square_list_payments: Table
   - /payments/*/total_money/amount
   - /payments/*/total_money/currency
 
-public/razorpay_payments: KeyValue, BarChart, Table
+public/razorpay_payments: KeyValue, Table
   Details: record
-  Items (INR): table of amount
-  - /items/*/currency
+  Items: table
 
 public/mollie_payments: Kpi, Table, KeyValue
   Count: metric

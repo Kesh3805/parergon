@@ -6,8 +6,8 @@ import { fromUIMessage } from "../src/adapters/index.js";
 const drawn = (data: unknown, descriptors: readonly DataDescriptor[] = describeData(data)) =>
   Object.values(compose({ messageId: "m", data, descriptors }).surface?.nodes ?? {}).map((n) => n.type).filter((t) => t !== "Stack" && t !== "Grid" && t !== "Section");
 
-const months = [{ month: "2026-01", revenue: 398 }, { month: "2026-02", revenue: 421 }, { month: "2026-03", revenue: 446 }];
-const regions = [{ region: "West", revenue: 3 }, { region: "North", revenue: 2 }];
+const months = [{ month: "2026-01", revenue: 398.5 }, { month: "2026-02", revenue: 421 }, { month: "2026-03", revenue: 446 }];
+const regions = [{ region: "West", revenue: 3.5 }, { region: "North", revenue: 2 }];
 
 describe("describeData", () => {
   it("finds the figures, the trend and the rows, with a currency said once at the top", () => {
@@ -44,13 +44,13 @@ describe("describeData", () => {
   });
 
   it("does not put a dollar sign on a count, or on Stripe's lower-case cents", () => {
-    expect(describeData({ currency: "USD", sales: 5, sales_count: 3, orders: 2 }).map((d) => d.unit)).toEqual(["USD", undefined, undefined]);
+    expect(describeData({ currency: "USD", sales: 5.5, sales_count: 3, orders: 2 }).map((d) => d.unit)).toEqual(["USD", undefined, undefined]);
     expect(describeData({ currency: "usd", amount: 1999 }).map((d) => d.unit)).toEqual([undefined]);
     expect(describeData({ currency: "USD", amount_cents: 1999 }).map((d) => d.unit)).toEqual(["USD/100"]);
   });
 
   it("never calls rows parts of a whole: a donut is for whoever knows they are", () => {
-    const rows = [{ product: "Tent", price: 179, currency: "USD" }, { product: "Stove", price: 45, currency: "USD" }];
+    const rows = [{ product: "Tent", price: 179.5, currency: "USD" }, { product: "Stove", price: 45, currency: "USD" }];
     expect(drawn(rows)).toEqual(["BarChart"]);
     const said: DataDescriptor = { path: "", kind: "table", unit: "USD" };
     expect(drawn(rows, [said])).toEqual(["DonutChart"]);
@@ -61,24 +61,60 @@ describe("describeData", () => {
   it("money is what a name ends in, so errors, rates and hours are not", () => {
     const money = ["total", "total_paid", "sales_tax", "revenue_per_user"];
     const not = ["total_errors", "refund_rate", "cost_micros", "hours_spent", "users_total", "percent_of_sales"];
-    const units = (names: string[]) => names.map((n) => describeData({ currency: "USD", [n]: 5 })[0]!.unit);
+    const units = (names: string[]) => names.map((n) => describeData({ currency: "USD", [n]: 5.5 })[0]!.unit);
     expect(units(money)).toEqual(money.map(() => "USD"));
     expect(units(not)).toEqual(not.map(() => undefined));
   });
 
   it("a currency that cannot be used hides the one around it, and is still shown", () => {
     expect(describeData({ currency: "USD", payment: { currency: "usd", amount: 1999 } })).toEqual([{ path: "/payment", kind: "record", label: "Payment" }]);
-    expect(describeData({ currency: "USD", payment: { currency_code: "EUR", amount: 5 } })).toMatchObject([{ path: "/payment/amount", unit: "EUR" }]);
+    expect(describeData({ currency: "USD", payment: { currency_code: "EUR", amount: 5.5 } })).toMatchObject([{ path: "/payment/amount", unit: "EUR" }]);
     const rows = [{ shop: "A", revenue: 5, currency: "usd" }, { shop: "B", revenue: 7, currency: "usd" }];
     expect(describeData({ currency: "USD", rows })[0]).not.toHaveProperty("unit");
   });
 
   it("a row with no currency takes the one around the rows, and never another row's", () => {
-    const shops = [{ shop: "A", revenue: 5, currency: "USD" }, { shop: "B", revenue: 7 }];
+    const shops = [{ shop: "A", revenue: 5.5, currency: "USD" }, { shop: "B", revenue: 7 }];
     expect(drawn(shops)).toEqual(["Table"]);
     expect(describeData(shops)[0]).not.toHaveProperty("unit");
     expect(describeData({ currency: "USD", shops })).toMatchObject([{ unit: "USD", measures: ["revenue"] }]);
-    expect(drawn({ currency: "EUR", shops })).toEqual(["Table"]);
+    // The euro sign is on nothing, so the code says it.
+    expect(drawn({ currency: "EUR", shops })).toEqual(["KeyValue", "Table"]);
+  });
+
+  it("puts no sign on whole amounts beside a currency, which may be cents, and asks", () => {
+    const seen: FixProblem[] = [];
+    const ask = (data: unknown, fixes: Fixes = {}) => (seen.splice(0), describeData(data, fixes, (p) => seen.push(p)));
+    for (const amount of [124050, 120000]) {
+      const data = { currency: "USD", amount };
+      expect(ask(data)[0]).toEqual({ path: "/amount", kind: "metric", label: "Amount" });
+      expect(seen).toEqual([{ path: "/amount", reason: "cents-or-whole", currency: "USD" }]);
+      // The code is not lost with the sign.
+      const node = Object.values(compose({ messageId: "m", data, descriptors: describeData(data) }).surface!.nodes).find((n) => n.type === "KeyValue")!;
+      expect((node.props["fields"] as { key: string }[]).map((f) => f.key)).toEqual(["currency"]);
+    }
+    const rows = { currency: "USD", rows: [{ to: "A", amount: 124050, fee: 90 }, { to: "B", amount: 86000, fee: 70 }] };
+    ask(rows);
+    expect(seen.map((p) => p.path).sort()).toEqual(["/rows/*/amount", "/rows/*/fee"]);
+    // Told once, it is settled for every row, and nothing is asked again.
+    const says = ask(rows, { "/rows/*/amount": { unit: "USD/100" }, "/rows/*/fee": { unit: "USD/100" } });
+    expect(says).toMatchObject([{ path: "/rows", unit: "USD/100" }]);
+    expect(seen).toEqual([]);
+  });
+
+  it("asks about a tool's result by the tool's name, with paths from its own output", () => {
+    const part = { type: "tool" as const, toolCallId: "a", toolName: "getRefund", state: "output" as const, dataPath: "/a" };
+    const seen: unknown[] = [];
+    toolDescriptors({ parts: [part], data: { a: { currency: "USD", amount: 1999 } } }, { getRefund: "auto" }, (problem, tool) => seen.push([tool, problem]));
+    expect(seen).toEqual([["getRefund", { path: "/amount", reason: "cents-or-whole", currency: "USD" }]]);
+  });
+
+  it("knows whole units by one part of a unit, by the name, or by a currency without cents", () => {
+    expect(describeData({ currency: "USD", total: 900, rows: [{ to: "A", amount: 12.5 }, { to: "B", amount: 7 }] }).map((d) => d.unit)).toEqual(["USD", "USD"]);
+    expect(describeData({ total_usd: 900 })[0]!.unit).toBe("USD");
+    expect(describeData({ currency: "JPY", total: 900 })[0]!.unit).toBe("JPY");
+    // What one currency's amounts show says nothing of another's.
+    expect(describeData({ currency: "USD", total: 9.5, refund: { currency: "EUR", amount: 900 } }).find((d) => d.path === "/refund/amount")).not.toHaveProperty("unit");
   });
 
   it("keeps the word cents until a currency can say it", () => {
@@ -94,7 +130,7 @@ describe("describeData", () => {
     const two = temps.map((t) => ({ ...t, wind: 9 }));
     expect(describeData(two).map((d) => d.unit)).toEqual([undefined, undefined, undefined]);
     expect(drawn(two)).toEqual(["LineChart", "LineChart", "Table"]);
-    const prices = [{ day: "2026-01-01", price: 3, unit: "kg" }, { day: "2026-01-02", price: 4, unit: "kg" }];
+    const prices = [{ day: "2026-01-01", price: 3.5, unit: "kg" }, { day: "2026-01-02", price: 4, unit: "kg" }];
     expect(describeData(prices)[0]).not.toHaveProperty("unit");
     expect(drawn({ currency: "USD", prices })).toEqual(["Table"]);
   });
@@ -164,7 +200,7 @@ describe("describeData", () => {
   });
 
   it("one thing is a record, and an id is not a figure", () => {
-    const order = { orderId: 81, status: "shipped", total: 52, currency: "USD", items: [{ name: "Tent", price: 52, quantity: 1 }] };
+    const order = { orderId: 81, status: "shipped", total: 52.5, currency: "USD", items: [{ name: "Tent", price: 52.5, quantity: 1 }] };
     expect(drawn(order)).toEqual(["KeyValue", "Table"]);
     const fields = Object.values(compose({ messageId: "m", data: order, descriptors: describeData(order) }).surface!.nodes).find((n) => n.type === "KeyValue")!.props!["fields"];
     expect(fields).toContainEqual({ key: "total", label: "Total", unit: "USD" });
@@ -260,7 +296,7 @@ it("keeps both answers when a tool described with a factId is called twice", () 
 });
 
 it("does not draw a total as a bar beside its own parts", () => {
-  const rows = (last: string) => ({ currency: "USD", regions: [...regions, { region: last, revenue: 5 }] });
+  const rows = (last: string) => ({ currency: "USD", regions: [...regions, { region: last, revenue: 5.5 }] });
   expect(drawn(rows("Total"))).toEqual(["Table"]);
   expect(drawn(rows("Grand total"))).toEqual(["Table"]);
   expect(drawn(rows("Total Wine"))).toEqual(["BarChart"]);

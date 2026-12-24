@@ -6,12 +6,13 @@ import "@parergon/react/styles.css";
 import type { UIMessage } from "ai";
 import { useState } from "react";
 
-// Only the tools named here may put figures on screen. "auto" works the layout out from what the tool returned.
-const tools: ToolDescriptions = { getRevenue: "auto" };
+// Only the tools named here may put figures on screen. The layout is worked out from what the tool returned.
+// The units are said because whole numbers beside "USD" could be dollars or cents.
+const tools: ToolDescriptions = { getRevenue: { "/total": { unit: "USD" }, "/months/*/revenue": { unit: "USD" } } };
 
 export function Reply({ message }: { readonly message: UIMessage }) {
   const read = fromUIMessage(message, { trustedTools: Object.keys(tools) });
-  return <ParergonMessage message={read} descriptors={toolDescriptors(read, tools)} />;
+  return <ParergonMessage message={read} descriptors={toolDescriptors(read, tools, (problem, tool) => console.warn(tool, problem.path, problem.reason))} />;
 }
 
 export function Chat() {

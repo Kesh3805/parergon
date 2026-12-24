@@ -18,7 +18,7 @@ export interface Recipe {
 export const RECIPES: readonly Recipe[] = [
   {
     id: "tool-result",
-    version: "1.0.0",
+    version: "1.1.0",
     title: "Draw a tool result with no model in the layout",
     use: "You have JSON from a tool, an API or a query, and want figures, charts and tables beside the text. Start here.",
     files: ["Answer.tsx"],
@@ -26,7 +26,7 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "ai-sdk",
-    version: "1.0.0",
+    version: "1.1.0",
     title: "Tool results in a chat on the AI SDK",
     use: "Your chat uses `useChat`, and its tools return data worth showing.",
     files: ["route.ts", "Chat.tsx"],

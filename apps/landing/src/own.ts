@@ -22,9 +22,9 @@ export const SAMPLES = {
       customer: "Ines Moreau",
       status: "Out for delivery",
       placed: "2026-06-12",
-      total: 253,
+      total: 252.5,
       currency: "USD",
-      items: [{ item: "Ridge 2 tent", quantity: 1, price: 179 }, { item: "Camp stove", quantity: 1, price: 45 }, { item: "Wool blanket", quantity: 1, price: 29 }],
+      items: [{ item: "Ridge 2 tent", quantity: 1, price: 179 }, { item: "Camp stove", quantity: 1, price: 45 }, { item: "Wool blanket", quantity: 1, price: 28.5 }],
     },
   },
   api: {
@@ -63,7 +63,7 @@ function undated(e: ManifestEntry, rows: unknown): string | undefined {
 /** What the engine saw in one part of the data. Each is a fact from its own reading. */
 function seen(e: ManifestEntry, chart: boolean, rows: unknown): string {
   const many = `${e.rowCount} ${e.rowCount === 1 ? "row" : "rows"}`;
-  if (e.kind === "metric") return e.unit ? `one number, in ${e.unit}` : "one number, and nothing says its unit";
+  if (e.kind === "metric") return e.unit ? `one number, in ${e.unit}` : "one number, with its unit not settled";
   if (e.kind === "record") return "one thing with several fields";
   if (e.kind === "list") return "a name, and a tick or a date";
   if (e.time) return `${many}, with dates in order`;

@@ -45,8 +45,7 @@ square_list_payments
 
 razorpay_payments
   KeyValue: Details
-  BarChart: Items
-  Table: ID, Entity, Amount, Status, Method, Amount refunded, Captured, Email, Fee, Tax, Created at
+  Table: ID, Entity, Amount, Currency, Status, Method, Amount refunded, Captured, Email, Fee, Tax, Created at
 
 mollie_payments
   Kpi: Count

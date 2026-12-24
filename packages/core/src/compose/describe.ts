@@ -87,6 +87,50 @@ function unitOf(name: string, currency: string | undefined): string | undefined 
   return currency !== undefined && isMoney(name) ? currency : undefined;
 }
 
+const minor = new Map<string, boolean>();
+/** Whether a currency has a smaller unit. Yen has none, so a whole number of yen is that many yen. */
+function hasCents(currency: string): boolean {
+  let known = minor.get(currency);
+  if (known === undefined) minor.set(currency, (known = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits !== 0));
+  return known;
+}
+
+/** Whether this field's unit comes from the code beside it and nothing else. */
+const borrowed = (name: string, currency: string | undefined) => currency !== undefined && !CODES.has(wordsOf(name).at(-1) ?? "") && unitOf(name, currency) === currency;
+
+/**
+ * Whether the amounts a currency code covers are whole units or might be cents. 124050 beside "USD" is $124,050 in
+ * one service and $1,240.50 in the next, and nothing in it tells them apart. One amount with a part of a unit
+ * settles it for all that code covers. `open` is what a fix has not settled either.
+ */
+interface Scale {
+  readonly known: boolean;
+  readonly open: boolean;
+}
+const SETTLED: Scale = { known: true, open: false };
+function scaleOf(value: unknown, currency: string | undefined, tokens: readonly string[], fixed: (tokens: readonly string[]) => boolean): Scale {
+  if (currency === undefined || !hasCents(currency)) return SETTLED;
+  let known = false;
+  let open = false;
+  let visits = 0;
+  const look = (v: unknown, at: readonly string[], top: boolean): void => {
+    if (known || at.length > tokens.length + MAX_DEPTH * 2 || ++visits > MAX_VISITS * 10) return;
+    if (Array.isArray(v)) return v.forEach((item) => look(item, [...at, "*"], top));
+    if (!isPlainObject(v)) return;
+    // Something with another currency is measured by itself.
+    if (!top && ![undefined, currency].includes(currencyIn(v, undefined) as string)) return;
+    for (const [k, inner] of Object.entries(v)) {
+      if (typeof inner === "number") {
+        if (!borrowed(k, currency)) continue;
+        if (!Number.isInteger(inner)) known = true;
+        else if (!open && !fixed([...at, k])) open = true;
+      } else if (typeof inner === "object" && inner !== null) look(inner, [...at, k], false);
+    }
+  };
+  look(value, tokens, true);
+  return known ? SETTLED : { known, open };
+}
+
 /** 0.042 under "conversion_pct" is 4.2% or 0.042%, and nothing says which. */
 const unclear = (unit: string | undefined, values: readonly unknown[]) => unit === "%" && values.some((v) => !Number.isInteger(v)) && values.every((v) => Math.abs(Number(v)) <= 1);
 
@@ -170,16 +214,24 @@ const nameOf = (tokens: readonly string[]) => [...tokens].reverse().find((t) => 
 export type Fix = false | { readonly label?: string; readonly unit?: string | null; readonly table?: true };
 /** By path, with "*" for every row: `{ "/orders/*\/amt": { "label": "Amount", "unit": "USD" } }`. */
 export type Fixes = Readonly<Record<string, Fix>>;
-/** A fix that was not used, and why. */
+/**
+ * A fix that was not used, and why. Or, with "cents-or-whole", one that is needed: the amounts at `path` are whole
+ * numbers beside a currency, and may be cents. They have no currency sign until a fix gives their unit, as "USD"
+ * or as "USD/100".
+ */
 export interface FixProblem {
   readonly path: string;
-  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies";
+  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole";
+  /** With "cents-or-whole", the currency beside the amounts. */
+  readonly currency?: string;
 }
 
 interface Fixing {
   /** The fix for a path. Asking marks it as used. */
   readonly of: (tokens: readonly string[]) => Fix | undefined;
-  readonly problem: (tokens: readonly string[], reason: FixProblem["reason"]) => void;
+  /** Whether a fix gives, or takes away, the unit at a path. */
+  readonly has: (tokens: readonly string[]) => boolean;
+  readonly problem: (tokens: readonly string[], reason: FixProblem["reason"], currency?: string) => void;
 }
 
 /** What to say about single fields, or nothing when there is nothing to say. A unit that `refuses` is reported and left out. */
@@ -194,7 +246,7 @@ function notes(fields: readonly string[], fixOf: (name: string) => Fix | undefin
   return said.length ? Object.fromEntries(said) : undefined;
 }
 
-function describeRows(rows: readonly Row[], tokens: readonly string[], outer: unknown, fixing: Fixing): DataDescriptor[] {
+function describeRows(rows: readonly Row[], tokens: readonly string[], outer: unknown, scale: Scale, fixing: Fixing): DataDescriptor[] {
   const path = formatPointer(tokens);
   const whole = fixing.of(tokens) || undefined;
   const fixes = new Map<string, Fix | undefined>();
@@ -224,10 +276,11 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const [code] = codes;
   const [rowUnit] = units;
   const currency = isCode(code) ? code : undefined;
+  const unsure = !(rows.some((r) => currencyIn(r, undefined) !== undefined) ? scaleOf(rows, currency, tokens, fixing.has) : scale).known;
   // One unit over rows that name several would be wrong for some of them, so the fix waits and says so.
   const mixed = codes.size > 1 || units.size > 1;
   // A currency its amounts already carry as a sign is not said again.
-  const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency) === currency) ? false : undefined);
+  const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency) === currency && !(unsure && borrowed(f.name, currency))) ? false : undefined);
   const short = endings(all.map((f) => f.name));
   const fixed = notes(
     all.map((f) => f.name),
@@ -269,6 +322,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const unit = (name: string) => {
     const said = (fixOf(name) || undefined)?.unit;
     if (said !== undefined) return said ?? undefined;
+    if (unsure && borrowed(name, currency)) return void fixing.problem([...tokens, "*", name], "cents-or-whole", currency);
     const guess = unitOf(name, currency) ?? beside;
     return unclear(guess, rows.map((r) => r[name]).filter((v) => v != null)) ? undefined : guess;
   };
@@ -335,6 +389,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
  */
 export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (problem: FixProblem) => void): DataDescriptor[] {
   const used = new Set<string>();
+  const said = new Set<string>();
   const fixing: Fixing = {
     of: (tokens) => {
       const path = formatPointer(tokens);
@@ -342,16 +397,25 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       used.add(path);
       return fixes[path];
     },
-    problem: (tokens, reason) => onProblem?.({ path: formatPointer(tokens), reason }),
+    has: (tokens) => {
+      const fix = Object.hasOwn(fixes, formatPointer(tokens)) ? fixes[formatPointer(tokens)] : undefined;
+      return fix === false || fix?.unit !== undefined;
+    },
+    problem: (tokens, reason, currency) => {
+      const path = formatPointer(tokens);
+      if (said.has(`${reason} ${path}`)) return;
+      said.add(`${reason} ${path}`);
+      onProblem?.(defined({ path, reason, currency }) as FixProblem);
+    },
   };
   const out: DataDescriptor[] = [];
   let figures = 0;
   let visits = 0;
-  const walk = (value: unknown, tokens: readonly string[], outer: unknown): void => {
+  const walk = (value: unknown, tokens: readonly string[], outer: unknown, inherited: Scale): void => {
     if (tokens.length > MAX_DEPTH || out.length >= MAX_DESCRIPTORS || ++visits > MAX_VISITS) return;
     if (tokens.length > 0 && fixing.of(tokens) === false) return;
     if (Array.isArray(value)) {
-      if (value.length > 0 && value.every(isPlainObject)) out.push(...describeRows(value as readonly Row[], tokens, outer, fixing));
+      if (value.length > 0 && value.every(isPlainObject)) out.push(...describeRows(value as readonly Row[], tokens, outer, inherited, fixing));
       return;
     }
     if (!isPlainObject(value)) {
@@ -360,6 +424,10 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     }
     const around = currencyIn(value, outer);
     const currency = isCode(around) ? around : undefined;
+    const declares = currencyIn(value, undefined) !== undefined;
+    const scale = declares ? scaleOf(value, currency, tokens, fixing.has) : inherited;
+    // While its amounts carry no sign, the code beside them is said for itself.
+    const unsaid = declares && scale.open;
     const at = (k: string) => fixing.of([...tokens, k]);
     const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
     const nested = entries.filter(([k, v]) => typeof v === "object" && v !== null && !isPaging(k, v));
@@ -368,27 +436,34 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     // A request that worked goes without saying. One that failed does not. And a page may be "/home".
     const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
     // A currency that cannot be used is still a fact about the amount beside it.
-    const facts = entries.filter((e) => e[1] !== null && typeof e[1] !== "object" && !(isCurrencyField(e[0]) && isCode(e[1])) && !(nested.length > 0 && fetched(e)));
+    const facts = entries.filter((e) => e[1] !== null && typeof e[1] !== "object" && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !(nested.length > 0 && fetched(e)));
     const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
     const own = nameOf(tokens);
-    if (numbers.length > 0 && numbers.length === facts.length && !empty && figures + numbers.length <= DEFAULT_COMPOSE_BUDGETS.maxKpis) {
+    /** Whether the amount needs its unit from a fix. Says so when there is none. */
+    const unknown = (k: string) => {
+      if (scale.known || !borrowed(k, currency) || (at(k) || undefined)?.unit !== undefined) return false;
+      fixing.problem([...tokens, k], "cents-or-whole", currency);
+      return true;
+    };
+    if (numbers.length > 0 && numbers.length === facts.length - +unsaid && !empty && figures + numbers.length <= DEFAULT_COMPOSE_BUDGETS.maxKpis) {
       figures += numbers.length;
       for (const [k] of numbers) {
         const fix = at(k) || undefined;
-        const guess = unitOf(k, currency);
+        const guess = unknown(k) ? undefined : unitOf(k, currency);
         const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || fix?.label !== undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
+      if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : humanize(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
     } else if (facts.length > 0) {
-      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency && (at(k) || undefined)?.unit !== null);
+      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : humanize(own)), fields: notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason)), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
-    for (const [k, v] of nested) walk(v, [...tokens, k], around);
+    for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);
   };
-  walk(data, [], undefined);
+  walk(data, [], undefined, SETTLED);
   for (const path of Object.keys(fixes)) if (!used.has(path)) onProblem?.({ path, reason: "nothing-there" });
   return out.slice(0, MAX_DESCRIPTORS);
 }
@@ -401,15 +476,17 @@ export type ToolDescriptions = Readonly<Record<string, readonly DataDescriptor[]
  * trusted are in the message's data, so only those are described. When a call repeats a label of
  * an earlier one, all of its labels are numbered: "Revenue (2)". Its `factId`s are numbered with them,
  * so that a second answer is not taken for the first one said again.
+ *
+ * `onProblem` is told what `describeData` would tell it, and the tool. Its paths are from the tool's own output, as fixes are.
  */
-export function toolDescriptors(message: { readonly parts?: readonly Part[]; readonly data?: JsonValue }, tools: ToolDescriptions): DataDescriptor[] {
+export function toolDescriptors(message: { readonly parts?: readonly Part[]; readonly data?: JsonValue }, tools: ToolDescriptions, onProblem?: (problem: FixProblem, toolName: string) => void): DataDescriptor[] {
   const used = new Map<string, number>();
   return (message.parts ?? []).flatMap((part) => {
     if (part.type !== "tool" || part.dataPath === undefined || !Object.hasOwn(tools, part.toolName)) return [];
     const said = tools[part.toolName]!;
     const at = part.dataPath;
     const output = resolvePointer(message.data, at);
-    const list = Array.isArray(said) ? (said as readonly DataDescriptor[]) : describeData(output.state === "present" ? output.value : undefined, said === "auto" ? {} : (said as Fixes));
+    const list = Array.isArray(said) ? (said as readonly DataDescriptor[]) : describeData(output.state === "present" ? output.value : undefined, said === "auto" ? {} : (said as Fixes), (problem) => onProblem?.(problem, part.toolName));
     // Without a label or a path of its own, a part would be named after the end of its path here: the call's id.
     const labels = list.map((d) => d.label ?? (d.path.split("/").at(-1) || humanize(part.toolName)));
     const nth = 1 + Math.max(0, ...labels.map((l) => used.get(l) ?? 0));
