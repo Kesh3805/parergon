@@ -9,7 +9,7 @@
 import { calculate } from "@parergon/core";
 import { createElement, Fragment, Suspense, type ComponentType, type ReactNode } from "react";
 import { useStreaming } from "../streaming.js";
-import { DataTable, Pick, pickedOf } from "../charts/index.js";
+import { ChartFrame, choiceOf, DataTable, named, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { motionKit } from "../motion.js";
 import type { ComponentRenderProps } from "../types.js";
@@ -25,7 +25,7 @@ let loading: Promise<void> | undefined;
 /** Loads how these components are drawn, and never rejects: a component that needs them says so itself. The provider calls it as it mounts. */
 export const loadDynamicParts = (): Promise<void> =>
   (loading ??= import("./dynamic-parts.js").then(
-    (m) => void (parts = m.default([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming])),
+    (m) => void (parts = m.default([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming, ChartFrame, choiceOf, named])),
     (error: unknown) => {
       failed = error;
       // The next one asked for tries again.
@@ -92,6 +92,18 @@ function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly
         <div><div className="prg-gauge-label">{p.label}</div>{p.max ? <div className="prg-gauge-max">{"\u00a0"}</div> : null}</div>
       </div>
     );
+  // The figures are here from the start, as a chart's are: only the ring comes later.
+  if (name === "DonutChart")
+    return (
+      <figure className="prg-chart" data-parts="" {...held}>
+        <figcaption className="prg-chart-title">{p.title}</figcaption>
+        <div className="prg-chart-main">
+          <div className="prg-plot"><svg viewBox="0 0 1 1" /></div>
+          <ul className="prg-parts">{rows(rowsOf(p.data), (row) => <>{span("part-name", formatLabel(row[p.label]))}{span("part-value", typeof row[p.value] === "number" ? formatNumber(row[p.value] as number, p.unit, true) : null)}</>)}</ul>
+        </div>
+      </figure>
+    );
+  if (name === "Sparkline") return <span className="prg-sparkline" {...held}>{span("sparkline-label", p.label)}<svg width="104" height="24" /></span>;
   if (name === "Steps")
     return (
       <Titled kind="steps" title={p.title} idPrefix="">

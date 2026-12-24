@@ -107,6 +107,7 @@ readResult(result).reasons;
 | `one-row`, `too-many-figures`, `too-many-rows` | A line needs two rows and at most three axes. Bars hold 12 rows |
 | `units-unknown` | Give the figures their units |
 | `second-unit`, `mixed-currencies` | The rows name another unit, or several currencies. Split them |
+| `rows-say-more` | Nothing: the rows hold sentences, or several figures to compare, and bars would show one of them |
 | `holds-its-total` | Take the total out of the rows |
 | `nothing-names-a-row` | No text field is different in every row |
 | `asked` | You gave `table: true` |
@@ -128,6 +129,7 @@ A descriptor says what one part of your data is. From a list of them, fixed rule
 | `time` | The date field, and how far apart the dates are |
 | `measures`, `dimensions` | Which fields are figures, and which are names |
 | `key` | The field that tells rows apart |
+| `group` | The field that rows next to each other share, such as a day. It is said once over them |
 | `whole` | `false` when the rows are not parts of one total, as prices are not. They are then never a donut |
 | `factId` | Two parts with the same one are the same fact, so it is shown once |
 | `provenance` | The source, and its date |
@@ -139,13 +141,23 @@ A descriptor says what one part of your data is. From a list of them, fixed rule
 | One or a few figures | KPIs |
 | Figures over time, in order | A line chart |
 | Figures for a handful of names | Bars, or a donut for parts of a whole |
-| Many rows or many fields | A table |
+| Many rows, many fields, or sentences | A table |
 | One thing with several fields | A list of labels and values |
 | Items that can be done | A checklist or a timeline |
 
-A line needs `time`. Several figures in one chart need a `unit` they share; one figure on its own does not. Two to six names with one figure that has a unit and is never negative become a donut. If they do not add up to anything, as prices and averages do not, set `whole: false` and they become bars. KPIs come first, and anything marked `evidence` comes after. One figure followed by charts in the same unit shares a card with them. Bars that show every column have no table under them, since the chart's Data view has it.
+A line needs `time`. Several figures in one chart need a `unit` they share; one figure on its own does not. Two to six names with one figure that has a unit and is never negative become a donut. If they do not add up to anything, as prices and averages do not, set `whole: false` and they become bars. One figure followed by charts in the same unit shares a card with them. Bars that show every column have no table under them, since the chart's Data view has it.
 
 Rows sorted newest first are drawn oldest first. If dates are in no order, or units are mixed, it shows a table rather than a chart that could mislead. If nothing fits, you get the text alone.
+
+## How it is arranged
+
+- The first paragraph of your text leads. Figures and charts follow it, and the rest of the words come after them. Text that opens with a list, a table or code goes after the figures.
+- KPIs come before charts and tables. Facts about the answer stand beside it on a wide screen, and after it on a phone.
+- Two small tables or lists share a row where there is room.
+- Data marked `evidence` comes last. When all of it is evidence, it follows all the words.
+- Rows compared on several things, or holding sentences, are one table that wraps. Bars would show only one of the things.
+- A value that rows next to each other share, such as a day, heads them once. A last row called "Total" stands apart.
+- A count that only says how many rows are shown is left out.
 
 The rules look at the shape of your data: types, order, signs and repeats. They do not judge whether a figure is good or bad. The same data gives the same answer every time.
 

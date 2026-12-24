@@ -27,6 +27,6 @@
   },
   "expected": {
     "intent": "EXPLAIN",
-    "nodeTypes": ["Section", "BarChart"]
+    "nodeTypes": ["BarChart"]
   }
 }

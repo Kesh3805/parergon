@@ -69,7 +69,7 @@ const Picks = lazy(() => import("./picks.js").catch(() => ({ default: () => null
  * A chart's marks by the value that names each, and which is chosen. A mark with no name, or a name two
  * marks share, cannot be pressed: nothing could say which was meant. It still follows the selection.
  */
-const choiceOf = (state: ComponentRenderProps["state"], key: string | undefined, names: readonly unknown[]): Choice => {
+export const choiceOf = (state: ComponentRenderProps["state"], key: string | undefined, names: readonly unknown[]): Choice => {
   const ids = names.map(String);
   const picked = pickedOf(state, key);
   return {
@@ -81,7 +81,7 @@ const choiceOf = (state: ComponentRenderProps["state"], key: string | undefined,
   };
 };
 /** A mark's name in a legend: a toggle where the mark can be chosen. */
-const named = (text: string, i: number, choice: Choice | undefined) => (choice?.can(i) ? <Pick on={choice.ids[i] === choice.picked} set={() => choice.set(i)} text={text} /> : text);
+export const named = (text: string, i: number, choice: Choice | undefined) => (choice?.can(i) ? <Pick on={choice.ids[i] === choice.picked} set={() => choice.set(i)} text={text} /> : text);
 const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): number[] => rows.flatMap((r) => keys.map((k) => r[k]).filter(isValue));
 
 /** `unit` is one for every figure, or one for each column. */
@@ -198,7 +198,7 @@ interface ChartFrameProps {
   readonly choice: Choice;
 }
 
-function ChartFrame({ title, summary, table, parts, rest = "hover", draw, choice }: ChartFrameProps) {
+export function ChartFrame({ title, summary, table, parts, rest = "hover", draw, choice }: ChartFrameProps) {
   const id = useId();
   const plot = useRef<HTMLDivElement>(null);
   const width = useWidth(plot);
@@ -512,91 +512,5 @@ export function BarChart({ props, state }: ComponentRenderProps<XYProps>) {
         return { body, readout: { xs, title: (i) => readAt(props, rows[i]!), items: (i) => readItems(props, rows[i]!), bottom: s.bottom, labelled: labelled && !cut } };
       }}
     />
-  );
-}
-
-export function DonutChart({ props, state }: ComponentRenderProps<{ title: string; data: unknown; label: string; value: string; unit?: string; selectKey?: string }>) {
-  const rows = rowsOf(props.data);
-  const choice = choiceOf(state, props.selectKey, rows.map((r) => r[props.label]));
-  const vals = rows.map((r) => r[props.value]);
-  const valid = vals.every((v) => isValue(v) && v >= 0) && rows.length > 0 && rows.length <= SERIES;
-  const total = valid ? (vals as number[]).reduce((a, b) => a + b, 0) : 0;
-  const why = valid && total > 0 ? undefined : rows.length > SERIES ? "there are too many parts to tell apart" : "these are not parts of a whole";
-  const table = <DataTable why={why} rows={rows} columns={[props.label, props.value]} caption={props.title} unit={props.unit} />;
-  // Never force a pie when parts don't form a whole (PRD §8): fall back to the table.
-  if (why) return <figure className="prg-chart">{table}</figure>;
-  const names = rows.map((r) => formatLabel(r[props.label]));
-  const tenths = (vals as number[]).map((v) => ((100 * v) / total).toFixed(1));
-  // Whole percentages stay whole; otherwise all of them keep one decimal, so they line up.
-  const shares = tenths.map((v) => `${tenths.every((s) => s.endsWith(".0")) ? v.slice(0, -2) : v}%`);
-  return (
-    <ChartFrame
-      title={props.title}
-      summary={`Donut chart, total ${formatNumber(total, props.unit)}: ${names.map((n, i) => `${n} ${shares[i]}`).join(", ")}.`}
-      table={table}
-      choice={choice}
-      parts={
-        <ul className="prg-parts" aria-label="Legend">
-          {names.map((name, i) => (
-            <li key={i} data-picked={choice.ids[i] === choice.picked || undefined}>
-              <span className="prg-swatch" data-series={i} aria-hidden="true" />
-              <span className="prg-part-name">{named(name, i, choice)}</span>
-              <span className="prg-part-value">{formatNumber((vals as number[])[i]!, props.unit, true)}</span>
-              <span className="prg-legend-value">{shares[i]}</span>
-            </li>
-          ))}
-        </ul>
-      }
-      draw={(width, height) => {
-        const cx = width / 2;
-        const cy = height / 2;
-        const r = height / 2 - 1;
-        const inner = r * 0.78;
-        // A hairline of air between slices, whatever the page behind them looks like.
-        const air = (vals as number[]).filter((v) => v > 0).length > 1 ? 1.5 / (2 * Math.PI * r) : 0;
-        const p = (turn: number, rr: number) => `${(cx + rr * Math.sin(turn * 2 * Math.PI)).toFixed(2)},${(cy - rr * Math.cos(turn * 2 * Math.PI)).toFixed(2)}`;
-        // Each edge is two half-arcs: one arc cannot draw a full ring, whose ends coincide.
-        const arc = (from: number, to: number, rr: number, sweep: 0 | 1) => `A${rr},${rr} 0 0 ${sweep} ${p((from + to) / 2, rr)}A${rr},${rr} 0 0 ${sweep} ${p(to, rr)}`;
-        let turn = 0;
-        const body = (
-          <>
-            <g className="prg-ring">
-            {(vals as number[]).map((v, i) => {
-              const start = turn;
-              const end = (turn += v / total);
-              if (v === 0) return null;
-              const trim = Math.min(air, (end - start) / 4);
-              const from = start + trim;
-              const to = end - trim;
-              return <path key={i} d={`M${p(from, r)}${arc(from, to, r, 1)}L${p(to, inner)}${arc(to, from, inner, 0)}Z`} className="prg-slice" data-series={i} data-picked={choice.ids[i] === choice.picked || undefined} />;
-            })}
-            </g>
-            <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className="prg-donut-total" fontSize={Math.round(width * 0.15)} aria-hidden="true">
-              {formatNumber(total, props.unit, true)}
-            </text>
-          </>
-        );
-        return { body };
-      }}
-    />
-  );
-}
-
-export function Sparkline({ props }: ComponentRenderProps<{ label: string; data: unknown; y: string; unit?: string }>) {
-  const vals = numbers(rowsOf(props.data), [props.y]);
-  if (vals.length < 2) return <span className="prg-sparkline">{props.label}: {vals.length === 1 ? formatNumber(vals[0]!, props.unit) : "—"}</span>;
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  const d = vals.map((v, i) => `${i === 0 ? "M" : "L"}${((i / (vals.length - 1)) * 100).toFixed(1)},${(22 - ((v - lo) / (hi - lo || 1)) * 20).toFixed(1)}`).join("");
-  const label = `${props.label}: ${formatNumber(vals[0]!, props.unit)} to ${formatNumber(vals[vals.length - 1]!, props.unit)}`;
-  return (
-    <span className="prg-sparkline">
-      <span className="prg-sparkline-label">{props.label}</span>
-      <svg viewBox="0 0 104 24" width="104" height="24" role="img" aria-label={label}>
-        <path d={d} className="prg-series" data-series={0} fill="none" />
-        <circle className="prg-dot" data-series={0} cx={100} cy={(22 - ((vals[vals.length - 1]! - lo) / (hi - lo || 1)) * 20).toFixed(1)} r={2.5} />
-      </svg>
-      <span className="prg-sparkline-value">{formatNumber(vals[vals.length - 1]!, props.unit)}</span>
-    </span>
   );
 }

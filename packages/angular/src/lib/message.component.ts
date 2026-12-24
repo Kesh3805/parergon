@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, forwardRef, inject, input, output, signal, untracked, type Signal } from "@angular/core";
-import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Part, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
+import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, placeSurface, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
 import { brandStyle, type Brand } from "@parergon/core/brand";
 import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
 import { Arrival } from "./arrival.js";
@@ -231,12 +231,7 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext
     const m = this.given();
     const surface = this.composed()?.surface;
     if (!m || !surface) return m;
-    const part: Part = { type: "surface", id: surface.id, surface };
-    // An answer made of figures opens with them: below the text, every new line would push them down.
-    const leads = this.descriptors()!.some((d) => d.role !== "evidence");
-    // What was refused stood between the parts, which have all moved down one.
-    const refused = (m.refused ?? []).map((r) => ({ ...r, at: r.at + +leads }));
-    return { ...m, refused, parts: leads ? [part, ...m.parts] : [...m.parts, part] };
+    return placeSurface(m, surface, this.descriptors()!);
   });
 
   /** A store with nothing for this message yet is an answer still on its way. */

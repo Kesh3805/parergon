@@ -246,7 +246,7 @@ describe("compose", () => {
       surfaceId: "chart-1",
     });
     expect(trend.surface!.id).toBe("chart-1");
-    expect(trend.surface!.nodes["d0.line"]!.props).toEqual({ title: "S", data: { path: "/s" }, x: "t", y: ["v", "w"], unit: "ms" });
+    expect(trend.surface!.nodes["d0.line"]!.props).toEqual({ title: "S", data: { path: "/s" }, x: "t", y: ["v", "w"], unit: "ms", labels: ["V", "W"] });
 
     const breakdown = compose({ messageId: "m", data: { b: [{ k: "a", v: 1 }, { k: "b", v: 2 }] }, descriptors: [{ path: "/b", kind: "table", label: "B", key: "k", unit: "%" }] });
     expect(breakdown.surface!.nodes["d0.donut"]!.props).toEqual({ title: "B", data: { path: "/b" }, label: "k", value: "v", unit: "%" });

@@ -1,0 +1,5 @@
+html { background: #fff; }
+html[data-theme="dark"] { background: #1b1b1a; }
+body { margin: 0; font: 16px/1.55 system-ui, sans-serif; }
+#root { padding: 24px 24px 32px; }
+@media (max-width: 480px) { #root { padding-inline: 16px; } }

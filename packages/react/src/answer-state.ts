@@ -7,6 +7,7 @@ import {
   DEFAULT_LIMITS,
   messageFromText,
   normalizeMessage,
+  placeSurface,
   type DataAnnotations,
   type DataDescriptor,
   type Diagnostic,
@@ -16,7 +17,6 @@ import {
   type JsonValue,
   type Message,
   type NormalizedMessageInput,
-  type Part,
   type Surface,
   type Policy,
   type Registry,
@@ -134,12 +134,7 @@ function useAutoSurface(message: Message | undefined, mode: ParergonMode, descri
   );
   return useMemo(() => {
     if (!message || !composed?.surface) return { message, diagnostics: composed?.diagnostics ?? NO_DIAGNOSTICS };
-    const part: Part = { type: "surface", id: composed.surface.id, surface: composed.surface };
-    // An answer made of figures opens with them: below the text, every new line would push them down.
-    const leads = descriptors!.some((d) => d.role !== "evidence");
-    // What was refused stood between the parts, which have all moved down one.
-    const refused = (message.refused ?? []).map((r) => ({ ...r, at: r.at + +leads }));
-    return { message: { ...message, refused, parts: leads ? [part, ...message.parts] : [...message.parts, part] }, diagnostics: composed.diagnostics };
+    return { message: placeSurface(message, composed.surface, descriptors!), diagnostics: composed.diagnostics };
   }, [message, composed, descriptors]);
 }
 

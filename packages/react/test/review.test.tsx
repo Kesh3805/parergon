@@ -47,7 +47,9 @@ it("names every bar, however long the names are", () => {
   expect([...container.querySelectorAll(".prg-axes text.prg-tick")].map((t) => t.textContent!.slice(0, 5))).toEqual(["North", "Conto", "Fabri", "Adven"]);
 });
 
-it("opens with the figures when they are the answer", () => {
-  const { container } = render(<ParergonProvider><ParergonMessage message={{ id: "m", parts: [{ type: "text", id: "t", text: "Three are late." }] }} data={{ late: 3 }} descriptors={[{ path: "/late", kind: "metric", label: "Late orders" }]} /></ParergonProvider>);
-  expect(container.textContent!.indexOf("Late orders")).toBeLessThan(container.textContent!.indexOf("Three are late."));
+it("opens with the answer in a sentence, then the figures, then the rest of the words", () => {
+  const { container } = render(<ParergonProvider><ParergonMessage message={{ id: "m", parts: [{ type: "text", id: "t", text: "Three are late.\n\nThe oldest is a week over." }] }} data={{ late: 3 }} descriptors={[{ path: "/late", kind: "metric", label: "Late orders" }]} /></ParergonProvider>);
+  const at = ["Three are late.", "Late orders", "The oldest is"].map((words) => container.textContent!.indexOf(words));
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  expect(at[0]).toBeGreaterThanOrEqual(0);
 });

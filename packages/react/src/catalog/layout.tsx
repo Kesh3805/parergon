@@ -22,10 +22,10 @@ function Row({ props, children }: P<{ gap?: "sm" | "md" | "lg"; align?: "start" 
   );
 }
 
-function Grid({ props, children }: P<{ columns?: number }>) {
+function Grid({ props, children }: P<{ columns?: number; lead?: boolean }>) {
   const columns = Math.min(Math.max(Math.round(props.columns ?? 0), 0), 6);
   return (
-    <div className="prg-grid" data-columns={columns || undefined} style={columns ? ({ "--prg-columns": columns } as CSSProperties) : undefined}>
+    <div className="prg-grid" data-columns={columns || undefined} data-lead={props.lead || undefined} style={columns ? ({ "--prg-columns": columns } as CSSProperties) : undefined}>
       {children}
     </div>
   );
@@ -130,7 +130,7 @@ const container = (type: string, schema: ReturnType<typeof s.object>, component:
 export const layoutEntries: Record<string, CatalogEntry<never>> = {
   Stack: container("Stack", s.object({ gap: gap() }), Stack),
   Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional(), justify: s.literal("start", "center", "end", "between").optional() }), Row),
-  Grid: container("Grid", s.object({ columns: s.number().optional() }), Grid),
+  Grid: container("Grid", s.object({ columns: s.number().optional(), lead: s.boolean().optional() }), Grid),
   Card: container("Card", s.object({ title: s.string().optional() }), Card),
   Section: container("Section", s.object({ title: s.string().optional() }), Section),
   Tabs: {

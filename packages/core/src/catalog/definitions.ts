@@ -28,7 +28,7 @@ export const standardDefinitions = {
   CodeBlock: { type: "CodeBlock", role: "text", props: s.object({ code: s.string(), language: s.string().optional(), title: s.string().optional() }), bindable: ["code"] },
   Stack: container("Stack", s.object({ gap: gap() })),
   Row: container("Row", s.object({ gap: gap(), align: s.literal("start", "center", "end").optional(), justify: s.literal("start", "center", "end", "between").optional() })),
-  Grid: container("Grid", s.object({ columns: s.number().optional() })),
+  Grid: container("Grid", s.object({ columns: s.number().optional(), lead: s.boolean().optional() })),
   Card: container("Card", s.object({ title: s.string().optional() })),
   Section: container("Section", s.object({ title: s.string().optional() })),
   Tabs: { type: "Tabs", role: "layout", props: s.object({ labels: s.array(s.string()), stateKey: s.string().optional(), defaultValue: s.number().optional() }), children: "any" },
@@ -45,7 +45,7 @@ export const standardDefinitions = {
   Table: {
     type: "Table",
     role: "data",
-    props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), ...pick }),
+    props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
     bindable: ["rows", "defaultSelected"],
     requiresBinding: ["rows"],
     a11y: { nameProp: "caption" },

@@ -1,5 +1,5 @@
 {
-  "description": "Evidence-role data goes in a Section titled Evidence after the answer",
+  "description": "Evidence-role data follows the answer; one table of it says what it is by itself",
   "input": {
     "messageId": "m-11-evidence-section",
     "data": {
@@ -37,7 +37,6 @@
     "nodeTypes": [
       "Stack",
       "Kpi",
-      "Section",
       "Table"
     ]
   }

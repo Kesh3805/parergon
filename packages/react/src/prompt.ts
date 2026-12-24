@@ -28,14 +28,14 @@ const USES: { readonly [type: string]: string } = {
   CodeBlock: "Code to read or copy.",
   Stack: "Children one under the other.",
   Row: "Small children side by side, such as buttons.",
-  Grid: "Children in equal columns. For two to four Kpis.",
+  Grid: "Children in equal columns. For two to four Kpis. lead true: the first child is the answer and takes most of the width, the second is facts about it, beside it.",
   Card: "One story on one card: a figure, its chart and its control together.",
   Section: "A titled group without a border.",
   Tabs: "One child shown at a time. labels: one for each child, in order.",
   Accordion: "Detail that stays closed until asked for.",
   Divider: "A line between groups.",
   Kpi: "One figure. delta: how much it changed. goodWhen down: less is better.",
-  Table: "Rows to look things up in. align end for numbers.",
+  Table: "Rows to look things up in, or to compare on several things. align end for numbers. groupBy: a field that rows next to each other share, such as a day, said once over them.",
   KeyValue: "The fields of one record, as a list.",
   Progress: "How far along something is. Leave max out when value is a percentage.",
   LineChart: "Change over time. x: the field with the date. y: the fields to draw, all in one unit.",
@@ -62,7 +62,7 @@ const USES: { readonly [type: string]: string } = {
 
 /** Props that hold the name of a field in the rows, not a value. Every `key` in a list of columns is one too. */
 const FIELDS: { readonly [type: string]: readonly string[] } = {
-  Table: ["rowKey"],
+  Table: ["rowKey", "groupBy"],
   LineChart: ["x", "y"],
   BarChart: ["x", "y"],
   DonutChart: ["label", "value"],
@@ -280,7 +280,8 @@ The app holds the data and fills in every figure. You are told what things are c
     `# What to show
 - Answer the question first, with the one component that fits it best. Most answers need one to three.
 - Choose a card made for the thing asked about before a general one, and a chart before a table.
-${has("Statement") ? "- Asked for a sentence or a summary with numbers in it, use Statement.\n" : ""}- Do not show the same data twice, nor two units in one chart: visits and revenue are two charts.
+${has("Statement") ? "- Asked for a sentence or a summary with numbers in it, use Statement.\n" : ""}- Things compared on several measures are one table, not a chart of one of them.
+- Do not show the same data twice, nor two units in one chart: visits and revenue are two charts.
 - When the question needs a judgement, such as best or on track, say what you went by. Name a thing by what was measured: "Lowest cost", not "Best".
 - If the data holds only part of the answer, or the rows behind it, show those and say what is missing. Only when nothing in it helps, say so and leave "show" out.`,
     control && holds("stateKey")

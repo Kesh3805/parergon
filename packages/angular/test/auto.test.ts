@@ -18,6 +18,9 @@ const results: Record<string, unknown> = {
   "a record": { customer: { name: "Ada", plan: "Team", seats: 12, since: "2024-02-01" } },
   "a checklist": { tasks: [{ title: "Book", done: true }, { title: "Pay", done: false }] },
   "a timeline": { events: [{ title: "Kick-off", date: "2026-10-12" }, { title: "Review", date: "2026-11-02" }] },
+  "rows under a day they share, with sentences in them": { plan: rows(6, (i) => ({ day: `Day ${1 + Math.floor(i / 3)}`, time: `1${i}:00`, what: "Walk along the river to the old bridge, then on to the market" })) },
+  "facts beside a trend": { city: "Lisbon", country: "Portugal", days: rows(5, (i) => ({ date: `2026-05-0${i + 1}`, high: 20 + i })) },
+  "a budget with its total": { budget: [{ item: "Rent", cost: 900 }, { item: "Food", cost: 300 }, { item: "Travel", cost: 100 }, { item: "Total", cost: 1300 }] },
   "nothing to show": {},
   "an empty list": { orders: [] },
   "several things": { total: 40, months: rows(4, (i) => ({ month: `2026-0${i + 1}`, a: i, b: 9 - i })), tasks: [{ title: "Book", done: true }] },
@@ -54,11 +57,12 @@ it("a nested result is opened and a wrong guess corrected, as in React", async (
   want.unmount();
 });
 
-it("figures lead and evidence follows; a gap keeps its place", async () => {
+it("the sentence leads, figures follow it, and evidence follows all the words; a gap keeps its place", async () => {
   const data = { total: 5, log: [{ at: "a", n: 1 }] };
-  const lead = await both({ message: "Words.", data, descriptors: [{ path: "/total", kind: "metric", label: "Total" }] });
+  const lead = await both({ message: "Words.\n\nMore of them.", data, descriptors: [{ path: "/total", kind: "metric", label: "Total" }] });
   lead.compare();
-  expect(lead.el.firstElementChild!.className).toBe("prg-surface");
+  expect([...lead.el.children].findIndex((c) => c.className === "prg-surface")).toBe(1);
+  expect(lead.el.children).toHaveLength(3);
   const after = await both({ message: "Words.", data, descriptors: [{ path: "/log", kind: "table", label: "Log", role: "evidence" }] });
   after.compare();
   expect(after.el.lastElementChild!.className).toBe("prg-surface");

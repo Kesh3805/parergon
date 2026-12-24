@@ -79,7 +79,7 @@ describe("describeData", () => {
     expect(describeData(shops)[0]).not.toHaveProperty("unit");
     expect(describeData({ currency: "USD", shops })).toMatchObject([{ unit: "USD", measures: ["revenue"] }]);
     // The euro sign is on nothing, so the code says it.
-    expect(drawn({ currency: "EUR", shops })).toEqual(["KeyValue", "Table"]);
+    expect(drawn({ currency: "EUR", shops })).toEqual(["Table", "KeyValue"]);
   });
 
   it("puts no sign on whole amounts beside a currency, which may be cents, and asks", () => {
@@ -212,7 +212,7 @@ describe("describeData", () => {
 
   it("one thing is a record, and an id is not a figure", () => {
     const order = { orderId: 81, status: "shipped", total: 52.5, currency: "USD", items: [{ name: "Tent", price: 52.5, quantity: 1 }] };
-    expect(drawn(order)).toEqual(["KeyValue", "Table"]);
+    expect(drawn(order)).toEqual(["Table", "KeyValue"]);
     const fields = Object.values(compose({ messageId: "m", data: order, descriptors: describeData(order) }).surface!.nodes).find((n) => n.type === "KeyValue")!.props!["fields"];
     expect(fields).toContainEqual({ key: "total", label: "Total", unit: "USD" });
     expect(fields).toContainEqual({ key: "orderId", label: "Order ID" });

@@ -51,6 +51,7 @@ describe("readResult", () => {
     ["bars", "units-unknown", [{ shop: "A", orders: 5, staff: 2 }, { shop: "B", orders: 7, staff: 3 }]],
     ["bars", "holds-its-total", [{ shop: "A", orders: 5 }, { shop: "B", orders: 7 }, { shop: "Total", orders: 12 }]],
     ["bars", "nothing-names-a-row", [{ shop: "A", orders: 5 }, { shop: "A", orders: 7 }]],
+    ["bars", "rows-say-more", [{ car: "A", price_usd: 5.5, range: 300, doors: 4 }, { car: "B", price_usd: 7, range: 340, doors: 2 }]],
     ["bars", "too-many-rows", Array.from({ length: 13 }, (_, i) => ({ shop: `Shop ${i}`, orders: i * i + 3 }))],
   ])("no %s: %s", (not, because, rows) => {
     const { data, descriptors, reasons } = readResult(rows);

@@ -16,11 +16,12 @@ import { table } from "./view.js";
       <tbody #body>
         @for (r of t.rows; track r.key) {
           @let on = r.pick !== undefined && r.pick === picked();
-          <tr [attr.data-picked]="on || null">
+          @if (r.head) {<tr class="prg-group"><th scope="colgroup" [attr.colspan]="t.head.length"><span>{{ r.head }}</span></th></tr>}
+          <tr [attr.data-picked]="on || null" [attr.data-total]="r.total || null">
             @for (c of r.cells; track c.key; let first = $first) {
               @if (first) {
-                <th scope="row" [attr.data-align]="c.align">@if (r.pick !== undefined && selectKey()) {<button type="button" class="prg-pick" [attr.aria-pressed]="on" (click)="pick.emit(on ? null : r.pick!)">{{ c.text }}</button>} @else {{{ c.text }}}</th>
-              } @else { <td [attr.data-align]="c.align">{{ c.text }}</td> }
+                <th scope="row" [attr.data-align]="c.align" [attr.data-long]="c.long || null">@if (r.pick !== undefined && selectKey()) {<button type="button" class="prg-pick" [attr.aria-pressed]="on" (click)="pick.emit(on ? null : r.pick!)">{{ c.text }}</button>} @else {{{ c.text }}}</th>
+              } @else { <td [attr.data-align]="c.align" [attr.data-long]="c.long || null">{{ c.text }}</td> }
             }
           </tr>
         } @empty {
@@ -41,7 +42,7 @@ export class PrgTable {
   constructor() {
     newRows(
       this.body,
-      computed(() => this.view().rows.map((r) => r.key)),
+      computed(() => this.view().rows.flatMap((r) => (r.head ? [`${r.key} head`, r.key] : [r.key]))),
     );
   }
 }

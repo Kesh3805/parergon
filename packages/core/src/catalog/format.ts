@@ -100,3 +100,14 @@ export function noRows(node: FrameNode, pointer: string, none: string): string {
   const state = stateOf(node, pointer);
   return state === "present" ? none : STATE_LABEL[state];
 }
+
+/** Words to be read, not a figure to be looked up: a cell of them wraps. */
+export const isLong = (text: string): boolean => text.length > 26;
+/** A last row that adds up the others is set apart from them. */
+export const isTotal = (text: string, last: boolean): boolean => last && /^((grand|sub)[ -]?)?total$/i.test(text);
+/** What stands over this row and those after it that share its value: said at the first of them only. */
+export function headOf(rows: readonly Record<string, unknown>[], i: number, by: { readonly key: string; readonly label: string; readonly unit?: string } | undefined): string | undefined {
+  if (!by || (i > 0 && rows[i]![by.key] === rows[i - 1]![by.key])) return undefined;
+  const value = rows[i]![by.key];
+  return typeof value === "number" ? `${by.label} ${value}` : formatField(by.key, value, by.unit);
+}

@@ -92,7 +92,7 @@ export class PrgFallback {
           }
           @case ("Grid") {
             @let cols = gridColumns();
-            <div class="prg-grid" [attr.data-columns]="cols || null" [style.--prg-columns]="cols || null">
+            <div class="prg-grid" [attr.data-columns]="cols || null" [attr.data-lead]="node()!.props['lead'] || null" [style.--prg-columns]="cols || null">
               <ng-container [ngTemplateOutlet]="children" />
             </div>
           }

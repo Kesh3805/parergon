@@ -253,6 +253,15 @@
   white-space: pre-wrap;
 }
 
+/* The answer in a sentence stands over what shows it. While it is written it has two lines of its own, so that it does not push the figures down word by word. */
+.prg-message[aria-busy="true"] > :is(.prg-markdown, .prg-plain):has(+ .prg-surface) {
+  min-height: 3.1em;
+}
+/* On a wide page words keep a length the eye can follow back. */
+.prg-message > .prg-markdown > :is(p, ul, ol, blockquote, h1, h2, h3, h4) {
+  max-width: 46rem;
+}
+
 /* Markdown */
 .prg-markdown > :first-child {
   margin-top: 0;
@@ -612,6 +621,58 @@
 .prg-table td[data-numeric] {
   text-align: end;
 }
+/* Words are read where they stand: they wrap in a column wide enough to read, and figures never do. */
+.prg-table :is(th, td)[data-long] {
+  min-width: 9.5rem;
+  white-space: normal;
+}
+@container prg (max-width: 559px) {
+  .prg-table :is(th, td)[data-long] {
+    min-width: 8rem;
+  }
+  .prg-table:has(td[data-long]) tbody th[scope="row"][data-align="start"] {
+    min-width: 5rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  /* A heading is no wider than it must be, so that more columns are in view. */
+  .prg-table thead th {
+    vertical-align: bottom;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+.prg-table tbody :is(th, td) {
+  vertical-align: top;
+}
+.prg-table:has(td[data-long]) tbody th[scope="row"][data-align="start"] {
+  font-weight: 600;
+}
+.prg-table:has(td[data-long]) :is(th, td)[data-align="end"]:first-child {
+  width: 1%;
+  color: var(--prg-muted);
+}
+/* What several rows share is said once, over them. */
+.prg-table .prg-group th {
+  padding-block: 18px 7px;
+  color: var(--prg-text);
+  font-size: var(--prg-size-0);
+  font-weight: 600;
+  white-space: normal;
+}
+.prg-table thead + tbody > .prg-group:first-child th {
+  padding-top: 12px;
+}
+.prg-table .prg-group span {
+  position: sticky;
+  inset-inline-start: var(--prg-pad);
+}
+/* The row that adds up the rest. */
+.prg-table tr[data-total] :is(th, td) {
+  border-top: 1px solid var(--prg-border);
+  padding-top: 11px;
+  font-weight: 600;
+}
 @media (hover: hover) {
   .prg-table tbody tr:hover td {
     background: color-mix(in srgb, var(--prg-text) 4%, transparent);
@@ -719,6 +780,40 @@
   .prg-grid[data-columns] {
     grid-template-columns: repeat(var(--prg-columns), minmax(0, 1fr));
   }
+}
+/* The answer has the width; the facts about it stand beside it in a narrow column, and after it where there is no room. */
+.prg-grid.prg-grid[data-lead] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--prg-space-4);
+}
+@container prg (min-width: 880px) {
+  .prg-grid.prg-grid[data-lead] {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 27%);
+  }
+}
+/* Two parts side by side: tables and lists need more room than charts do. */
+.prg-grid:has(> .prg-node > :is(.prg-scroll, .prg-timeline, .prg-checklist, .prg-chart, .prg-card)) {
+  gap: var(--prg-space-4);
+  align-items: start;
+}
+@container prg (max-width: 799px) {
+  .prg-grid.prg-grid:has(> .prg-node > :is(.prg-scroll, .prg-timeline, .prg-checklist)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container prg (min-width: 880px) and (max-width: 1179px) {
+  .prg-grid[data-lead] .prg-grid.prg-grid:has(> .prg-node > :is(.prg-scroll, .prg-timeline, .prg-checklist, .prg-chart)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On its own, a table or a chart is as wide as it can be read, not as wide as the page. */
+.prg-surface > .prg-node > :is(.prg-scroll, .prg-chart, .prg-keyvalue, .prg-card, .prg-checklist, .prg-timeline) {
+  max-width: 60rem;
+}
+/* A name and a figure or two stay within reach of each other. */
+.prg-surface > .prg-node > :is(.prg-keyvalue, .prg-scroll:not(:has(td[data-long], th:nth-child(4)))) {
+  max-width: 40rem;
 }
 /* A chart needs room to be read: charts sit side by side only when each still has a chart's width. */
 @container prg (max-width: 639px) {
@@ -1157,7 +1252,7 @@ p.prg-value-state {
 }
 /* On its own, a figure takes the room it needs: a sheet of empty card says nothing. */
 @container prg (min-width: 480px) {
-  .prg-stack > .prg-node > .prg-kpi {
+  :is(.prg-stack, .prg-surface) > .prg-node > .prg-kpi:not(.prg-total) {
     width: fit-content;
     min-width: 240px;
     max-width: 100%;
@@ -2722,8 +2817,7 @@ svg:has(.prg-bar) .prg-cursor {
 }
 @container prg (min-width: 560px) {
   /* Figures end where the next column's words begin: keep them apart. */
-  .prg-table td[data-align="end"] + td[data-align="start"],
-  .prg-table th[data-align="end"] + th[data-align="start"] {
+  .prg-table [data-align="end"] + [data-align="start"] {
     padding-inline-start: 28px;
   }
 }

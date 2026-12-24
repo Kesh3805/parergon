@@ -1,11 +1,11 @@
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { later } from "./later.js";
-import { BarChart, DataTable, DonutChart, LineChart, Pick, pickedOf, Sparkline } from "../charts/index.js";
+import { BarChart, DataTable, LineChart, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { Titled, ValueOrState } from "./figure.js";
-import { formatNumber, formatField, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
+import { formatNumber, formatField, headOf, isLong, isTotal, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -45,14 +45,18 @@ interface Column {
   align?: "start" | "end";
 }
 
-function Table({ props, node, state: local }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string; selectKey?: string }>) {
+function Table({ props, node, state: local }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string; groupBy?: string; selectKey?: string }>) {
   const rows = rowsOf(props.rows);
   const { rowKey, selectKey } = props;
   const picked = pickedOf(local, selectKey);
+  const cell = (c: Column, r: Record<string, unknown>) => formatField(c.key, r[c.key], c.unit, c.key === rowKey || undefined);
   const state = stateOf(node, "/rows");
   const body = useRef<HTMLTableSectionElement>(null);
-  const keys = rows.map((r, i) => (props.rowKey && (typeof r[props.rowKey] === "string" || typeof r[props.rowKey] === "number") ? String(r[props.rowKey]) : String(i)));
-  useNewRows(body, keys);
+  const keys = rows.map((r, i) => String(rowKey && /^(string|number)$/.test(typeof r[rowKey]) ? r[rowKey] : i));
+  const by = props.columns.length > 1 ? props.columns.find((c) => c.key === props.groupBy) : undefined;
+  const columns = props.columns.filter((c) => c !== by);
+  const heads = rows.map((_, i) => headOf(rows, i, by));
+  useNewRows(body, keys.flatMap((k, i) => (heads[i] ? [`${k} head`, k] : [k])));
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="prg-table">
@@ -61,7 +65,7 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
         </caption>
         <thead>
           <tr>
-            {props.columns.map((c) => (
+            {columns.map((c) => (
               <th key={c.key} scope="col" data-align={c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start")}>
                 {c.label}
               </th>
@@ -71,7 +75,7 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
         <tbody ref={body}>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={props.columns.length}>{state === "present" ? "No rows" : STATE_LABEL[state]}</td>
+              <td colSpan={columns.length}>{state === "present" ? "No rows" : STATE_LABEL[state]}</td>
             </tr>
           ) : (
             rows.map((r, i) => {
@@ -79,17 +83,20 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
               const id = rowKey && selectKey ? String(r[rowKey]) : undefined;
               const on = id !== undefined && id === picked;
               return (
-                <tr key={keys[i]} data-picked={on || undefined}>
-                  {props.columns.map((c, j) => {
+                <Fragment key={keys[i]}>
+                {heads[i] ? <tr className="prg-group"><th scope="colgroup" colSpan={columns.length}><span>{heads[i]}</span></th></tr> : null}
+                <tr data-picked={on || undefined} data-total={(columns[0] && isTotal(cell(columns[0], r), i === rows.length - 1)) || undefined}>
+                  {columns.map((c, j) => {
                     const Cell = j === 0 ? "th" : "td"; // So that reading down a column says whose figure it is.
-                    const text = formatField(c.key, r[c.key], c.unit, c.key === rowKey || undefined);
+                    const text = cell(c, r);
                     return (
-                    <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
+                    <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")} data-long={isLong(text) || undefined}>
                       {j === 0 && id !== undefined ? <Pick on={on} set={() => local.set(selectKey!, on ? null : id)} text={text} /> : text}
                     </Cell>
                     );
                   })}
                 </tr>
+                </Fragment>
               );
             })
           )}
@@ -158,7 +165,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: {
       type: "Table",
       role: "data",
-      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), ...pick }),
+      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
       bindable: ["rows", "defaultSelected"],
       requiresBinding: ["rows"],
       a11y: { nameProp: "caption" },
@@ -193,11 +200,11 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
   },
   DonutChart: {
     definition: { type: "DonutChart", role: "data", props: s.object({ title: s.string(), data: s.array(s.any()), label: s.string(), value: s.string(), unit: s.string().optional(), ...pick }), ...chart },
-    component: DonutChart as never,
+    component: later("DonutChart") as never,
   },
   Sparkline: {
     definition: { type: "Sparkline", role: "data", props: s.object({ label: s.string(), data: s.array(s.any()), y: s.string(), unit: s.string().optional() }), bindable: ["data"], requiresBinding: ["data"] },
-    component: Sparkline as never,
+    component: later("Sparkline") as never,
   },
 };
 

@@ -37,17 +37,25 @@ const MAX_VISITS = 1_000;
 const set = (words: string) => new Set(words.split(" "));
 /** Names that hold a result and say nothing about it. */
 const WRAPPERS = set("data items results result rows records response payload output list values edges nodes");
+/** Over figures, these say only that figures follow. */
+const FIGURES = /^(metrics|stats|statistics|summary)$/i;
 /** How a result was fetched, not what it says. A limit is one of these only beside another: on its own it may be a credit limit. */
 const PAGING = set("page perpage pagesize offset startat maxresults cursor nextcursor hasmore");
+/** How many there are. Beside all of them, it says nothing their rows do not. */
+const COUNT = set("count total totalcount totalresults resultcount numresults");
 /** An object that only says where in a list this result is. */
-const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")));
-const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
+const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")) || (/^meta$/i.test(name) && Object.keys(v).every((k) => PAGING.has(wordsOf(k).join("")) || COUNT.has(wordsOf(k).join("")))));
+const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv close closing open opening high low");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
 /** Makes a figure out of money that is not money: "percent of sales". */
 const RATIO = set("pct percent percentage ratio rate share count number units");
 const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
 const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh" };
+/** The order things come in. Counting up by one, it is not an amount of anything. */
+const ORDINAL = set("step position pos rank order no nr number index seq sequence stage stop place");
+/** A cell with more than this is read, not looked up. */
+const LONG = 40;
 /** Dates that belong to a thing: rows with one of these are a list of things, and not a trend. */
 const EVENTS = set("created updated seen modified joined born birth due signup expires pushed published started ended closed opened placed shipped posted");
 const CLOCK = set("time timestamp ts date day week month hour at dt");
@@ -74,7 +82,8 @@ const currencyIn = (value: Row, outer: unknown): unknown => Object.entries(value
 /** The last word says what a name is: "sales tax" is money, and "total errors", "refund rate" and "cost micros" are not. */
 function isMoney(name: string): boolean {
   const all = wordsOf(name);
-  const words = all.includes("per") ? all.slice(0, all.indexOf("per")) : all;
+  // "high 52w" is a high.
+  const words = (all.includes("per") ? all.slice(0, all.indexOf("per")) : all).filter((w) => !/^\d+[dwmy]$/.test(w));
   if (words.length === 0 || words.some((w) => RATIO.has(w))) return false;
   return MONEY.has(words.at(-1)!) || words.every((w) => MONEY.has(w) || VAGUE.has(w));
 }
@@ -256,7 +265,8 @@ export interface Reason {
     | "units-unknown"
     | "holds-its-total"
     | "nothing-names-a-row"
-    | "too-many-rows";
+    | "too-many-rows"
+    | "rows-say-more";
 }
 
 interface Fixing {
@@ -348,10 +358,15 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const dated = (f: ManifestField) => (isYearField(f.name) ? f.type === "date" || f.type === "number" : f.type === "date" && !names(f.name) && !rows.some((r) => String(r[f.name]).length === 4));
   const things = said.some((f) => text(f) && distinct(f));
   const time = shown.find((f) => !things && !has(f.name, EVENTS) && dated(f) && distinct(f));
-  const numbers = said.filter((f) => f.type === "number" && f !== time && !rows.some((r) => epoch(f.name, r[f.name])));
+  const counts = (f: ManifestField) => ORDINAL.has(wordsOf(f.name).at(-1) ?? "") && rows.length > 1 && rows.every((r, i) => r[f.name] === Number(rows[0]![f.name]) + i) && Number(rows[0]![f.name]) <= 1;
+  const numbers = said.filter((f) => f.type === "number" && f !== time && !counts(f) && !rows.some((r) => epoch(f.name, r[f.name])));
   // "Harbour Foods" says more than "pay_81".
   const key = said.find((f) => text(f) && distinct(f)) ?? shown.find((f) => text(f) && distinct(f)) ?? shown.find((f) => names(f.name) && f !== time && f.type !== "boolean" && distinct(f));
-  const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, whole: false, fields: about, ...left, ...extra }) as DataDescriptor;
+  // A day over its fixtures: the first thing each row says, when rows that say the same are together and most say it again.
+  const [lead] = shown;
+  const runs = lead ? rows.filter((r, i) => i === 0 || r[lead.name] !== rows[i - 1]![lead.name]).length : 0;
+  const headed = lead && !lead.nullable && lead.type !== "boolean" && shown.length > 2 && runs > 1 && runs * 1.5 <= rows.length && runs === new Set(rows.map((r) => r[lead.name])).size && (lead.type !== "number" || has(lead.name, CLOCK)) ? lead : undefined;
+  const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, group: headed?.name, whole: false, fields: about, ...left, ...extra }) as DataDescriptor;
 
   // Money in two currencies on one axis would set 500 dollars below 90,000 yen.
   if (mixed) return numbers.length && fixing.why(tokens, "bars", "mixed-currencies"), [table({ measures: [] })];
@@ -396,6 +411,12 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     else groups.push({ unit: u, sort, fields: [name], most });
   }
 
+  /** What to say about each figure of a table that no chart has said the units of. */
+  const every = (): DataDescriptor["fields"] => {
+    const units = groups.flatMap((g) => g.fields.map((f): [string, FieldNote] => [f, defined({ ...(spoken([f], g.unit)?.[f] || undefined), unit: g.unit })])).filter(([, note]) => Object.keys(note as object).length);
+    return units.length ? { ...about, ...Object.fromEntries(units) } : about;
+  };
+
   const noLine = (because: Reason["because"]) => fixing.why(tokens, "line", because);
   if (groups.length > 0) {
     if (stray) noLine("stray-date");
@@ -424,7 +445,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
       // Dates written in full may be a day apart or a month, so "by day" is only said when the field says it.
       const by = grain === "day" && wordsOf(time.name).at(-1) !== "day" ? "date" : grain;
       const lines = groups.map((g) => defined({ path, kind: "series" as const, label: whole?.label !== undefined && groups.length === 1 ? whole.label : `${g.fields.map((f) => called(f, g.unit)).join(" and ")} by ${by}`, unit: g.unit, time: { field: time.name, grain }, measures: g.fields, fields: spoken(g.fields, g.unit) }) as DataDescriptor);
-      return loses([time, ...numbers], groups.map((g) => g.unit)) ? [...lines, table({ role: "evidence", measures: [] })] : lines;
+      return loses([time, ...numbers], groups.map((g) => g.unit)) ? [...lines, table({ role: "evidence", measures: [], fields: every() })] : lines;
     }
   }
 
@@ -438,6 +459,12 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   else if (totalled) noBars("holds-its-total");
   else if (!key) noBars("nothing-names-a-row");
   else if (rows.length > MAX_BAR_CATEGORIES) noBars("too-many-rows");
+  // Bars of one measure, over rows compared on several or described in sentences, pick out what nobody asked about.
+  const more = numbers.filter((f) => !group.fields.includes(f.name)).length > 1 || texts.some((f) => rows.some((r) => String(r[f.name]).length > LONG));
+  if (more && !totalled && !whole?.table && key && rows.length <= MAX_BAR_CATEGORIES) {
+    noBars("rows-say-more");
+    return [table({ measures: [], fields: every() })];
+  }
   return [
     table({
       unit: group.unit,
@@ -500,11 +527,13 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     const unsaid = declares && scale.open;
     const at = (k: string) => fixing.of([...tokens, k]);
     const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
+    // Rows that will be shown are counted by looking at them.
+    const sizes = new Set(entries.map(([, v]) => (Array.isArray(v) && isPlainObject(v[0]) && Object.entries(v[0]).some(([name, x]) => typeof x !== "object" && !names(name)) ? v.length : -1)));
     const nested = entries.filter(([k, v]) => typeof v === "object" && v !== null && !isPaging(k, v));
     const word = (k: string) => wordsOf(k).join("");
     const paged = entries.some(([k]) => PAGING.has(word(k)));
     // A request that worked goes without saying. One that failed does not. And a page may be "/home".
-    const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
+    const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (COUNT.has(word(k)) && sizes.has(v as number) && !(word(k) === "total" && entries.some(([n]) => word(n) === "currency"))) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
     // A currency that cannot be used is still a fact about the amount beside it.
     const facts = entries.filter((e) => e[1] !== null && typeof e[1] !== "object" && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !(nested.length > 0 && fetched(e)));
     const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
@@ -523,7 +552,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
         const guess = unknown(k) ? undefined : unitOf(k, currency);
         const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
-        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || fix?.label !== undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
+        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
       if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : humanize(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
     } else if (facts.length > 0) {

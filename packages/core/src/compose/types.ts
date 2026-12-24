@@ -24,6 +24,8 @@ export type DataDescriptor = {
   fields?: Readonly<Record<string, FieldNote>>;
   /** Stable entity key for collections. */
   key?: string;
+  /** A field whose value heads the rows that share it, such as the day of a fixture. The rows are already together. */
+  group?: string;
   factId?: string;
   provenance?: { source: string; asOf?: string };
 };
@@ -81,6 +83,8 @@ export interface ManifestEntry {
   readonly dimensions?: readonly string[];
   /** Collections: scalar fields present in every row whose values are all distinct. */
   readonly uniqueFields?: readonly string[];
+  /** The field that heads the rows sharing it. */
+  readonly group?: string;
   /** Declared key, if it exists in every row. */
   readonly key?: string;
   /** Declared key values are unique across rows (entities are never merged when false). */
@@ -114,4 +118,4 @@ export interface ComposeBudgets {
   readonly maxKpis: number;
 }
 
-export const DEFAULT_COMPOSE_BUDGETS: ComposeBudgets = Object.freeze({ maxNodes: 40, maxDepth: 4, maxChartPoints: 500, maxKpis: 8 });
+export const DEFAULT_COMPOSE_BUDGETS: ComposeBudgets = Object.freeze({ maxNodes: 40, maxDepth: 6, maxChartPoints: 500, maxKpis: 8 });

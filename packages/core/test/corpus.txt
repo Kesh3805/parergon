@@ -35,7 +35,7 @@ decimals: Table
 pct: BarChart
   Sales by channel (%): table of sales_pct
 
-total_row: KeyValue, Table
+total_row: Table, KeyValue
   Details: record
   Revenue by region: table of revenue
 
@@ -48,7 +48,7 @@ daily: LineChart
 missing: Table
   Results: table
 
-outer: KeyValue, BarChart, Table
+outer: BarChart, Table, KeyValue
   Details: record
   Shops: table of revenue
 
@@ -70,18 +70,18 @@ mixed: LineChart, Table
   Visits by month: series of visits
   Results: table
 
-stripe_charges: KeyValue, BarChart, Table
+stripe_charges: BarChart, Table, KeyValue
   Details: record
   Amount by id: table of amount
   - /data/*/billing_details/name
 
-stripe_balance: KeyValue, Table, Table
+stripe_balance: Table, Table, KeyValue
   Details: record
   Available: table of amount
   Pending: table of amount
   - /available/*/source_types/card
 
-github_search: KeyValue, Table
+github_search: Table, KeyValue
   Details: record
   Items: table
   - /items/*/owner/login
@@ -121,7 +121,7 @@ posthog_trend: Table
   - /results/*/data/*
   - /results/*/days/*
 
-openweather: KeyValue, KeyValue, Table, Kpi, Kpi, Kpi, Kpi
+openweather: Kpi, Kpi, Kpi, Kpi, Table, KeyValue, KeyValue
   Details: record
   Coord: record
   Weather: table
@@ -136,21 +136,21 @@ openmeteo: KeyValue, KeyValue
   - /hourly/time/*
   - /hourly/temperature_2m/*
 
-hubspot: Kpi, Table
-  Total: metric
+hubspot: Table
   Results: table
+  - /total
   - /results/*/properties/email
   - /paging/next/after
   - /paging/next/link
 
-jira: Kpi, Table
-  Total: metric
+jira: Table
   Issues: table
   - /startAt
   - /maxResults
+  - /total
   - /issues/*/fields/summary
 
-datadog: KeyValue, BarChart, Table
+datadog: BarChart, Table, KeyValue
   Details: record
   Series: table of interval
   - /series/*/pointlist/*/*
@@ -171,7 +171,7 @@ graphql_error: Table
   - /data
   - /errors/*/path/*
 
-paginated_drf: KeyValue, BarChart
+paginated_drf: BarChart, KeyValue
   Details: record
   Age by name: table of age
 
@@ -181,11 +181,11 @@ credit_card: Kpi, Kpi, BarChart, Table
   Transactions (USD): table of amount
   - /currency
 
-page_stats: KeyValue, BarChart
+page_stats: BarChart, KeyValue
   Details: record
   Referrers: table of visits
 
-nested_totals: KeyValue, Kpi, Kpi, Kpi, BarChart
+nested_totals: Kpi, Kpi, Kpi, BarChart, KeyValue
   Details: record
   Totals: revenue: metric
   Totals: refunds: metric
@@ -314,8 +314,8 @@ month_to_date: LineChart, LineChart
   Mtd revenue by date (USD): series of mtd_revenue_usd
   Daily revenue and Daily spend by date (USD): series of daily_revenue_usd, daily_spend_usd
 
-level_and_change: BarChart, Table
-  Results (%): table of cache_hit_pct
+level_and_change: Table
+  Results: table
 
 ledger: BarChart, Table
   Spend by line item (USD): table of spend_usd
@@ -334,7 +334,7 @@ ab_test: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi
   Control users: metric
   Variant users: metric
 
-public/npm_downloads_range: KeyValue, LineChart
+public/npm_downloads_range: LineChart, KeyValue
   Details: record
   Downloads by day: series of downloads
 
@@ -360,12 +360,12 @@ public/plausible_query: nothing
   - /results/*/dimensions/*
   - /query/date_range/*
 
-public/search_console_query: KeyValue, Table
+public/search_console_query: Table, KeyValue
   Details: record
   Rows: table
   - /rows/*/keys/*
 
-public/youtube_analytics_report: KeyValue, Table
+public/youtube_analytics_report: Table, KeyValue
   Details: record
   Column headers: table
   - /rows/*/*
@@ -383,11 +383,11 @@ public/sendgrid_global_stats: Table
   - /*/stats/*/metrics/spam_reports
   - /*/stats/*/metrics/unsubscribes
 
-public/stripe_refunds_list: KeyValue, BarChart, Table
+public/stripe_refunds_list: BarChart, Table, KeyValue
   Details: record
   Amount by charge: table of amount
 
-public/stripe_invoices_list: KeyValue, Table
+public/stripe_invoices_list: Table, KeyValue
   Details: record
   Data: table
 
@@ -406,7 +406,7 @@ public/square_list_payments: Table
   - /payments/*/total_money/amount
   - /payments/*/total_money/currency
 
-public/razorpay_payments: KeyValue, Table
+public/razorpay_payments: Table, KeyValue
   Details: record
   Items: table
 
@@ -473,9 +473,9 @@ public/vercel_deployments: Table
 public/gitlab_pipelines: Table
   Results: table
 
-public/github_workflow_runs: Kpi, Table
-  Total count: metric
+public/github_workflow_runs: Table
   Workflow runs: table
+  - /total_count
 
 public/github_releases: Table
   Results: table
@@ -488,7 +488,7 @@ public/sentry_issues: Table
   Results: table
   - /*/stats/24h/*/*
 
-public/circleci_workflow_summary: KeyValue, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue
+public/circleci_workflow_summary: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue, KeyValue
   Metrics: record
   Duration metrics: min: metric
   Duration metrics: mean: metric
@@ -499,15 +499,15 @@ public/circleci_workflow_summary: KeyValue, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyVal
   Trends: record
   - /workflow_names/*
 
-public/digitalocean_droplets: Table, Kpi
+public/digitalocean_droplets: Table
   Droplets: table
-  Meta: total: metric
   - /droplets/*/size/price_monthly
   - /droplets/*/size/price_hourly
   - /droplets/*/region/slug
   - /droplets/*/region/name
+  - /meta/total
 
-public/uptimerobot_monitors: KeyValue, Table
+public/uptimerobot_monitors: Table, KeyValue
   Details: record
   Monitors: table
   - /pagination/offset
@@ -517,11 +517,11 @@ public/uptimerobot_monitors: KeyValue, Table
   - /monitors/*/logs/*/datetime
   - /monitors/*/logs/*/duration
 
-public/meilisearch_search: KeyValue, Table
+public/meilisearch_search: Table, KeyValue
   Details: record
   Hits: table
 
-public/typesense_search: Kpi, Kpi, Kpi, KeyValue, Table
+public/typesense_search: Kpi, Kpi, Kpi, Table, KeyValue
   Found: metric
   Out of: metric
   Search time (ms): metric
@@ -554,7 +554,7 @@ public/zendesk_tickets: Table
   - /tickets/*/satisfaction_rating/score
   - /tickets/*/satisfaction_rating
 
-public/clickup_tasks: KeyValue, Table
+public/clickup_tasks: Table, KeyValue
   Details: record
   Tasks: table
   - /tasks/*/status/status
@@ -570,7 +570,7 @@ public/asana_tasks: Table
   Data: table
   - /next_page
 
-public/bigquery_query: KeyValue, Table
+public/bigquery_query: Table, KeyValue
   Details: record
   Fields: table
   - /rows/*/f/*/v
@@ -586,7 +586,7 @@ public/coingecko_market_chart: nothing
   - /market_caps/*/*
   - /total_volumes/*/*
 
-public/metno_forecast: KeyValue, KeyValue, KeyValue, KeyValue, Table
+public/metno_forecast: Table, KeyValue, KeyValue, KeyValue, KeyValue
   Details: record
   Geometry: record
   Meta: record
@@ -608,7 +608,7 @@ public/tfl_line_status: Table
   - /*/serviceTypes/*/name
   - /*/serviceTypes/*/uri
 
-public/usgs_earthquakes: KeyValue, KeyValue, Table
+public/usgs_earthquakes: Table, KeyValue, KeyValue
   Details: record
   Metadata: record
   Features: table
@@ -634,6 +634,6 @@ public/opensky_states: KeyValue
   Details: record
   - /states/*/*
 
-public/football_data_team: KeyValue, BarChart, Table
+public/football_data_team: BarChart, Table, KeyValue
   Details: record
   Squad: table of marketValue

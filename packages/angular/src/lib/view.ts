@@ -3,7 +3,7 @@
  * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
  */
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { formatField, formatNumber, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import { formatField, formatNumber, headOf, isLong, isTotal, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
 import type { FrameNode } from "@parergon/core";
 
 export const ICONS = {
@@ -78,20 +78,26 @@ interface Column {
 }
 
 export function table(node: FrameNode) {
-  const p = node.props as { caption: string; rows?: unknown; columns: Column[]; rowKey?: string };
+  const p = node.props as { caption: string; rows?: unknown; columns: Column[]; rowKey?: string; groupBy?: string };
   const rows = rowsOf(p.rows);
   const state = stateOf(node, "/rows");
+  const by = p.columns.length > 1 ? p.columns.find((c) => c.key === p.groupBy) : undefined;
+  const columns = p.columns.filter((c) => c !== by);
+  const cell = (c: Column, r: Record<string, unknown>) => formatField(c.key, r[c.key], c.unit, c.key === p.rowKey || undefined);
   return {
     caption: p.caption,
-    head: p.columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
+    head: columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
     rows: rows.map((r, i) => ({
       key: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : String(i),
       // What picking this row puts in shared state: its key, when it has one.
       pick: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : undefined,
-      cells: p.columns.map((c) => ({
+      head: headOf(rows, i, by),
+      total: columns[0] !== undefined && isTotal(cell(columns[0], r), i === rows.length - 1),
+      cells: columns.map((c) => ({
         key: c.key,
         align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"),
-        text: formatField(c.key, r[c.key], c.unit, c.key === p.rowKey || undefined),
+        text: cell(c, r),
+        long: isLong(cell(c, r)),
       })),
     })),
     empty: state === "present" ? "No rows" : STATE_LABEL[state],

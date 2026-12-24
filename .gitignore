@@ -19,4 +19,5 @@ apps/landing/.server/
 tests/metrics/results/
 .claude/
 .pictures/
+.before/
 .wrangler/

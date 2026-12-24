@@ -294,6 +294,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       keyUnique,
       time,
       whole: raw["whole"] !== false && undefined,
+      group: fieldMap.get(raw["group"] as string)?.name,
     });
   }
 

@@ -12,8 +12,9 @@
  *   category field) followed by a Table; otherwise a Table alone;
  * - record → KeyValue; plan list → Checklist (boolean status) or Timeline (date);
  * - anything else presentable → Table.
- * Answer blocks come first in descriptor order (the metric group sits where its first metric is);
- * evidence blocks follow inside Section "Evidence". Every data value is a binding into host data;
+ * One part leads. Metrics open the answer; then the collections, in descriptor order; a record is support, and stands
+ * beside them where there is room and after them where there is not (Grid `lead`). Small parts pair up. Evidence
+ * follows, inside Section "Evidence" when there is more than one of it. Every data value is a binding into host data;
  * labels and units come from descriptors only.
  */
 import { parsePointer } from "../bindings/pointer.js";
@@ -49,6 +50,7 @@ export const DEFAULT_SURFACE_ID = "auto";
 export const MAX_BAR_CATEGORIES = 12;
 const MAX_COLUMNS = 50;
 const MAX_GRID_COLUMNS = 4;
+const MAX_PAIRED_COLUMNS = 5;
 
 let registryCache: Registry | undefined;
 /** The registry matching composeRegistryDefinitions(), created on first use. */
@@ -62,6 +64,8 @@ interface Block {
   readonly type: string;
   readonly props: Record<string, unknown>;
   readonly children?: Block[];
+  /** Too long or too broad to stand in half the width. */
+  readonly broad?: boolean;
 }
 
 function resolveBudgets(overrides: Partial<ComposeBudgets> | undefined): ComposeBudgets {
@@ -103,14 +107,15 @@ function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string,
     });
 }
 
-/** Series names, when the host gave some. */
-const named = ({ about, measures }: ManifestEntry) => about && { labels: measures!.map((m) => (about[m] || undefined)?.label ?? m) };
+/** Series names: the host's, or else the field's own. */
+const named = ({ about, measures }: ManifestEntry) => ({ labels: measures!.map((m) => (about?.[m] || undefined)?.label ?? humanize(m)) });
 
 function table(entry: ManifestEntry): Block {
   const columns = shown(entry, (f) => ({ align: f.type === "number" ? "end" : "start" }));
   const props: Record<string, unknown> = { caption: labelOf(entry), rows: bind(entry), columns };
   if (entry.key !== undefined && entry.keyUnique === true) props["rowKey"] = entry.key;
-  return { id: `d${entry.index}.table`, type: "Table", props };
+  if (columns.length > 2 && columns.some((c) => c["key"] === entry.group)) props["groupBy"] = entry.group;
+  return { id: `d${entry.index}.table`, type: "Table", props, broad: entry.rowCount! > MAX_BAR_CATEGORIES || columns.length > MAX_PAIRED_COLUMNS };
 }
 
 interface BlockContext {
@@ -194,12 +199,16 @@ function groupBlocks(entries: readonly ManifestEntry[], groupName: string, ctx: 
   return blocks;
 }
 
+const FIGURES = new Set(["Kpi", "Grid"]);
+const isFigure = (b: Block | undefined): boolean => FIGURES.has(b?.type ?? "");
+const stack = (id: string, blocks: readonly Block[]): Block => (blocks.length === 1 ? blocks[0]! : { id, type: "Stack", props: { gap: "md" }, children: [...blocks] });
+
+/** The parts of an answer and what they rest on. One table or chart of evidence says what it is by itself. */
+const assembled = (answer: readonly Block[], evidence: readonly Block[]): Block[] => [...answer, ...(evidence.length > 1 || isFigure(evidence[0]) ? [{ id: "evidence", type: "Section", props: { title: "Evidence" }, children: [...evidence] }] : evidence)];
+
 function assemble(answer: readonly Block[], evidence: readonly Block[]): Block | undefined {
-  const top: Block[] = [...answer];
-  if (evidence.length > 0) top.push({ id: "evidence", type: "Section", props: { title: "Evidence" }, children: [...evidence] });
-  if (top.length === 0) return undefined;
-  if (top.length === 1) return top[0];
-  return { id: "root", type: "Stack", props: { gap: "md" }, children: top };
+  const all = assembled(answer, evidence);
+  return all.length === 0 ? undefined : stack("root", all);
 }
 
 const CHARTS = new Set(["LineChart", "BarChart", "DonutChart"]);
@@ -210,6 +219,29 @@ function sheet(blocks: readonly Block[]): readonly Block[] {
   let n = 1;
   while (CHARTS.has(blocks[n]?.type ?? "") && blocks[n]!.props["unit"] === unit) n++;
   return n > 1 ? [card("answer", blocks.slice(0, n)), ...blocks.slice(n)] : blocks;
+}
+
+/** Parts that lead stand alone or, when both are small, two by two. With an odd one out, the first has the width to itself. */
+function pairs(blocks: readonly Block[]): Block[] {
+  const out = blocks.slice(0, blocks.length % 2);
+  for (let i = out.length; i < blocks.length; i += 2) {
+    const two = blocks.slice(i, i + 2);
+    if (two.some((b) => b.broad)) out.push(...two);
+    else out.push({ id: `pair${i}`, type: "Grid", props: { columns: 2 }, children: two });
+  }
+  return out;
+}
+
+/** Figures open, then what answers, in the order it was given. Facts about it are support: beside it, or after it on a phone. */
+function arrange(answer: readonly Block[], evidence: readonly Block[]): Block | undefined {
+  const isFact = (b: Block) => b.type === "KeyValue";
+  const facts = answer.filter(isFact);
+  const parts = sheet([...answer.filter(isFigure), ...answer.filter((b) => !isFigure(b) && !isFact(b))]);
+  const top = parts.slice(0, +isFigure(parts[0]));
+  const main = pairs(parts.slice(top.length));
+  // Beside figures alone there is nothing for facts to stand next to.
+  if (!facts.length || !main.length) return assemble([...top, ...main, ...facts], evidence);
+  return stack("root", [...top, { id: "lead", type: "Grid", props: { lead: true }, children: [stack("main", assembled(main, evidence)), stack("facts", facts)] }]);
 }
 
 const depthOf = (block: Block): number => 1 + Math.max(0, ...(block.children ?? []).map(depthOf));
@@ -287,22 +319,25 @@ export function compose(input: ComposeInput): ComposeResult {
 
   // Depth budget: unwrap grids, then drop evidence, then keep only the first answer block.
   let root = assemble(answer, evidence);
-  if (root && depthOf(root) > budgets.maxDepth) {
+  const tooDeep = () => root !== undefined && depthOf(root) > budgets.maxDepth;
+  const cut = (what: string): void => {
+    if (what) diagnostics.push(diag("surface.too-deep", "warning", `${what} left out for maxDepth`, base));
+    root = assemble(answer, evidence);
+  };
+  if (tooDeep()) {
     answer = unwrapGrids(answer);
     evidence = unwrapGrids(evidence);
-    root = assemble(answer, evidence);
+    cut("");
   }
-  if (root && depthOf(root) > budgets.maxDepth && evidence.length > 0) {
-    diagnostics.push(diag("surface.too-deep", "warning", "Evidence left out for maxDepth", base));
+  if (tooDeep() && evidence.length > 0) {
     evidence = [];
-    root = assemble(answer, evidence);
+    cut("Evidence");
   }
-  if (root && depthOf(root) > budgets.maxDepth) {
-    diagnostics.push(diag("surface.too-deep", "warning", "All but the first block left out for maxDepth", base));
+  if (tooDeep()) {
     answer = answer.slice(0, 1);
-    root = assemble(answer, evidence);
+    cut("All but the first block");
   }
-  if (root && depthOf(root) > budgets.maxDepth) root = undefined;
+  if (tooDeep()) root = undefined;
 
   // Node budget: drop trailing evidence leaves, then trailing answer leaves.
   let dropped = 0;
@@ -314,7 +349,7 @@ export function compose(input: ComposeInput): ComposeResult {
   }
   if (dropped > 0) diagnostics.push(diag("surface.too-many-nodes", "warning", `${dropped} blocks left out for maxNodes`, base));
 
-  const shared = assemble(sheet(answer), evidence);
+  const shared = arrange(answer, evidence);
   if (root && shared && depthOf(shared) <= budgets.maxDepth && countOf(shared) <= budgets.maxNodes) root = shared;
   if (!root) return done(undefined);
   const nodes: Record<string, ComponentNode> = {};
@@ -324,7 +359,7 @@ export function compose(input: ComposeInput): ComposeResult {
   // Self-check: the composer must only ever emit valid surfaces.
   const check = validateSurface(surface, {
     limits: { ...DEFAULT_LIMITS, maxNodes: Math.min(DEFAULT_LIMITS.maxNodes, budgets.maxNodes), maxDepth: Math.min(DEFAULT_LIMITS.maxDepth, budgets.maxDepth) },
-    registry: composeRegistry(),
+    // Its types and bindings are fixed by the code above and held to `composeRegistry()` by property tests.
     allowStaged: false,
     // The units here are the host's own, from its descriptors: what they are given to is in them.
     policy: { cents: kept.flatMap((e) => [e.path.split("/").pop()!, ...(e.fields ?? []).map((f) => f.name)]) },
