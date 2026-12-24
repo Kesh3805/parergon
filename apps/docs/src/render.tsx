@@ -142,10 +142,17 @@ export function renderPage(path: string, template: string): { readonly html: str
   return { found: page !== undefined, html: template.replace("</head>", () => `${page ? headOf(page) : '<meta name="robots" content="noindex" />'}\n  </head>`).replace(/%(title|description|body)%/g, (_, key: string) => fill[key]!) };
 }
 
-/** Pages and their headings. Loaded when the search box opens. */
-export function searchIndex(): readonly { readonly t: string; readonly d: string; readonly u: string; readonly in?: string }[] {
-  return ALL.flatMap((p) => [
-    { t: p.title, d: p.description, u: p.path },
-    ...(p.path.startsWith("components") ? [] : bodyOf(p).headings.map((h) => ({ t: h.text, d: "", u: `${p.path}#${h.id}`, in: p.title }))),
-  ]);
+/** The different words in a piece of a page, code included, so a search finds what no heading says. */
+const wordsOf = (html: string) =>
+  [...new Set(html.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<\/?(?:p|li|ul|ol|pre|h\d|div|td|th|tr|figure|figcaption|button)\b[^>]*>/g, " ").replace(/<[^>]+>/g, "").replace(/&[#\w]+;/g, " ").toLowerCase().match(/[\p{L}\p{N}@][\p{L}\p{N}@./-]*[\p{L}\p{N}]/gu) ?? [])].join(" ");
+
+/** Pages and their headings, each with the words under it. Loaded when the search box opens. */
+export function searchIndex(): readonly { readonly t: string; readonly d: string; readonly u: string; readonly in?: string; readonly w?: string }[] {
+  return ALL.flatMap((p) => {
+    const page = { t: p.title, d: p.description, u: p.path };
+    if (p.path.startsWith("components")) return [page];
+    const { html, headings } = bodyOf(p);
+    const starts = headings.map((h) => html.indexOf(`id="${h.id}"`));
+    return [{ ...page, w: wordsOf(html.slice(0, starts[0] ?? html.length)) }, ...headings.map((h, i) => ({ t: h.text, d: "", u: `${p.path}#${h.id}`, in: p.title, w: wordsOf(html.slice(html.indexOf(">", starts[i]) + 1, starts[i + 1] ?? html.length)) }))];
+  });
 }

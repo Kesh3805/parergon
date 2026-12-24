@@ -24,6 +24,40 @@ It does not check that chart colours are distinct for people with colour blindne
 
 `theme` on the provider is `"light"`, `"dark"` or `"system"`, which follows the reader's device and is the default.
 
+## With Tailwind CSS
+
+Parergon does not need Tailwind, and works beside it. Import both in your stylesheet:
+
+```css app.css
+@import "tailwindcss";
+@import "@parergon/react/styles.css" layer(components);
+```
+
+`layer(components)` lets a Tailwind class on an answer win over our styles, as it does on your own components. Without it, classes for spacing and width still work, but text size and colour stay ours.
+
+```tsx
+<ParergonMessage className="mt-8 max-w-md text-lg" message={text} data={data} descriptors={descriptors} />
+```
+
+Tailwind's reset leaves answers alone: lists keep their bullets, headings their sizes and links their underline.
+
+If you switch Tailwind's dark mode with a class, pass the same choice to `theme` on the provider. Parergon does not read the class.
+
+### Tailwind 3
+
+Import our styles straight after Tailwind's base:
+
+```css app.css
+@import "tailwindcss/base";
+@import "@parergon/react/styles.css";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+```
+
+The order matters. If the base comes after our styles, filled buttons lose their colour in some versions, 3.3 among them.
+
+Tried with Tailwind 4.3, 3.4 and 3.3.
+
 ## Go further with CSS
 
 Everything is drawn from `--prg-*` properties on `.prg-message`. Set sizes and spacing in your own stylesheet. Leave colours, fonts and corners to `brand`, which handles light and dark and wins over a stylesheet:

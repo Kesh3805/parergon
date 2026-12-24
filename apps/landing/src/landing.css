@@ -252,40 +252,20 @@ h2 {
 }
 
 .theme svg {
-  grid-area: 1 / 1;
   width: 21px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
-  stroke-linejoin: round;
   stroke-width: 1.7;
-  transition: transform 420ms var(--ease), opacity 200ms;
 }
 
-.theme .sun {
-  opacity: 0;
-  transform: rotate(-60deg) scale(0.6);
-}
-
-:root[data-theme="dark"] .theme .sun {
-  opacity: 1;
-  transform: none;
-}
-
-:root[data-theme="dark"] .theme .moon {
-  opacity: 0;
-  transform: rotate(60deg) scale(0.6);
+:root[data-theme="dark"] .orb {
+  --sun: 1;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .theme .sun {
-    opacity: 1;
-    transform: none;
-  }
-
-  :root:not([data-theme]) .theme .moon {
-    opacity: 0;
-    transform: rotate(60deg) scale(0.6);
+  :root:not([data-theme]) .orb {
+    --sun: 1;
   }
 }
 
@@ -1463,17 +1443,6 @@ footer span {
   .trades {
     display: none;
   }
-}
-
-/* The other theme is uncovered from the switch (theme.ts): neither picture fades. */
-::view-transition-group(root) {
-  animation-duration: 420ms;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
