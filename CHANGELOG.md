@@ -6,6 +6,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- Short field names are spelled out when Parergon reads the data: `cust_nm` is "Customer name" and `due_dt` is "Due date". A short form with more than one reading stays as it is, and two columns never end up with one name.
+- Lists, headings, links and dividers in an answer keep their looks beside a page reset such as Tailwind's. [How to use Tailwind 4 and 3](https://parergon.ostriumlabs.org/docs/theming/).
 - A date with a time is written as people read it, in tables, facts and labels: `2026-12-20T23:30:00Z` is "Dec 20, 2026, 23:30 UTC". The zone, seconds and parts of a second are kept as they came.
 - `readResult` and `readTools` return plain data. `sourceOf` is gone from both, because a function cannot go from a server component to a client one, and the page failed in production after a build that passed. `tidy(result, columns).sourceOf(path)` still says where a value was.
 - Whole amounts beside a currency code get no currency sign until something shows they are not cents. `124050` beside `"USD"` was drawn as $124,050, which is a hundred times too much when a service sends cents. `onProblem` now asks with `cents-or-whole`, and `toolDescriptors` has an `onProblem` too. To settle it, give the unit as `"USD"` or `"USD/100"`.
