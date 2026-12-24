@@ -72,6 +72,10 @@ test("a typed figure is refused by the engine, and the reason is the engine's", 
 test("a receipt whose total is wrong says so", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".wall")).toContainText("The lines here add up to $239.82, not $259.82.");
+  // Opened, it says by how much.
+  await page.locator(".prg-receipt-check summary").click();
+  await expect(page.getByText("Too much by")).toBeVisible();
+  await expect(page.locator(".prg-receipt-check dd").last()).toHaveText("$20.00");
 });
 
 test("every card is drawn", async ({ page }) => {
@@ -137,4 +141,21 @@ test("it reads without script", async ({ browser }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Turn AI responses into interfaces.");
   await expect(page.locator(".answers")).toContainText("$2,747,000");
   await page.close();
+});
+
+test("a sentence the data no longer bears out is marked, and only then", async ({ page }) => {
+  await page.goto("/");
+  const february = page.getByRole("slider").nth(1);
+  const stale = page.getByText("No longer true");
+  // 398,000 against January's 412,000: each press adds 5,000, so two keep the dip and three end it.
+  await february.focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press("ArrowRight");
+  await expect(february).toHaveText("408000");
+  await expect(stale).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(stale).toBeVisible();
+  await expect(page.locator(".was text")).toHaveText("+$15,000");
+  await page.getByRole("button", { name: "Put it back" }).click();
+  await expect(stale).toHaveCount(0);
+  await expect(page.locator(".was[data-on]")).toHaveCount(0);
 });

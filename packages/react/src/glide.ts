@@ -21,6 +21,10 @@ const shiftOf = (el: Element, pseudo?: string) => {
   return { x: m.m41, y: m.m42, width: parseFloat(style.width) };
 };
 
+/** A longer table is not read through on every change. */
+const MARKED_ROWS = 100;
+const said = new WeakMap<Element, readonly (string | null)[]>();
+
 /** Takes what it shares with the first load rather than importing it. See motionKit. */
 export function glideMotion(kit: typeof motionKit) {
   const { ROLL_MS, hold, useBeforePaint, useMoves } = kit;
@@ -30,7 +34,22 @@ export function glideMotion(kit: typeof motionKit) {
     // From 0.4: a panel that starts from nothing reads as a blink.
     document.getElementById(to.getAttribute("aria-controls") ?? "")?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   };
-  kit.settle = (rows, before, keys) => {
+  kit.settle = (rows, before, keys, moves) => {
+    const all = [...(rows ?? [])];
+    const changed: Element[] = [];
+    let cells = 0;
+    // What each cell said is kept with its row, so a row that only moved has not changed.
+    if (all.length <= MARKED_ROWS)
+      for (const row of all) {
+        const was = said.get(row);
+        const now = [...row.children].map((cell) => cell.textContent);
+        said.set(row, now);
+        cells += now.length;
+        if (was?.length === now.length) now.forEach((text, i) => text !== was[i] && changed.push(row.children[i]!));
+      }
+    if (!before || !moves) return;
+    // With most of it different this is another table, and marking all of it would point at nothing.
+    if (changed.length <= cells / 2) for (const cell of changed) cell.animate?.([{ backgroundColor: "color-mix(in srgb, var(--prg-accent) 16%, transparent)" }, {}], { duration: 700, easing: "ease-out" });
     const fresh = keys.flatMap((k, i) => (before.has(k) ? [] : [rows?.[i]]));
     // More new rows than this are simply there.
     if (fresh.length > 30) return;

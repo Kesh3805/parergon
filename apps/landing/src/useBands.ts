@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
-import { Cloth } from "./cloth";
+import { Ribbons } from "./ribbons";
 import { useTheme } from "./theme";
 
 const STILL = "(prefers-reduced-motion: reduce)";
@@ -13,21 +13,21 @@ const listen = (heard: () => void) => {
 /** One column: the ribbons fall down the page and do not cross it. */
 export const useNarrow = () => useSyncExternalStore(listen, () => matchMedia(NARROW).matches, () => false);
 
-/** The cloth on a canvas, made when the canvas is there, in the theme of the page. */
-export function useCloth(canvas: RefObject<HTMLCanvasElement | null>) {
-  const cloth = useRef<Cloth>(undefined);
+/** The ribbons on a canvas, made when the canvas is there, in the theme of the page. */
+export function useBands(canvas: RefObject<HTMLCanvasElement | null>) {
+  const bands = useRef<Ribbons>(undefined);
   const theme = useTheme();
   useEffect(() => {
-    cloth.current = new Cloth(canvas.current!, isStill);
+    bands.current = new Ribbons(canvas.current!, isStill);
     return () => {
-      cloth.current?.end();
-      cloth.current = undefined;
+      bands.current?.end();
+      bands.current = undefined;
     };
   }, [canvas]);
   useEffect(() => {
-    if (!cloth.current) return;
-    cloth.current.dark = theme === "dark";
-    cloth.current.wake();
+    if (!bands.current) return;
+    bands.current.dark = theme === "dark";
+    bands.current.wake();
   }, [theme]);
-  return cloth;
+  return bands;
 }

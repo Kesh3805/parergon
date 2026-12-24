@@ -68,6 +68,7 @@ it("adds up a receipt, and says when the total it was given is not the sum", () 
   const order = { items: [{ name: "A", price: 0.1 }, { name: "B", price: 0.2, quantity: 2 }], tax: 0.05, total: 9, currency: "USD" };
   show("Receipt", order);
   expect(text()).toContain("The lines here add up to $0.55, not $9.00.");
+  expect(text()).toContain("Added up here$0.55On the bill$9.00Too much by$8.45");
   cleanup();
   show("Receipt", { items: [{ name: "A", price: 5 }, { name: "B" }], total: 5 });
   expect(text()).toContain("1 line without a price that can be read.");

@@ -1,4 +1,4 @@
-/** The sections with cloth in them, below the first screen. */
+/** The sections with ribbons in them, below the first screen. */
 import { ParergonMessage, ParergonProvider, type DataDescriptor, type Diagnostic, type JsonValue, type NormalizedMessageInput } from "@parergon/react";
 import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
@@ -6,18 +6,18 @@ import { packExamples } from "@parergon/react/packs/examples";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { bill, forecast, forged, honest, spoken } from "./answers";
 import { ANSWERS } from "./asks";
-import type { Strip } from "./cloth";
+import type { Strip } from "./ribbons";
 import { registry } from "./Demo";
 import { pretty } from "./format";
 import { coloured } from "./Json";
 import { useTheme } from "./theme";
-import { useCloth, useNarrow } from "./useCloth";
+import { useBands, useNarrow } from "./useBands";
 
 type Rect = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number; readonly width: number; readonly height: number };
 
 /** Ribbons between things in a box. `lay` is asked where they go when it changes, and when the box does. The first time, they wait to be seen. */
 function useRibbons(box: RefObject<HTMLElement | null>, canvas: RefObject<HTMLCanvasElement | null>, lay: (at: (el: string) => Rect, whole: Rect) => readonly Strip[], down = false) {
-  const cloth = useCloth(canvas);
+  const bands = useBands(canvas);
   const begun = useRef(false);
   const place = useCallback(
     (how: "unroll" | "move" | "jump") => {
@@ -27,11 +27,11 @@ function useRibbons(box: RefObject<HTMLElement | null>, canvas: RefObject<HTMLCa
         const r = root.querySelector(el)!.getBoundingClientRect();
         return { left: r.left - whole.left, right: r.right - whole.left, top: r.top - whole.top, bottom: r.bottom - whole.top, width: r.width, height: r.height };
       };
-      cloth.current!.down = down;
-      cloth.current!.size(whole.width, whole.height);
-      cloth.current!.set(lay(at, whole), how, 110);
+      bands.current!.down = down;
+      bands.current!.size(whole.width, whole.height);
+      bands.current!.set(lay(at, whole), how, 110);
     },
-    [box, cloth, lay, down],
+    [box, bands, lay, down],
   );
   useLayoutEffect(() => {
     if (begun.current) place("move");
@@ -51,14 +51,6 @@ function useRibbons(box: RefObject<HTMLElement | null>, canvas: RefObject<HTMLCa
     sized.observe(box.current!);
     return () => (seen.disconnect(), sized.disconnect());
   }, [place, box]);
-  return {
-    onPointerMove: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const r = canvas.current!.getBoundingClientRect();
-      cloth.current?.touch(e.clientX - r.left, e.clientY - r.top, e.timeStamp);
-    },
-    onPointerLeave: () => cloth.current?.leave(),
-  };
 }
 
 function Choices<K extends string | number>({ label, of, now, onPick }: { readonly label: string; readonly of: readonly (readonly [K, string])[]; readonly now: K; readonly onPick: (key: K) => void }) {
@@ -143,11 +135,11 @@ export function Lanes() {
         // A character is as thick in one as in the other. The longest answer fills the space.
         const wide = Math.max(2, (size / MOST) * (narrow ? 110 : 220));
         const y = r.top + r.height / 2;
-        return { key: id, tone: "typed", a: [r.left - 30, y, wide], b: [r.right + 30, y, wide], turn: 0, pinch: 0, drift: narrow ? 8 : 20 };
+        return { key: id, tone: id === "typed" ? "grey" : "red", a: [r.left - 30, y, wide], b: [r.right + 30, y, wide], drift: narrow ? 8 : 20 };
       }),
     [span, narrow],
   );
-  const over = useRibbons(box, canvas, lay);
+  useRibbons(box, canvas, lay);
   return (
     <section className="lanes" aria-labelledby="less">
       <div className="top">
@@ -157,7 +149,7 @@ export function Lanes() {
           <Choices label="How much data" of={SPANS} now={span} onPick={setSpan} />
         </div>
       </div>
-      <div className="flows" ref={box} {...over}>
+      <div className="flows" ref={box}>
         <canvas ref={canvas} aria-hidden="true" />
         {lanes.map(({ id, name, size }) => (
           <div className="flow" key={id} data-lane={id}>
@@ -218,15 +210,10 @@ const Piece = memo(function Piece({ type }: { readonly type: string }) {
   );
 });
 
-/** One sheet of cloth behind everything in it, lit from where the pointer is. */
+/** The page's one oxblood room. */
 export function Hall() {
-  const box = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const lay = useCallback((_: unknown, { width, height }: Rect): Strip[] => [{ key: "sheet", tone: "sheet", a: [-60, height / 2, height * 1.12], b: [width + 60, height / 2, height * 1.12], turn: 0, pinch: 0 }], []);
-  const over = useRibbons(box, canvas, lay);
   return (
-    <section className="hall" aria-labelledby="cards" ref={box} {...over}>
-      <canvas ref={canvas} aria-hidden="true" />
+    <section className="hall" aria-labelledby="cards">
       <div className="inside">
         <div className="top">
           <h2 id="cards">Cards for the records your app already has</h2>
@@ -276,28 +263,25 @@ export function Cut() {
       const [plan, have, out] = [at(".plan"), at(".have"), at(".framed")];
       const from = pick === "points" ? have : plan;
       const mark = at("mark");
-      const tone = pick === "points" ? "data" : "typed";
+      const tone = pick === "points" ? "red" : "grey";
       // Typed: it leaves the page and ends in the air. Pointed at, or only said: it arrives.
       const cut = pick === "types";
       const wide = pick === "points" ? 58 : 44;
-      if (narrow) return [{ key: "one", tone, a: [from.bottom - 30, from.left + from.width / 2, wide], b: [cut ? out.top + 40 : out.top + 30, out.left + out.width / 2 + (cut ? 40 : 0), wide], turn: cut ? 2 : 1, pinch: 0.1, reach: cut ? 0.9 : 1, loose: cut }];
+      if (narrow) return [{ key: "one", tone, a: [from.bottom - 30, from.left + from.width / 2, wide], b: [cut ? out.top + 40 : out.top + 30, out.left + out.width / 2 + (cut ? 40 : 0), wide], pinch: 0.3, reach: cut ? 0.72 : 1 }];
       return [
         {
           key: "one",
           tone,
           a: [from.right - 34, pick === "points" ? have.top + have.height / 2 : mark.top + mark.height / 2, wide],
           b: [out.left + 26, out.top + out.height / 2 + (cut ? 60 : 0), pick === "points" ? Math.min(120, out.height * 0.6) : wide],
-          turn: 2,
-          pinch: 0.12,
-          drift: cut ? 16 : 6,
-          reach: cut ? 0.86 : 1,
-          loose: cut,
+          pinch: 0.3,
+          reach: cut ? 0.62 : 1,
         },
       ];
     },
     [pick, narrow],
   );
-  const over = useRibbons(box, canvas, lay, narrow);
+  useRibbons(box, canvas, lay, narrow);
   return (
     <section className="cut" aria-labelledby="refusal">
       <div className="top">
@@ -315,7 +299,7 @@ export function Cut() {
           />
         </div>
       </div>
-      <div className="stage" ref={box} {...over} data-pick={pick}>
+      <div className="stage" ref={box} data-pick={pick}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className="plans">
           <figure className="plan">
@@ -335,28 +319,30 @@ export function Cut() {
             </pre>
           </figure>
         </div>
-        <figure className="seen">
+        <div className="seen">
+        <figure>
           <figcaption>The reader sees</figcaption>
           <div className="framed" key={pick}>
             <ParergonMessage message={now.message} data={forecast} mode="planned" onDiagnostic={heard} />
           </div>
         </figure>
+          <p className="verdict" role="status">
+          {pick === "says" ? (
+              <>
+                Not checked. Parergon checks the figures in charts, tables and cards. It does not check what a model writes in a sentence or a label. <a href="docs/security/">What it does and does not stop</a>
+              </>
+            ) : pick === "types" ? (
+              <>
+                Refused, because the plan typed <code>{forged.value}</code> itself. The reader keeps the sentence, and your app is told why: <code>{said ?? "checking"}</code>
+              </>
+            ) : (
+              <>
+                Accepted. The plan says <code>{'{"path":"/forecast"}'}</code> and your app has the number.
+              </>
+            )}
+          </p>
+        </div>
       </div>
-      <p className="verdict" role="status">
-        {pick === "says" ? (
-          <>
-            Not checked. Parergon checks the figures in charts, tables and cards. It does not check what a model writes in a sentence or a label. <a href="docs/security/">What it does and does not stop</a>
-          </>
-        ) : pick === "types" ? (
-          <>
-            Refused, because the plan typed <code>{forged.value}</code> itself. The reader keeps the sentence, and your app is told why: <code>{said ?? "checking"}</code>
-          </>
-        ) : (
-          <>
-            Accepted. The plan says <code>{'{"path":"/forecast"}'}</code> and your app has the number.
-          </>
-        )}
-      </p>
     </section>
   );
 }

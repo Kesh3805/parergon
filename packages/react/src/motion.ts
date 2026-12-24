@@ -37,16 +37,14 @@ export function useRoll(ref: RefObject<HTMLElement | null>, text: string, value:
   }, [text]);
 }
 
-/** Rows that join a table already on screen fade in where they belong. Rows already there do not move. */
+/** Rows that join a table already on screen fade in where they belong, and a cell whose value changed is marked for a moment. Rows already there do not move. */
 export function useNewRows(ref: RefObject<HTMLElement | null>, keys: readonly string[]): void {
   const moves = useMoves();
   const known = useRef<ReadonlySet<string>>(undefined);
-  const id = keys.join("\n");
   useBeforePaint(() => {
-    const before = known.current;
+    motionKit.settle?.(ref.current?.children, known.current, keys, moves());
     known.current = new Set(keys);
-    if (before && moves()) motionKit.settle?.(ref.current?.children, before, keys);
-  }, [id]);
+  });
 }
 
 /** The pill behind tabs or options slides to the one picked, and a tab's panel fades in. At rest both are plain CSS. */
@@ -81,5 +79,5 @@ export const motionKit = {
   /** These come with glide.ts; until then a figure, a tab or a row changes at once. */
   roll: undefined as ((el: HTMLElement, was: string, text: string, up: boolean) => () => void) | undefined,
   slide: undefined as ((from: HTMLElement, to: HTMLElement) => void) | undefined,
-  settle: undefined as ((rows: HTMLCollection | undefined, before: ReadonlySet<string>, keys: readonly string[]) => void) | undefined,
+  settle: undefined as ((rows: HTMLCollection | undefined, before: ReadonlySet<string> | undefined, keys: readonly string[], moves: boolean) => void) | undefined,
 };

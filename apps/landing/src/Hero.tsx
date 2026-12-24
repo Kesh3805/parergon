@@ -3,9 +3,9 @@ import { compose } from "@parergon/core";
 import { ParergonMessage, type DataDescriptor, type JsonValue } from "@parergon/react";
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ANSWERS, type Asked } from "./asks";
-import type { Strip } from "./cloth";
+import type { Strip } from "./ribbons";
 import { coloured } from "./Json";
-import { useCloth, useNarrow } from "./useCloth";
+import { useBands, useNarrow } from "./useBands";
 
 interface Month {
   readonly month: string;
@@ -78,11 +78,16 @@ const LEAST = 100_000;
 const MOST = 900_000;
 const STEP = 1000;
 const NAMES = ["January", "February", "March", "April", "May", "June"];
+/** What the sentence says, checked against the months: this page can, because it knows this one sentence. */
+const holds = (m: readonly Month[]) => m[1]!.revenue < m[0]!.revenue && m.every((x, i) => i < 2 || x.revenue > m[i - 1]!.revenue);
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** A number in the data that can be dragged, or moved with the arrow keys. What is drawn from it follows. */
 function Amount({ value, row, onChange, onTrace }: { readonly value: number; readonly row: number; readonly onChange: (row: number, value: number) => void; readonly onTrace: (key: string | undefined) => void }) {
   const from = useRef<{ readonly x: number; readonly value: number }>(undefined);
+  const drop = () => {
+    from.current = undefined;
+  };
   const go = (next: number) => onChange(row, Math.max(LEAST, Math.min(MOST, Math.round(next / STEP) * STEP)));
   const keys = (e: KeyboardEvent) => {
     const by = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 50, PageDown: -50 }[e.key];
@@ -111,8 +116,8 @@ function Amount({ value, row, onChange, onTrace }: { readonly value: number; rea
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => from.current && go(from.current.value + (e.clientX - from.current.x) * 1500)}
-      onPointerUp={() => (from.current = undefined)}
-      onPointerCancel={() => (from.current = undefined)}
+      onPointerUp={drop}
+      onPointerCancel={drop}
     >
       {value}
     </span>
@@ -142,8 +147,12 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
   const scene = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const over = useRef<SVGSVGElement>(null);
-  const cloth = useCloth(canvas);
+  const bands = useBands(canvas);
   const changed = months !== MONTHS;
+  /** The month last changed, to show where it was. */
+  const [moved, setMoved] = useState<number>();
+  /** The sentence is false now. The figures are not: they are drawn from the data. */
+  const wrong = asked === "sales" && !holds(months);
 
   const data = useMemo(() => {
     const total = months.reduce((sum, m) => sum + m.revenue, 0);
@@ -168,8 +177,8 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
     const rows = [...root.querySelectorAll<HTMLElement>("[data-key]")].map((el) => ({ key: el.dataset["key"]!, part: el.dataset["part"]!, at: at(el) }));
     const said = at(live.querySelector(".prg-markdown")!);
     const says = at(root.querySelector(".says")!);
-    cloth.current!.down = narrow;
-    cloth.current!.size(box.width, box.height);
+    bands.current!.down = narrow;
+    bands.current!.size(box.width, box.height);
     const out: Strip[] = [];
     let n = 0;
     parts.forEach((part) => {
@@ -179,53 +188,51 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
       const each = (end.height - inset * 2) / mine.length;
       mine.forEach((row, i) => {
         const key = `s${n++}`;
-        const lean = { turn: mine.length > 1 ? 1 : 2, pinch: 0.12 };
+        const look = { tone: i % 2 ? "red" : "deep", pinch: 0.42 } as const;
         if (narrow) {
           // One bundle, side by side, from under the data to the top of the answer.
           const [w0, w1] = [sheet.width * 0.5, sheet.width * 0.78];
           const [k, of] = [rows.indexOf(row), rows.length];
           const across = (w: number) => sheet.left + sheet.width / 2 + ((k + 0.5) / of - 0.5) * w;
-          out.push({ key, tone: "data", a: [sheet.top + sheet.height - 26, across(w0), w0 / of - 2], b: [card.top + 30, across(w1), w1 / of - 5], ...lean, turn: 1 });
+          out.push({ key, a: [sheet.top + sheet.height - 26, across(w0), w0 / of - 2], b: [card.top + 30, across(w1), w1 / of - 5], ...look, pinch: 0.1 });
           return;
         }
         out.push({
           key,
-          tone: "data",
           a: [sheet.left + sheet.width - 34, row.at.top + row.at.height / 2, Math.min(row.at.height - 3, 20)],
           b: [card.left + 26, mine.length > 1 ? end.top + inset + each * (i + 0.5) : end.top + Math.min(end.height / 2, 52), mine.length > 1 ? Math.min(each - 5, 46) : Math.min(end.height - inset, 54)],
-          ...lean,
-
+          ...look,
         });
       });
     });
-    // The model's own words: grey, and only as far as the sentence.
-    if (!narrow) out.push({ key: "words", tone: "typed", a: [says.left + says.width - 34, says.top + says.height / 2, 24], b: [said.left - 16, said.top + Math.min(said.height / 2, 14), 18], turn: 2, pinch: 0.1, drift: 9, reach: 0.995 });
+    // The model's own words: pale, and only as far as the sentence.
+    if (!narrow) out.push({ key: "words", tone: "pale", a: [says.left + says.width - 34, says.top + says.height / 2, 24], b: [said.left - 16, said.top + Math.min(said.height / 2, 14), 18], pinch: 0.42, reach: wrong ? 0.7 : 1 });
     return out;
-  }, [asked, narrow, cloth]);
+  }, [asked, narrow, bands, wrong]);
 
   /** The key of a strip is its place in the row, so a ribbon has somewhere to go when the question changes. */
   const nameOf = useCallback((key: string) => (key === "words" ? key : `s${lines.filter((l) => l.key).findIndex((l) => l.key === key)}`), [lines]);
 
   const first = useRef(true);
   useLayoutEffect(() => {
-    if (!cloth.current) return;
-    cloth.current.set(strips(), first.current ? "unroll" : "move");
+    if (!bands.current) return;
+    bands.current.set(strips(), first.current ? "unroll" : "move");
     first.current = false;
   }, [strips]);
   useEffect(() => {
-    // Made here the first time: the cloth is made after the page is, by an effect of its own.
-    if (first.current && cloth.current) {
-      cloth.current.set(strips(), "unroll");
+    // Made here the first time: the ribbons are made after the page is, by an effect of its own.
+    if (first.current && bands.current) {
+      bands.current.set(strips(), "unroll");
       first.current = false;
     }
     let calls = 0;
     const seen = new ResizeObserver(() => {
-      if (calls++) cloth.current?.set(strips(), "jump");
+      if (calls++) bands.current?.set(strips(), "jump");
     });
     seen.observe(scene.current!);
-    void document.fonts.ready.then(() => cloth.current?.set(strips(), "jump"));
+    void document.fonts.ready.then(() => bands.current?.set(strips(), "jump"));
     return () => seen.disconnect();
-  }, [strips, cloth]);
+  }, [strips, bands]);
   useEffect(() => {
     if (ready >= SHOWN.length) return;
     const later = () => startTransition(() => setReady((n) => n + 1));
@@ -259,9 +266,9 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
   );
 
   useLayoutEffect(() => {
-    cloth.current?.only(trace === undefined ? undefined : nameOf(trace));
+    bands.current?.only(trace === undefined ? undefined : nameOf(trace));
     const place = trace === undefined || trace === "words" ? undefined : placeOf(trace);
-    const [ring, thread] = [over.current!.querySelector("circle")!, over.current!.querySelector("path")!];
+    const [ring, thread] = [over.current!.querySelector(".ring")!, over.current!.querySelector(".way")!];
     over.current!.toggleAttribute("data-on", place !== undefined);
     if (!place) return;
     ring.setAttribute("transform", `translate(${place[0]} ${place[1]})`);
@@ -273,14 +280,36 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
     thread.setAttribute("d", `M${x} ${y}C${x + by} ${y} ${place[0] - by} ${place[1]} ${place[0] - 8} ${place[1]}`);
   }, [trace, placeOf, nameOf, strips, narrow, months]);
 
+  /** Where the point was, on the scale as it is now: two points of the line say what the scale is. */
+  useLayoutEffect(() => {
+    const was = over.current!.querySelector<SVGGElement>(".was")!;
+    const from = moved === undefined ? undefined : MONTHS[moved]!.revenue;
+    const now = moved === undefined ? undefined : months[moved]!.revenue;
+    const shown = asked === "sales" && from !== now;
+    was.toggleAttribute("data-on", shown);
+    if (!shown) return;
+    const at = months.map((_, i) => placeOf(`months/${i}`));
+    const other = months.findIndex((m) => m.revenue !== now);
+    const [here, there] = [at[moved!], at[other]];
+    if (!here || !there) return;
+    const y = here[1] + ((there[1] - here[1]) * (from! - now!)) / (months[other]!.revenue - now!);
+    was.querySelector("circle")!.setAttribute("transform", `translate(${here[0]} ${y})`);
+    was.querySelector("path")!.setAttribute("d", `M${here[0]} ${y}V${here[1]}`);
+    const up = now! > from!;
+    const text = was.querySelector("text")!;
+    text.textContent = `${up ? "+" : "−"}${money(Math.abs(now! - from!))}`;
+    text.setAttribute("x", String(here[0] + (moved! > 3 ? -14 : 14)));
+    text.setAttribute("y", String((y + here[1]) / 2 + 4));
+    text.setAttribute("text-anchor", moved! > 3 ? "end" : "start");
+  }, [months, moved, asked, placeOf, drawnFrom]);
+
   const change = useCallback(
     (row: number, revenue: number) => {
       setMonths((was) => (was[row]!.revenue === revenue ? was : was.map((m, i) => (i === row ? { ...m, revenue } : m))));
       setTrace(`months/${row}`);
-      cloth.current?.send(nameOf(`months/${row}`));
-      cloth.current?.send(nameOf("total"));
+      setMoved(row);
     },
-    [cloth, nameOf],
+    [],
   );
 
   /** The other way round: from what is under the pointer in the answer, to its value. */
@@ -321,15 +350,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
         className="scene"
         ref={scene}
         data-traced={trace !== undefined || undefined}
-        onPointerMove={(e) => {
-          if (e.pointerType !== "mouse" || narrow) return;
-          const box = e.currentTarget.getBoundingClientRect();
-          cloth.current?.touch(e.clientX - box.left, e.clientY - box.top, e.timeStamp);
-        }}
-        onPointerLeave={() => {
-          cloth.current?.leave();
-          setTrace(undefined);
-        }}
+        onPointerLeave={() => setTrace(undefined)}
       >
         <canvas ref={canvas} aria-hidden="true" />
         <div className="asks" role="group" aria-label="Show an answer">
@@ -349,11 +370,17 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
         </div>
         <div className="given">
           <section className="says" aria-label="Your model writes" onPointerEnter={(e) => e.pointerType === "mouse" && setTrace("words")} onPointerLeave={() => setTrace(undefined)}>
-            <h2>Your model writes</h2>
+            <h2>
+              Your model writes
+              {wrong ? <span className="stale">No longer true</span> : null}
+            </h2>
             <p key={asked}>{WORDS[asked]}</p>
           </section>
           <section className="sheet" aria-label="Your app has">
-            <h2>Your app has</h2>
+            <h2>
+              Your app has
+              {asked === "sales" ? <span className="pull">Drag a number</span> : null}
+            </h2>
             <div className="json" key={asked}>
               {lines.map((line, i) => (
                 <div key={i} data-part={line.part} data-key={line.key} data-on={(line.key !== undefined && trace === line.key) || undefined} onPointerEnter={line.key === undefined ? undefined : (e) => e.pointerType === "mouse" && setTrace(line.key)}>
@@ -371,7 +398,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
             </div>
           </section>
         </div>
-        <div className="answers" onPointerMove={find}>
+        <div className="answers" data-wrong={wrong || undefined} onPointerMove={find}>
           {SHOWN.map((id, i) =>
             id === asked || i < ready ? (
               <div key={id} data-answer={id} data-now={id === asked || undefined} inert={id !== asked} aria-hidden={id !== asked || undefined}>
@@ -381,8 +408,13 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
           )}
         </div>
         <svg className="thread" ref={over} aria-hidden="true">
-          <path pathLength={1} />
-          <circle r="7" />
+          <g className="was">
+            <path />
+            <circle r="5" />
+            <text />
+          </g>
+          <path className="way" pathLength={1} />
+          <circle className="ring" r="7" />
         </svg>
       </div>
       <p className="hint" role="status">
@@ -390,13 +422,13 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
           "A sample answer, written ahead. Point at any part to see where it came from."
         ) : changed ? (
           <>
-            You changed the data, so the figures changed. The model’s sentence did not: it was written before.{" "}
-            <button type="button" className="quiet" onClick={() => (setMonths(MONTHS), setTrace(undefined))}>
+            {wrong ? "Now the model’s sentence is wrong, and the chart is still right. This page checks that one sentence; Parergon checks figures, not sentences." : "You changed the data, so the figures changed. The model’s sentence did not: it was written before."}{" "}
+            <button type="button" className="quiet" onClick={() => (setMonths(MONTHS), setMoved(undefined), setTrace(undefined))}>
               Put it back
             </button>
           </>
         ) : (
-          "Drag a number in the data and watch the chart follow. A sample answer, written ahead."
+          "Drag February above January, and see what happens to the sentence. A sample answer, written ahead."
         )}
       </p>
     </header>

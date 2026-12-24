@@ -52,7 +52,7 @@ test("a value and what is drawn from it point at each other", async ({ page }) =
   await page.goto("/");
   const rows = page.locator(".sheet [data-key]");
   await rows.filter({ hasText: "2026-02" }).hover();
-  const ring = page.locator(".thread circle");
+  const ring = page.locator(".thread .ring");
   await expect(page.locator(".thread")).toHaveAttribute("data-on", "");
   // The ring is on February's point: the lowest of the line.
   const [seen, low] = await Promise.all([ring.boundingBox(), page.locator('.answers [data-now] [data-prg-node="d1.line"] svg path').evaluateAll((all) => {
@@ -69,10 +69,10 @@ test("a value and what is drawn from it point at each other", async ({ page }) =
 const counted = (page: Page) =>
   page.addInitScript(() => {
     const count = Object.assign(window, { drawn: 0 });
-    const draw = WebGL2RenderingContext.prototype.drawElements;
-    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+    const draw = CanvasRenderingContext2D.prototype.fill as () => void;
+    CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D) {
       count.drawn++;
-      return draw.apply(this, args);
+      draw.call(this);
     };
   });
 const drawn = (page: Page) => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
@@ -103,22 +103,6 @@ test("with less motion, a ribbon is drawn in its place at once", async ({ page }
   await page.waitForTimeout(300);
   // Pointing at something may dim the others, which takes a moment and moves nothing.
   expect(before).toBeLessThan(400);
-});
-
-test("without WebGL the page is whole and the ribbons are flat", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
-      return kind === "webgl2" ? null : (get as (...args: unknown[]) => unknown).call(this, kind, ...rest);
-    } as typeof get;
-  });
-  await page.goto("/");
-  await expect(answer(page)).toContainText("$2,747,000");
-  const painted = () => page.locator(".scene > canvas").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
-  await expect.poll(painted).toBe(true);
-  expect(errors).toEqual([]);
 });
 
 test("your own JSON is drawn as you type it, and it says why", async ({ page }) => {

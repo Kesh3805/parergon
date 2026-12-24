@@ -324,6 +324,97 @@
   border-top: 2px dashed var(--prg-hairline);
   font-weight: 600;
 }
+.prg-receipt-check {
+  display: block;
+  padding: 0;
+}
+.prg-receipt-check > summary {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: inherit;
+  list-style: none;
+  cursor: pointer;
+}
+.prg-receipt-check > summary::-webkit-details-marker {
+  display: none;
+}
+.prg-receipt-check > summary > span {
+  flex: 1;
+}
+.prg-receipt-check > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0.45em 4px 0 0;
+  border: solid var(--prg-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.prg-receipt-check[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.prg-receipt-check > summary:focus-visible {
+  outline: 2px solid var(--prg-focus);
+  outline-offset: 2px;
+}
+.prg-receipt-check dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 14px 14px;
+}
+.prg-receipt-check dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.prg-receipt-check dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.prg-receipt-check dl > :last-child {
+  font-weight: 600;
+}
+/* The amounts that were added: what the sum is made of. */
+.prg-o:has(.prg-receipt-check[open]) :is(.prg-receipt-lines li > bdi, .prg-receipt-more > :not(:first-child) bdi) {
+  margin: -2px -7px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--prg-warning) 20%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prg-receipt-check > summary::after {
+    transition: transform 220ms var(--prg-ease);
+  }
+  .prg-o:has(.prg-receipt-check[open]) :is(.prg-receipt-lines li > bdi, .prg-receipt-more > :not(:first-child) bdi) {
+    animation: prg-o-mark 180ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+  .prg-receipt-check[open] dl > div {
+    animation: prg-o-line 220ms var(--prg-ease) backwards;
+  }
+  .prg-receipt-check[open] dl > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .prg-receipt-check[open] dl > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+}
+@keyframes prg-o-mark {
+  from {
+    clip-path: inset(0 100% 0 0 round 7px);
+  }
+  to {
+    clip-path: inset(0 round 7px);
+  }
+}
+@keyframes prg-o-line {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 
 /* Parcel */
 .prg-parcel-way {
@@ -739,6 +830,38 @@
 }
 .prg-uptime [data-level="none"] {
   background: var(--prg-track);
+}
+/* A day pointed at says its figure, and the others step back. The words slide along the strip and never leave it. */
+@media (hover: hover) {
+  .prg-uptime-days {
+    position: relative;
+  }
+  .prg-uptime-days:hover i:not(:hover) {
+    opacity: 0.4;
+  }
+  .prg-uptime-days i[data-read]:hover::after {
+    content: attr(data-read);
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 6px);
+    left: calc(100% * var(--prg-at));
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--prg-text);
+    color: var(--prg-surface);
+    font-size: var(--prg-size-label);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(calc(-100% * var(--prg-at)));
+  }
+}
+[dir="rtl"] .prg-uptime-days i[data-read]:hover::after {
+  right: calc(100% * var(--prg-at));
+  left: auto;
+  transform: translateX(calc(100% * var(--prg-at)));
 }
 .prg-uptime-key {
   display: flex;
@@ -1560,6 +1683,7 @@
     animation: prg-o-fade 240ms 280ms ease-out backwards;
   }
   .prg-uptime-days i {
+    transition: opacity 140ms ease-out;
     animation: prg-o-fade 240ms calc(6ms * var(--prg-i)) ease-out backwards;
   }
   .prg-quiz-item,
