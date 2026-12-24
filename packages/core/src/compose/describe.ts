@@ -14,7 +14,7 @@ import { resolvePointer } from "../bindings/resolve.js";
 import { isNameField, isYearField } from "../catalog/format.js";
 import { BLOCKED_KEYS, isPlainObject } from "../protocol/guards.js";
 import type { JsonValue, Part } from "../protocol/types.js";
-import { humanize } from "./compose.js";
+import { humanize, MAX_BAR_CATEGORIES } from "./compose.js";
 import { buildManifest, defined } from "./manifest.js";
 import { DEFAULT_COMPOSE_BUDGETS, type DataDescriptor, type FieldNote, type ManifestField } from "./types.js";
 
@@ -101,17 +101,21 @@ const borrowed = (name: string, currency: string | undefined) => currency !== un
 /**
  * Whether the amounts a currency code covers are whole units or might be cents. 124050 beside "USD" is $124,050 in
  * one service and $1,240.50 in the next, and nothing in it tells them apart. One amount with a part of a unit
- * settles it for all that code covers. `open` is what a fix has not settled either.
+ * settles it for all that code covers. A price does not, beside amounts that are all whole: usage is billed at a
+ * quarter of a cent, and nobody is billed a quarter of a cent. `open` is what a fix has not settled either.
  */
 interface Scale {
   readonly known: boolean;
   readonly open: boolean;
 }
+const PRICE = set("price unit per rate each");
 const SETTLED: Scale = { known: true, open: false };
 function scaleOf(value: unknown, currency: string | undefined, tokens: readonly string[], fixed: (tokens: readonly string[]) => boolean): Scale {
   if (currency === undefined || !hasCents(currency)) return SETTLED;
   let known = false;
   let open = false;
+  let whole = false;
+  let priced = false;
   let visits = 0;
   const look = (v: unknown, at: readonly string[], top: boolean): void => {
     if (known || at.length > tokens.length + MAX_DEPTH * 2 || ++visits > MAX_VISITS * 10) return;
@@ -122,13 +126,15 @@ function scaleOf(value: unknown, currency: string | undefined, tokens: readonly 
     for (const [k, inner] of Object.entries(v)) {
       if (typeof inner === "number") {
         if (!borrowed(k, currency)) continue;
-        if (!Number.isInteger(inner)) known = true;
-        else if (!open && !fixed([...at, k])) open = true;
+        const price = has(k, PRICE);
+        if (!Number.isInteger(inner)) price ? (priced = true) : (known = true);
+        else if (inner !== 0 && !price) whole = true;
+        if (!open && !fixed([...at, k])) open = true;
       } else if (typeof inner === "object" && inner !== null) look(inner, [...at, k], false);
     }
   };
   look(value, tokens, true);
-  return known ? SETTLED : { known, open };
+  return known || (priced && !whole) ? SETTLED : { known, open };
 }
 
 /** 0.042 under "conversion_pct" is 4.2% or 0.042%, and nothing says which. */
@@ -230,7 +236,31 @@ export interface FixProblem {
   readonly currency?: string;
 }
 
+/** Why rows are a table and not a line, or not bars. Noted where the choice is made, so that it cannot say otherwise. */
+export interface Reason {
+  /** Where the rows are. */
+  readonly path: string;
+  readonly not: "line" | "bars";
+  readonly because:
+    | "asked"
+    | "one-row"
+    | "stray-date"
+    | "dates-repeat"
+    | "several-a-day"
+    | "out-of-order"
+    | "uneven-dates"
+    | "expected-beside-actual"
+    | "second-unit"
+    | "too-many-figures"
+    | "mixed-currencies"
+    | "units-unknown"
+    | "holds-its-total"
+    | "nothing-names-a-row"
+    | "too-many-rows";
+}
+
 interface Fixing {
+  readonly why: (tokens: readonly string[], not: Reason["not"], because: Reason["because"]) => void;
   /** The fix for a path. Asking marks it as used. */
   readonly of: (tokens: readonly string[]) => Fix | undefined;
   /** Whether a fix gives, or takes away, the unit at a path. */
@@ -284,7 +314,13 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const said = shown.filter((f) => !names(f.name));
   // Rows that keep what they say one level down, as GraphQL edges do. A table of their cursors would pass for the answer.
   if (said.length === 0 && fields.some((f) => f.type === "other")) return fixing.problem(tokens, "nested-rows"), [];
-  for (const f of fields) if (f.type === "string") strayDate(rows, f.name, (row) => fixing.problem([...tokens, String(row), f.name], "not-a-date"));
+  let stray = false;
+  for (const f of fields)
+    if (f.type === "string")
+      strayDate(rows, f.name, (row) => {
+        stray = true;
+        fixing.problem([...tokens, String(row), f.name], "not-a-date");
+      });
 
   // A row that does not say is not the same as the others, unless something around the rows says it for them.
   const codes = new Set(rows.map((r) => currencyIn(r, outer)));
@@ -318,7 +354,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, whole: false, fields: about, ...left, ...extra }) as DataDescriptor;
 
   // Money in two currencies on one axis would set 500 dollars below 90,000 yen.
-  if (mixed) return [table({ measures: [] })];
+  if (mixed) return numbers.length && fixing.why(tokens, "bars", "mixed-currencies"), [table({ measures: [] })];
 
   /** Whether drawing only these would lose something. A row's own id, and a unit the drawing already carries, are not lost. */
   const loses = (drawn: readonly ManifestField[], carried: readonly (string | undefined)[] = []) =>
@@ -360,6 +396,15 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     else groups.push({ unit: u, sort, fields: [name], most });
   }
 
+  const noLine = (because: Reason["because"]) => fixing.why(tokens, "line", because);
+  if (groups.length > 0) {
+    if (stray) noLine("stray-date");
+    else if (time) {
+      if (whole?.table) noLine("asked");
+      else if (groups.length > MAX_CHARTS) noLine("too-many-figures");
+      else if (rows.length < 2) noLine("one-row");
+    } else if (!things && shown.some((f) => dated(f) && !has(f.name, EVENTS) && !distinct(f) && !f.nullable)) noLine("dates-repeat");
+  }
   if (time && !whole?.table && groups.length > 0 && groups.length <= MAX_CHARTS && rows.length >= 2) {
     const values = rows.map((r) => r[time.name] as string | number);
     const each = (test: (a: string | number, b: string | number) => boolean) => values.every((v, i) => i === 0 || (String(v).length === String(values[0]).length && test(values[i - 1]!, v)));
@@ -371,7 +416,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     // Dollars, for each kilogram: the rows name a second unit that the axis could not say.
     const agree = typeof rowUnit !== "string" || groups.every((g) => g.unit === undefined || g.unit === rowUnit);
     // Newest first is how a database gives them. Any other order is somebody's own, and stays a table.
-    if (apart && agree && alike && evenly(values) && (each((a, b) => a < b) || each((a, b) => a > b))) {
+    const ordered = each((a, b) => a < b) || each((a, b) => a > b);
+    const no = !apart ? "several-a-day" : !agree ? "second-unit" : !alike ? "expected-beside-actual" : !ordered ? "out-of-order" : !evenly(values) ? "uneven-dates" : undefined;
+    if (no) noLine(no);
+    else {
       const grain = grainOf(time.name, values[0]);
       // Dates written in full may be a day apart or a month, so "by day" is only said when the field says it.
       const by = grain === "day" && wordsOf(time.name).at(-1) !== "day" ? "date" : grain;
@@ -382,9 +430,14 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
 
   // Beside a table one set of bars is enough: the measures with a unit that is known, or the only one there is.
   const group = groups.find((g) => g.unit !== undefined) ?? (groups.length === 1 ? groups[0] : undefined);
-  if (!group) return [table({ measures: [] })];
+  const noBars = (because: Reason["because"]) => fixing.why(tokens, "bars", because);
+  if (!group) return groups.length && noBars("units-unknown"), [table({ measures: [] })];
   // A total beside its own parts would be the longest bar and say nothing, so such rows have nothing to be compared by.
   const totalled = sumsUp(rows, group.fields) || texts.some((f) => rows.some((r) => TOTAL.test(String(r[f.name]).trim())));
+  if (whole?.table) noBars("asked");
+  else if (totalled) noBars("holds-its-total");
+  else if (!key) noBars("nothing-names-a-row");
+  else if (rows.length > MAX_BAR_CATEGORIES) noBars("too-many-rows");
   return [
     table({
       unit: group.unit,
@@ -401,9 +454,9 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
  *
  * `fixes` correct it by path, and are applied before a layout is picked, since a unit decides what may share an
  * axis. They stay right when rows, order or other fields change. One that finds nothing to correct is not used,
- * and `onProblem` is told.
+ * and `onProblem` is told. `onReason` is told why rows are a table where a chart might be expected.
  */
-export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (problem: FixProblem) => void): DataDescriptor[] {
+export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (problem: FixProblem) => void, onReason?: (reason: Reason) => void): DataDescriptor[] {
   const used = new Set<string>();
   const said = new Set<string>();
   const fixing: Fixing = {
@@ -413,6 +466,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       used.add(path);
       return fixes[path];
     },
+    why: (tokens, not, because) => onReason?.({ path: formatPointer(tokens), not, because }),
     has: (tokens) => {
       const fix = Object.hasOwn(fixes, formatPointer(tokens)) ? fixes[formatPointer(tokens)] : undefined;
       return fix === false || fix?.unit !== undefined;

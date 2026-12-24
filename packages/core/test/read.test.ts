@@ -38,6 +38,31 @@ describe("readResult", () => {
     expect(right.layout).toContain("LineChart");
   });
 
+  it.each([
+    ["line", "stray-date", [{ date: "2026-04-01", n: 1 }, { date: "2026-04-02", n: 2 }, { date: "04/03/2026", n: 3 }]],
+    ["line", "dates-repeat", [{ date: "2026-04-01", n: 1 }, { date: "2026-04-01", n: 2 }, { date: "2026-04-02", n: 3 }]],
+    ["line", "several-a-day", [{ time: "2026-04-01T00:00", n: 1 }, { time: "2026-04-01T01:00", n: 2 }]],
+    ["line", "out-of-order", [{ month: "2026-04", n: 1 }, { month: "2026-01", n: 2 }, { month: "2026-06", n: 3 }]],
+    ["line", "uneven-dates", [{ date: "2026-01-01", n: 1 }, { date: "2026-01-02", n: 2 }, { date: "2026-01-03", n: 3 }, { date: "2026-09-01", n: 4 }]],
+    ["line", "expected-beside-actual", [{ month: "2026-01", n: 1, kind: "actual" }, { month: "2026-02", n: 2, kind: "actual" }, { month: "2026-03", n: 3, kind: "forecast" }]],
+    ["line", "one-row", [{ month: "2026-01", n: 1 }]],
+    ["line", "too-many-figures", [1, 2].map((m) => ({ month: `2026-0${m}`, a: 1, b: 2, c: 3, d: 4 }))],
+    ["bars", "mixed-currencies", [{ shop: "A", revenue: 5.5, currency: "USD" }, { shop: "B", revenue: 90000, currency: "JPY" }]],
+    ["bars", "units-unknown", [{ shop: "A", orders: 5, staff: 2 }, { shop: "B", orders: 7, staff: 3 }]],
+    ["bars", "holds-its-total", [{ shop: "A", orders: 5 }, { shop: "B", orders: 7 }, { shop: "Total", orders: 12 }]],
+    ["bars", "nothing-names-a-row", [{ shop: "A", orders: 5 }, { shop: "A", orders: 7 }]],
+    ["bars", "too-many-rows", Array.from({ length: 13 }, (_, i) => ({ shop: `Shop ${i}`, orders: i * i + 3 }))],
+  ])("no %s: %s", (not, because, rows) => {
+    const { data, descriptors, reasons } = readResult(rows);
+    expect(reasons).toContainEqual({ path: "", not, because });
+    expect(drawn(data, descriptors)).not.toContain(not === "line" ? "LineChart" : "BarChart");
+  });
+
+  it("has a reason each time rows with something to draw are only a table, and none when they are drawn", () => {
+    for (const rows of [[{ month: "2026-01", n: 1 }, { month: "2026-02", n: 2 }], [{ shop: "A", orders: 5 }, { shop: "B", orders: 7 }]]) expect(readResult(rows).reasons).toEqual([]);
+    expect(readResult([{ shop: "A", orders: 5 }, { shop: "B", orders: 7 }], { fixes: { "": { table: true } } }).reasons).toEqual([{ path: "", not: "bars", because: "asked" }]);
+  });
+
   it("tells of what could not be opened, and of amounts that may be cents, in one place", () => {
     const seen: string[] = [];
     readResult({ currency: "USD", orders: [{ total: 1999, lines: [{ a: 1 }, { a: 2 }] }, { total: 450, lines: [] }] }, { onProblem: (p) => seen.push(`${p.reason} ${p.path}`) });

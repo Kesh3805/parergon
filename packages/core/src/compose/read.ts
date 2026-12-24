@@ -6,7 +6,7 @@ import { formatPointer, parsePointer } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
 import type { JsonValue, Part } from "../protocol/types.js";
 import type { DataDescriptor } from "./types.js";
-import { describeData, toolDescriptors, type FixProblem, type Fixes, type ToolDescriptions } from "./describe.js";
+import { describeData, toolDescriptors, type FixProblem, type Fixes, type Reason, type ToolDescriptions } from "./describe.js";
 import { tidy, type ColumnNames, type Source, type TidyIssue } from "./tidy.js";
 
 /** Something a developer should know: a fix that is needed or did not fit, or a value that could not be opened. */
@@ -16,6 +16,8 @@ export interface ReadResult {
   /** What to draw from. The same object as the result when nothing had to be opened. */
   readonly data: JsonValue;
   readonly descriptors: readonly DataDescriptor[];
+  /** Why rows are a table where a chart might be expected. */
+  readonly reasons: readonly Reason[];
   /** Where a value in `data` was in the result. */
   readonly sourceOf: (path: string) => Source | undefined;
 }
@@ -31,7 +33,9 @@ export interface ReadOptions {
 export function readResult(result: unknown, { fixes = {}, columns, onProblem }: ReadOptions = {}): ReadResult {
   const { data, sourceOf, issues } = tidy(result, columns);
   for (const issue of issues) onProblem?.(issue);
-  return { data: data as JsonValue, descriptors: describeData(data, fixes, onProblem), sourceOf };
+  const reasons: Reason[] = [];
+  const descriptors = describeData(data, fixes, onProblem, (reason) => reasons.push(reason));
+  return { data: data as JsonValue, descriptors, reasons, sourceOf };
 }
 
 interface Message {

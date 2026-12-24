@@ -207,7 +207,7 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 | Name | What it does |
 |---|---|
 | `describeData(data, fixes?, onProblem?)` | Descriptors worked out from the data, for automatic mode, with your [corrections](/automatic#correct-what-it-guessed) |
-| `readResult(result, { fixes?, columns?, onProblem? })` | `{ data, descriptors, sourceOf }`: `tidy` and `describeData` in one call. Draw from its `data` |
+| `readResult(result, { fixes?, columns?, onProblem? })` | `{ data, descriptors, reasons, sourceOf }`: `tidy` and `describeData` in one call. Draw from its `data` |
 | `readTools(message, tools, onProblem?)` | `{ message, descriptors, sourceOf }`: the same for the results of the tools you name |
 | `tidy(result, columns?)` | `{ data, sourceOf, issues }`: [values inside each row](/automatic#values-inside-each-row) made into columns |
 | `toolDescriptors(message, tools, onProblem?)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, to fixes, or to `"auto"`. `onProblem(problem, toolName)` hears what `describeData` would report |
@@ -217,6 +217,7 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 | `Fix` | `false`, or `{ label?, unit?: string \| null, table?: true }` |
 | `Fixes` | A `Fix` for each path, with `*` for every row |
 | `FixProblem` | `{ path, reason, currency? }`, where `reason` is `"nothing-there"`, `"not-a-number"`, `"mixed-currencies"`, `"cents-or-whole"`, `"not-a-date"` or `"nested-rows"`. `currency` comes with `"cents-or-whole"` |
+| `Reason` | `{ path, not: "line" \| "bars", because }`: [why rows are a table](/automatic#why-is-this-a-table) |
 | `Problem` | A `FixProblem` or a `TidyIssue`, as `readResult` and `readTools` report them |
 | `Tidied` | `{ data: unknown, sourceOf(path), issues: readonly TidyIssue[] }`. `sourceOf` returns a `Source` or `undefined` |
 | `Source` | `{ path, from: "value" \| "key" }`, a place in `result` |

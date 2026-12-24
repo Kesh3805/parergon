@@ -117,6 +117,17 @@ describe("describeData", () => {
     expect(describeData({ currency: "USD", total: 9.5, refund: { currency: "EUR", amount: 900 } }).find((d) => d.path === "/refund/amount")).not.toHaveProperty("unit");
   });
 
+  it("does not take a price of part of a cent for proof that a bill is in dollars", () => {
+    // Usage billing: 10,000 requests at 0.25 of a cent is 2,500 cents, and not 2,500 dollars.
+    const lines = [{ item: "API requests", quantity: 10_000, unit_amount: 0.25, amount: 2500 }, { item: "Platform fee", quantity: 1, unit_amount: 4900, amount: 4900 }];
+    const seen: FixProblem[] = [];
+    const says = describeData({ currency: "USD", lines }, {}, (p) => seen.push(p));
+    expect(says.map((d) => d.unit)).not.toContain("USD");
+    expect(seen.map((p) => p.path).sort()).toEqual(["/lines/*/amount", "/lines/*/unit_amount"]);
+    // With nothing else to go by, a price says what it is.
+    expect(describeData({ currency: "USD", items: [{ name: "Tent", price: 179.5 }, { name: "Mug", price: 9 }] })[0]!.unit).toBe("USD");
+  });
+
   it("keeps the word cents until a currency can say it", () => {
     expect(describeData({ amount_cents: 1999 })).toEqual([{ path: "/amount_cents", kind: "metric", label: "Amount cents" }]);
     expect(describeData({ currency: "USD", amount_cents: 1999 })[0]!.label).toBe("Amount");

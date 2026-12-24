@@ -9,7 +9,7 @@ Describe a result once, not on every render: `useMemo(() => describeData(result)
 What its rules do:
 
 - A unit comes from a field's own name, such as `latency_ms`, a `currency` beside it, or a `unit` every row shares. Otherwise none is shown. A fraction such as 0.042 under a percent name gets no percent sign.
-- Whole amounts beside `"USD"` may be dollars or cents, and nothing in them says which. They get no sign, the currency is shown beside them, and `onProblem` says `cents-or-whole`. Settle it with the unit `"USD"`, or `"USD/100"` for cents. An amount such as 12.50 settles it for all amounts in that currency, and so does a name such as `total_usd`. A code in small letters, such as `"usd"`, puts no sign on amounts.
+- Whole amounts beside `"USD"` may be dollars or cents, and nothing in them says which. They get no sign, the currency is shown beside them, and `onProblem` says `cents-or-whole`. Settle it with the unit `"USD"`, or `"USD/100"` for cents. An amount such as 12.50 settles it for all amounts in that currency, unless it is only a unit price beside whole amounts. So does a name such as `total_usd`. A code in small letters, such as `"usd"`, puts no sign on amounts.
 - Money in two currencies stays in a table, as do several figures when nothing says they share a unit.
 - Ids, coordinates, account numbers and times in seconds or milliseconds are never amounts. Ids are never grouped by thousands. Paging objects are left out.
 - A line needs dates at about even gaps. Rows marked forecast, budget or estimate are not joined to rows without the mark.
@@ -86,6 +86,31 @@ The third argument, `onProblem`, is told when a correction does not fit or is ne
 | `cents-or-whole` | Whole amounts beside a currency may be cents, so they have no sign. Give their unit |
 | `not-a-date` | One value is not written as the other dates in its field are, so there is no line. The path has its row |
 | `nested-rows` | The rows have nothing at their own level. Use `readResult`, which opens them |
+
+## Why is this a table?
+
+`readResult` also returns `reasons`: where rows became a table and you might expect a chart. Print it when a layout surprises you.
+
+```ts
+readResult(result).reasons;
+// [{ path: "/months", not: "line", because: "out-of-order" }]
+```
+
+| `because` | What to do |
+|---|---|
+| `stray-date` | One date is written another way. `onProblem` has its row |
+| `out-of-order` | Sort the rows by date, either way |
+| `dates-repeat`, `several-a-day` | Add up the rows to one for each date |
+| `uneven-dates` | A gap is much longer than the others, so a line would mislead |
+| `expected-beside-actual` | Split the forecast rows from the real ones |
+| `one-row`, `too-many-figures`, `too-many-rows` | A line needs two rows and at most three axes. Bars hold 12 rows |
+| `units-unknown` | Give the figures their units |
+| `second-unit`, `mixed-currencies` | The rows name another unit, or several currencies. Split them |
+| `holds-its-total` | Take the total out of the rows |
+| `nothing-names-a-row` | No text field is different in every row |
+| `asked` | You gave `table: true` |
+
+These are about the data. A component you have not connected in `createAnswer` is also shown as a table, and that is not in this list.
 
 ## Describe your data
 

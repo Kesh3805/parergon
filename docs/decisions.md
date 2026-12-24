@@ -474,7 +474,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Decision.** A whole number beside a currency code gets no sign. The code is shown as a fact of its own, and `onProblem` says `cents-or-whole` with the path and the currency. A fix with the unit `"USD"` or `"USD/100"` settles it. The app writes that once, in its code; nothing is remembered in the browser.
 
-**What settles it without asking.** One amount with a part of a unit, for every amount that currency covers in the result. A name that says it, such as `total_usd` or `amount_cents`. A currency with no smaller unit, such as yen.
+**What settles it without asking.** One amount with a part of a unit, for every amount that currency covers in the result. A price is no such proof beside amounts that are all whole, because usage is billed at parts of a cent. A name that says it, such as `total_usd` or `amount_cents`. A currency with no smaller unit, such as yen.
 
 **What it costs.** A service that sends whole dollars has to say so once. Several figures whose unit is not known no longer share an axis, so some charts become tables until then.
 
@@ -490,4 +490,6 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Checked.** Six results, with each of the 128 ways to connect the seven optional components of `createAnswer`: every value in the result is in the answer, and an empty value stays apart from a zero.
 
-**Not built.** A list of every layout that was refused and why, shown beside an answer. The reasons above are its first part. Names suggested by a model are not taken either: a right figure under a wrong name is still wrong.
+**Why a table.** `reasons` lists where a line or bars were turned away, each with a code. It is written down in the branch that decides, so it cannot disagree with what is drawn, and a fuzz test holds it to that.
+
+**Not built.** An inspector that shows this beside an answer. Names suggested by a model are not taken either: a right figure under a wrong name is still wrong.
