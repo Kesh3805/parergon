@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { reveal } from "./switch/reveal";
 
 /** Also read by the script in index.html, which sets the theme before anything is painted. */
 const KEY = "parergon.landing.theme";
@@ -36,18 +37,9 @@ function set(theme: Shown) {
   for (const listener of listeners) listener();
 }
 
-let revealing: ViewTransition | undefined;
-/** The other theme spreads from the switch that asked for it, where the browser can take a picture of the page first. */
+/** The other theme spreads from the switch that asked for it. */
 export function changeTheme(from: Element) {
-  const change = () => set(shown() === "dark" ? "light" : "dark");
-  if (typeof document.startViewTransition !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-  revealing?.skipTransition();
-  const box = from.getBoundingClientRect();
-  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  revealing = document.startViewTransition(() => flushSync(change));
-  void revealing.ready.then(
-    () => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 420, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" }),
-    () => {}, // Skipped: the next one is on its way.
-  );
+  const was = shown();
+  const show = (theme: Shown) => () => flushSync(() => set(theme));
+  reveal(from, show(was === "dark" ? "light" : "dark"), show(was));
 }

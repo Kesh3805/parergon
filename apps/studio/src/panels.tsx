@@ -120,7 +120,7 @@ function Parts({ model }: { model: Model }) {
     <div className="nodes">
       {rows.length > 0 ? <h3>Every part of this answer</h3> : null}
       {rows.length === 0 ? (
-        <Empty title={model.position === 0 ? "Nothing yet" : model.position < model.steps.length ? "No surface yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : model.position < model.steps.length ? `Only text so far. ${model.steps.length - model.position} events still to come.` : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
+        <Empty title={model.position === 0 ? "Nothing yet" : model.position < model.steps.length ? "No surface yet" : "Text only"}>{model.position === 0 ? "The answer has not started streaming yet." : model.position < model.steps.length ? `Only text so far. ${model.steps.length - model.position} ${model.steps.length - model.position === 1 ? "event" : "events"} still to come.` : "This message has no surface. Everything in the preview is sanitized Markdown."}</Empty>
       ) : (
         <ul className="tree-list" role="tree" aria-label="Parts" ref={list} onKeyDown={onKey} onPointerLeave={() => model.peek(undefined)}>
           {rows.map((r, i) => (

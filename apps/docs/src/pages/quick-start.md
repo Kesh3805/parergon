@@ -1,4 +1,4 @@
-## Get the code
+## Install
 
 Parergon is not on npm yet, so you run it from a copy of the repository. You need Node 20 or newer and pnpm.
 

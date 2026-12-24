@@ -284,6 +284,7 @@ article:focus {
 
 .seg {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: 3px;
@@ -300,10 +301,26 @@ article:focus {
   cursor: pointer;
 }
 .seg button[aria-pressed="true"] {
-  background: light-dark(#ffffff, rgb(255 255 255 / 16%));
-  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
   color: var(--ink);
   font-weight: 600;
+}
+/* The choice is one raised piece that slides to where you press. */
+.seg::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 999px;
+  background: light-dark(#ffffff, rgb(255 255 255 / 16%));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  transition: transform 320ms var(--ease);
+}
+.seg:has(:nth-child(2)[aria-pressed="true"])::before {
+  transform: translateX(100%);
+}
+.seg:has(:nth-child(3)[aria-pressed="true"])::before {
+  transform: translateX(200%);
 }
 
 @media (hover: hover) {
@@ -1125,11 +1142,6 @@ article > :is(p, ul, ol, aside, dl) a,
 [data-reveal] :is(.rail, .sheet),
 [data-reveal] #map a[aria-current]::before {
   view-transition-name: none;
-}
-[data-reveal]::view-transition-old(root),
-[data-reveal]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
 }
 ::view-transition-group(here) {
   animation-duration: 280ms;

@@ -21,6 +21,8 @@ import { askLive, useLive, waiting } from "./live.js";
 import { LIVE_ASKS } from "./live-data.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { flushSync } from "react-dom";
+import { Orb } from "../../landing/src/switch/Orb.js";
+import { atOnce, reveal } from "../../landing/src/switch/reveal.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
 /** Few open it, so it loads when someone does. */
@@ -73,6 +75,7 @@ function loadSaved(): Saved {
 }
 
 /** The docs are published beside the Studio; a local server has only the Studio. */
+const HOME = location.protocol === "https:" ? new URL("../", location.href.split("#")[0]).href : "https://parergon.ostriumlabs.org/";
 const DOCS = location.protocol === "https:" ? new URL("../docs/", location.href.split("#")[0]).href : "https://parergon.ostriumlabs.org/docs/";
 
 /** #s=<scenario>&p=<event>&n=<surface>/<node>, #c=<component> or #t=<view of the trials> */
@@ -187,11 +190,11 @@ export function App() {
   const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
   const compact = useMedia("(max-width: 980px)");
   const resolved = useResolvedTheme(theme);
-  /** The whole page changes at once, so no light card is ever seen on a dark wall. */
-  const changeTheme = useCallback((next: Theme) => {
-    if (typeof document.startViewTransition !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return setTheme(next);
-    document.documentElement.classList.add("repainting");
-    void document.startViewTransition(() => flushSync(() => setTheme(next))).finished.finally(() => document.documentElement.classList.remove("repainting"));
+  /** The whole page changes at once, so no light card is ever seen on a dark wall. From the keyboard it does so without a show. */
+  const changeTheme = useCallback((next: Theme, from?: Element, was?: Theme) => {
+    const show = (t: Theme) => () => flushSync(() => setTheme(t));
+    if (from) reveal(from, show(next), was && show(was));
+    else atOnce(show(next));
   }, []);
   const editor = useRef<EditorHandle>(null);
   const log = useQuestionAtTop(turns.length);
@@ -622,12 +625,14 @@ export function App() {
     <div className={`studio${compact ? " compact" : ""}`} data-theme={resolved} data-pane={compact ? pane : undefined}>
       <header className="top">
         <h1 className="brand">
+          <a href={HOME} title="Parergon home page">
           {/* A ribbon folded once into a P. The same drawing as docs/assets/logo.svg. */}
           <svg viewBox="-1 -1 34 34" aria-hidden="true" className="logo">
             <path d="M3.13 9.13C8.34 8.09 13.12 1.72 23.54 1.72C28.81 1.72 32 4.54 32 9.2C32 16.18 25.38 21.09 17.16 21.21C14.1 21.26 12.26 21.58 11.77 23.54C10.85 27.59 8.7 30.28 4.9 30.28C1.96 30.28 0 28.57 0 25.87C0 19.49 6.5 17.16 13.98 13.27C14.57 12.96 15.03 13.36 14.79 13.88L14.26 14.98C13.71 16.13 14.16 16.85 15.33 17.12C16.8 17.46 18.39 17.62 19.98 17.59C23.3 17.54 25.13 16.18 25.13 13.98C25.13 11.16 22.19 9.56 18.15 10.3C13.12 11.22 9.56 14.47 4.29 16C3.49 16.23 3.13 15.88 3.19 15.14C3.3 13.61 3.13 12.08 2.73 10.42C2.56 9.69 2.64 9.23 3.13 9.13Z" />
           </svg>
           <span className="brand-name">Parergon</span>
           <span className="brand-sub">Studio</span>
+          </a>
         </h1>
         <nav className="spaces" aria-label="Studio spaces">
           <button type="button" aria-current={space === "chat" && (!compact || pane === "chat") ? "page" : undefined} onClick={() => { setSpace("chat"); setPane("chat"); }}>
@@ -661,10 +666,8 @@ export function App() {
           <span>Search</span>
           <kbd aria-hidden="true">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <button type="button" className="icon theme" aria-label="Dark theme" aria-pressed={resolved === "dark"} title={resolved === "dark" ? "Light theme" : "Dark theme"} onClick={() => changeTheme(resolved === "dark" ? "light" : "dark")}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={resolved === "dark" ? SUN : MOON} />
-          </svg>
+        <button type="button" className="icon theme" aria-label="Dark theme" aria-pressed={resolved === "dark"} title={resolved === "dark" ? "Light theme" : "Dark theme"} onClick={(e) => changeTheme(resolved === "dark" ? "light" : "dark", e.currentTarget, theme)}>
+          <Orb />
         </button>
       </header>
 
@@ -812,6 +815,3 @@ export function App() {
     </div>
   );
 }
-
-const SUN = "M8 3V1.5M8 14.5V13M3 8H1.5M14.5 8H13M4.5 4.5l-1-1M12.5 12.5l-1-1M4.5 11.5l-1 1M12.5 3.5l-1 1M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z";
-const MOON = "M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z";

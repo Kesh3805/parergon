@@ -114,6 +114,16 @@ describe("what several rows share", () => {
     expect(group(trip.map((r) => ({ ...r, day: r.day.length })))).toBeUndefined();
   });
 
+  it("short field names are spelled out in a table of several measures, in series and in a group", () => {
+    const table = surfaceOf([{ cust_nm: "A", ship_amt_usd: 5.5, pkg_qty: 300, doors: 4 }, { cust_nm: "B", ship_amt_usd: 7, pkg_qty: 340, doors: 2 }]);
+    expect((table.nodes[table.rootId]!.props["columns"] as { label: string; unit?: string }[]).map((c) => [c.label, c.unit])).toEqual([["Customer name", undefined], ["Ship amount", "USD"], ["Pkg quantity", undefined], ["Doors", undefined]]);
+    const line = surfaceOf(days.map((d, i) => ({ date: d.date, in_qty_pct: 5 + i, out_qty_pct: 9 - i })));
+    expect(line.nodes[line.rootId]!.props["labels"]).toEqual(["In quantity", "Out quantity"]);
+    const groups = surfaceOf(trip.map(({ day, ...r }) => ({ dept: day, ...r })));
+    expect((groups.nodes[groups.rootId]!.props["columns"] as object[])[0]).toMatchObject({ key: "dept", label: "Department" });
+    expect(groups.nodes[groups.rootId]!.props["groupBy"]).toBe("dept");
+  });
+
   it("only when they are together, there is more than one, and most rows share", () => {
     const say = (days: readonly (string | null)[]) => group(days.map((day, i) => ({ day, a: `a${i}`, b: `b${i}` })));
     expect(say(["x", "x", "y", "y"])).toBe("day");

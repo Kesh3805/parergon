@@ -97,6 +97,30 @@ test("an approval is passed on, and the card says approved only once the app has
   await expect(live.getByRole("button", { name: "Approve" })).toHaveCount(0);
 });
 
+test("search finds what only the text of a page says, and Quick start for install", async ({ page }) => {
+  await page.goto("./");
+  await page.keyboard.press("Control+k");
+  const first = page.locator("#hits a").first();
+  await page.keyboard.type("install");
+  await expect(first).toHaveAttribute("href", /quick-start\/#install$/);
+  for (const word of ["next.js", "tailwind", "onDiagnostic"]) {
+    await page.locator("dialog.search input").fill(word);
+    await expect(first, word).toBeVisible();
+  }
+});
+
+test("a reset such as Tailwind's leaves lists, headings and links in an answer as they are", async ({ page }) => {
+  const reset = "@layer base { ol, ul { list-style: none; padding: 0; } h1, h2, h3, h4 { font-size: inherit; } a { text-decoration: inherit; } }";
+  const style = (selector: string, name: "listStyleType" | "paddingLeft" | "fontSize") => page.locator(selector).first().evaluate((el, n) => getComputedStyle(el)[n], name);
+  await page.goto("components/markdown/");
+  await page.addStyleTag({ content: reset });
+  expect(await style(".prg-markdown ul", "listStyleType")).toBe("disc");
+  expect(await style(".prg-markdown ul", "paddingLeft")).toBe("40px");
+  await page.goto("components/heading/");
+  await page.addStyleTag({ content: reset });
+  expect(await style(".prg-heading", "fontSize")).not.toBe(await style(".prg-message", "fontSize"));
+});
+
 test("search opens from the keyboard, finds a component and goes there", async ({ page }) => {
   await page.goto("data/");
   await page.keyboard.press("Control+k");

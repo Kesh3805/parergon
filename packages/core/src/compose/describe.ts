@@ -169,8 +169,30 @@ function sumsUp(rows: readonly Row[], fields: readonly string[]): boolean {
   return adds(0) || adds(rows.length - 1);
 }
 
+/** Short forms that stand for one word whatever is around them. "inv", "prod", "desc" and "no" do not, so they stay as they are. */
+const SHORT = new Map(Object.entries({ amt: "amount", qty: "quantity", cust: "customer", acct: "account", addr: "address", dept: "department", emp: "employee", mgr: "manager", txn: "transaction", pmt: "payment", usr: "user", yr: "year" }));
+/** What has a name. After anything else "nm" may be nanometres or nautical miles. */
+const NAMED = set("customer account department employee manager user first last middle full company vendor supplier product item city state country file");
+
+/** A field's name in words, with a short form spelled out when it has one reading: "cust_nm" is "Customer name". One word for one word. */
+function speak(name: string): string {
+  const parts = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s._-]+/);
+  let before = "";
+  return humanize(
+    parts
+      .map((part, i) => {
+        const word = part.toLowerCase();
+        // "due_dt" is a date. "dt" alone may be a step in time, and "dv_dt" is a rate.
+        const said = word === "nm" && NAMED.has(before) ? "name" : word === "dt" && i === parts.length - 1 && before.length > 2 ? "date" : (SHORT.get(word) ?? part);
+        before = said.toLowerCase();
+        return said;
+      })
+      .join(" "),
+  );
+}
+
 /** A field's name, without the unit its value is shown with. "Cents" stays when no currency is known. */
-function labelFor(name: string, unit: string | undefined, said = humanize(name)): string {
+function labelFor(name: string, unit: string | undefined, said = speak(name)): string {
   const words = wordsOf(name);
   const last = words.at(-1) ?? "";
   return unit !== undefined && words.length > 1 && (CODES.has(last) || last === "cents" || Object.hasOwn(SUFFIXES, last)) ? said.slice(0, said.lastIndexOf(" ")) : said;
@@ -180,6 +202,17 @@ function labelFor(name: string, unit: string | undefined, said = humanize(name))
 const BARE = set("id name value amount status type date time code count currency key label title number text unit total");
 /** Holds a row's fields and says nothing about them. */
 const HOLDERS = set("attributes properties fields details document node");
+
+/** What to call the fields whose own name says it badly: ones from further down, and ones written short. */
+function called(names: readonly string[]): ReadonlyMap<string, string> {
+  const found = new Map(endings(names));
+  for (const name of names) {
+    const label = speak(name);
+    // Beside a field already called that, the short form is what tells them apart.
+    if (!found.has(name) && label !== humanize(name) && !names.some((other) => other !== name && (found.get(other) ?? speak(other)).toLowerCase() === label.toLowerCase())) found.set(name, label);
+  }
+  return found;
+}
 
 /**
  * What to call fields that `tidy` brought up from further down: the end of the path, as much of it as tells them
@@ -206,7 +239,7 @@ function endings(names: readonly string[]): ReadonlyMap<string, string> {
       if (last.length < 2 && BARE.has(last[0] ?? "")) n = 2;
       if (HOLDERS.has(parts.at(-2)!.toLowerCase())) n = 1;
       while (n < parts.length && seen.get(end(parts, n).toLowerCase())! > 1) n++;
-      return [[names[i]!, humanize(end(parts, n)).replace(/\b(\w+)( \1)+\b/gi, "$1")]];
+      return [[names[i]!, speak(end(parts, n)).replace(/\b(\w+)( \1)+\b/gi, "$1")]];
     }),
   );
 }
@@ -311,7 +344,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   };
   const entry = buildManifest(rows, [{ path: "", kind: "table" }]).entries[0];
   const own = nameOf(tokens);
-  const label = whole?.label ?? humanize(own ?? tokens.at(-1) ?? "results");
+  const label = whole?.label ?? speak(own ?? tokens.at(-1) ?? "results");
   // Rows past the engine's limits are still named, so that drawing them reports why they are missing.
   if (entry?.status === "invalid") return [{ path, kind: "table", label }];
   const all = entry?.fields;
@@ -343,7 +376,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const mixed = codes.size > 1 || units.size > 1;
   // A currency its amounts already carry as a sign is not said again.
   const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency) === currency && !(unsure && borrowed(f.name, currency))) ? false : undefined);
-  const short = endings(all.map((f) => f.name));
+  const short = called(all.map((f) => f.name));
   const fixed = notes(
     all.map((f) => f.name),
     signed,
@@ -395,10 +428,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   };
   /** Fields whose unit is shown with each value are not named after it as well: "Latency" over 212 ms. */
   const spoken = (fields: readonly string[], u: string | undefined): DataDescriptor["fields"] => {
-    const shorter = fields.filter((f) => !(fixed?.[f] || undefined)?.label && called(f, u) !== humanize(f)).map((f): [string, FieldNote] => [f, { ...(about?.[f] || undefined), label: called(f, u) }]);
+    const shorter = fields.filter((f) => !(fixed?.[f] || undefined)?.label && labelOf(f, u) !== humanize(f)).map((f): [string, FieldNote] => [f, { ...(about?.[f] || undefined), label: labelOf(f, u) }]);
     return shorter.length ? { ...about, ...Object.fromEntries(shorter) } : about;
   };
-  const called = (name: string, u: string | undefined) => (fixOf(name) || undefined)?.label ?? labelFor(name, u, short.get(name));
+  const labelOf = (name: string, u: string | undefined) => (fixOf(name) || undefined)?.label ?? labelFor(name, u, short.get(name) ?? humanize(name));
 
   // Measures known to share a unit share a chart, if they are of a size. One whose unit is not known has a chart of its own.
   const groups: { unit: string | undefined; sort: number; fields: string[]; most: number }[] = [];
@@ -444,7 +477,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
       const grain = grainOf(time.name, values[0]);
       // Dates written in full may be a day apart or a month, so "by day" is only said when the field says it.
       const by = grain === "day" && wordsOf(time.name).at(-1) !== "day" ? "date" : grain;
-      const lines = groups.map((g) => defined({ path, kind: "series" as const, label: whole?.label !== undefined && groups.length === 1 ? whole.label : `${g.fields.map((f) => called(f, g.unit)).join(" and ")} by ${by}`, unit: g.unit, time: { field: time.name, grain }, measures: g.fields, fields: spoken(g.fields, g.unit) }) as DataDescriptor);
+      const lines = groups.map((g) => defined({ path, kind: "series" as const, label: whole?.label !== undefined && groups.length === 1 ? whole.label : `${g.fields.map((f) => labelOf(f, g.unit)).join(" and ")} by ${by}`, unit: g.unit, time: { field: time.name, grain }, measures: g.fields, fields: spoken(g.fields, g.unit) }) as DataDescriptor);
       return loses([time, ...numbers], groups.map((g) => g.unit)) ? [...lines, table({ role: "evidence", measures: [], fields: every() })] : lines;
     }
   }
@@ -470,7 +503,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
       unit: group.unit,
       measures: group.fields,
       fields: spoken(group.fields, group.unit),
-      ...(whole?.label === undefined && own === undefined && numbers.length === 1 && key ? { label: `${called(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
+      ...(whole?.label === undefined && own === undefined && numbers.length === 1 && key ? { label: `${labelOf(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
       ...(totalled || whole?.table ? { key: undefined, dimensions: [] } : {}),
     }),
   ];
@@ -552,13 +585,15 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
         const guess = unknown(k) ? undefined : unitOf(k, currency);
         const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
-        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
+        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
-      if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : humanize(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
+      if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
     } else if (facts.length > 0) {
       const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
-      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : humanize(own)), fields: notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason)), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
+      const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
+      const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label, ...(fixed?.[k] || undefined) }]);
+      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: short.length ? { ...fixed, ...Object.fromEntries(short) } : fixed, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);
   };
