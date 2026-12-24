@@ -1,2 +1,2 @@
 /** Descriptors for automatic mode, worked out from the data itself or found by tool name. */
-export { describeData, tidy, toolDescriptors, type DataDescriptor, type Fix, type FixProblem, type Fixes, type Source, type Tidied, type ColumnNames, type TidyIssue, type ToolDescriptions } from "@parergon/core";
+export { describeData, readResult, readTools, tidy, toolDescriptors, type DataDescriptor, type Fix, type FixProblem, type Problem, type ReadOptions, type ReadResult, type Fixes, type Source, type Tidied, type ColumnNames, type TidyIssue, type ToolDescriptions } from "@parergon/core";

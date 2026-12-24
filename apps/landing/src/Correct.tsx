@@ -91,7 +91,7 @@ function FieldRow({ field, fixes, onFix }: Props & { readonly field: Field }) {
   );
 }
 
-const WHY = { "nothing-there": "is not in this data", "not-a-number": "is not a number in every row, so its unit is not used", "mixed-currencies": "is in more than one currency, so its unit is not used" };
+const WHY = { "nothing-there": "is not in this data", "not-a-number": "is not a number in every row, so its unit is not used", "mixed-currencies": "is in more than one currency, so its unit is not used", "not-a-date": "is not written as the other dates are, so there is no line", "nested-rows": "has its values further down" };
 
 /** Whole amounts beside a currency may be cents. Only a person who knows the service can say, so they are asked. */
 function Scale({ asked, fixes, onFix }: Props & { readonly asked: readonly FixProblem[] }) {
@@ -117,7 +117,7 @@ function Scale({ asked, fixes, onFix }: Props & { readonly asked: readonly FixPr
 export function Corrections({ fixes, problems, onFix }: Props & { readonly problems: readonly FixProblem[] }) {
   const count = Object.keys(fixes).length;
   const asked = problems.filter((p) => p.reason === "cents-or-whole" && p.currency === problems.find((q) => q.currency)?.currency);
-  if (count === 0 && asked.length === 0) return null;
+  if (count === 0 && problems.length === 0) return null;
   return (
     <div className="corrections">
       <Scale asked={asked} fixes={fixes} onFix={onFix} />

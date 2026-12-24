@@ -155,12 +155,13 @@ datadog: KeyValue, BarChart, Table
   Series: table of interval
   - /series/*/pointlist/*/*
 
-graphql_edges: Kpi, KeyValue
+graphql_edges: Kpi
   Orders: total count: metric
-  Page info: record
   - /data/orders/edges/*/cursor
   - /data/orders/edges/*/node/name
   - /data/orders/edges/*/node/total
+  - /data/orders/pageInfo/hasNextPage
+  - /data/orders/pageInfo/endCursor
 
 graphql_nodes: Table
   Issues: table

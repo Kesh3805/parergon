@@ -40,7 +40,7 @@ const WRAPPERS = set("data items results result rows records response payload ou
 /** How a result was fetched, not what it says. A limit is one of these only beside another: on its own it may be a credit limit. */
 const PAGING = set("page perpage pagesize offset startat maxresults cursor nextcursor hasmore");
 /** An object that only says where in a list this result is. */
-const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")));
+const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")));
 const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
@@ -218,10 +218,14 @@ export type Fixes = Readonly<Record<string, Fix>>;
  * A fix that was not used, and why. Or, with "cents-or-whole", one that is needed: the amounts at `path` are whole
  * numbers beside a currency, and may be cents. They have no currency sign until a fix gives their unit, as "USD"
  * or as "USD/100".
+ *
+ * Two more are about the data. "not-a-date" is the first value, with its row, that is not written as the other
+ * dates in its field are, so no line can be drawn. "nested-rows" are rows with nothing at their own level: `tidy`,
+ * or `readResult`, opens them.
  */
 export interface FixProblem {
   readonly path: string;
-  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole";
+  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole" | "not-a-date" | "nested-rows";
   /** With "cents-or-whole", the currency beside the amounts. */
   readonly currency?: string;
 }
@@ -246,6 +250,17 @@ function notes(fields: readonly string[], fixOf: (name: string) => Fix | undefin
   return said.length ? Object.fromEntries(said) : undefined;
 }
 
+const WRITTEN = /^\d{4}-\d\d(-\d\d([T ].*)?)?$/;
+/** The first value that breaks a field of dates. What "03/04/2026" means cannot be known, so it is told and not guessed. */
+function strayDate(rows: readonly Row[], name: string, found: (row: number) => void): void {
+  const isWritten = (r: Row) => typeof r[name] === "string" && WRITTEN.test(r[name]);
+  const count = rows.filter(isWritten).length;
+  if (count >= 2 && count * 2 > rows.length) {
+    const row = rows.findIndex((r) => r[name] != null && !isWritten(r));
+    if (row >= 0) found(row);
+  }
+}
+
 function describeRows(rows: readonly Row[], tokens: readonly string[], outer: unknown, scale: Scale, fixing: Fixing): DataDescriptor[] {
   const path = formatPointer(tokens);
   const whole = fixing.of(tokens) || undefined;
@@ -268,7 +283,8 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const shown = fields.filter((f) => f.type !== "other" && f.type !== "mixed" && f.type !== "null" && f.name !== "unit" && !isCurrencyField(f.name));
   const said = shown.filter((f) => !names(f.name));
   // Rows that keep what they say one level down, as GraphQL edges do. A table of their cursors would pass for the answer.
-  if (said.length === 0 && fields.some((f) => f.type === "other")) return [];
+  if (said.length === 0 && fields.some((f) => f.type === "other")) return fixing.problem(tokens, "nested-rows"), [];
+  for (const f of fields) if (f.type === "string") strayDate(rows, f.name, (row) => fixing.problem([...tokens, String(row), f.name], "not-a-date"));
 
   // A row that does not say is not the same as the others, unless something around the rows says it for them.
   const codes = new Set(rows.map((r) => currencyIn(r, outer)));

@@ -10,6 +10,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `readResult(result)` in `@parergon/react/describe` opens nested rows, describes them and reports what stood in the way, in one call. `readTools` does it for the tool results in a message. A result kept in GraphQL connections is drawn without the app calling `tidy`.
+- `onProblem` says `not-a-date`, with the row, when one value keeps a field of dates from being a line, and `nested-rows` when rows have nothing at their own level.
 - `createAnswer({ components })` in `@parergon/react/headless` draws every answer with an app's own components: no stylesheet, no class names and no element of ours. Only a table must be given; what is not connected yet is shown in it (ADR-052).
 - `replaceComponents(defaultCatalog, { Kpi })` swaps some built-in components and keeps their rules. The props of every built-in type are typed from its schema (`StandardProps`).
 - `examples/your-design`: three tool results in three design systems, with under 30 lines to connect each.

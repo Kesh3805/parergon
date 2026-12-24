@@ -29,7 +29,7 @@ Three things happened there:
 
 ## Let it describe the data
 
-When you only want to see something, skip the description: `descriptors={describeData(result)}`, from `@parergon/react/describe`, works it out from names and values. [What it reads, and what it leaves out](/automatic).
+When you only want to see something, skip the description: `readResult(result)`, from `@parergon/react/describe`, returns `data` and `descriptors` worked out from names and values. [What it reads, and what it leaves out](/automatic).
 
 ## See what was refused
 

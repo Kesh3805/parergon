@@ -1,7 +1,7 @@
 import { useChat } from "@ai-sdk/react";
 import { fromUIMessage } from "@parergon/core/adapters";
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
-import { toolDescriptors, type ToolDescriptions } from "@parergon/react/describe";
+import { readTools, type ToolDescriptions } from "@parergon/react/describe";
 import "@parergon/react/styles.css";
 import type { UIMessage } from "ai";
 import { useState } from "react";
@@ -11,8 +11,9 @@ import { useState } from "react";
 const tools: ToolDescriptions = { getRevenue: { "/total": { unit: "USD" }, "/months/*/revenue": { unit: "USD" } } };
 
 export function Reply({ message }: { readonly message: UIMessage }) {
-  const read = fromUIMessage(message, { trustedTools: Object.keys(tools) });
-  return <ParergonMessage message={read} descriptors={toolDescriptors(read, tools, (problem, tool) => console.warn(tool, problem.path, problem.reason))} />;
+  const trusted = fromUIMessage(message, { trustedTools: Object.keys(tools) });
+  const read = readTools(trusted, tools, (problem, tool) => console.warn(tool, problem.path, problem.reason));
+  return <ParergonMessage message={read.message} descriptors={read.descriptors} />;
 }
 
 export function Chat() {

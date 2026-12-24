@@ -103,7 +103,7 @@ describe("describeData", () => {
   });
 
   it("asks about a tool's result by the tool's name, with paths from its own output", () => {
-    const part = { type: "tool" as const, toolCallId: "a", toolName: "getRefund", state: "output" as const, dataPath: "/a" };
+    const part = { id: "a", type: "tool" as const, toolCallId: "a", toolName: "getRefund", state: "complete" as const, dataPath: "/a" };
     const seen: unknown[] = [];
     toolDescriptors({ parts: [part], data: { a: { currency: "USD", amount: 1999 } } }, { getRefund: "auto" }, (problem, tool) => seen.push([tool, problem]));
     expect(seen).toEqual([["getRefund", { path: "/amount", reason: "cents-or-whole", currency: "USD" }]]);

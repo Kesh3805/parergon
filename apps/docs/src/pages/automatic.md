@@ -23,28 +23,30 @@ It guesses from names, so check what it says. Its output is plain JSON: print it
 
 ## Values inside each row
 
-`describeData` leaves out what is nested in a row. `tidy`, from `@parergon/react/describe`, opens it first:
+`describeData` leaves out what is nested in a row. `readResult`, from `@parergon/react/describe`, opens it first, then describes it, and tells you what stood in the way:
 
 ```tsx
-const { data } = tidy(result);
-const descriptors = describeData(data, fixes);
+const { data, descriptors } = readResult(result, {
+  fixes,
+  onProblem: (problem) => console.warn(problem.path, problem.reason),
+});
 
 <ParergonMessage message={answer} data={data} descriptors={descriptors} />;
 ```
 
-Give the same `data` to both, and write fix paths for it. `tidy` opens:
+Draw from the `data` it returns, and write fix paths for it. `readTools(message, tools, onProblem)` does the same for [the tool results in a message](/models-and-agents#from-the-ai-sdk). To do the steps yourself, `tidy(result)` returns `{ data, sourceOf, issues }`. It opens:
 
 - objects in a row, up to four levels: `amount: { value }` becomes `amount.value`;
 - a list that has one item in every row, such as `stats: [{ sent: 3 }]`;
 - column names kept beside rows of cells;
 - an object whose names are dates.
 
-It does not open deeper values, a list with several items in one row, a field that is an object in only some rows, a new name that is already taken, ragged rows, bad column names, or lists that are too large. `issues` reports each with a `reason`. No value is converted, and `sourceOf(path)` says where each came from.
+It does not open deeper values, a list with several items in one row, a field that is an object in only some rows, a new name that is already taken, ragged rows, bad column names, or lists that are too large. `onProblem` is told of each, with a `reason`. No value is converted, and `sourceOf(path)` says where each came from.
 
 Rows of cells with no names, such as `prices: [[1767225600000, 45.5]]`, are reported as `no-names`, because only you know what the second number means. Name them:
 
 ```ts
-const { data } = tidy(result, { "/prices": ["time", "price"] });
+readResult(result, { columns: { "/prices": ["time", "price"] } });
 ```
 
 A field is called by the end of its path, as much as tells it from the others: `data.now.air_temperature` becomes "Air temperature".
@@ -74,7 +76,7 @@ Corrections apply before the layout is picked, because a unit decides what may s
 
 Hiding changes what is shown and protects nothing. Do not send secret data to the browser.
 
-The third argument, `onProblem`, is told when a correction does not fit, or is needed:
+The third argument, `onProblem`, is told when a correction does not fit or is needed, and when the data stands in the way:
 
 | `reason` | What happened |
 |---|---|
@@ -82,6 +84,8 @@ The third argument, `onProblem`, is told when a correction does not fit, or is n
 | `not-a-number` | You gave a unit to a value that is not a number, so it is not used |
 | `mixed-currencies` | The rows name more than one currency or unit, so your unit is not used |
 | `cents-or-whole` | Whole amounts beside a currency may be cents, so they have no sign. Give their unit |
+| `not-a-date` | One value is not written as the other dates in its field are, so there is no line. The path has its row |
+| `nested-rows` | The rows have nothing at their own level. Use `readResult`, which opens them |
 
 ## Describe your data
 

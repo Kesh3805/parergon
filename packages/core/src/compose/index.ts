@@ -1,4 +1,5 @@
 export type { ComposeBudgets, DataDescriptor, DescriptorKind, EntryStatus, FieldNote, FieldType, Intent, Manifest, ManifestEntry, ManifestField } from "./types.js";
+export { readResult, readTools, type Problem, type ReadOptions, type ReadResult } from "./read.js";
 export { describeData, toolDescriptors, type Fix, type FixProblem, type Fixes, type ToolDescriptions } from "./describe.js";
 export { tidy, type Source, type Tidied, type ColumnNames, type TidyIssue } from "./tidy.js";
 export { DEFAULT_COMPOSE_BUDGETS } from "./types.js";

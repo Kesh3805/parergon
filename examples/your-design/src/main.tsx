@@ -1,5 +1,5 @@
 import { ParergonMessage } from "@parergon/react";
-import { describeData, tidy } from "@parergon/react/describe";
+import { readResult, type ReadResult } from "@parergon/react/describe";
 import "@parergon/react/styles.css";
 import { useMemo, useState, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,7 +8,7 @@ import { MeadowAnswer } from "./meadow.adapter.tsx";
 import "./page.css";
 import { results, type Tool } from "./results.ts";
 
-type Draw = ComponentType<{ message: string; data: object; descriptors: ReturnType<typeof describeData> }>;
+type Draw = ComponentType<{ message: string; data: ReadResult["data"]; descriptors: ReadResult["descriptors"] }>;
 const designs: Record<string, Draw> = { Meadow: MeadowAnswer, Ledger: LedgerAnswer, Parergon: ParergonMessage };
 const tools = Object.keys(results) as Tool[];
 
@@ -32,10 +32,7 @@ function App() {
     }
   }, [own, tool]);
   // The whole of what the app says about a result. It is the same for every tool and every design.
-  const { data, descriptors } = useMemo(() => {
-    const { data } = tidy(read?.data ?? {});
-    return { data: data as object, descriptors: describeData(data) };
-  }, [read]);
+  const { data, descriptors } = useMemo(() => readResult(read?.data ?? {}, { onProblem: (p) => console.warn(p.path, p.reason) }), [read]);
   const Answer = designs[design]!;
   return (
     <main>

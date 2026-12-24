@@ -22,7 +22,7 @@ export const RECIPES: readonly Recipe[] = [
     title: "Draw a tool result with no model in the layout",
     use: "You have JSON from a tool, an API or a query, and want figures, charts and tables beside the text. Start here.",
     files: ["Answer.tsx"],
-    steps: ["Pass the model's text and the tool's result to `Answer`.", "The result has to be plain JSON. Turn dates into text first.", "Print `describeData(result)` once and read it. If a label or a unit is wrong, correct the list and pass that instead."],
+    steps: ["Pass the model's text and the tool's result to `Answer`.", "The result has to be plain JSON. Turn dates into text first.", "Print `readResult(result).descriptors` once and read it. If a label or a unit is wrong, correct the list and pass that instead."],
   },
   {
     id: "ai-sdk",

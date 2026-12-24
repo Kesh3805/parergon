@@ -99,7 +99,8 @@ describe("describeData, fuzzed", () => {
       const at = all.length ? all[pick % all.length]!.holder + tail : tail;
       const problems: FixProblem[] = [];
       expect(describeData(d, { [at]: what }, (p) => problems.push(p))).toEqual(describeData(d));
-      expect(problems).toEqual([{ path: at, reason: "nothing-there" }]);
+      // What it says of the data itself, it says with and without the fix.
+      expect(problems.filter((p) => !["cents-or-whole", "not-a-date", "nested-rows"].includes(p.reason))).toEqual([{ path: at, reason: "nothing-there" }]);
     }), { numRuns: 100 });
   });
 
