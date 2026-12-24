@@ -142,8 +142,6 @@ From `@parergon/react/agents`, with `@parergon/react/agents.css` after `extras.c
 | `researchPack`, `workPack`, `approvalPack`, `automationPack`, `memoryPack`, `filePack` | The same, one by one, so the others stay out of your bundle |
 | `agentCatalog` | All {{agents}} agent cards in one catalog |
 
-`@parergon/react/agents/examples` has sample data and a node for each.
-
 ## Gated actions
 
 From `@parergon/react/gate`, with `@parergon/react/gate.css` after `extras.css`, `packs.css` and `agents.css`. The [guide](/gated-actions) shows them at work.
@@ -207,8 +205,8 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 | Name | What it does |
 |---|---|
 | `describeData(data, fixes?, onProblem?)` | Descriptors worked out from the data, for automatic mode, with your [corrections](/automatic#correct-what-it-guessed) |
-| `readResult(result, { fixes?, columns?, onProblem? })` | `{ data, descriptors, reasons, sourceOf }`: `tidy` and `describeData` in one call. Draw from its `data` |
-| `readTools(message, tools, onProblem?)` | `{ message, descriptors, sourceOf }`: the same for the results of the tools you name |
+| `readResult(result, { fixes?, columns?, onProblem? })` | `{ data, descriptors, reasons }`: `tidy` and `describeData` in one call. Draw from its `data`. It is plain data, so a server component can pass it to a client one |
+| `readTools(message, tools, onProblem?)` | `{ message, descriptors }`: the same for the results of the tools you name |
 | `tidy(result, columns?)` | `{ data, sourceOf, issues }`: [values inside each row](/automatic#values-inside-each-row) made into columns |
 | `toolDescriptors(message, tools, onProblem?)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, to fixes, or to `"auto"`. `onProblem(problem, toolName)` hears what `describeData` would report |
 

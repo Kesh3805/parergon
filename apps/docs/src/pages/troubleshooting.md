@@ -22,6 +22,10 @@ A plan is accepted whole or not at all, so one wrong part takes the plan with it
 - **A gap.** The store is waiting for a `seq` that never came. `message.stream` says so. See [When events are lost](/streaming#when-events-are-lost).
 - **Data that is too large.** A message's data must be plain JSON: no dates, functions or classes. The diagnostic says what was found.
 
+## "Attempted to call createAnswer() from the server"
+
+Next.js treats a file as server code unless it says otherwise. Put `"use client"` at the top of the file that calls `createAnswer`. [More on Next.js](/your-design-system#in-next-js).
+
 ## A figure reads "Not available"
 
 The pointer leads nowhere. Check it against your data: pointers start with `/`, use names exactly as they are spelled, and count rows from 0. If you pass the `data` prop, it replaces the stream's data.

@@ -11,6 +11,7 @@ What its rules do:
 - A unit comes from a field's own name, such as `latency_ms`, a `currency` beside it, or a `unit` every row shares. Otherwise none is shown. A fraction such as 0.042 under a percent name gets no percent sign.
 - Whole amounts beside `"USD"` may be dollars or cents, and nothing in them says which. They get no sign, the currency is shown beside them, and `onProblem` says `cents-or-whole`. Settle it with the unit `"USD"`, or `"USD/100"` for cents. An amount such as 12.50 settles it for all amounts in that currency, unless it is only a unit price beside whole amounts. So does a name such as `total_usd`. A code in small letters, such as `"usd"`, puts no sign on amounts.
 - Money in two currencies stays in a table, as do several figures when nothing says they share a unit.
+- A date with a time is written as it came, in the zone it came in: `2026-12-20T23:30:00Z` reads "Dec 20, 2026, 23:30 UTC". It is not moved to the reader's zone, and one with no zone is given none.
 - Ids, coordinates, account numbers and times in seconds or milliseconds are never amounts. Ids are never grouped by thousands. Paging objects are left out.
 - A line needs dates at about even gaps. Rows marked forecast, budget or estimate are not joined to rows without the mark.
 - Running totals (`ytd`, `mtd`), changes, and figures more than ten times apart get an axis of their own.

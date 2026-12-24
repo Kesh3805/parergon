@@ -1,0 +1,58 @@
+/**
+ * Makes the files that go to npm, and publishes nothing.
+ *
+ *   node scripts/release.mjs <folder>        after `pnpm build`
+ *
+ * What is in the repository is not quite what a stranger should get: the packages are marked private, so that
+ * nobody publishes one by mistake, and some entries hold sample data for our own pages.
+ */
+import { execSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const root = resolve(import.meta.dirname, "..");
+/** In the order they are published: each needs the ones before it. Angular waits until an Angular team tries it (ADR-056). */
+export const PACKAGES = ["core", "markdown", "react"];
+const OURS = /(^|\/)(examples|samples)$/;
+const run = (command, cwd) => execSync(command, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const must = (ok, what) => {
+  if (!ok) throw new Error(what);
+};
+
+export function release(to) {
+  mkdirSync(to, { recursive: true });
+  must(!readdirSync(to).some((f) => f.endsWith(".tgz")), `${to} already has packages in it`);
+  return PACKAGES.map((name) => {
+    const work = mkdtempSync(join(tmpdir(), "parergon-release-"));
+    try {
+      run(`pnpm pack --pack-destination "${work}"`, join(root, "packages", name));
+      run(`tar -xzf ${readdirSync(work).find((f) => f.endsWith(".tgz"))}`, work);
+      const dir = join(work, "package");
+      const { private: _, scripts, devDependencies, exports, publishConfig, ...rest } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      for (const [path, at] of Object.entries(exports)) {
+        if (!OURS.test(path)) continue;
+        for (const file of [at.default, `${at.default}.map`, at.types, `${at.types}.map`, at.default.replace("/dist/", "/src/").replace(/js$/, "ts")]) rmSync(join(dir, file), { force: true });
+      }
+      const manifest = { ...rest, publishConfig, exports: Object.fromEntries(Object.entries(exports).filter(([path]) => !OURS.test(path))) };
+      const text = JSON.stringify(manifest, null, 2);
+      must(!/workspace:|"private"/.test(text), `${name} still points into this repository`);
+      must(publishConfig?.access === "public" && publishConfig.tag === "alpha", `${name} would not be published as a public alpha`);
+      writeFileSync(join(dir, "package.json"), `${text}\n`);
+
+      const readme = readFileSync(join(dir, "README.md"), "utf8");
+      must(readme.includes("Not on npm yet."), `${name}'s README has nowhere to say how to install it`);
+      writeFileSync(join(dir, "README.md"), readme.replace("Not on npm yet.", `Install it with \`npm install ${manifest.name}@alpha\`. It is an alpha: names and props may still change.`));
+      const [{ filename, size, integrity, files }] = JSON.parse(run(`npm pack --json --pack-destination "${resolve(to)}"`, dir));
+      return { name: manifest.name, version: manifest.version, file: join(resolve(to), filename.replace("@", "").replace("/", "-")), size, integrity, files: files.map((f) => f.path), manifest };
+    } finally {
+      rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    }
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  must(process.argv[2], "Say which folder to put them in");
+  for (const p of release(process.argv[2])) console.log(`${p.name}@${p.version}  ${(p.size / 1000).toFixed(0)} KB, ${p.files.length} files\n  ${p.file}`);
+}

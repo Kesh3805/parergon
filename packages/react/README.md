@@ -1,15 +1,63 @@
 # @parergon/react
 
-Shows AI answers as charts, tables, forms and text in a React app. The model picks the components; your app supplies the data.
+Turn tool results into interfaces, using your own React components.
+
+Give Parergon the JSON your app already gets back from a tool. It works out what to show, takes every figure from that data, and draws the answer with your components. Start with the table you have. Connect charts and metrics when you want them.
 
 ```tsx
+// answer.tsx
+"use client";
+import { createAnswer, formatField, rowsOf } from "@parergon/react/headless";
+import { DataTable } from "./data-table";
+
+export const Answer = createAnswer({
+  components: {
+    Table: ({ props }) => (
+      <DataTable
+        caption={props.caption}
+        rows={rowsOf(props.rows)}
+        columns={props.columns.map((c) => ({ key: c.key, header: c.label, cell: (value: unknown) => formatField(c.key, value, c.unit) }))}
+      />
+    ),
+  },
+});
+```
+
+```tsx
+// page.tsx
+import { readResult } from "@parergon/react/describe";
+import { Answer } from "./answer";
+import { getOrders } from "./orders";
+
+export default async function Page() {
+  const { data, descriptors } = readResult(await getOrders());
+  return <Answer data={data} descriptors={descriptors} />;
+}
+```
+
+The next tool needs no new code. In Next.js, keep `"use client"` at the top of the file that calls `createAnswer`; `readResult` can run on the server. [How to connect more components](https://parergon.ostriumlabs.org/docs/your-design-system/).
+
+No design system? Use ours:
+
+```tsx
+// ours.tsx
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
+import { readResult } from "@parergon/react/describe";
 import "@parergon/react/styles.css";
 
-<ParergonProvider>
-  <ParergonMessage message="Revenue is **still rising**." />
-</ParergonProvider>;
+export const Ours = ({ result }: { result: unknown }) => {
+  const { data, descriptors } = readResult(result);
+  return (
+    <ParergonProvider>
+      <ParergonMessage message="Here are your **orders**." data={data} descriptors={descriptors} />
+    </ParergonProvider>
+  );
+};
 ```
+
+## What each import has
+
+Primary imports are `@parergon/react`, `/headless`, `/describe`, `/brand` and `/styles.css`. The others work and are tested, and may change more between alphas.
 
 | Import | What is in it |
 |---|---|

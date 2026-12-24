@@ -40,7 +40,7 @@ export function formatDate(value: unknown, year = true): string | undefined {
   const [, month, day] = typeof value === "string" ? (/^(\d{4}-\d\d)(-\d\d)?$/.exec(value) ?? []) : [];
   const time = month ? Date.parse(`${month}${day ?? "-01"}`) : NaN;
   if (Number.isNaN(time) || new Date(time).getUTCMonth() + 1 !== Number(month!.slice(5))) return undefined;
-  const key = `${day ? 1 : 0}${year}`;
+  const key = `${!day}${year}`;
   if (!days.has(key)) days.set(key, new Intl.DateTimeFormat(LOCALE, { month: "short", timeZone: "UTC", ...(day ? { day: "numeric" } : {}), ...(year ? { year: "numeric" } : {}) }));
   return days.get(key)!.format(time);
 }
@@ -49,8 +49,13 @@ export function formatCell(value: unknown, unit?: string): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "number") return formatNumber(value, unit);
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  // A month on its own ("2026-03") could as well be a number someone gave an order.
-  if (typeof value === "string") return (value.length === 10 && formatDate(value)) || value;
+  if (typeof value === "string") {
+    // A month on its own ("2026-03") could as well be a number someone gave an order. A time is said as it was written,
+    // in the zone it was written in: moved to the reader's, the same row would name another day on the server.
+    const [, day, clock, zone] = /^(.{10})(?:[T ]([0-2]\d:[0-5]\d(?::\d\d(?:\.\d+)?)?)(Z|[+-]\d\d:?\d\d|))?$/.exec(value) ?? [];
+    const date = formatDate(day);
+    return !date ? value : clock ? `${date}, ${clock.replace(/(?<=:..)(:00)?(\.0+)?$/, "")}${zone && " UTC" + zone.replace("Z", "")}` : date;
+  }
   return JSON.stringify(value);
 }
 

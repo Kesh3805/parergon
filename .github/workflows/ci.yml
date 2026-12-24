@@ -42,6 +42,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @parergon/react... run build
       - run: pnpm consumer
+      - run: pnpm consumer:next
 
   e2e:
     name: End-to-end (Playwright, landing page, Studio, showcase and docs)

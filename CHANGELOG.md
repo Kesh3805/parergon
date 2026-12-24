@@ -6,10 +6,15 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- A date with a time is written as people read it, in tables, facts and labels: `2026-12-20T23:30:00Z` is "Dec 20, 2026, 23:30 UTC". The zone, seconds and parts of a second are kept as they came.
+- `readResult` and `readTools` return plain data. `sourceOf` is gone from both, because a function cannot go from a server component to a client one, and the page failed in production after a build that passed. `tidy(result, columns).sourceOf(path)` still says where a value was.
 - Whole amounts beside a currency code get no currency sign until something shows they are not cents. `124050` beside `"USD"` was drawn as $124,050, which is a hundred times too much when a service sends cents. `onProblem` now asks with `cents-or-whole`, and `toolDescriptors` has an `onProblem` too. To settle it, give the unit as `"USD"` or `"USD/100"`.
 
 ### Added
 
+- `node scripts/release.mjs <folder>` makes the files for npm: `@parergon/core`, `@parergon/markdown` and `@parergon/react`, with no sample data in them. It publishes nothing (ADR-056).
+- Every change installs those files by name from a local registry, and follows the React README to the letter in a new Next.js app.
+- A test lists every name an app can import, so a change to one is seen.
 - `readResult(result)` in `@parergon/react/describe` opens nested rows, describes them and reports what stood in the way, in one call. `readTools` does it for the tool results in a message. A result kept in GraphQL connections is drawn without the app calling `tidy`.
 - `readResult(result).reasons` says why rows are a table where a chart might be expected, such as `out-of-order` or `units-unknown`.
 - `onProblem` says `not-a-date`, with the row, when one value keeps a field of dates from being a line, and `nested-rows` when rows have nothing at their own level.

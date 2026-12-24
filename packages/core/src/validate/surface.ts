@@ -341,7 +341,7 @@ export function validateSurface(surface: Surface, ctx: ValidationContext, change
     }
   }
   if (orphans.length > 0 && ctx.allowStaged) {
-    diagnostics.push(diag("surface.orphan-staged", "info", `${orphans.length} detached node(s) staged until attached or message end`, base));
+    diagnostics.push(diag("surface.orphan-staged", "info", `${orphans.length} detached node(s) kept until the message ends`, base));
   }
   return { ok: true, diagnostics, reachable, orphans };
 }

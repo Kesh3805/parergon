@@ -1,5 +1,5 @@
 /**
- * Installs the packages as a stranger would: packed, with npm, in a new folder outside this repository.
+ * Installs the packages as a stranger would: the files that go to npm, by name, in a new folder outside this repository.
  *
  *   node scripts/consumer.mjs        after `pnpm build`
  *
@@ -14,6 +14,8 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { registry } from "./registry.mjs";
+import { release } from "./release.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const work = mkdtempSync(join(tmpdir(), "parergon-consumer-"));
@@ -28,18 +30,17 @@ const check = (what, ok, detail = "") => {
   if (!ok) throw new Error(`${what}: no. ${detail}`);
   console.log(`  ok  ${what}${detail ? ` (${detail})` : ""}`);
 };
-const manifest = (name) => JSON.parse(readFileSync(join(root, "packages", name, "package.json"), "utf8"));
 const dev = { typescript: "7.0.2", vite: "8.4.2", "@types/node": "^24.19.5" };
 let server;
+let ours;
 
 try {
   console.log("Packing");
-  for (const name of ["core", "markdown", "react"]) run(`pnpm pack --pack-destination "${work}"`, join(root, "packages", name));
-  const tars = readdirSync(work).filter((f) => f.endsWith(".tgz"));
-  const tar = (name) => `file:${join(work, tars.find((f) => f.startsWith(`parergon-${name}-`))).replace(/\\/g, "/")}`;
-  const own = { "@parergon/core": tar("core"), "@parergon/markdown": tar("markdown"), "@parergon/react": tar("react") };
-
-  const entries = ["core", "react"].flatMap((name) => Object.keys(manifest(name).exports).map((path) => `@parergon/${name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
+  const packages = release(join(work, "npm"));
+  ours = await registry(work, packages);
+  const npmrc = (app) => writeFileSync(join(app, ".npmrc"), `@parergon:registry=${ours.url}\n`);
+  const entries = packages.flatMap((p) => Object.keys(p.manifest.exports).map((path) => `${p.name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
+  check("no sample data goes out", !packages.some((p) => p.files.some((f) => /examples|samples/.test(f))));
   const modules = entries.filter((p) => !p.endsWith(".css"));
 
   for (const [react, types] of [["18.3.1", ["18.3.33", "18.3.7"]], ["19.3.1", ["19.3.3", "19.3.0"]]]) {
@@ -47,11 +48,11 @@ try {
     const app = join(work, `react-${react}`);
     mkdirSync(join(app, "src"), { recursive: true });
     const write = (path, text) => writeFileSync(join(app, path), text);
-    // React's own package needs @parergon/core and @parergon/markdown by version, and they are on no registry yet.
-    write("package.json", JSON.stringify({ name: "a-stranger", private: true, type: "module", dependencies: { ...own, react, "react-dom": react }, devDependencies: { ...dev, "@types/react": types[0], "@types/react-dom": types[1] }, overrides: { "@parergon/core": own["@parergon/core"], "@parergon/markdown": own["@parergon/markdown"] } }, null, 2));
+    npmrc(app);
+    write("package.json", JSON.stringify({ name: "a-stranger", private: true, type: "module", dependencies: { "@parergon/react": "alpha", react, "react-dom": react }, devDependencies: { ...dev, "@types/react": types[0], "@types/react-dom": types[1] }}, null, 2));
     run("npm install --no-audit --no-fund --loglevel=error", app);
     const installed = JSON.parse(readFileSync(join(app, "node_modules/@parergon/react/package.json"), "utf8"));
-    check("installs with npm, and asks for a real version of core", installed.dependencies["@parergon/core"] === manifest("core").version, installed.dependencies["@parergon/core"]);
+    check("installs by name with nothing else asked for, and wants a real version of core", installed.dependencies["@parergon/core"] === packages[0].version, installed.dependencies["@parergon/core"]);
 
     write("src/all.ts", `${modules.map((m, i) => `import * as m${i} from "${m}";`).join("\n")}\nexport const all = [${modules.map((_, i) => `m${i}`).join(", ")}];\n`);
     write("src/main.tsx", `import { ParergonMessage, ParergonProvider } from "@parergon/react";
@@ -94,7 +95,8 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
   const example = join(work, "ai-sdk");
   cpSync(join(root, "examples/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
   const pkg = JSON.parse(readFileSync(join(example, "package.json"), "utf8"));
-  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, ...own }, overrides: { "@parergon/core": own["@parergon/core"], "@parergon/markdown": own["@parergon/markdown"] } }, null, 2));
+  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, "@parergon/core": "alpha", "@parergon/react": "alpha" } }, null, 2));
+  npmrc(example);
   run("npm install --no-audit --no-fund --loglevel=error", example);
   run("npx tsc", example);
   run("npx vite build", example);
@@ -121,9 +123,10 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
   const part = (type) => chunks.find((c) => c.type === type);
   check("a plan with a typed figure is sent back, and the second one goes out", seen.length === 2 && seen[1].includes("That answer cannot be shown") && part("data-plan")?.data.nodes.show.props.label === "Recorded revenue");
   check("the figures come from the app, and the model was sent none", part("data-shop")?.data.months[0].revenue === 42100 && !/42100|45800|43950/.test(seen.join("")));
-  console.log("\nBoth packages install and work outside the repository.");
+  console.log("\nThe packages install and work outside the repository.");
 } finally {
   server?.kill();
+  ours?.stop();
   // Windows lets go of a stopped program's folder a moment later.
   rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }

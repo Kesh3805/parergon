@@ -1,0 +1,63 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`@parergon/core 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION BLOCKED_KEYS CALCULATION CALC_OPS COMPOSE_COMPONENT_TYPES DEFAULT_COMPOSE_BUDGETS DEFAULT_LIMITS DEFAULT_SURFACE_ID DEFAULT_URL_PROTOCOLS MAX_BAR_CATEGORIES MAX_BREAKDOWN_CATEGORIES MAX_PIPE_OPS MAX_TERMS PARERGON_A2UI_CATALOG PROTOCOL_VERSION RegistryError WITHHELD annotationFor applyDataPatch applyPipe applySurfaceRevision buildManifest calculate canonicalEqual canonicalStringify categoryField checkJsonValue checkPipe checkSchema checkUrl classifyIntent compose composeRegistry composeRegistryDefinitions computeFrame containsBinding createA2UISession createAGUISession createEngineStore createRegistry createUtf8Accumulator deriveState describeData diag displayableText emptyMessage formatPointer fromA2UI fromAGUI fromUIMessage hasBlockedToken hasErrors hasOwn humanize initialEngineState isActionRef isArrayIndex isBindableProp isBinding isBreakdownEligible isComparisonEligible isComponentNodeShape isDateLike isFrameCurrent isPlainObject isPlanEligible isStateRef isSurfaceShape isTerm isTrendEligible isValidId messageFromText normalizeMessage parseEvent parsePointer readResult readTools reduce reduceHost replay resolveLimits resolvePointer resolveProps sanitizeId settleLoading stateDefaults step structuralEqual termsOf tidy toolDescriptors usesWithheld validateNode validateSurface withoutNodes"`;
+
+exports[`@parergon/core/adapters 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION PARERGON_A2UI_CATALOG createA2UISession createAGUISession fromA2UI fromAGUI fromUIMessage sanitizeId"`;
+
+exports[`@parergon/core/bindings 1`] = `"MAX_PIPE_OPS WITHHELD annotationFor applyPipe checkPipe containsBinding formatPointer hasBlockedToken isArrayIndex parsePointer resolvePointer resolveProps step usesWithheld"`;
+
+exports[`@parergon/core/brand 1`] = `"DEFAULT_COLORS brandStyle brands checkBrand contrast"`;
+
+exports[`@parergon/core/catalog 1`] = `"CHART_WIDTH MAX_CHART_POINTS SOURCE_INSIDE STATE_LABEL actionRef barChart barRange barTicks chartHeight chartTable coin describeSchema donutChart formatCell formatDate formatField formatLabel formatNumber formatPoint gapOf inColumn isCurrency isMoney isNameField isYearField lineChart lineRange lineTicks maxOf near niceTicks noRows price rowsOf s scaleTicks sourceLines sourceOf sparkline standardDefinitions stateOf tidy"`;
+
+exports[`@parergon/core/compose 1`] = `"COMPOSE_COMPONENT_TYPES DEFAULT_COMPOSE_BUDGETS DEFAULT_SURFACE_ID MAX_BAR_CATEGORIES MAX_BREAKDOWN_CATEGORIES buildManifest categoryField classifyIntent compose composeRegistry composeRegistryDefinitions describeData humanize isBreakdownEligible isComparisonEligible isDateLike isPlanEligible isTrendEligible readResult readTools tidy toolDescriptors"`;
+
+exports[`@parergon/core/decide 1`] = `"JOINT PRODUCT_TOLERANCE RELATIVE_TOLERANCE attribute attributeBetween partsOf rank sumOf"`;
+
+exports[`@parergon/core/gate 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART changeWords createGate emptyGate gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews reduceGate restoreGate saveGate"`;
+
+exports[`@parergon/core/grid 1`] = `"askAbout cellText column columnize filterIndex filterText firstWay isColumnSource pressSort sortIndex summarize totalText turned typedFilters wayWords"`;
+
+exports[`@parergon/core/protocol 1`] = `"BLOCKED_KEYS DEFAULT_LIMITS DEFAULT_URL_PROTOCOLS PROTOCOL_VERSION checkJsonValue diag hasErrors hasOwn isActionRef isBinding isComponentNodeShape isPlainObject isStateRef isSurfaceShape isValidId parseEvent resolveLimits"`;
+
+exports[`@parergon/core/registry 1`] = `"RegistryError checkSchema createRegistry isBindableProp"`;
+
+exports[`@parergon/core/runs 1`] = `"DRAWER_MAX DRAWER_MIN MAIN_MIN MAX_PINS RUN_PROTOCOL_VERSION STEP_WORD compareNotes compileArtifact createRunStore drawerWidth emptyDock emptyRun endWords exportArtifact exportName freshness freshnessText hydrateDock hydrateRun kindOf lineageLine lineageRows liveOf parseRunEvent pinArtifact pinFreshness pinKey placeWords reduceRun replayRun resumeAfter runLine seconds serializeDock serializeRun shownOf shownPin splitProse stepNote subjectOf summarizeRun titleOf unpin"`;
+
+exports[`@parergon/core/stream 1`] = `"applySurfaceRevision computeFrame createEngineStore createUtf8Accumulator displayableText emptyMessage initialEngineState isFrameCurrent messageFromText normalizeMessage reduce reduceHost replay settleLoading stateDefaults"`;
+
+exports[`@parergon/core/validate 1`] = `"checkUrl validateNode validateSurface withoutNodes"`;
+
+exports[`@parergon/core/viz 1`] = `"MEASURES carryRows correspond formatValue lttb measure morphPlan niceDomain normalizeChart placer shortenLabels splitByUnit updatePlan"`;
+
+exports[`@parergon/markdown 1`] = `"attributesOf languageOf loadMath markdownBlocks mathReady parseBlock readDollars splitBlocks tableName"`;
+
+exports[`@parergon/react 1`] = `"ParergonMessage ParergonProvider PlainText SurfaceView createEngineStore defaultCatalog defineComponent describeSchema registryFromCatalog replaceComponents s useParergon"`;
+
+exports[`@parergon/react/agents 1`] = `"agentCatalog agentPacks approvalPack automationPack filePack memoryPack researchPack workPack"`;
+
+exports[`@parergon/react/brand 1`] = `"DEFAULT_COLORS brands checkBrand contrast"`;
+
+exports[`@parergon/react/catalog 1`] = `"DataTable defaultCatalog describeSchema formatCell formatNumber s"`;
+
+exports[`@parergon/react/describe 1`] = `"describeData readResult readTools tidy toolDescriptors"`;
+
+exports[`@parergon/react/experience 1`] = `"DEFAULT_EXPERIENCE MAX_MOVING MOTION_EVENTS PROFILES ParergonExperience checkRecipe createMotionCoordinator keyframesFor planMotion resolveExperience systemClock useExperience useMotion useMotionCoordinator"`;
+
+exports[`@parergon/react/extras 1`] = `"analysisSet chartSet compareSet decisionSet extraCatalog insightSet planSet workSet"`;
+
+exports[`@parergon/react/gate 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART GateCard GateProvider GatedAction browserGate changeWords createGate emptyGate gateCatalog gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews reduceGate restoreGate saveGate useGate"`;
+
+exports[`@parergon/react/grid 1`] = `"ParergonGrid askAbout cellText column columnize filterIndex filterText firstWay isColumnSource pressSort sortIndex summarize totalText turned typedFilters wayWords"`;
+
+exports[`@parergon/react/headless 1`] = `"createAnswer defineComponent formatCell formatField formatNumber formatPoint rowsOf stateOf"`;
+
+exports[`@parergon/react/markdown 1`] = `"Markdown splitBlocks"`;
+
+exports[`@parergon/react/packs 1`] = `"businessCatalog compose designCatalog packs suggest"`;
+
+exports[`@parergon/react/prompt 1`] = `"READER answerWith checkPlan faultsIn objectionFor promptFor questionFor readPlan retryFor shapeOf"`;
+
+exports[`@parergon/react/runs 1`] = `"DRAWER_MAX DRAWER_MIN MAIN_MIN MAX_PINS ParergonRun ParergonWorkspace RUN_PROTOCOL_VERSION STEP_WORD compareNotes compileArtifact createRunStore drawerWidth emptyDock emptyRun endWords exportArtifact exportName freshness freshnessText hydrateDock hydrateRun kindOf lineageLine lineageRows liveOf parseRunEvent pinArtifact pinFreshness pinKey placeWords reduceRun replayRun resumeAfter runLine seconds serializeDock serializeRun shownOf shownPin splitProse stepNote subjectOf summarizeRun titleOf unpin useRun useWorkspace"`;
+
+exports[`@parergon/react/viz 1`] = `"MEASURES ParergonChart VizGroup canvasPainter carryRows correspond easingOf formatValue frameFor lttb measure morphPlan niceDomain normalizeChart placer shortenLabels splitByUnit svgPainter updatePlan useVizHighlight"`;

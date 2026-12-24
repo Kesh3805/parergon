@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compose, readResult, readTools, resolvePointer, type Problem } from "../src/index.js";
+import { compose, readResult, readTools, resolvePointer, tidy, type Problem } from "../src/index.js";
 
 const jobs = { data: { jobs: { edges: [{ node: { title: "Night driver", stats: { applied: 34 } } }, { node: { title: "Baker", stats: { applied: 12 } } }], pageInfo: { hasNextPage: true, endCursor: "b" } } } };
 const part = (toolCallId: string, toolName: string, dataPath: string) => ({ id: toolCallId, type: "tool" as const, toolCallId, toolName, state: "complete" as const, dataPath });
@@ -9,11 +9,11 @@ const drawn = (data: unknown, descriptors: Parameters<typeof compose>[0]["descri
 describe("readResult", () => {
   it("draws rows kept inside a GraphQL connection, and not how the pages go on", () => {
     const seen: Problem[] = [];
-    const { data, descriptors, sourceOf } = readResult(jobs, { onProblem: (p) => seen.push(p) });
+    const { data, descriptors } = readResult(jobs, { onProblem: (p) => seen.push(p) });
     expect(descriptors.map((d) => [d.path, d.label])).toEqual([["/data/jobs/edges", "Jobs"]]);
     expect(drawn(data, descriptors)).toContain("BarChart");
     expect(seen).toEqual([]);
-    const source = sourceOf("/data/jobs/edges/1/node.stats.applied")!;
+    const source = tidy(jobs).sourceOf("/data/jobs/edges/1/node.stats.applied")!;
     expect(resolvePointer(jobs, source.path)).toMatchObject({ value: 12 });
   });
 
@@ -86,11 +86,8 @@ describe("readTools", () => {
     expect(read.descriptors[0]!.fields).toMatchObject({ "node.title": { label: "Role" } });
   });
 
-  it("traces a value to where the tool put it", () => {
-    const { sourceOf } = readTools(message, tools);
-    expect(sourceOf("/tools/b/data/jobs/edges/0/node.title")).toEqual({ path: "/tools/b/data/jobs/edges/0/node/title", from: "value" });
-    expect(sourceOf("/tools/c/deep/0/x/y")).toEqual({ path: "/tools/c/deep/0/x/y", from: "value" });
-    expect(sourceOf("/tools/nothing")).toBeUndefined();
+  it("is plain data, as is readResult, so a server component can pass it whole to a client one", () => {
+    for (const read of [readTools(message, tools), readResult(jobs), readResult([{ shop: "A", orders: 5 }], { fixes: { "": { table: true } } })]) expect(structuredClone(read)).toEqual(read);
   });
 
   it("tells of a problem with the tool's name", () => {

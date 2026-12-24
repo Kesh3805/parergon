@@ -15,6 +15,7 @@
     "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm smoke && pnpm angular && pnpm size",
     "angular": "pnpm --filter @parergon/example-angular run check",
     "consumer": "node scripts/consumer.mjs",
+    "consumer:next": "node scripts/consumer-next.mjs",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
     "e2e": "pnpm --filter @parergon/landing --filter @parergon/studio --filter @parergon/showcase --filter @parergon/docs --filter parergon-example-your-design --workspace-concurrency=1 run e2e",
     "metrics": "pnpm --filter @parergon/metrics run metrics",

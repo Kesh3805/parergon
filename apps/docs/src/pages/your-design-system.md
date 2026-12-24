@@ -47,6 +47,24 @@ const store = createEngineStore({ registry: Answer.registry });
 const prompt = promptFor(Answer.catalog);
 ```
 
+## In Next.js
+
+Put `"use client"` at the top of the file that calls `createAnswer`. Without it the build stops with "Attempted to call createAnswer() from the server". The file that fetches the result can stay on the server:
+
+```tsx
+import { readResult } from "@parergon/react/describe";
+import { Answer } from "./answer"; // starts with "use client"
+
+export default async function Page() {
+  const { data, descriptors } = readResult(await getOrders());
+  return <Answer data={data} descriptors={descriptors} />;
+}
+```
+
+If your component library has its own setup for the App Router, do that too. Material UI, for one, reports a hydration error without [its provider](https://mui.com/material-ui/integrations/nextjs/), with or without Parergon.
+
+When one page shows one conversation after another, give each message its own `id`. What a reader has chosen is kept under it.
+
 ## Or change only a few of ours
 
 Keep our components and swap the ones you have better versions of:
@@ -71,6 +89,6 @@ What a type means does not change with its looks. The same props are checked, th
 | A few components you want kept | `replaceComponents` |
 | A design system | `createAnswer` |
 
-[An example app](https://github.com/Kesh3805/parergon/tree/main/examples/your-design) draws three tools in two design systems. Each took under 30 lines to connect. Both were written for the example: it has not been tried with a published component library.
+[An example app](https://github.com/Kesh3805/parergon/tree/main/examples/your-design) draws three tools in two design systems. Each took under 30 lines to connect. Both were written for the example. A table, a card and a plain list from Material UI 9 have been tried in Next.js, and no other published library has.
 
 React only for now.
