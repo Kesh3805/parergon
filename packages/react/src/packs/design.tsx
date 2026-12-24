@@ -6,7 +6,7 @@
  */
 import type { StandardSchemaV1 } from "@parergon/core";
 import type { ReactNode } from "react";
-import { formatCell, formatLabel, isYearField, stateOf, STATE_LABEL } from "../catalog/format.js";
+import { formatCell, formatLabel, isNameField, stateOf, STATE_LABEL } from "../catalog/format.js";
 import { s } from "../catalog/schema.js";
 import { isNumber, vars, type P } from "../sets/shared.js";
 import { words } from "../statement.js";
@@ -102,7 +102,7 @@ function Design({ props: given, node, idPrefix }: P<{ data?: unknown; layout: Pa
     const money = asked === undefined ? MONEY.test(words(last).toLowerCase()) : isMoney(asked);
     const unit = !money ? asked : gone ? undefined : (own ?? asked);
     // A year, an id or a code is a name written in digits, so its digits are not grouped.
-    const names = isYearField(last) || /(^|[_-])id$|[a-z0-9]I[dD]$/.test(last) || /(number|code|zip|phone|sku)$/i.test(last);
+    const names = isNameField(last);
     // Only the host's own field names are shown. One the record does not have is the model's word, and could hold a figure.
     const called = label ?? (v === undefined ? undefined : words(last));
     const none = v === undefined || v === null || v === "";

@@ -6,11 +6,81 @@
 
 Describe a result once, not on every render: `useMemo(() => describeData(result), [result])`. While text streams, that saves working out the layout again for every word.
 
-A unit comes from a field's own name, such as `latency_ms`, from a `currency` beside it, or from a `unit` that every row shares. If none of them says, no unit is shown. Money in two currencies stays in a table, and so do several figures when nothing says they share a unit. Rows to compare are drawn as bars, never as slices, because nothing in the data proves they add up to a whole. For a donut, write the descriptor yourself.
+What its rules do:
 
-Lists of plain values, such as `["a", "b"]`, are left out, and so are values nested inside rows and columns kept as separate lists, such as `{ time: [...], temp: [...] }`. Flatten those first, for example with `edges.map((e) => e.node)`. A part with more than 10,000 rows, or more than 20,000 characters in one value, is not drawn, and `onDiagnostic` says so.
+- A unit comes from a field's own name, such as `latency_ms`, a `currency` beside it, or a `unit` every row shares. Otherwise none is shown. A fraction such as 0.042 under a percent name gets no percent sign.
+- Amounts beside `"USD"` are read as dollars. Some services send cents: give the unit as `"USD/100"`, or the figure is a hundred times too large. A code in small letters, such as `"usd"`, puts no sign on amounts.
+- Money in two currencies stays in a table, as do several figures when nothing says they share a unit.
+- Ids, coordinates, account numbers and times in seconds or milliseconds are never amounts. Ids are never grouped by thousands. Paging objects are left out.
+- A line needs dates at about even gaps. Rows marked forecast, budget or estimate are not joined to rows without the mark.
+- Running totals (`ytd`, `mtd`), changes, and figures more than ten times apart get an axis of their own.
+- Rows to compare are drawn as bars, never as slices, because nothing proves they add up to a whole. For a donut, write the descriptor.
+- Rows that include their own total stay in a table. So do four or more rows whose first or last equals the sum of the others.
+
+Lists of plain values, such as `["a", "b"]`, are left out, and so are columns kept as separate lists, such as `{ time: [...], temp: [...] }`. Turn those into rows first. A part with more than 10,000 rows, or more than 20,000 characters in one value, is not drawn, and `onDiagnostic` says so.
 
 It guesses from names, so check what it says. Its output is plain JSON: print it once, correct it, and keep that instead. [Try it with your own JSON](https://parergon.ostriumlabs.org/#own).
+
+## Values inside each row
+
+`describeData` leaves out what is nested in a row. `tidy`, from `@parergon/react/describe`, opens it first:
+
+```tsx
+const { data } = tidy(result);
+const descriptors = describeData(data, fixes);
+
+<ParergonMessage message={answer} data={data} descriptors={descriptors} />;
+```
+
+Give the same `data` to both, and write fix paths for it. `tidy` opens:
+
+- objects in a row, up to four levels: `amount: { value }` becomes `amount.value`;
+- a list that has one item in every row, such as `stats: [{ sent: 3 }]`;
+- column names kept beside rows of cells;
+- an object whose names are dates.
+
+It does not open deeper values, a list with several items in one row, a field that is an object in only some rows, a new name that is already taken, ragged rows, bad column names, or lists that are too large. `issues` reports each with a `reason`. No value is converted, and `sourceOf(path)` says where each came from.
+
+Rows of cells with no names, such as `prices: [[1767225600000, 45.5]]`, are reported as `no-names`, because only you know what the second number means. Name them:
+
+```ts
+const { data } = tidy(result, { "/prices": ["time", "price"] });
+```
+
+A field is called by the end of its path, as much as tells it from the others: `data.now.air_temperature` becomes "Air temperature".
+
+An amount whose currency is one level down gets no sign, because some services send cents that way. Give the unit as a fix: `{ "/payments/*/amount.value": { unit: "USD" } }`, or `"USD/100"` for cents.
+
+## Correct what it guessed
+
+Pass corrections as the second argument of `describeData`. Here `result.orders` has `customer`, `amt`, `points_balance` and `margin_note`, with `currency: "USD"` beside it. `result.visits` has a `day` and a `count`.
+
+```ts
+const descriptors = describeData(
+  result,
+  {
+    "/orders/*/amt": { label: "Amount", unit: "USD" },
+    "/orders/*/points_balance": { unit: null }, // points, not money
+    "/orders/*/margin_note": false, // not shown
+    "/visits": { table: true }, // no chart
+  },
+  (problem) => console.warn(problem.path, problem.reason),
+);
+```
+
+A key is a path into the data, and `*` means every row. `label` renames a part or a field. `unit` is for a value or a field, and `unit: null` removes a guessed one. `false` leaves a part or a field out. `table: true` keeps rows out of a chart.
+
+Corrections apply before the layout is picked, because a unit decides what may share a chart. They go by path, so they still fit when new data arrives.
+
+Hiding changes what is shown and protects nothing. Do not send secret data to the browser.
+
+The third argument, `onProblem`, is told when a correction does not fit:
+
+| `reason` | What happened |
+|---|---|
+| `nothing-there` | Nothing was found at that path |
+| `not-a-number` | You gave a unit to a value that is not a number, so it is not used |
+| `mixed-currencies` | The rows name more than one currency or unit, so your unit is not used |
 
 ## Describe your data
 
@@ -42,7 +112,7 @@ A descriptor says what one part of your data is. From a list of them, fixed rule
 | One thing with several fields | A list of labels and values |
 | Items that can be done | A checklist or a timeline |
 
-A line needs `time`. Several figures in one chart need a `unit` they share; one figure on its own does not. Two to six names with one figure that has a unit and is never negative become a donut. If they do not add up to anything, as prices and averages do not, set `whole: false` and they become bars. KPIs come first, and anything marked `evidence` comes after.
+A line needs `time`. Several figures in one chart need a `unit` they share; one figure on its own does not. Two to six names with one figure that has a unit and is never negative become a donut. If they do not add up to anything, as prices and averages do not, set `whole: false` and they become bars. KPIs come first, and anything marked `evidence` comes after. One figure followed by charts in the same unit shares a card with them. Bars that show every column have no table under them, since the chart's Data view has it.
 
 Rows sorted newest first are drawn oldest first. If dates are in no order, or units are mixed, it shows a table rather than a chart that could mislead. If nothing fits, you get the text alone.
 

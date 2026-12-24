@@ -11,7 +11,7 @@ import { everything, GROUPS as KINDS } from "../../studio/src/everything";
 import { FIXTURES, fixtureSpec } from "../../studio/src/catalog-fixtures";
 import { childrenLabel, list, propRows } from "../../studio/src/contract";
 import { ComponentDemo } from "./demos";
-import { setMarkdown } from "./host";
+import { ParergonProvider, setMarkdown } from "./host";
 import { codeBlock, escape, inline, markdown, type Heading, type Rendered } from "./markdown";
 import { GROUPS, PAGES, REPO, SITE, type Page } from "./site";
 
@@ -51,7 +51,7 @@ function directive(name: string, argument: string): string {
     case "live": {
       const module = examples[`./examples/${argument}.tsx`];
       if (!module) throw new Error(`No example ${argument}`);
-      return live(argument, <module.default />) + (name === "example" ? source(`${argument}.tsx`) : "");
+      return live(argument, <ParergonProvider><module.default /></ParergonProvider>) + (name === "example" ? source(`${argument}.tsx`) : "");
     }
     case "code":
       return source(argument);
@@ -149,6 +149,7 @@ function shell(page: Page, body: Rendered): string {
   const contents = parts && `<details class="contents"><summary>On this page</summary>${parts}</details>`;
   const turn = (p: Page | undefined, label: string, rel: string) => (p ? `<a href="/${p.path}" rel="${rel}"><span>${label}</span><b>${p.title}</b></a>` : "<span></span>");
   return `<a class="skip" href="#text">Skip to the text</a>
+<svg class="marks" aria-hidden="true" focusable="false"><marker id="viz-end" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" overflow="visible"><circle r="4.5" fill="context-stroke"/></marker><marker id="viz-end-ring" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" overflow="visible"><circle r="3.5" fill="none" stroke="context-stroke" stroke-width="2"/></marker></svg>
 <div class="site">${rail(page.path)}
 <main class="sheet"${wide ? " data-wide" : ""}><article id="text" tabindex="-1"><header class="head"><h1>${page.path === "" ? "Turn AI responses into interfaces" : page.title}</h1><p>${inline(page.description)}</p></header>${contents}
 ${body.html}

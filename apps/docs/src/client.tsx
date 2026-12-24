@@ -29,7 +29,8 @@ async function enliven(el: HTMLElement) {
   }
   const element = key.startsWith("c:")
     ? createElement((await import("./demos")).ComponentDemo, { type: key.slice(2) })
-    : createElement((await examples[`./examples/${key}.tsx`]!()).default);
+    : // The site's theme and brand, also for an example that has no provider of its own.
+      createElement((await import("./host")).ParergonProvider, { children: createElement((await examples[`./examples/${key}.tsx`]!()).default) });
   // React keeps what is there until its first version is whole, so nothing blinks.
   createRoot(el).render(element);
   el.dataset["ready"] = "";

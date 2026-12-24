@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { compose, describeData, resolvePointer, toolDescriptors, type DataDescriptor } from "../src/index.js";
+import { compose, describeData, resolvePointer, toolDescriptors, type DataDescriptor, type FixProblem, type Fixes } from "../src/index.js";
 import { fromUIMessage } from "../src/adapters/index.js";
 
 const drawn = (data: unknown, descriptors: readonly DataDescriptor[] = describeData(data)) =>
@@ -17,7 +17,7 @@ describe("describeData", () => {
       { path: "/months", kind: "series", label: "Revenue by month", unit: "USD", time: { field: "month", grain: "month" }, measures: ["revenue"] },
       { path: "/regions", kind: "table", label: "Regions", key: "region", unit: "USD", whole: false, measures: ["revenue"] },
     ]);
-    expect(drawn(data)).toEqual(["Kpi", "LineChart", "BarChart", "Table"]);
+    expect(drawn(data)).toEqual(["Card", "Kpi", "LineChart", "BarChart"]);
   });
 
   it("draws bare rows, and says no unit when nothing names one", () => {
@@ -25,11 +25,22 @@ describe("describeData", () => {
     expect(says).toMatchObject({ path: "", kind: "series" });
     expect(says).not.toHaveProperty("unit");
     expect(drawn(months)).toEqual(["LineChart"]);
-    expect(drawn(regions)).toEqual(["BarChart", "Table"]);
+    expect(drawn(regions)).toEqual(["BarChart"]);
+  });
+
+  it("does not guess whether 0.042 is a percentage or a share of one", () => {
+    const unit = (errorPct: number) => describeData({ errorPct })[0]!.unit;
+    expect([unit(0.042), unit(4.2), unit(1), unit(0)]).toEqual([undefined, "%", "%", "%"]);
+  });
+
+  it("finds a total by adding up, whatever the row is called", () => {
+    const rows = (last: number) => [{ team: "A", cost: 420 }, { team: "B", cost: 310 }, { team: "C", cost: 70 }, { team: "Company", cost: last }];
+    const drawn = (last: number) => Object.values(compose({ messageId: "m", data: rows(last), descriptors: describeData(rows(last)) }).surface!.nodes).some((n) => n.type === "BarChart");
+    expect([drawn(800), drawn(801)]).toEqual([false, true]);
   });
 
   it("reads a unit from a field's own name", () => {
-    expect(describeData({ latencyMs: 212, errorPct: 0.4, revenue_usd: 5, plain: 1 }).map((d) => [d.label, d.unit])).toEqual([["Latency", "ms"], ["Error", "%"], ["Revenue", "USD"], ["Plain", undefined]]);
+    expect(describeData({ latencyMs: 212, errorPct: 4.2, revenue_usd: 5, plain: 1 }).map((d) => [d.label, d.unit])).toEqual([["Latency", "ms"], ["Error", "%"], ["Revenue", "USD"], ["Plain", undefined]]);
   });
 
   it("does not put a dollar sign on a count, or on Stripe's lower-case cents", () => {
@@ -40,11 +51,11 @@ describe("describeData", () => {
 
   it("never calls rows parts of a whole: a donut is for whoever knows they are", () => {
     const rows = [{ product: "Tent", price: 179, currency: "USD" }, { product: "Stove", price: 45, currency: "USD" }];
-    expect(drawn(rows)).toEqual(["BarChart", "Table"]);
+    expect(drawn(rows)).toEqual(["BarChart"]);
     const said: DataDescriptor = { path: "", kind: "table", unit: "USD" };
     expect(drawn(rows, [said])).toEqual(["DonutChart"]);
-    expect(drawn(rows, [{ ...said, whole: false }])).toEqual(["BarChart", "Table"]);
-    expect(drawn([{ channel: "Email", sales_pct: 80 }, { channel: "Search", sales_pct: 70 }])).toEqual(["BarChart", "Table"]);
+    expect(drawn(rows, [{ ...said, whole: false }])).toEqual(["Card", "BarChart", "Table"]);
+    expect(drawn([{ channel: "Email", sales_pct: 80 }, { channel: "Search", sales_pct: 70 }])).toEqual(["BarChart"]);
   });
 
   it("money is what a name ends in, so errors, rates and hours are not", () => {
@@ -89,7 +100,7 @@ describe("describeData", () => {
   });
 
   it("part numbers are not years", () => {
-    expect(drawn([{ sku: "2024", units: 81 }, { sku: "2025", units: 3 }])).toEqual(["BarChart", "Table"]);
+    expect(drawn([{ sku: "2024", units: 81 }, { sku: "2025", units: 3 }])).toEqual(["BarChart"]);
     expect(drawn([{ room: "2024", guests: 81 }, { room: "2025", guests: 3 }])).toEqual(["Table"]);
     expect(drawn([{ fiscal_year: "2024", visits: 81 }, { fiscal_year: "2025", visits: 3 }])).toEqual(["LineChart"]);
   });
@@ -108,7 +119,7 @@ describe("describeData", () => {
   it("status codes and moments in seconds are not compared", () => {
     expect(drawn([{ endpoint: "/a", status: 200 }, { endpoint: "/b", status: 503 }])).toEqual(["Table"]);
     expect(drawn([{ host: "a", updated: 1767225600 }, { host: "b", updated: 1767225900 }])).toEqual(["Table"]);
-    expect(drawn([{ team: "a", closed: 5 }, { team: "b", closed: 3 }])).toEqual(["BarChart", "Table"]);
+    expect(drawn([{ team: "a", closed: 5 }, { team: "b", closed: 3 }])).toEqual(["BarChart"]);
   });
 
   it("two currencies stay in a table", () => {
@@ -145,7 +156,7 @@ describe("describeData", () => {
 
   it("a list of things with dates on them is not a trend", () => {
     const repo = (full_name: string, stars: number, created_at: string) => ({ full_name, stars, created_at });
-    expect(drawn([repo("a/b", 120, "2024-01-02"), repo("c/d", 80, "2024-03-02")])).toEqual(["BarChart", "Table"]);
+    expect(drawn([repo("a/b", 120, "2024-01-02"), repo("c/d", 80, "2024-03-02")])).toEqual(["Card", "BarChart", "Table"]);
   });
 
   it("decimals kept as text are not names", () => {
@@ -246,4 +257,96 @@ it("keeps both answers when a tool described with a factId is called twice", () 
   const part = (id: string) => ({ type: "tool", toolName: "total", toolCallId: id, dataPath: `/${id}` }) as never;
   const says = toolDescriptors({ parts: [part("a"), part("b")], data: { a: { n: 1 }, b: { n: 2 } } }, { total: [{ path: "/n", kind: "metric", label: "Total", factId: "t" }] });
   expect(says.map((d) => [d.label, d.factId])).toEqual([["Total", "t"], ["Total (2)", "t (2)"]]);
+});
+
+it("does not draw a total as a bar beside its own parts", () => {
+  const rows = (last: string) => ({ currency: "USD", regions: [...regions, { region: last, revenue: 5 }] });
+  expect(drawn(rows("Total"))).toEqual(["Table"]);
+  expect(drawn(rows("Grand total"))).toEqual(["Table"]);
+  expect(drawn(rows("Total Wine"))).toEqual(["BarChart"]);
+});
+
+describe("fixes", () => {
+  const problems = (data: unknown, fixes: Fixes) => {
+    const seen: FixProblem[] = [];
+    return { says: describeData(data, fixes, (p) => seen.push(p)), seen };
+  };
+  const nodesOf = (data: unknown, says: readonly DataDescriptor[]) => Object.values(compose({ messageId: "m", data, descriptors: says }).surface?.nodes ?? {});
+
+  it("a unit is known before the layout is picked, so what shares an axis changes with it", () => {
+    const data = [{ day: "2026-01-01", a: 1, b: 2 }, { day: "2026-01-02", a: 3, b: 4 }];
+    expect(drawn(data)).toEqual(["LineChart", "LineChart"]);
+    expect(drawn(data, describeData(data, { "/*/a": { unit: "USD" }, "/*/b": { unit: "USD" } }))).toEqual(["LineChart"]);
+  });
+
+  it("names a field everywhere it is shown", () => {
+    const data = { orders: [{ who: "Ana", amt: 3 }, { who: "Bo", amt: 5 }] };
+    const says = describeData(data, { "/orders": { label: "Sales" }, "/orders/*/amt": { label: "Amount", unit: "USD" } });
+    const nodes = nodesOf(data, says);
+    expect(nodes.find((n) => n.type === "BarChart")?.props).toMatchObject({ title: "Sales", unit: "USD", labels: ["Amount"] });
+    const more = { orders: data.orders.map((o) => ({ ...o, note: `for ${o.who}` })) };
+    expect(nodesOf(more, describeData(more, { "/orders/*/amt": { label: "Amount", unit: "USD" } })).find((n) => n.type === "Table")?.props["columns"]).toContainEqual(expect.objectContaining({ key: "amt", label: "Amount", unit: "USD" }));
+  });
+
+  it("false leaves a part out, wherever it is", () => {
+    const data = { debug: { trace: "x" }, total: 3, note: "n", items: [{ name: "a", secret: "s", n: 1 }, { name: "b", secret: "t", n: 2 }] };
+    const { says, seen } = problems(data, { "/debug": false, "/note": false, "/items/*/secret": false });
+    expect(seen).toEqual([]);
+    // What is drawn, without the notes that say what to leave out.
+    const text = JSON.stringify(nodesOf(data, says));
+    for (const word of ["debug", "trace", "note", "secret"]) expect(text).not.toContain(word);
+  });
+
+  it("null takes a guessed unit away, and table keeps rows out of a chart", () => {
+    const data = { currency: "USD", regions };
+    expect(drawn(data, describeData(data, { "/regions": { table: true } }))).toEqual(["Table"]);
+    expect(describeData(data)[0]!.unit).toBe("USD");
+    expect(describeData(data, { "/regions/*/revenue": { unit: null } })[0]!.unit).toBeUndefined();
+    expect(drawn(months, describeData(months, { "": { table: true } }))).toEqual(["Table"]);
+  });
+
+  it("stays right when rows, their order and other fields change", () => {
+    const fixes = { "/rows/*/amt": { label: "Amount", unit: "EUR" } } as const;
+    const one = { rows: [{ shop: "A", amt: 1 }, { shop: "B", amt: 2 }] };
+    const two = { page: 2, rows: [{ extra: true, amt: 9, shop: "C" }, { extra: false, amt: 4, shop: "A" }, { extra: true, amt: 5, shop: "D" }] };
+    for (const data of [one, two]) {
+      const { says, seen } = problems(data, fixes);
+      expect(seen).toEqual([]);
+      expect(says.find((d) => d.path === "/rows")).toMatchObject({ unit: "EUR", fields: { amt: { label: "Amount", unit: "EUR" } } });
+    }
+  });
+
+  it("says when a fix no longer fits, and does not force it", () => {
+    expect(problems({ total: 3 }, { "/totl": { label: "Total" } }).seen).toEqual([{ path: "/totl", reason: "nothing-there" }]);
+    expect(problems([{ n: "N/A", shop: "A" }, { n: 3, shop: "B" }], { "/*/n": { unit: "USD" } }).seen).toEqual([{ path: "/*/n", reason: "not-a-number" }]);
+    expect(JSON.stringify(problems([{ shop: "A", n: 1 }], { "/*/shop": { unit: "USD" } }).says)).not.toContain("USD");
+    const mixed = [{ shop: "A", currency: "USD", amt: 5 }, { shop: "B", currency: "JPY", amt: 900 }];
+    const { says, seen } = problems(mixed, { "/*/amt": { label: "Amount", unit: "USD" } });
+    expect(seen).toEqual([{ path: "/*/amt", reason: "mixed-currencies" }]);
+    expect(JSON.stringify(nodesOf(mixed, says))).not.toContain('"unit"');
+  });
+
+  it("names that every object has are only names", () => {
+    const data = [{ constructor: 1, toString: 2, name: "a" }, { constructor: 3, toString: 4, name: "b" }];
+    expect(() => nodesOf(data, describeData(data, { "/*/name": { label: "Name" } }))).not.toThrow();
+    expect(describeData({ total: 1 }, JSON.parse('{"__proto__": false}'))).toHaveLength(1);
+  });
+
+  it("corrects tool results by the name of the tool", () => {
+    const part = { type: "tool", toolName: "sales", toolCallId: "a", dataPath: "/a" } as never;
+    expect(toolDescriptors({ parts: [part], data: { a: { amt: 3 } } }, { sales: { "/amt": { label: "Amount", unit: "USD" } } })).toMatchObject([{ path: "/a/amt", label: "Amount", unit: "USD" }]);
+  });
+
+  it("calls a field from further down by as much of its path as tells it apart", () => {
+    const [table] = describeData([
+      { id: "a", "data.now.air_temperature": 4, "customer.name": "Ada", "next.1.rain_mm": 1, "next.6.rain_mm": 3, "totals.tax": 2, "totals.total": 9 },
+      { id: "b", "data.now.air_temperature": 5, "customer.name": "Bo", "next.1.rain_mm": 2, "next.6.rain_mm": 4, "totals.tax": 3, "totals.total": 7 },
+    ]);
+    const label = (name: string) => (table!.fields?.[name] as { label?: string } | undefined)?.label;
+    expect(label("data.now.air_temperature")).toBe("Air temperature");
+    expect(label("customer.name")).toBe("Customer name");
+    expect([label("next.1.rain_mm"), label("next.6.rain_mm")]).toEqual(["1 rain mm", "6 rain mm"]);
+    expect(label("totals.total")).toBe("Totals total");
+    expect(describeData([{ id: "a", "b.long_name": "x" }, { id: "b", "b.long_name": "y" }], { "/*/b.long_name": { label: "Mine" } })[0]!.fields).toEqual({ "b.long_name": { label: "Mine" } });
+  });
 });

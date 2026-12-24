@@ -264,10 +264,26 @@ describe("compose", () => {
     });
   });
 
+  it("keeps the table under bars that leave a column out", () => {
+    const rows = [{ k: "a", v: 1, note: "x" }, { k: "b", v: -2, note: "y" }];
+    const drawn = (t: unknown) => nodeTypes(compose({ messageId: "m", data: { t }, descriptors: [{ path: "/t", kind: "table", key: "k", measures: ["v"], unit: "u" }] }).surface);
+    expect(drawn(rows)).toEqual(["Card", "BarChart", "Table"]);
+    expect(drawn(rows.map(({ k, v }) => ({ k, v })))).toEqual(["BarChart"]);
+  });
+
+  it("puts one figure and the charts in its unit on one card, within the budgets", () => {
+    const data = { total: 30, by: [{ month: "2026-01", v: 10 }, { month: "2026-02", v: 20 }] };
+    const drawn = (unit: string | undefined, budgets = {}) =>
+      nodeTypes(compose({ messageId: "m", data, budgets, descriptors: [{ path: "/total", kind: "metric", ...(unit ? { unit } : {}) }, { path: "/by", kind: "series", time: { field: "month", grain: "month" }, measures: ["v"], unit: "USD" }] }).surface);
+    expect(drawn("USD")).toEqual(["Card", "Kpi", "LineChart"]);
+    expect(drawn("EUR")).toEqual(["Stack", "Kpi", "LineChart"]);
+    expect(drawn(undefined)).toEqual(["Stack", "Kpi", "LineChart"]);
+  });
+
   it("never draws a BarChart for more than 12 rows or without a shared unit", () => {
     const rows = Array.from({ length: 13 }, (_, i) => ({ k: `c${i}`, v: i }));
     expect(nodeTypes(compose({ messageId: "m", data: { t: rows }, descriptors: [{ path: "/t", kind: "table", key: "k", unit: "u" }] }).surface)).toEqual(["Table"]);
-    expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["Stack", "BarChart", "Table"]);
+    expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["BarChart"]);
     expect(nodeTypes(compose({ messageId: "m", data: { t: rows.slice(0, 3).map((r) => ({ ...r, w: 1 })) }, descriptors: [{ path: "/t", kind: "table", key: "k" }] }).surface)).toEqual(["Table"]);
   });
 

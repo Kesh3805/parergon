@@ -6,6 +6,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- `tidy(result)` in `@parergon/react/describe` makes columns from values up to four levels inside rows, lists of one, column names beside rows, and names that are dates. It takes names for cells that have none. It converts nothing and reports what it leaves.
+- Corrections for `describeData` and `toolDescriptors`: by path, rename a part or field, set or remove a unit, hide it, or keep rows in a table. `onProblem` reports one that does not fit. A descriptor has `fields` for the same notes (ADR-050).
 - `describeData(result)` in `@parergon/react/describe` writes the descriptors for automatic mode from the data alone, with fixed rules and no model. `toolDescriptors` does the same for the tool results in a message, by the name of the tool (ADR-050).
 - `whole: false` on a descriptor says its rows are not parts of one total, so they are never drawn as slices.
 - On the front page: paste your own JSON and see the layout, and a simulation of how much a model types with and without Parergon.
@@ -30,6 +32,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- `describeData` is more careful: lines need even gaps and do not join forecasts to actuals; running totals, changes and far-apart figures get their own axis; total rows stop bars; fractions get no percent sign; ids, coordinates and times are not amounts; paging is left out.
+- Automatic mode puts one figure and the charts in its unit on one card, and leaves out a table that would only repeat the bars.
 - Automatic mode draws a series that arrives newest first as a line, oldest first. It used to stay a table.
 - Automatic mode charts a single measure that has no unit. It used to stay a table.
 - A Markdown table's scroll region is named after its columns ("Table: Month, Revenue"), so two tables on a page can be told apart. The same in React and Angular.

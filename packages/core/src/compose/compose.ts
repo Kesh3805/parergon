@@ -74,14 +74,14 @@ function resolveBudgets(overrides: Partial<ComposeBudgets> | undefined): Compose
 
 /** Descriptor label, else the last token of the descriptor's own path. */
 function labelOf(entry: ManifestEntry): string {
-  if (entry.label !== undefined) return entry.label;
   const parsed = parsePointer(entry.path);
-  const last = parsed.ok ? parsed.tokens[parsed.tokens.length - 1] : undefined;
-  return last !== undefined && last.length > 0 ? last.slice(0, 200) : "Data";
+  return (entry.label ?? (parsed.ok && parsed.tokens.at(-1)?.slice(0, 200))) || "Data";
 }
 
 /** Manifest entries only exist for parseable, unblocked pointers, so the path is bound verbatim. */
 const bind = (entry: ManifestEntry): { path: string } => ({ path: entry.path });
+
+const card = (id: string, children: Block[]): Block => ({ id: `${id}.card`, type: "Card", props: {}, children });
 
 const withUnit = (props: Record<string, unknown>, unit: string | undefined): Record<string, unknown> => defined({ ...props, unit });
 
@@ -92,15 +92,19 @@ function kpi(entry: ManifestEntry): Block {
 /** The fields to show, under their own names. Nested values have no place in a cell. */
 function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string, unknown>): Record<string, unknown>[] {
   return (entry.fields ?? [])
-    .filter((f) => f.type !== "other" && (f.type !== "null" || entry.kind === "record"))
+    .filter((f) => entry.about?.[f.name] !== false && f.type !== "other" && (f.type !== "null" || entry.kind === "record"))
     .slice(0, MAX_COLUMNS)
     .map((f) => {
-      const unit = entry.measures?.includes(f.name) ? entry.unit : undefined;
+      const said = entry.about?.[f.name] || undefined;
+      const unit = said?.unit ?? (entry.measures?.includes(f.name) ? entry.unit : undefined);
       // "Amount cents" over $19.99 would be wrong: a unit in hundredths has already said it.
-      const label = humanize(f.name).replace(unit?.endsWith("/100") ? " cents" : "", "");
+      const label = said?.label ?? humanize(f.name).replace(unit?.endsWith("/100") ? " cents" : "", "");
       return withUnit({ key: f.name, label, ...more?.(f) }, unit);
     });
 }
+
+/** Series names, when the host gave some. */
+const named = ({ about, measures }: ManifestEntry) => about && { labels: measures!.map((m) => (about[m] || undefined)?.label ?? m) };
 
 function table(entry: ManifestEntry): Block {
   const columns = shown(entry, (f) => ({ align: f.type === "number" ? "end" : "start" }));
@@ -119,7 +123,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
   const rows = entry.rowCount ?? 0;
   const tooManyPoints = rows > ctx.budgets.maxChartPoints;
   const pointsNote = (): void => {
-    ctx.diagnostics.push(diag("data.invalid", "info", `Descriptor ${entry.index}: ${rows} rows exceed maxChartPoints; shown as a table`, { ...ctx.base, pointer: entry.path }));
+    ctx.diagnostics.push(diag("data.invalid", "info", `Descriptor ${entry.index}: ${rows} rows are past maxChartPoints; shown as a table`, { ...ctx.base, pointer: entry.path }));
   };
   switch (entry.kind) {
     case "metric":
@@ -141,7 +145,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
       const trend = isTrendEligible(entry);
       if (trend && tooManyPoints) pointsNote();
       else if (trend) {
-        const props = withUnit({ title: labelOf(entry), data: entry.time!.reversed ? { ...bind(entry), pipe: [{ sort: { field: entry.time!.field } }] } : bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])] }, entry.unit);
+        const props = withUnit({ title: labelOf(entry), data: entry.time!.reversed ? { ...bind(entry), pipe: [{ sort: { field: entry.time!.field } }] } : bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])], ...named(entry) }, entry.unit);
         return [{ id: `d${entry.index}.line`, type: "LineChart", props }];
       }
       return [table(entry)];
@@ -153,13 +157,19 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
         return [{ id: `d${entry.index}.donut`, type: "DonutChart", props }];
       }
       if (isComparisonEligible(entry)) {
-        const blocks: Block[] = [];
+        const rowsBelow = table(entry);
         if (rows <= MAX_BAR_CATEGORIES && sharesUnit(entry) && category !== undefined) {
           if (tooManyPoints) pointsNote();
-          else blocks.push({ id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, y: [...entry.measures!] }, entry.unit) });
+          else {
+            const bars = { id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, y: [...entry.measures!], ...named(entry) }, entry.unit) };
+            // Bars carry their own figures and open as a table, so a table of nothing else would say it all twice.
+            const more = (rowsBelow.props["columns"] as { key: string }[]).some((c) => c.key !== category && !entry.measures!.includes(c.key));
+            if (!more) return [bars];
+            rowsBelow.props["caption"] = "All columns";
+            return [card(`d${entry.index}`, [bars, rowsBelow])];
+          }
         }
-        blocks.push(table(entry));
-        return blocks;
+        return [rowsBelow];
       }
       return [table(entry)];
     }
@@ -192,6 +202,16 @@ function assemble(answer: readonly Block[], evidence: readonly Block[]): Block |
   return { id: "root", type: "Stack", props: { gap: "md" }, children: top };
 }
 
+const CHARTS = new Set(["LineChart", "BarChart", "DonutChart"]);
+/** One figure, and the charts after it in the same unit, are one answer: they share a card. */
+function sheet(blocks: readonly Block[]): readonly Block[] {
+  const unit = blocks[0]?.type === "Kpi" && blocks[0].props["unit"];
+  if (!unit) return blocks;
+  let n = 1;
+  while (CHARTS.has(blocks[n]?.type ?? "") && blocks[n]!.props["unit"] === unit) n++;
+  return n > 1 ? [card("answer", blocks.slice(0, n)), ...blocks.slice(n)] : blocks;
+}
+
 const depthOf = (block: Block): number => 1 + Math.max(0, ...(block.children ?? []).map(depthOf));
 const countOf = (block: Block): number => 1 + (block.children ?? []).reduce((n, c) => n + countOf(c), 0);
 
@@ -204,8 +224,8 @@ function popLast(blocks: Block[]): void {
   if (!last) return;
   if (last.type === "Grid" && last.children && last.children.length > 2) {
     blocks[blocks.length - 1] = { ...last, props: { columns: Math.min(last.children.length - 1, MAX_GRID_COLUMNS) }, children: last.children.slice(0, -1) };
-  } else if (last.type === "Grid" && last.children && last.children.length === 2) {
-    blocks[blocks.length - 1] = last.children[0]!;
+  } else if (last.children?.length === 2) {
+    blocks[blocks.length - 1] = last.children![0]!;
   } else blocks.pop();
 }
 
@@ -224,7 +244,7 @@ const ACRONYMS = new Set(["id", "url", "uri", "api", "sku", "ip", "kpi", "sso"])
 export function humanize(name: string): string {
   const words = name
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
+    .replace(/[._-]+/g, " ")
     .trim()
     .split(/\s+/)
     .filter(Boolean)
@@ -258,7 +278,7 @@ export function compose(input: ComposeInput): ComposeResult {
   const metricOrder = [...usable.filter((e) => e.kind === "metric" && e.role === "answer"), ...usable.filter((e) => e.kind === "metric" && e.role === "evidence")];
   const droppedMetrics = new Set(metricOrder.slice(budgets.maxKpis).map((e) => e.index));
   if (droppedMetrics.size > 0) {
-    diagnostics.push(diag("surface.too-many-nodes", "warning", `${droppedMetrics.size} metric(s) exceed maxKpis and were not composed`, base));
+    diagnostics.push(diag("surface.too-many-nodes", "warning", `${droppedMetrics.size} metrics left out for maxKpis`, base));
   }
   const kept = usable.filter((e) => !droppedMetrics.has(e.index));
   const ctx: BlockContext = { budgets, diagnostics, base };
@@ -273,12 +293,12 @@ export function compose(input: ComposeInput): ComposeResult {
     root = assemble(answer, evidence);
   }
   if (root && depthOf(root) > budgets.maxDepth && evidence.length > 0) {
-    diagnostics.push(diag("surface.too-deep", "warning", "Evidence omitted to respect maxDepth", base));
+    diagnostics.push(diag("surface.too-deep", "warning", "Evidence left out for maxDepth", base));
     evidence = [];
     root = assemble(answer, evidence);
   }
   if (root && depthOf(root) > budgets.maxDepth) {
-    diagnostics.push(diag("surface.too-deep", "warning", "Only the first block is shown to respect maxDepth", base));
+    diagnostics.push(diag("surface.too-deep", "warning", "All but the first block left out for maxDepth", base));
     answer = answer.slice(0, 1);
     root = assemble(answer, evidence);
   }
@@ -292,8 +312,10 @@ export function compose(input: ComposeInput): ComposeResult {
     dropped++;
     root = assemble(answer, evidence);
   }
-  if (dropped > 0) diagnostics.push(diag("surface.too-many-nodes", "warning", `${dropped} block(s) omitted to respect maxNodes`, base));
+  if (dropped > 0) diagnostics.push(diag("surface.too-many-nodes", "warning", `${dropped} blocks left out for maxNodes`, base));
 
+  const shared = assemble(sheet(answer), evidence);
+  if (root && shared && depthOf(shared) <= budgets.maxDepth && countOf(shared) <= budgets.maxNodes) root = shared;
   if (!root) return done(undefined);
   const nodes: Record<string, ComponentNode> = {};
   emit(root, nodes);

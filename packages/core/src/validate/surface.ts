@@ -120,7 +120,7 @@ export function validateNode(node: ComponentNode, key: string, surfaceId: string
     else if (list.length < 2 || list.length > MAX_TERMS) bad("props.invalid", `A calculation takes 2 to ${MAX_TERMS} terms`, "terms");
     else if (!list.every((t) => isPlainObject(t) && isTerm(t["value"]))) bad("binding.required", "Every term must be bound to data or to state", "terms");
     else if (["add", "subtract", "min", "max"].includes(node.props["how"] as string) && new Set(list.map((t) => (t as Record<string, unknown>)["unit"] ?? node.props["unit"])).size > 1) {
-      bad("props.invalid", "Terms that are added, taken away or compared must share a unit", "terms");
+      bad("props.invalid", "Terms added, taken away or compared must share a unit", "terms");
     }
   }
 

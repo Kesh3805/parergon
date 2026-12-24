@@ -3,7 +3,7 @@
  * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
  */
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { formatCell, formatLabel, formatNumber, isYearField, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import { formatField, formatNumber, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
 import type { FrameNode } from "@parergon/core";
 
 export const ICONS = {
@@ -90,7 +90,7 @@ export function table(node: FrameNode) {
       cells: p.columns.map((c) => ({
         key: c.key,
         align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"),
-        text: c.key === p.rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit),
+        text: formatField(c.key, r[c.key], c.unit, c.key === p.rowKey || undefined),
       })),
     })),
     empty: state === "present" ? "No rows" : STATE_LABEL[state],
@@ -101,7 +101,7 @@ export function keyValue(node: FrameNode) {
   const p = node.props as { title?: string; data: unknown; fields?: Column[] };
   const record = p.data && typeof p.data === "object" && !Array.isArray(p.data) ? (p.data as Record<string, unknown>) : {};
   const fields = p.fields ?? Object.keys(record).map((key) => ({ key, label: key }) as Column);
-  return { title: p.title, rows: fields.map((f) => ({ key: f.key, label: f.label, text: !f.unit && isYearField(f.key) ? formatLabel(record[f.key]) : formatCell(record[f.key], f.unit) })) };
+  return { title: p.title, rows: fields.map((f) => ({ key: f.key, label: f.label, text: formatField(f.key, record[f.key], f.unit) })) };
 }
 
 export function progress(node: FrameNode, streaming: boolean) {

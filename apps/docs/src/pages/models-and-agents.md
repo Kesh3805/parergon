@@ -65,7 +65,7 @@ In Next.js, server code cannot read a catalog, because components belong to the 
 
 ::example ai-sdk
 
-`toolDescriptors` finds each call by the name of its tool, so you never write a call id. If a tool is called twice, both results are shown, and the second is numbered. Results of tools you did not trust are never described.
+`toolDescriptors` finds each call by the name of its tool, so you never write a call id. If a tool is called twice, both results are shown, and the second is numbered. Results of tools you did not trust are never described. In place of `"auto"`, a tool can have [corrections](/automatic#correct-what-it-guessed), with paths from its own output: `{ sales: { "/amt": { unit: "USD" } } }`.
 
 Both read the message as it stands, so call them again as the message grows.
 

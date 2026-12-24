@@ -2,15 +2,16 @@ import { ParergonMessage, ParergonProvider, type Diagnostic, type JsonValue } fr
 import { brands } from "@parergon/react/brand";
 import { Markdown } from "@parergon/react/markdown";
 import { packs, type PackName } from "@parergon/react/packs";
-import { describeData } from "@parergon/react/describe";
+import { describeData, type Fixes } from "@parergon/react/describe";
 import { packExamples } from "@parergon/react/packs/examples";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { bill, forecast, forged, honest, spoken } from "./answers";
+import { changed, Corrections, PartRow, Units } from "./Correct";
 import { Demo, FollowUp, registry } from "./Demo";
 import { ANSWERS } from "./asks";
 import { format, pretty } from "./format";
 import { Code, Copy, Json, Typed } from "./Json";
-import { MAX_TEXT, readText, SAMPLES, type Reading, type Sample } from "./own";
+import { HIDDEN, MAX_TEXT, readText, SAMPLES, type Reading, type Sample } from "./own";
 import { Race } from "./Race";
 import { changeTheme, useTheme } from "./theme";
 
@@ -115,6 +116,19 @@ import { describeData } from "@parergon/react/describe";
   descriptors={describeData(result)}
 />`;
 
+/** The call for the data in the box: nested rows opened up first, and the reader's corrections in it. */
+function codeFor(tidied: boolean | undefined, fixes: Fixes): string {
+  const fixed = Object.keys(fixes).length > 0;
+  const before = [
+    ...(tidied ? ["// Values inside each row become columns of their own.\nconst { data } = tidy(result);"] : []),
+    ...(fixed ? [`// What the data does not say. Checked again for each result.\nconst fixes = ${pretty(fixes, 60)};`] : []),
+  ];
+  let code = before.length ? ONE.replace("<ParergonMessage", `${before.join("\n\n")}\n\n<ParergonMessage`) : ONE;
+  if (tidied) code = code.replace("{ describeData }", "{ describeData, tidy }").replace("data={result}", "data={data}").replace("describeData(result)", "describeData(data)");
+  return fixed ? code.replace(/describeData\((\w+)\)/, "describeData($1, fixes)") : code;
+}
+const NO_FIXES: Fixes = {};
+
 const OWN = { preview: "Preview", says: "Descriptors", code: "Code" };
 
 /** Longer than this, the text is not coloured, and is read after a pause in the typing. */
@@ -155,13 +169,16 @@ function Own() {
   const [past, setPast] = useState<readonly (readonly [Typing, Typing])[]>([]);
   const [undone, setUndone] = useState<readonly (readonly [Typing, Typing])[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Corrections stay when the data changes: that is what they are for.
+  const [fixes, setFixes] = useState(NO_FIXES);
+  const fixed = useDeferredValue(fixes);
   const { text } = now;
   const long = text.length > LONG;
 
   const soon = useDeferredValue(now);
   const settled = useSettled(now, 400);
   const reading = long ? settled : soon;
-  const read = useMemo(() => readText(reading.text), [reading.text]);
+  const read = useMemo(() => readText(reading.text, fixed), [reading.text, fixed]);
   // While the text is not JSON, the last thing drawn stays, so a comma being typed does not empty the page.
   const last = useRef<{ readonly read: Reading; readonly turn: number }>(undefined);
   if ("parts" in read) last.current = { read, turn: reading.turn };
@@ -217,7 +234,11 @@ function Own() {
     <Section id="own" title="Try your own data" intro={<p>Paste a JSON response and see the layout Parergon picks for it. Processed in your browser: no model is called, and nothing is sent.</p>}>
       <div className="trades" role="group" aria-label="Or start from a sample" onKeyDown={keys}>
         {(Object.keys(SAMPLES) as Sample[]).map((key) => (
-          <button key={key} type="button" aria-pressed={key === now.sample} onClick={() => put(pretty(SAMPLES[key].data, roomIn(box.current)), key)}>
+          <button key={key} type="button" aria-pressed={key === now.sample} onClick={() => {
+              // Another sample is other data, with nothing in it the corrections are about.
+              if (key !== now.sample) setFixes(NO_FIXES);
+              put(pretty(SAMPLES[key].data, roomIn(box.current)), key);
+            }}>
             {SAMPLES[key].label}
           </button>
         ))}
@@ -299,25 +320,22 @@ function Own() {
               />
             </div>
           </div>
-          <div className="found" id="found" role="status" data-wrong={wrong !== undefined || undefined}>
-            {wrong !== undefined ? (
-              <p>{wrong.why}</p>
-            ) : shown?.none !== undefined ? (
-              <p className="sr">{shown.none}</p>
-            ) : null}
+          <div className="found" id="found" data-wrong={wrong !== undefined || undefined}>
+            {/* Only this is announced. The list holds the boxes being typed in, and would be read out at every key. */}
+            <p role="status" className={wrong === undefined ? "sr" : undefined}>
+              {wrong?.why ?? shown?.none ?? shown?.parts.map((p) => `${p.path}: ${p.drawn}`).join(". ")}
+            </p>
             {wrong === undefined && shown && shown.none === undefined ? (
               <ul>
-                {shown.parts.map(({ path, drawn, why }, i) => (
-                  <li key={i}>
-                    <code title={path}>{path}</code>
-                    <b>{drawn}</b>
-                    <span>{why}</span>
-                  </li>
+                {shown.parts.map((part) => (
+                  <PartRow key={`${part.at} ${part.path}`} part={part} fixes={fixes} onFix={setFixes} />
                 ))}
-                <LeftOut left={shown.left} />
+                <LeftOut left={shown.left} onShow={(path) => setFixes(changed(fixes, path, undefined))} />
               </ul>
             ) : null}
           </div>
+          {shown ? <Corrections fixes={fixes} problems={shown.problems} onFix={setFixes} /> : null}
+          <Units />
         </figure>
         <figure className="made">
           <figcaption>
@@ -328,17 +346,17 @@ function Own() {
                 </button>
               ))}
             </div>
-            {view === "says" && shown ? <Copy key="says" label="Copy the descriptors" text={JSON.stringify(shown.says, null, 2)} /> : view === "code" ? <Copy key="code" label="Copy the code" text={ONE} /> : null}
+            {view === "says" && shown ? <Copy key="says" label="Copy the descriptors" text={JSON.stringify(shown.says, null, 2)} /> : view === "code" ? <Copy key="code" label="Copy the code" text={codeFor(shown?.tidied, fixes)} /> : null}
           </figcaption>
           <div className="live" data-view={view} data-old={wrong !== undefined || undefined}>
             {view === "code" ? (
-              <Code label="The code for this" code={ONE} point="describeData(result)" />
+              <Code label="The code for this" code={codeFor(shown?.tidied, fixes)} point="descriptors={" />
             ) : !shown ? null : shown.none !== undefined ? (
               <div className="none">
                 <p>{shown.none}</p>
                 {shown.left.length > 0 && !shown.left.every((l) => l.why === "an empty list") ? (
                   <ul className="found">
-                    <LeftOut left={shown.left} />
+                    <LeftOut left={shown.left} onShow={(path) => setFixes(changed(fixes, path, undefined))} />
                   </ul>
                 ) : null}
               </div>
@@ -357,7 +375,7 @@ function Own() {
 const MOST_LEFT = 4;
 
 /** What is in the data and not in the picture, so the picture never looks more complete than it is. */
-function LeftOut({ left }: { readonly left: Reading["left"] }) {
+function LeftOut({ left, onShow }: { readonly left: Reading["left"]; readonly onShow: (path: string) => void }) {
   return (
     <>
       {left.slice(0, MOST_LEFT).map(({ path, why, fix }, i) => (
@@ -367,6 +385,11 @@ function LeftOut({ left }: { readonly left: Reading["left"] }) {
           <span>
             {why} {fix ? <code>{fix}</code> : null}
           </span>
+          {why === HIDDEN ? (
+            <button type="button" className="quiet" onClick={() => onShow(path)}>
+              Show<span className="sr"> {path}</span>
+            </button>
+          ) : null}
         </li>
       ))}
       {left.length > MOST_LEFT ? (

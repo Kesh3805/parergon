@@ -42,6 +42,13 @@ const held = { "data-prg-shape": "", "aria-busy": true } as const;
 
 function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly props: Props["props"]; readonly given: Props["node"]["given"] }): ReactNode {
   if (name === "Confirm") return null;
+  if (name === "CodeBlock")
+    return (
+      <figure className="prg-codeblock" {...held}>
+        <figcaption className="prg-code-head">{span("", p.title ?? p.language ?? "Code")}</figcaption>
+        <pre className="prg-code"><code>{p.code}</code></pre>
+      </figure>
+    );
   if (name === "Slider")
     return (
       <div className="prg-field" {...held}>

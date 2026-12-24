@@ -2017,7 +2017,7 @@ kbd {
 .chat-inner {
   max-width: 860px;
   margin: 0 auto;
-  padding: 16px 20px 24px;
+  padding: 6px 20px 24px;
 }
 .turns {
   display: grid;
@@ -2028,17 +2028,18 @@ kbd {
 }
 /* A thin frame marks the answer the devtools are reading. The others lie on the wall without one. */
 .frame {
-  --band: 3px;
+  --band: 6px;
   position: relative;
   min-width: 0;
-  padding: clamp(18px, 4cqi, 32px) clamp(18px, 5cqi, 40px) 14px;
+  padding: clamp(10px, 2cqi, 18px) clamp(12px, 3cqi, 26px) 10px;
   border: var(--band) solid transparent;
-  border-radius: 34px;
+  border-radius: 40px;
   transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
 .frame:has(.answer[data-active]) {
   border-color: var(--frame);
   background: var(--canvas);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(21 24 26 / 45%), rgb(0 0 0 / 90%));
 }
 .bubble {
   max-width: 34ch;
@@ -2157,12 +2158,12 @@ kbd {
   /* Reserves the same gutter as the log above, so both line up whatever the scrollbar width. */
   overflow: hidden;
   scrollbar-gutter: stable;
-  padding: 10px max(20px, calc((100% - 820px) / 2)) 12px;
+  padding: 6px max(20px, calc((100% - 820px) / 2)) 8px;
 }
 .chips-row {
   display: flex;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   overflow-x: auto;
   scrollbar-width: none;
   --fade-s: 0px;
@@ -2245,7 +2246,7 @@ kbd {
   stroke-linejoin: round;
 }
 .composer-note {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
 }
@@ -2408,10 +2409,10 @@ kbd {
   gap: 0 14px;
 }
 .studio.compact .chat-inner {
-  padding: 12px 8px 8px;
+  padding: 4px 8px 8px;
 }
 .studio.compact .composer-wrap {
-  padding: 6px 8px 10px;
+  padding: 4px 8px 6px;
 }
 .studio.compact :is(.chat-log, .composer-wrap) {
   scrollbar-gutter: auto;
@@ -2663,9 +2664,10 @@ kbd {
 }
 .catalog-stage {
   padding: 32px;
-  border: 3px solid var(--frame);
-  border-radius: 34px;
+  border: 6px solid var(--frame);
+  border-radius: 40px;
   background: var(--canvas);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(21 24 26 / 45%), rgb(0 0 0 / 90%));
   transition: border-color var(--fast) var(--ease);
 }
 /* Its colour says what the engine said. */
@@ -2961,9 +2963,16 @@ kbd {
     display: none;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .frame {
-    border-radius: 28px;
+    --band: 4px;
+  }
+  .frame,
+  .catalog-stage {
+    border-radius: 32px;
+  }
+  .catalog-stage {
+    border-width: 4px;
   }
 }
 .studio.compact .cmdk {
@@ -3117,7 +3126,6 @@ kbd {
 @media (max-width: 560px) {
   .catalog-stage {
     padding: 18px 16px;
-    border-radius: 28px;
   }
 }
 

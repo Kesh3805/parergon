@@ -1,5 +1,5 @@
 {
-  "description": "A multi-row table with comparable measures and one unit becomes BarChart + Table",
+  "description": "A multi-row table with comparable measures and one unit becomes BarChart; bars that show every column need no Table",
   "input": {
     "messageId": "m-06-comparison",
     "data": {
@@ -38,10 +38,6 @@
   },
   "expected": {
     "intent": "COMPARISON",
-    "nodeTypes": [
-      "Stack",
-      "BarChart",
-      "Table"
-    ]
+    "nodeTypes": ["BarChart"]
   }
 }

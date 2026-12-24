@@ -205,8 +205,21 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 
 | Name | What it does |
 |---|---|
-| `describeData(data)` | Descriptors worked out from the data, for automatic mode |
-| `toolDescriptors(message, tools)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, or to `"auto"` |
+| `describeData(data, fixes?, onProblem?)` | Descriptors worked out from the data, for automatic mode, with your [corrections](/automatic#correct-what-it-guessed) |
+| `tidy(result, columns?)` | `{ data, sourceOf, issues }`: [values inside each row](/automatic#values-inside-each-row) made into columns |
+| `toolDescriptors(message, tools)` | Descriptors for each tool's results, by tool name. `tools` maps a name to its descriptors, to fixes, or to `"auto"` |
+
+| Type | What it is |
+|---|---|
+| `Fix` | `false`, or `{ label?, unit?: string \| null, table?: true }` |
+| `Fixes` | A `Fix` for each path, with `*` for every row |
+| `FixProblem` | `{ path, reason }`, where `reason` is `"nothing-there"`, `"not-a-number"` or `"mixed-currencies"` |
+| `Tidied` | `{ data: unknown, sourceOf(path), issues: readonly TidyIssue[] }`. `sourceOf` returns a `Source` or `undefined` |
+| `Source` | `{ path, from: "value" \| "key" }`, a place in `result` |
+| `TidyIssue` | `{ path, reason }`, where `reason` is `"collision"`, `"mixed-shapes"`, `"too-deep"`, `"too-large"`, `"uneven-rows"`, `"bad-headers"`, `"a-list"` or `"no-names"` |
+| `ColumnNames` | Names for the cells of lists that have none, by path |
+
+A descriptor's `fields` says the same about single fields of a row or a record, by name: `{ label?, unit? }`, or `false` to leave one out.
 
 ## Adapters
 

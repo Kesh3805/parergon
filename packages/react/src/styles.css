@@ -1325,6 +1325,40 @@ p.prg-value-state {
   letter-spacing: 0;
   line-height: inherit;
 }
+/*
+ * A figure and what it is made of: the figure leads by size, each chart has a rule and air above it,
+ * and the lines behind the data step back. The last point is where the reader is now, so it glows.
+ */
+.prg-card:has(> .prg-node > .prg-kpi):has(> .prg-node > .prg-chart) {
+  gap: 24px;
+}
+.prg-card > .prg-node:has(> .prg-chart) + .prg-node > .prg-chart {
+  margin-top: 24px;
+}
+.prg-card > .prg-node:has(> .prg-chart) + .prg-node > .prg-chart::before {
+  position: absolute;
+  inset: -24px 0 auto;
+  border-top: 1px solid var(--prg-hairline);
+  content: "";
+}
+.prg-card:has(.prg-kpi) .prg-gridline:not([data-base]) {
+  stroke: color-mix(in srgb, var(--prg-text) 7%, transparent);
+}
+.prg-card:has(.prg-kpi) .prg-chart svg:not(:has(.prg-line ~ .prg-line)) .prg-line .prg-dot {
+  stroke: color-mix(in srgb, var(--prg-s1) 16%, transparent);
+  stroke-width: 9px;
+  paint-order: stroke;
+}
+@container prg (min-width: 480px) {
+  .prg-card:has(> .prg-node > .prg-kpi):has(> .prg-node > .prg-chart) {
+    --prg-pad: 24px;
+    padding: 22px var(--prg-pad) var(--prg-pad);
+  }
+  .prg-card:has(> .prg-node > .prg-chart) > .prg-node > .prg-kpi > .prg-kpi-value {
+    font-size: clamp(2.5rem, 8.4cqi, 3.25rem);
+    letter-spacing: -0.042em;
+  }
+}
 /* In a panel, every control runs from edge to edge, so their ends line up. */
 :is(.prg-card, .prg-form) .prg-field {
   max-width: none;

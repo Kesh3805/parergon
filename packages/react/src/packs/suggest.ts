@@ -2,7 +2,7 @@
  * Finished cards for the data there is. Nothing here is a model: the same data always gives the same list.
  * A model then has only to choose from it, or an app can show the first.
  */
-import { formatDate, isYearField } from "../catalog/format.js";
+import { formatDate, isNameField, isYearField } from "../catalog/format.js";
 import { words } from "../statement.js";
 import type { Catalog } from "../types.js";
 import { blueprintOf, currencyOf, read, score, tells, type Spec } from "./card.js";
@@ -66,8 +66,7 @@ function kinds(rows: readonly Row[]) {
   const years = figures.filter((k) => isYearField(k) && new Set(sample.map((r) => r[k])).size === sample.length);
   const dates = [...all((v) => formatDate(v) !== undefined), ...years];
   // A number that names something is not a measure of it: "paid" is, "orderId" and "order_number" are not.
-  const naming = (k: string) => /(^|[_-])id$|[a-z0-9]I[dD]$/.test(k) || /(number|code|zip|phone|sku)$/i.test(k) || isYearField(k);
-  return { dates, numbers: figures.filter((k) => !naming(k)), names: all((v) => typeof v === "string").filter((k) => !dates.includes(k) && new Set(sample.map((r) => r[k])).size === sample.length) };
+  return { dates, numbers: figures.filter((k) => !isNameField(k)), names: all((v) => typeof v === "string").filter((k) => !dates.includes(k) && new Set(sample.map((r) => r[k])).size === sample.length) };
 }
 
 function charts(path: string, name: string, rows: readonly Row[]): Draft[] {

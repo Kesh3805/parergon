@@ -3,6 +3,9 @@
  */
 import type { Diagnostic } from "../protocol/diagnostics.js";
 
+/** One field, in the host's words. */
+export type FieldNote = false | { readonly label?: string; readonly unit?: string };
+
 /** Host-supplied description of one structure in message data (PRD §8, verbatim). */
 export type DataDescriptor = {
   /** JSON Pointer into message data. */
@@ -17,6 +20,8 @@ export type DataDescriptor = {
   measures?: string[];
   /** False when the rows are not parts of one total, as prices and averages are not. They are then never slices. */
   whole?: false;
+  /** Fields of a row or a record by name: what to call one, the unit of its values, or `false` to leave it out. */
+  fields?: Readonly<Record<string, FieldNote>>;
   /** Stable entity key for collections. */
   key?: string;
   factId?: string;
@@ -66,6 +71,8 @@ export interface ManifestEntry {
   readonly rowCount?: number;
   /** Collections and records: field names (first-seen order) and inferred types. */
   readonly fields?: readonly ManifestField[];
+  /** What the host said about single fields. */
+  readonly about?: Readonly<Record<string, FieldNote>>;
   /** Validated declared or inferred numeric measures. */
   readonly measures?: readonly string[];
   /** False when the host said the rows are not parts of one total. */

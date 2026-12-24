@@ -301,7 +301,7 @@ function apply(state: RunState, event: RunEvent, config: RunConfig): RunResult {
       return { state: { ...state, resets: state.resets + 1, artifacts: {}, order: [], steps: {}, stepOrder: [] }, diagnostics: [] };
     case "artifact.reserved": {
       const had = state.artifacts[event.artifactId];
-      if (had) return keep(diag("event.invalid", "warning", `Artifact "${event.artifactId}" is already known; the reservation changes nothing`, at));
+      if (had) return keep(diag("event.invalid", "warning", `Artifact "${event.artifactId}" is already known`, at));
       if (state.order.length >= MAX_ITEMS) return keep(diag("surface.too-many", "error", "Too many artifacts in one run", at));
       const reserved: Artifact = { id: event.artifactId, state: "reserved", kind: event.kind, ...pick(event, "title", "layout", "stepId") };
       return { state: withArtifact(state, reserved), diagnostics: [] };
@@ -369,7 +369,7 @@ export function reduceRun(state: RunState | undefined, input: unknown, config: R
   if (event.seq < run.next || hasOwn(run.buffer, String(event.seq))) return { state: run, diagnostics: [diag("stream.duplicate", "info", "Already applied or waiting", at)] };
   if (run.status !== "live") return { state: run, diagnostics: [diag("stream.after-end", "error", "The run has ended", at)] };
   if (event.seq > run.next) {
-    if (Object.keys(run.buffer).length >= limits.maxBufferedEvents) return { state: run, diagnostics: [diag("stream.buffer-overflow", "error", "Too many events are waiting for a gap to close", at)] };
+    if (Object.keys(run.buffer).length >= limits.maxBufferedEvents) return { state: run, diagnostics: [diag("stream.buffer-overflow", "error", "Too many events waiting for a gap to close", at)] };
     return { state: { ...run, buffer: { ...run.buffer, [String(event.seq)]: event } }, diagnostics: [] };
   }
   const diagnostics: Diagnostic[] = [];
@@ -384,7 +384,7 @@ export function reduceRun(state: RunState | undefined, input: unknown, config: R
     next = run.status === "live" ? buffer[String(run.next)] : undefined;
     // Whatever waited past the end can never apply.
     if (run.status !== "live" && Object.keys(buffer).length > 0) {
-      diagnostics.push(diag("stream.after-end", "warning", `${Object.keys(buffer).length} waiting event(s) came after the end`, { messageId: run.runId }));
+      diagnostics.push(diag("stream.after-end", "warning", `${Object.keys(buffer).length} waiting events came after the end`, { messageId: run.runId }));
       run = { ...run, buffer: {} };
     }
   }

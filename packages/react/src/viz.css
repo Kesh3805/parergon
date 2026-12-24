@@ -99,6 +99,31 @@
 .prg-viz-svg g[data-series] {
   transition: opacity 200ms var(--prg-ease);
 }
+/* The same rules and line weight as the catalog's charts (styles.css). */
+.prg-viz-grid line {
+  stroke: var(--prg-hairline, var(--prg-track));
+  stroke-width: 1;
+}
+.prg-viz-svg g[data-series] path[fill="none"] {
+  stroke-width: 2.5;
+}
+/* Lines are told apart by their dashes as well as their colour, and the legend shows which is which. */
+.prg-viz-svg g[data-series] ~ g[data-series] path[fill="none"] {
+  stroke-dasharray: 9 7;
+}
+.prg-viz-svg g[data-series] ~ g[data-series] ~ g[data-series] path[fill="none"] {
+  stroke-dasharray: 1 7;
+}
+.prg-viz:has(.prg-viz-svg path[fill="none"]) .prg-viz-legend button::before {
+  width: 18px;
+  height: 3px;
+}
+.prg-viz:has(.prg-viz-svg path[fill="none"]) .prg-viz-legend li:nth-child(2) button::before {
+  background: linear-gradient(90deg, var(--prg-viz-key) 7px, transparent 7px 11px, var(--prg-viz-key) 11px);
+}
+.prg-viz:has(.prg-viz-svg path[fill="none"]) .prg-viz-legend li:nth-child(n + 3) button::before {
+  background: radial-gradient(circle, var(--prg-viz-key) 1.5px, transparent 2px) 0 0 / 6px 3px;
+}
 .prg-viz-tip {
   position: absolute;
   top: 6px;

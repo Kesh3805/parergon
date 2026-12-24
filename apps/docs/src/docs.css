@@ -445,16 +445,24 @@ article > :is(p, ul, ol, aside, dl) a,
 
 .work {
   margin: 26px 0 14px;
-  /* The same frame as the Showcase and the Studio: a 10px band, and a mat that follows its curve. */
-  padding: 10px;
+  /* The same frame as the front page, the Showcase and the Studio: a 6px band, hung the same way. */
+  border: 6px solid var(--frame);
   border-radius: 40px;
-  background: var(--frame);
-  box-shadow: 0 2px 3px rgb(0 0 0 / 14%), 0 22px 36px -22px rgb(0 0 0 / 50%);
+  background: var(--mat);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(21 24 26 / 45%), rgb(0 0 0 / 90%));
 }
 .mat {
   padding: clamp(18px, 4vw, 32px);
-  border-radius: 30px;
-  background: var(--mat);
+  border-radius: 34px;
+}
+@media (max-width: 720px) {
+  .work {
+    border-width: 4px;
+    border-radius: 32px;
+  }
+  .mat {
+    border-radius: 28px;
+  }
 }
 .console {
   margin: 14px 0 0;
@@ -495,6 +503,20 @@ article > :is(p, ul, ol, aside, dl) a,
 @media (hover: hover) {
   :is(.replay, .picks button:not([aria-pressed="true"])):hover:not(:disabled) {
     background: color-mix(in srgb, var(--ink) 13%, transparent);
+  }
+}
+/* Charts end each line in a dot, as the catalog's do: solid for the first series, a ring for the rest. */
+.marks {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+@supports (fill: context-stroke) {
+  .work .prg-viz-svg g[data-series] path[fill="none"] {
+    marker-end: url(#viz-end);
+  }
+  .work .prg-viz-svg g[data-series] ~ g[data-series] path[fill="none"] {
+    marker-end: url(#viz-end-ring);
   }
 }
 /* The answer grows back into the space it had, so the page does not jump when it is streamed again. */
@@ -1187,11 +1209,6 @@ article > :is(p, ul, ol, aside, dl) a,
   }
   .work {
     margin-inline: -8px;
-    padding: 8px;
-    border-radius: 30px;
-  }
-  .mat {
-    border-radius: 22px;
   }
   .rules > div {
     grid-template-columns: minmax(0, 1fr);

@@ -40,10 +40,11 @@ test("your own JSON is drawn as you type it, and it says why", async ({ page }) 
   await page.goto("/");
   const own = page.locator(".own");
   const live = own.locator(".live");
-  const found = own.getByRole("status");
+  const found = own.locator("#found");
+  const status = own.getByRole("status");
   for (const [name, says, drawn] of [
     ["Energy use", "line chart", ".prg-surface svg path"],
-    ["Energy use", "bars and table", "table:visible"],
+    ["Energy use", "4 rows to compare", ".prg-surface svg rect"],
     ["An order", "list of facts", "table:visible"],
     ["API health", "7 rows, with dates in order", ".prg-surface svg path"],
     ["A to-do list", "checklist", ".prg-surface li"],
@@ -61,7 +62,7 @@ test("your own JSON is drawn as you type it, and it says why", async ({ page }) 
   // Half-typed text keeps the last picture and says what is wrong.
   await box.press("End");
   await box.press("Backspace");
-  await expect(found).toHaveText("Line 1: This { is never closed.");
+  await expect(status).toHaveText("Line 1: This { is never closed.");
   await expect(live).toContainText("€1,250");
   await box.fill('["a","b"]');
   await expect(found).toContainText("nothing in it to draw");
@@ -321,4 +322,58 @@ test("a list too long to draw is said to be too long", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("textbox", { name: "Your JSON" }).fill(JSON.stringify(Array.from({ length: 10_001 }, (_, i) => ({ a: i }))));
   await expect(page.locator("main")).toContainText("This is more than Parergon draws at once");
+});
+
+test("a wrong guess is corrected in place, and stays corrected when the data changes", async ({ page }) => {
+  await page.goto("/");
+  const own = page.locator(".own");
+  const box = page.getByRole("textbox", { name: "Your JSON" });
+  const orders = (amt: number) => JSON.stringify({ orders: [{ who: "Ana", amt, tax: 9 }, { who: "Bo", amt: 340, tax: 22 }] });
+  await box.fill(orders(120));
+  const correct = own.getByRole("button", { name: "Correct /orders" });
+  await correct.click();
+  const amt = own.getByRole("group", { name: "amt" });
+  await amt.getByLabel("Name").fill("Amount");
+  await amt.getByLabel("Unit").fill("USD");
+  await own.getByRole("button", { name: "Hide tax" }).click();
+  await expect(own.locator(".prg-chart").first()).toContainText("$340");
+  await box.fill(orders(125));
+  await expect(own.locator(".prg-chart").first()).toContainText("$125");
+  await expect(own.locator(".corrections")).toContainText("2 corrections");
+
+  await own.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(own.getByRole("region", { name: "The code for this" })).toContainText("describeData(result, fixes)");
+  await expect(own.getByRole("region", { name: "The code for this" })).toContainText('"/orders/*/tax": false');
+
+  // Data it does not fit: the correction waits, and says so.
+  await box.fill(JSON.stringify({ sales: [{ shop: "A", n: 1 }, { shop: "B", n: 2 }] }));
+  await expect(own.locator(".corrections")).toContainText("/orders/*/amt is not in this data.");
+  await own.getByRole("button", { name: "Remove all" }).click();
+  await expect(own.locator(".corrections")).toHaveCount(0);
+});
+
+test("the corrections open and close from the keyboard, and Escape gives the focus back", async ({ page }) => {
+  await page.goto("/");
+  const own = page.locator(".own");
+  await page.getByRole("textbox", { name: "Your JSON" }).fill(JSON.stringify([{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]));
+  const correct = own.getByRole("button", { name: /^Correct/ });
+  await correct.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(own.getByRole("group", { name: "who" }).getByLabel("Name")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(own.locator(".fix")).toHaveCount(0);
+  await expect(correct).toBeFocused();
+});
+
+test("rows with values further down are opened up, and the code says how", async ({ page }) => {
+  await page.goto("/");
+  const own = page.locator(".own");
+  await own.getByRole("button", { name: "Nested rows" }).click();
+  await expect(own.locator(".prg-chart").first()).toContainText("Harbour Foods");
+  await expect(own.locator(".prg-chart").first()).toContainText("$1,240");
+  await own.getByRole("button", { name: "Code", exact: true }).click();
+  const code = own.getByRole("region", { name: "The code for this" });
+  await expect(code).toContainText("const { data } = tidy(result);");
+  await expect(code).toContainText("descriptors={describeData(data)}");
 });

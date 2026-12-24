@@ -116,7 +116,7 @@ export function deriveState(
     if (done.has(id)) continue;
     blank.add(id);
     put(state, surface.nodes[id]!.props["stateKey"] as string, undefined);
-    diagnostics.push(diag("calc.cycle", "error", "This calculation depends on itself, through the ones it reads", at(id)));
+    diagnostics.push(diag("calc.cycle", "error", "This calculation depends on itself", at(id)));
   }
   return { blank, given, diagnostics };
 }

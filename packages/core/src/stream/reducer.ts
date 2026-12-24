@@ -118,7 +118,7 @@ export function applySurfaceRevision(message: Message, patch: SurfaceRevision, c
   if (!part || part.type !== "surface") return reject(diag("surface.unknown", "error", "Patch targets an unknown surface", ctx));
   const current = part.surface;
   if (patch.baseRevision !== current.revision) {
-    return reject(diag("surface.stale-revision", "error", `baseRevision ${patch.baseRevision} does not match current revision ${current.revision}`, ctx));
+    return reject(diag("surface.stale-revision", "error", `baseRevision ${patch.baseRevision} does not match ${current.revision}`, ctx));
   }
 
   const nodes: Record<string, ComponentNode> = { ...current.nodes };
@@ -368,7 +368,7 @@ export function reduce(state: EngineState, input: unknown, config: EngineConfig)
   if (buffered) {
     return sameEvent(buffered, event)
       ? { state, diagnostics: [diag("stream.duplicate", "info", "Duplicate buffered event ignored", at)], removed: [] }
-      : { state, diagnostics: [diag("stream.duplicate-conflict", "error", "Buffered event re-delivered with a different payload", at)], removed: [] };
+      : { state, diagnostics: [diag("stream.duplicate-conflict", "error", "Buffered event sent again with another payload", at)], removed: [] };
   }
 
   if (entry.message.stream === "ended") return { state, diagnostics: [diag("stream.after-end", "error", "Event after message end rejected", at)], removed: [] };

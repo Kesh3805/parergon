@@ -381,13 +381,13 @@ textarea {
 
 /* One flat field of colour, with the work set into it: the inner line and shadow carry the depth. */
 .frame {
-  --side: 10px;
+  --side: 6px;
   min-height: 260px;
-  padding: clamp(24px, 5vw, 52px) clamp(18px, 5.5vw, 60px) clamp(28px, 4vw, 48px);
+  padding: clamp(18px, 3vw, 28px) clamp(14px, 2.5vw, 28px) 28px; /* A narrow mat: the answer is the work. */
   position: relative;
   isolation: isolate;
   border: var(--side) solid transparent;
-  border-radius: 40px; /* As round as the frames in the docs and the Studio. */
+  border-radius: 40px; /* The one frame: front page, docs, Studio. */
   animation: hang 520ms var(--ease) both;
 }
 
@@ -401,7 +401,14 @@ textarea {
   border: var(--side) solid var(--frame);
   border-radius: inherit;
   background: var(--mat);
-  box-shadow: var(--hung);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(21 24 26 / 45%), rgb(0 0 0 / 90%));
+}
+
+@media (max-width: 720px) {
+  .frame {
+    --side: 4px;
+    border-radius: 32px;
+  }
 }
 
 /* An answer that was already here is already on the wall. */
@@ -917,7 +924,6 @@ textarea {
   }
 
   .frame {
-    --side: 8px;
     padding-inline: 14px;
   }
 
@@ -944,9 +950,7 @@ textarea {
   }
 
   .frame {
-    --side: 5px;
     padding: 18px 9px 16px;
-    border-radius: 34px;
   }
 
   .ask {
@@ -1030,7 +1034,7 @@ textarea {
   }
 
   .frame {
-    padding: 34px 30px 30px;
+    padding: 26px 22px;
   }
 
   /* A seat number is short: all four of its facts stand in one row. */

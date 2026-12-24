@@ -67,7 +67,7 @@ export function normalizeMessage(input: unknown, ctx: Omit<ValidationContext, "a
       case "surface": {
         const surface = part["surface"];
         if (!isSurfaceShape(surface) || surface.id !== part["id"]) {
-          const reason = isSurfaceShape(surface) ? `The surface part "${part["id"]}" holds a surface with id "${surface.id}"; the two ids must be equal` : `The surface part "${part["id"]}" has no valid surface`;
+          const reason = isSurfaceShape(surface) ? `The surface part "${part["id"]}" holds a surface with id "${surface.id}"; they must be equal` : `The surface part "${part["id"]}" has no valid surface`;
           diagnostics.push(diag("surface.invalid", "error", `${reason}; the rest of the message is kept`, { messageId: id }));
           refused.push({ id: part["id"], at: parts.length });
           break;
@@ -78,7 +78,7 @@ export function normalizeMessage(input: unknown, ctx: Omit<ValidationContext, "a
         if (!result.ok) {
           // Error isolation (PRD P10): an invalid surface is dropped whole (surfaces are atomic),
           // but the message's text and its other surfaces are kept.
-          diagnostics.push(diag("surface.invalid", "error", `Surface "${surface.id}" rejected; the rest of the message is kept`, { messageId: id, surfaceId: surface.id }));
+          diagnostics.push(diag("surface.invalid", "error", `Surface "${surface.id}" rejected`, { messageId: id, surfaceId: surface.id }));
           refused.push({ id: surface.id, at: parts.length });
           break;
         }

@@ -4,6 +4,7 @@
  */
 import { useRef, useState, type CSSProperties } from "react";
 import type { calculate } from "@parergon/core";
+import { CodeFrame } from "../code.js";
 import { glideMotion, onGrid } from "../glide.js";
 import calculation from "../sets/calculation.js";
 import Confirm from "./confirm.js";
@@ -262,5 +263,13 @@ function Steps({ props, node, idPrefix }: P<{ title?: string; items: unknown; la
   );
 }
 
-  return { Confirm, Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps };
+function CodeBlock({ props, idPrefix }: P<{ code: string; language?: string; title?: string }>) {
+  return (
+    <CodeFrame title={props.title} language={props.language} labelId={`${idPrefix}-c`}>
+      <code>{props.code}</code>
+    </CodeFrame>
+  );
+}
+
+  return { CodeBlock, Confirm, Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps };
 }

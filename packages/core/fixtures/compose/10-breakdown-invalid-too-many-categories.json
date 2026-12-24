@@ -1,5 +1,5 @@
 {
-  "description": "More than 6 categories forbids a DonutChart; BarChart + Table instead",
+  "description": "More than 6 categories forbids a DonutChart; BarChart instead",
   "input": {
     "messageId": "m-10-breakdown-invalid-too-many-categories",
     "data": {
@@ -53,10 +53,6 @@
   },
   "expected": {
     "intent": "COMPARISON",
-    "nodeTypes": [
-      "Stack",
-      "BarChart",
-      "Table"
-    ]
+    "nodeTypes": ["BarChart"]
   }
 }

@@ -75,7 +75,6 @@ export function Demo() {
             </button>
           ))}
         </div>
-        <p className="by">{answer.nodes ? "This layout is a plan, as a model would write it." : "Parergon picked this layout from the data."} A sample answer, written ahead.</p>
         <div className="shown" key={view} data-view={view}>
           {view === "json" ? (
             <Json label="This answer as JSON" value={answer.nodes ? { text: answer.words, plan: answer.nodes } : { message: answer.words, data: answer.data, descriptors: answer.says }} />
@@ -83,6 +82,7 @@ export function Demo() {
             <ParergonMessage key={`${asked}${turn}`} store={run[view].store} messageId={ID} mode={view === "ui" ? "auto" : "markdown"} {...(answer.says ? { descriptors: answer.says } : {})} />
           )}
         </div>
+        {view === "ui" ? <p className="by">{answer.nodes ? "This layout is a plan, as a model would write it." : "Parergon picked this layout from the data."} A sample answer, written ahead.</p> : null}
       </div>
     </div>
   );

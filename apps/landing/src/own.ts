@@ -1,5 +1,5 @@
 /** What the "your own JSON" section reads: samples shaped as real results are, and the engine's reasons in words. */
-import { compose, describeData, type DataDescriptor, type ManifestEntry } from "@parergon/core";
+import { compose, describeData, humanize, tidy, type DataDescriptor, type FixProblem, type Fixes, type ManifestEntry, type TidyIssue } from "@parergon/core";
 import { faultIn } from "./fault";
 
 const rows = <T,>(list: Record<string, number>, row: (name: string, n: number) => T) => Object.entries(list).map(([name, n]) => row(name, n));
@@ -30,6 +30,10 @@ export const SAMPLES = {
   api: {
     label: "API health",
     data: ["01", "02", "03", "04", "05", "06", "07"].map((day, i) => ({ date: `2026-06-${day}`, latency_ms: [212, 208, 231, 344, 226, 205, 198][i], errors_pct: [0.4, 0.4, 0.6, 2.1, 0.5, 0.3, 0.3][i] })),
+  },
+  payments: {
+    label: "Nested rows",
+    data: { payments: [["pay_81", 1240, "Harbour Foods", "Lisbon"], ["pay_82", 865, "Northlight Studio", "Oslo"], ["pay_83", 412, "Fern & Co", "Leeds"]].map(([id, total, name, city]) => ({ id, amount: { usd: total }, customer: { name, city } })) },
   },
   tasks: { label: "A to-do list", data: { month_end: [{ task: "Count the stock", done: true }, { task: "Close the books", done: true }, { task: "Send the report", done: false }] } },
   mixed: { label: "Dates out of order", data: [["2026-04", 471], ["2026-01", 412], ["2026-06", 522], ["2026-02", 398]].map(([month, visits]) => ({ month, visits })) },
@@ -70,10 +74,25 @@ function seen(e: ManifestEntry, chart: boolean, rows: unknown): string {
   return chart ? `${many} to compare` : e.rowCount! > MOST_BARS ? `${many}, too many for bars` : many;
 }
 
-interface Part {
+/** One field a reader can correct. */
+export interface Field {
+  readonly path: string;
+  readonly name: string;
+  /** What it is called, and its unit, without a correction. */
+  readonly label: string;
+  readonly unit: string | undefined;
+  readonly number: boolean;
+}
+
+export interface Part {
   readonly path: string;
   readonly drawn: string;
   readonly why: string;
+  /** Where the part is in the data, as a correction names it. */
+  readonly at: string;
+  /** Empty when an earlier line already offers them. */
+  readonly fields: readonly Field[];
+  readonly rows: boolean;
 }
 
 interface Left {
@@ -85,11 +104,15 @@ interface Left {
 
 export interface Reading {
   readonly data: unknown;
+  /** Whether its rows had to be opened up first. */
+  readonly tidied?: boolean;
   readonly says: readonly DataDescriptor[];
   /** One line for each part: where it is, what it became, and why. */
   readonly parts: readonly Part[];
   /** What is in the data and not in the picture, and why. */
   readonly left: readonly Left[];
+  /** Corrections that did not fit this data. */
+  readonly problems: readonly FixProblem[];
   /** Said in place of the picture when there is nothing to show. */
   readonly none?: string;
 }
@@ -108,7 +131,14 @@ const EVERYTHING = "all of it";
 const DEEPEST = 4;
 /** The most parts the engine describes at once. */
 const MOST_PARTS = 12;
+export const HIDDEN = "hidden by you";
 const TOO_BIG = "too large to draw. It reads up to 10,000 rows, and 20,000 characters in one value";
+/** What tidy could not open, when nothing else on the page says it. */
+const UNOPENED: Partial<Record<TidyIssue["reason"], string>> = {
+  collision: "has the name of a field that is already there",
+  "uneven-rows": "some rows have more cells than there are column names, or fewer",
+  "bad-headers": "a column has no name, or two have the same one",
+};
 const plain = (name: string) => /^[A-Za-z_$][\w$]*$/.test(name);
 
 /** The last name in a path, when it can stand in code as it is. */
@@ -128,6 +158,8 @@ function leftOut(data: unknown, says: readonly DataDescriptor[]): Left[] {
     if (typeof value !== "object" || value === null) return;
     if (Array.isArray(value)) {
       if (value.length === 0) return add("an empty list");
+      const cells = value.every(Array.isArray) ? (value[0] as unknown[]) : [];
+      if (cells.length > 1 && cells.length <= 6) return add("cells with no names. Say what they are:", `tidy(result, { ${JSON.stringify(path)}: [${cells.map((_, i) => `"column ${i + 1}"`).join(", ")}] })`);
       if (!value.every(isObject)) return add(value.some(isObject) ? "some items are objects and some are not" : "plain values, with no names to show");
       if (depth > DEEPEST) return add("too far in to read");
       if (full && !drawn.has(path)) return void cut.push(path);
@@ -172,14 +204,14 @@ function nothing(data: unknown, left: Reading["left"]): string {
 const bare = (text: string) => text.replace(/^\uFEFF|^\s*```\w*|```\s*$/g, (m) => m.replace(/\S|\uFEFF/g, " "));
 
 /** Reads the text of the box. */
-export function readText(typed: string): Reading | Refused {
+export function readText(typed: string, fixes: Fixes = {}): Reading | Refused {
   if (typed.length > MAX_TEXT) return { why: `That is ${typed.length.toLocaleString("en-US")} characters, and this page reads up to ${MAX_TEXT.toLocaleString("en-US")}. Try a smaller piece of it.` };
   const text = bare(typed);
-  if (text.trim() === "") return { data: undefined, says: [], parts: [], left: [], none: "Paste some JSON, or pick a sample." };
-  let data: unknown;
+  if (text.trim() === "") return { data: undefined, says: [], parts: [], left: [], problems: [], none: "Paste some JSON, or pick a sample." };
+  let given: unknown;
   let broken = false;
   try {
-    data = JSON.parse(text);
+    given = JSON.parse(text);
   } catch {
     broken = true;
   }
@@ -192,16 +224,41 @@ export function readText(typed: string): Reading | Refused {
     const column = before.at(-1)!.length > 200 ? `, character ${(before.at(-1)!.length + 1).toLocaleString("en-US")}` : "";
     return { ...fault, why: `Line ${before.length}${column}: ${fault.why}` };
   }
-  const says = describeData(data);
-  const left = leftOut(data, says);
+  const { data, issues } = tidy(given);
+  const problems: FixProblem[] = [];
+  const says = describeData(data, fixes, (p) => problems.push(p));
+  // What the engine would say by itself, for the boxes a reader corrects.
+  const guesses = describeData(data);
+  const left = leftOut(data, says).filter((l) => fixes[l.path] !== false);
+  const at = (path: string) => path.split("/").slice(1).reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k.replace(/~1/g, "/").replace(/~0/g, "~")], data);
+  for (const { path, reason } of issues) {
+    // One that is still whole in its rows has a line already.
+    const [list, field = ""] = path.split("/*/");
+    const rows = at(list!);
+    const gone = (reason === "too-deep" || reason === "a-list") && Array.isArray(rows) && !rows.some((r) => Object.hasOwn(r as object, field.split("/")[0]!));
+    const why = gone ? (reason === "a-list" ? "a list inside a row, so no single value to show" : "nested further in than a column can show") : UNOPENED[reason];
+    if (why) left.push({ path, why });
+  }
   const { surface, manifest, diagnostics } = compose({ messageId: "own", data, descriptors: says });
   for (const { code, pointer } of diagnostics) if (code === "data.invalid" && manifest.entries.some((e) => e.path === pointer && e.status === "invalid")) left.unshift({ path: pointer || EVERYTHING, why: TOO_BIG, fix: undefined });
   const nodes = Object.values(surface?.nodes ?? {});
-  const at = (path: string) => path.split("/").slice(1).reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k.replace(/~1/g, "/").replace(/~0/g, "~")], data);
+  const offered = new Set<string>();
+  const fieldsOf = (e: ManifestEntry): Field[] => {
+    if (offered.has(e.path)) return [];
+    offered.add(e.path);
+    const guess = guesses.filter((d) => d.path === e.path);
+    if (e.kind === "metric") return [{ path: e.path, name: e.path.split("/").at(-1)! || "result", label: guess[0]?.label ?? e.label ?? "", unit: guess[0]?.unit, number: true }];
+    const base = e.path + (e.kind === "record" ? "/" : "/*/");
+    return (e.fields ?? [])
+      .filter((f) => f.type !== "other" && f.type !== "null")
+      .map((f) => ({ path: base + f.name.replace(/~/g, "~0").replace(/\//g, "~1"), name: f.name, label: humanize(f.name), unit: guess.find((d) => d.measures?.includes(f.name))?.unit, number: f.type === "number" }));
+  };
   const parts = manifest.entries.flatMap((e) => {
     const drawn = [...new Set(nodes.filter((n) => n.id.startsWith(`d${e.index}.`)).flatMap((n) => NAMES[n.type] ?? []))];
     const shared = manifest.entries.some((o) => o !== e && o.path === e.path) && e.measures?.length;
-    return drawn.length ? [{ path: shared ? e.measures!.join(", ") : e.path || EVERYTHING, drawn: drawn.join(" and "), why: seen(e, drawn.some((d) => d !== "table"), at(e.path)) }] : [];
+    return drawn.length ? [{ path: shared ? e.measures!.map((m) => m.split(".").at(-1)).join(", ") : e.path || EVERYTHING, drawn: drawn.join(" and "), why: seen(e, drawn.some((d) => d !== "table"), at(e.path)), at: e.path, fields: fieldsOf(e), rows: e.kind === "table" || e.kind === "series" }] : [];
   });
-  return surface ? { data, says, parts, left } : { data, says, parts: [], left: left.filter((l) => l.path !== EVERYTHING || l.why !== "an empty list"), none: nothing(data, left) };
+  // A single figure that is hidden has no line of its own to bring it back from.
+  for (const [path, fix] of Object.entries(fixes)) if (fix === false && !parts.some((p) => p.fields.some((f) => f.path === path)) && !problems.some((p) => p.path === path)) left.unshift({ path, why: HIDDEN });
+  return surface ? { data, tidied: data !== given, says, parts, left, problems } : { data, says, problems, parts: [], left: left.filter((l) => l.path !== EVERYTHING || l.why !== "an empty list"), none: nothing(data, left) };
 }

@@ -5,7 +5,7 @@ import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { Titled, ValueOrState } from "./figure.js";
-import { formatCell, formatLabel, formatNumber, isYearField, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
+import { formatNumber, formatField, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -82,7 +82,7 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
                 <tr key={keys[i]} data-picked={on || undefined}>
                   {props.columns.map((c, j) => {
                     const Cell = j === 0 ? "th" : "td"; // So that reading down a column says whose figure it is.
-                    const text = c.key === rowKey || (!c.unit && isYearField(c.key)) ? formatLabel(r[c.key]) : formatCell(r[c.key], c.unit);
+                    const text = formatField(c.key, r[c.key], c.unit, c.key === rowKey || undefined);
                     return (
                     <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")}>
                       {j === 0 && id !== undefined ? <Pick on={on} set={() => local.set(selectKey!, on ? null : id)} text={text} /> : text}
@@ -108,7 +108,7 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
         {fields.map((f) => (
           <div key={f.key} className="prg-kv-row">
             <dt>{f.label}</dt>
-            <dd>{!f.unit && isYearField(f.key) ? formatLabel(record[f.key]) : formatCell(record[f.key], f.unit)}</dd>
+            <dd>{formatField(f.key, record[f.key], f.unit)}</dd>
           </div>
         ))}
       </dl>

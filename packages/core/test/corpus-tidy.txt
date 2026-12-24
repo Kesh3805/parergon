@@ -1,0 +1,171 @@
+npm_downloads_range
+  KeyValue: Details
+  LineChart: Downloads by day
+
+github_traffic_views
+  Kpi: Count
+  Kpi: Uniques
+  LineChart: Uniques by date
+  LineChart: Count by date
+
+github_popular_referrers
+  Table: Referrer, Count, Uniques
+
+prometheus_query_range
+  KeyValue: Details
+  KeyValue: Details
+  Table: Metric name, Metric job, Metric instance
+
+plausible_query
+  nothing
+
+search_console_query
+  KeyValue: Details
+  Table: Keys, Clicks, Impressions, Ctr, Position
+
+youtube_analytics_report
+  KeyValue: Details
+  LineChart: Views by day
+  LineChart: Estimated minutes watched by day
+
+sendgrid_global_stats
+  Table: Date, Requests, Delivered, Opens, Unique opens, Clicks, Unique clicks, Bounces, Blocks, Spam reports, Unsubscribes
+
+stripe_refunds_list
+  KeyValue: Details
+  BarChart: Amount by charge
+  Table: ID, Object, Amount, Charge, Created, Currency, Reason, Status
+
+stripe_invoices_list
+  KeyValue: Details
+  Table: ID, Object, Amount due, Amount paid, Amount remaining, Attempt count, Created, Currency, Customer email, Customer name, Number, Period end, Status, Subtotal, Total
+
+square_list_payments
+  Table: ID, Created at, Amount money amount, Amount money currency, Status, Source type, Card details status, Card brand, Last 4, Exp month, Exp year, Processing fee type, Processing fee amount money amount, Processing fee amount money currency, Total money amount, Total money currency, Receipt number
+
+razorpay_payments
+  KeyValue: Details
+  BarChart: Items
+  Table: ID, Entity, Amount, Status, Method, Amount refunded, Captured, Email, Fee, Tax, Created at
+
+mollie_payments
+  Kpi: Count
+  Table: Resource, ID, Mode, Status, Amount value, Amount currency, Description, Method, Created at, Paid at
+  KeyValue: Self
+
+lemonsqueezy_orders
+  Table: Type, ID, Store ID, Customer ID, Order number, User name, Currency, Currency rate, Subtotal, Discount total, Tax, Total, Tax rate, Status, Refunded, Total formatted, Created at
+
+paddle_transactions
+  Table: ID, Status, Customer ID, Currency code, Origin, Collection mode, Subtotal, Discount, Tax, Totals total, Fee, Earnings, Totals currency code, Billed at
+
+plaid_transactions_sync
+  Table: Account ID, Balances available, Balances current, Iso currency code, Mask, Name, Type, Subtype
+  BarChart: Added
+  Table: Account ID, Transaction ID, Amount, Date, Name, Merchant name, Merchant category code, Pending
+
+vercel_deployments
+  Table: Uid, Name, URL, Created, Building at, Ready, State, Target, Project ID
+
+gitlab_pipelines
+  Table: ID, Iid, Project ID, Status, Source, Ref, Sha, Name, Created at, Updated at
+
+github_workflow_runs
+  Kpi: Total count
+  Table: ID, Run number, Run attempt, Workflow ID, Event, Status, Conclusion, Head branch, Display title, Created at, Updated at
+
+github_releases
+  Table: ID, Tag name, Name, Draft, Prerelease, Created at, Published at, Assets ID, Assets name, Assets size, Download count
+
+sentry_issues
+  Table: ID, Short ID, Title, Culprit, Level, Status, Count, User count, Num comments, First seen, Last seen
+  - /*/stats/24h: a-list
+
+circleci_workflow_summary
+  KeyValue: Metrics
+  Kpi: Duration metrics: min
+  Kpi: Duration metrics: mean
+  Kpi: Duration metrics: median
+  Kpi: Duration metrics: p95
+  Kpi: Duration metrics: max
+  Kpi: Duration metrics: standard deviation
+  KeyValue: Trends
+
+digitalocean_droplets
+  Table: ID, Name, Memory, Vcpus, Disk, Status, Size slug, Created at, Price monthly, Price hourly, Region slug, Region name
+  Kpi: Meta: total
+
+uptimerobot_monitors
+  KeyValue: Details
+  Table: ID, Friendly name, URL, Type, Interval, Status, Create datetime, Logs type, Logs datetime, Logs duration
+
+meilisearch_search
+  KeyValue: Details
+  Table: ID, Title, Poster, Overview, Release date
+
+typesense_search
+  Kpi: Found
+  Kpi: Out of
+  Kpi: Search time
+  KeyValue: Request params
+  Table: Highlights field, Highlights snippet, Matched tokens, ID, Company name, Num employees, Country, Text match
+
+elastic_date_histogram
+  LineChart: Doc count by date
+  Table: Key as string, Key, Doc count
+
+airtable_records
+  Table: Created time, Address, Name, Visited, ID
+
+zendesk_tickets
+  Table: Assignee ID, Created at, Group ID, ID, Organization ID, Priority, Requester ID, Status, Subject, Type, Updated at, Tags, Satisfaction rating comment, Satisfaction rating ID, Satisfaction rating score
+
+clickup_tasks
+  KeyValue: Details
+  Table: ID, Name, Status, Status type, Status orderindex, Orderindex, Date created, Due date, Priority, Priority orderindex, Points, Time estimate, Time spent, List ID, List name
+
+asana_tasks
+  Table: Gid, Resource type, Name, Resource subtype
+
+bigquery_query
+  KeyValue: Details
+  Table: Month, Revenue
+
+alphavantage_daily
+  KeyValue: Meta data
+  Table: Date, 1 open, 2 high, 3 low, 4 close, 5 volume
+
+coingecko_market_chart
+  nothing
+  - /prices: no-names
+  - /market_caps: no-names
+  - /total_volumes: no-names
+
+metno_forecast
+  KeyValue: Details
+  KeyValue: Geometry
+  KeyValue: Meta
+  KeyValue: Units
+  Table: Time, Air pressure at sea level, Air temperature, Relative humidity, Wind speed, Symbol code, Precipitation amount
+
+tfl_line_status
+  Table: ID, Name, Mode name, Created, Modified, Line statuses ID, Status severity, Status severity description
+  - /*/serviceTypes: a-list
+
+usgs_earthquakes
+  KeyValue: Details
+  KeyValue: Metadata
+  Table: Type, Mag, Place, Time, Updated, Felt, Tsunami, Sig, Nst, Mag type, Geometry type, ID
+  - /features/*/geometry/coordinates: a-list
+
+strava_activities
+  Table: Resource state, Athlete ID, Athlete resource state, Name, Distance, Moving time, Elapsed time, Total elevation gain, Type, Sport type, ID, Upload ID, Start date, Average speed, Max speed, Average watts, Kilojoules, Kudos count, Gear ID
+
+opensky_states
+  KeyValue: Details
+  - /states: no-names
+
+football_data_team
+  KeyValue: Details
+  BarChart: Squad
+  Table: ID, Name, Position, Date of birth, Nationality, Shirt number, Market value

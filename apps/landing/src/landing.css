@@ -2,7 +2,7 @@
 :root {
   --sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, monospace;
-  --wall: light-dark(#dfe3e4, #0c0f10);
+  --wall: light-dark(#dfe3e4, #08090a);
   --paper: light-dark(#ffffff, #181c1e);
   --ink: light-dark(#15181a, #edf0f1);
   --ink-2: light-dark(#454d51, #aab4b8);
@@ -11,8 +11,8 @@
   /* The same oxblood as the showcase and the docs. At night the frame stays deep and a fill is lighter, so a slider or a button stays readable on the dark mat. */
   --frame: light-dark(#7c1023, #94203a);
   /* The frame is a thing on the wall: lit along its top edge, with a shadow under it. */
-  --hung: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(124 16 35 / 50%), rgb(0 0 0 / 90%));
-  --mat: light-dark(#f1f3f3, #15191a);
+  --hung: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px light-dark(rgb(21 24 26 / 45%), rgb(0 0 0 / 90%));
+  --mat: light-dark(#f1f3f3, #121516);
   --refused: light-dark(#873400, #ff9057);
   --refused-wash: light-dark(#f6e3d8, #3a2216);
   --fill: light-dark(#7c1023, #cc415c);
@@ -159,6 +159,7 @@ h2 {
 
 .quiet {
   padding: 0 8px;
+  background: none;
   text-decoration: underline;
   text-decoration-color: var(--ink-2);
 }
@@ -364,9 +365,9 @@ h2 {
 
 /* Who laid this answer out, said where it is seen. */
 .by {
-  padding: 0 8px;
+  padding: 0 8px 4px;
   color: var(--ink-2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .shown {
@@ -726,6 +727,142 @@ figcaption small {
   padding: 8px 26px;
 }
 
+.found li:has(> .quiet) {
+  grid-template-columns: 8.5rem 9rem 1fr auto;
+}
+
+.found li > .quiet {
+  min-height: 44px;
+  margin: -12px -8px -12px 0;
+  font-size: 0.9375rem;
+}
+
+/* The fields of one part, opened under its line. */
+.fix {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  margin: 8px -12px 6px;
+  padding: 10px 14px 12px;
+  border-radius: 24px;
+  background: var(--paper);
+  animation: open 220ms var(--ease);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.fix fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) minmax(0, 7rem) auto;
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+}
+
+.fix legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 12px;
+}
+
+.fix fieldset[data-hidden] legend {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.fix fieldset > .quiet {
+  grid-column: 4;
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+
+.fix label {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font: 500 0.8125rem/1.3 var(--sans);
+}
+
+.fix input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 1rem/1.2 var(--sans);
+}
+
+.fix input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.fix .tick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.fix .tick input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--fill);
+}
+
+.corrections {
+  padding: 2px 26px 0;
+}
+
+.corrections p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.corrections b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .fix fieldset {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 6rem) auto;
+  }
+
+  .fix legend {
+    grid-column: 1 / -1;
+    padding: 6px 0 0;
+  }
+
+  .fix fieldset > .quiet {
+    grid-column: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fix {
+    animation: none;
+  }
+}
+
 .found code {
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
@@ -769,11 +906,24 @@ figcaption small {
 /* Too narrow for three columns: the reason goes under the name. */
 @container (max-width: 520px) {
   .found li {
-    grid-template-columns: minmax(0, auto) 1fr;
+    grid-template-columns: fit-content(50%) 1fr;
   }
 
   .found span {
     grid-column: 1 / -1;
+  }
+
+  .found li:has(> .quiet) {
+    grid-template-columns: fit-content(50%) minmax(0, 1fr) auto;
+  }
+
+  .found li:has(> .quiet) > span {
+    grid-column: 1 / 3;
+  }
+
+  .found li > .quiet {
+    grid-area: 1 / 3 / span 2;
+    align-self: center;
   }
 }
 
@@ -781,7 +931,7 @@ figcaption small {
 .try {
   display: grid;
   gap: 24px;
-  justify-items: center;
+  justify-items: start;
 }
 
 .switch {
@@ -1501,6 +1651,12 @@ footer span {
 
 /* The claim keeps its place in the first screen while the answer beside it grows, and stays beside it as the page moves. */
 @media (min-width: 1021px) {
+  /* What was pasted stays in sight while a long result beside it is read. */
+  .own .given {
+    position: sticky;
+    top: 24px;
+  }
+
   .pitch {
     align-self: start;
     margin-top: clamp(24px, 12svh, 120px);

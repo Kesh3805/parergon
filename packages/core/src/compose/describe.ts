@@ -11,12 +11,12 @@
  */
 import { formatPointer } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
-import { isYearField } from "../catalog/format.js";
+import { isNameField, isYearField } from "../catalog/format.js";
 import { BLOCKED_KEYS, isPlainObject } from "../protocol/guards.js";
 import type { JsonValue, Part } from "../protocol/types.js";
 import { humanize } from "./compose.js";
 import { buildManifest, defined } from "./manifest.js";
-import { DEFAULT_COMPOSE_BUDGETS, type DataDescriptor, type ManifestField } from "./types.js";
+import { DEFAULT_COMPOSE_BUDGETS, type DataDescriptor, type FieldNote, type ManifestField } from "./types.js";
 
 type Row = Readonly<Record<string, unknown>>;
 type Grain = NonNullable<DataDescriptor["time"]>["grain"];
@@ -24,14 +24,23 @@ type Grain = NonNullable<DataDescriptor["time"]>["grain"];
 const MAX_DEPTH = 4;
 const MAX_DESCRIPTORS = 12;
 const MAX_CHARTS = 3;
+const TOTAL = /^(((grand|sub)[ -]?)?totals?|overall|all( .+)?|global|worldwide)$/i;
+/** What marks a value as not measured yet. */
+const EXPECTED = /^(forecast|projected|projection|estimated?|budget|target|planned|provisional|preliminary)$/i;
+/** Measures further apart than this do not share an axis: the smaller would lie flat along the bottom. */
+const MOST_APART = 10;
+/** A gap this many times the usual one is not one step along a line. */
+const LONG_GAP = 4;
 /** Objects read before it stops. Parsed JSON is far below this; an object that holds itself many times is not. */
-const MAX_VISITS = 2_000;
+const MAX_VISITS = 1_000;
 
 const set = (words: string) => new Set(words.split(" "));
 /** Names that hold a result and say nothing about it. */
 const WRAPPERS = set("data items results result rows records response payload output list values edges nodes");
 /** How a result was fetched, not what it says. A limit is one of these only beside another: on its own it may be a credit limit. */
 const PAGING = set("page perpage pagesize offset startat maxresults cursor nextcursor hasmore");
+/** An object that only says where in a list this result is. */
+const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")));
 const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
@@ -40,16 +49,19 @@ const RATIO = set("pct percent percentage ratio rate share count number units");
 const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
 const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh" };
 /** Dates that belong to a thing: rows with one of these are a list of things, and not a trend. */
-const EVENTS = set("created updated seen modified joined born birth due signup expires pushed published started ended closed opened placed shipped");
+const EVENTS = set("created updated seen modified joined born birth due signup expires pushed published started ended closed opened placed shipped posted");
 const CLOCK = set("time timestamp ts date day week month hour at dt");
+/** Sums so far, and changes, beside plain amounts: the same unit, and not the same kind of figure. */
+const RUNNING = set("ytd mtd qtd wtd cumulative running");
+const CHANGE = set("change delta diff difference growth lift");
 const PERIODS = ["day", "week", "month", "quarter", "year"] as const;
 const DONE = set("done completed complete checked finished");
 
 const wordsOf = (name: string): string[] => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const has = (name: string, words: ReadonlySet<string>) => wordsOf(name).some((w) => words.has(w));
-const names = (key: string) => /(^|[_-])id$|[a-z0-9]I[dD]$/.test(key) || /(number|code|status|zip|phone|sku|cursor)$/i.test(key) || isYearField(key);
-/** A moment as a count of seconds. Bars of these would compare nothing. */
-const epoch = (name: string, v: unknown) => typeof v === "number" && v >= 1e9 && (has(name, EVENTS) || has(name, CLOCK));
+const names = (key: string) => isNameField(key) || /(status|cursor|attempt)$|^(lat|lon|lng|latitude|longitude)$|^cost_?center$/i.test(key);
+/** A moment as a count of seconds, or of milliseconds between 2014 and 2036 under any name. Bars of these would compare nothing. */
+const epoch = (name: string, v: unknown) => typeof v === "number" && v >= 1e9 && (has(name, EVENTS) || has(name, CLOCK) || (Number.isInteger(v) && v > 1.4e12 && v < 2.1e12));
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
 /** Capitals only. Payment services that write "usd" send cents under a plain name, and a hundred times too much is worse than no sign. */
@@ -75,12 +87,69 @@ function unitOf(name: string, currency: string | undefined): string | undefined 
   return currency !== undefined && isMoney(name) ? currency : undefined;
 }
 
+/** 0.042 under "conversion_pct" is 4.2% or 0.042%, and nothing says which. */
+const unclear = (unit: string | undefined, values: readonly unknown[]) => unit === "%" && values.some((v) => !Number.isInteger(v)) && values.every((v) => Math.abs(Number(v)) <= 1);
+
+/** Whether dates come at about the same pace. Ones that cannot be measured are taken to. */
+function evenly(values: readonly (string | number)[]): boolean {
+  const at = values.map((v) => (typeof v === "number" ? v : Date.parse(v)));
+  const gaps = at.slice(1).map((t, i) => Math.abs(t - at[i]!));
+  const usual = [...gaps].sort((a, b) => a - b)[Math.floor((gaps.length - 1) / 2)]!;
+  return !gaps.some((g) => g > usual * LONG_GAP);
+}
+
+/** Whether the first or last row adds up the others, whatever it is called. Too few rows would do so by chance. */
+function sumsUp(rows: readonly Row[], fields: readonly string[]): boolean {
+  if (rows.length < 4) return false;
+  const adds = (at: number) =>
+    fields.every((f) => {
+      const all = rows.map((r) => Number(r[f] ?? 0));
+      const rest = all.reduce((a, b) => a + b, 0) - all[at]!;
+      return rest !== 0 && Math.abs(rest - all[at]!) <= Math.abs(rest) * 1e-9;
+    });
+  return adds(0) || adds(rows.length - 1);
+}
+
 /** A field's name, without the unit its value is shown with. "Cents" stays when no currency is known. */
-function labelFor(name: string, unit: string | undefined): string {
-  const said = humanize(name);
+function labelFor(name: string, unit: string | undefined, said = humanize(name)): string {
   const words = wordsOf(name);
   const last = words.at(-1) ?? "";
   return unit !== undefined && words.length > 1 && (CODES.has(last) || last === "cents" || Object.hasOwn(SUFFIXES, last)) ? said.slice(0, said.lastIndexOf(" ")) : said;
+}
+
+/** Says too little by itself: a "name" or a "status" is always something's. */
+const BARE = set("id name value amount status type date time code count currency key label title number text unit total");
+/** Holds a row's fields and says nothing about them. */
+const HOLDERS = set("attributes properties fields details document node");
+
+/**
+ * What to call fields that `tidy` brought up from further down: the end of the path, as much of it as tells them
+ * from the other fields. "Air temperature" for data.instant.details.air_temperature, but "Customer name".
+ */
+function endings(names: readonly string[]): ReadonlyMap<string, string> {
+  if (!names.some((name) => name.includes("."))) return new Map();
+  const paths = names.map((name) => {
+    const parts = name.split(".");
+    return parts.length <= MAX_DEPTH * 2 && parts.every((p) => p === p.trim() && p !== "") ? parts : [name];
+  });
+  const end = (parts: readonly string[], n: number) => parts.slice(-n).join(".");
+  const seen = new Map<string, number>();
+  for (const parts of paths)
+    for (let n = 1; n <= parts.length; n++) {
+      const tail = end(parts, n).toLowerCase();
+      seen.set(tail, (seen.get(tail) ?? 0) + 1);
+    }
+  return new Map(
+    paths.flatMap((parts, i): [string, string][] => {
+      if (parts.length < 2) return [];
+      const last = wordsOf(parts.at(-1)!);
+      let n = parts.length > 2 || last.length > 1 ? 1 : 2;
+      if (last.length < 2 && BARE.has(last[0] ?? "")) n = 2;
+      if (HOLDERS.has(parts.at(-2)!.toLowerCase())) n = 1;
+      while (n < parts.length && seen.get(end(parts, n).toLowerCase())! > 1) n++;
+      return [[names[i]!, humanize(end(parts, n)).replace(/\b(\w+)( \1)+\b/gi, "$1")]];
+    }),
+  );
 }
 
 /** How far apart dates are: what the field is called, or else how they are written. */
@@ -93,15 +162,57 @@ function grainOf(name: string, value: unknown): Grain {
 /** The nearest name that says something: "orders" for /data/orders/items, and nothing for /data/items. */
 const nameOf = (tokens: readonly string[]) => [...tokens].reverse().find((t) => !WRAPPERS.has(t.toLowerCase()) && !/^\d+$/.test(t));
 
-function describeRows(rows: readonly Row[], tokens: readonly string[], outer: unknown): DataDescriptor[] {
+/**
+ * What a developer knows and the data does not say. `label` and `unit` are about a value, or about one field
+ * of every row; `unit: null` takes a guessed unit away. `table: true` keeps rows out of a chart. `false` leaves
+ * a part out of the answer. That is about what is shown: it does not protect anything.
+ */
+export type Fix = false | { readonly label?: string; readonly unit?: string | null; readonly table?: true };
+/** By path, with "*" for every row: `{ "/orders/*\/amt": { "label": "Amount", "unit": "USD" } }`. */
+export type Fixes = Readonly<Record<string, Fix>>;
+/** A fix that was not used, and why. */
+export interface FixProblem {
+  readonly path: string;
+  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies";
+}
+
+interface Fixing {
+  /** The fix for a path. Asking marks it as used. */
+  readonly of: (tokens: readonly string[]) => Fix | undefined;
+  readonly problem: (tokens: readonly string[], reason: FixProblem["reason"]) => void;
+}
+
+/** What to say about single fields, or nothing when there is nothing to say. A unit that `refuses` is reported and left out. */
+function notes(fields: readonly string[], fixOf: (name: string) => Fix | undefined, refuses: (name: string) => FixProblem["reason"] | undefined, report: (name: string, reason: FixProblem["reason"]) => void): DataDescriptor["fields"] {
+  const said = fields.flatMap((name): [string, FieldNote][] => {
+    const fix = fixOf(name);
+    if (fix === undefined) return [];
+    const reason = fix && fix.unit != null ? refuses(name) : undefined;
+    if (reason) report(name, reason);
+    return [[name, fix && defined({ label: fix.label, unit: (reason ? undefined : fix.unit) ?? undefined })]];
+  });
+  return said.length ? Object.fromEntries(said) : undefined;
+}
+
+function describeRows(rows: readonly Row[], tokens: readonly string[], outer: unknown, fixing: Fixing): DataDescriptor[] {
   const path = formatPointer(tokens);
+  const whole = fixing.of(tokens) || undefined;
+  const fixes = new Map<string, Fix | undefined>();
+  const fixOf = (name: string): Fix | undefined => {
+    if (!fixes.has(name)) fixes.set(name, fixing.of([...tokens, "*", name]));
+    return fixes.get(name);
+  };
   const entry = buildManifest(rows, [{ path: "", kind: "table" }]).entries[0];
   const own = nameOf(tokens);
-  const label = humanize(own ?? tokens.at(-1) ?? "results");
+  const label = whole?.label ?? humanize(own ?? tokens.at(-1) ?? "results");
   // Rows past the engine's limits are still named, so that drawing them reports why they are missing.
   if (entry?.status === "invalid") return [{ path, kind: "table", label }];
-  const fields = entry?.fields;
-  if (!fields?.length) return [];
+  const all = entry?.fields;
+  if (!all?.length) return [];
+  const fields = all.filter((f) => fixOf(f.name) !== false);
+  if (!fields.length) return [];
+  // A layout looks for a name among all the text there is, so it is told which text is left.
+  const left = fields.length < all.length ? { dimensions: fields.filter((f) => f.type === "string" && f.name !== "unit").map((f) => f.name) } : {};
   const shown = fields.filter((f) => f.type !== "other" && f.type !== "mixed" && f.type !== "null" && f.name !== "unit" && !isCurrencyField(f.name));
   const said = shown.filter((f) => !names(f.name));
   // Rows that keep what they say one level down, as GraphQL edges do. A table of their cursors would pass for the answer.
@@ -113,6 +224,18 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const [code] = codes;
   const [rowUnit] = units;
   const currency = isCode(code) ? code : undefined;
+  // One unit over rows that name several would be wrong for some of them, so the fix waits and says so.
+  const mixed = codes.size > 1 || units.size > 1;
+  // A currency its amounts already carry as a sign is not said again.
+  const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency) === currency) ? false : undefined);
+  const short = endings(all.map((f) => f.name));
+  const fixed = notes(
+    all.map((f) => f.name),
+    signed,
+    (name) => (mixed ? "mixed-currencies" : all.find((f) => f.name === name)!.type !== "number" ? "not-a-number" : undefined),
+    (name, reason) => fixing.problem([...tokens, "*", name], reason),
+  );
+  const about = short.size ? { ...fixed, ...Object.fromEntries([...short].flatMap(([name, label]) => (fixed?.[name] === false ? [] : [[name, { label, ...fixed?.[name] }]]))) } : fixed;
 
   const distinct = (f: ManifestField) => !f.nullable && new Set(rows.map((r) => r[f.name])).size === rows.length;
   const text = (f: ManifestField) => f.type === "string" && !rows.some((r) => numeric(r[f.name]));
@@ -121,11 +244,12 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const things = said.some((f) => text(f) && distinct(f));
   const time = shown.find((f) => !things && !has(f.name, EVENTS) && dated(f) && distinct(f));
   const numbers = said.filter((f) => f.type === "number" && f !== time && !rows.some((r) => epoch(f.name, r[f.name])));
-  const key = shown.find((f) => text(f) && distinct(f)) ?? shown.find((f) => names(f.name) && f !== time && f.type !== "boolean" && distinct(f));
-  const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, whole: false, ...extra }) as DataDescriptor;
+  // "Harbour Foods" says more than "pay_81".
+  const key = said.find((f) => text(f) && distinct(f)) ?? shown.find((f) => text(f) && distinct(f)) ?? shown.find((f) => names(f.name) && f !== time && f.type !== "boolean" && distinct(f));
+  const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, whole: false, fields: about, ...left, ...extra }) as DataDescriptor;
 
   // Money in two currencies on one axis would set 500 dollars below 90,000 yen.
-  if (codes.size > 1 || units.size > 1) return [table({ measures: [] })];
+  if (mixed) return [table({ measures: [] })];
 
   /** Whether drawing only these would lose something. A row's own id, and a unit the drawing already carries, are not lost. */
   const loses = (drawn: readonly ManifestField[], carried: readonly (string | undefined)[] = []) =>
@@ -138,34 +262,50 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   // Things to do and things that happen, when there is nothing else to say about them.
   const texts = said.filter((f) => text(f) && !f.nullable);
   const marks = said.filter((f) => !f.nullable && (f.type === "date" || (f.type === "boolean" && has(f.name, DONE))));
-  if (texts.length === 1 && marks.length === 1 && !loses([...texts, ...marks])) return [{ path, kind: "list", label }];
+  if (fields.length === all.length && texts.length === 1 && marks.length === 1 && !loses([...texts, ...marks])) return [{ path, kind: "list", label }];
 
   // A unit beside the figure is about it only when there is one figure. Beside a price, "kg" is what the price is for.
   const beside = numbers.length === 1 && typeof rowUnit === "string" && rowUnit !== "" && (isCode(rowUnit) || !isMoney(numbers[0]!.name)) ? rowUnit : undefined;
-  const unit = (name: string) => unitOf(name, currency) ?? beside;
+  const unit = (name: string) => {
+    const said = (fixOf(name) || undefined)?.unit;
+    if (said !== undefined) return said ?? undefined;
+    const guess = unitOf(name, currency) ?? beside;
+    return unclear(guess, rows.map((r) => r[name]).filter((v) => v != null)) ? undefined : guess;
+  };
+  /** Fields whose unit is shown with each value are not named after it as well: "Latency" over 212 ms. */
+  const spoken = (fields: readonly string[], u: string | undefined): DataDescriptor["fields"] => {
+    const shorter = fields.filter((f) => !(fixed?.[f] || undefined)?.label && called(f, u) !== humanize(f)).map((f): [string, FieldNote] => [f, { ...(about?.[f] || undefined), label: called(f, u) }]);
+    return shorter.length ? { ...about, ...Object.fromEntries(shorter) } : about;
+  };
+  const called = (name: string, u: string | undefined) => (fixOf(name) || undefined)?.label ?? labelFor(name, u, short.get(name));
 
-  // Measures known to share a unit share a chart. One whose unit is not known has a chart of its own.
-  const groups: { unit: string | undefined; fields: string[] }[] = [];
+  // Measures known to share a unit share a chart, if they are of a size. One whose unit is not known has a chart of its own.
+  const groups: { unit: string | undefined; sort: number; fields: string[]; most: number }[] = [];
   for (const { name } of numbers) {
     const u = unit(name);
-    const same = u === undefined ? undefined : groups.find((g) => g.unit === u);
+    const most = Math.max(...rows.map((r) => Math.abs(Number(r[name] ?? 0))));
+    const sort = has(name, RUNNING) ? 1 : has(name, CHANGE) ? 2 : 0;
+    const same = u === undefined ? undefined : groups.find((g) => g.unit === u && g.sort === sort && Math.max(g.most, most) <= Math.min(g.most, most) * MOST_APART);
     if (same) same.fields.push(name);
-    else groups.push({ unit: u, fields: [name] });
+    else groups.push({ unit: u, sort, fields: [name], most });
   }
 
-  if (time && groups.length > 0 && groups.length <= MAX_CHARTS && rows.length >= 2) {
+  if (time && !whole?.table && groups.length > 0 && groups.length <= MAX_CHARTS && rows.length >= 2) {
     const values = rows.map((r) => r[time.name] as string | number);
     const each = (test: (a: string | number, b: string | number) => boolean) => values.every((v, i) => i === 0 || (String(v).length === String(values[0]).length && test(values[i - 1]!, v)));
     // No grain is finer than a day, so several readings in one day stay in a table.
     const apart = new Set(values.map((v) => String(v).slice(0, 10))).size === rows.length;
+    // A line through what happened and what is hoped for would make them look alike.
+    const expected = (r: Row) => Object.values(r).some((v) => typeof v === "string" && EXPECTED.test(v.trim()));
+    const alike = rows.every((r) => expected(r) === expected(rows[0]!));
     // Dollars, for each kilogram: the rows name a second unit that the axis could not say.
     const agree = typeof rowUnit !== "string" || groups.every((g) => g.unit === undefined || g.unit === rowUnit);
     // Newest first is how a database gives them. Any other order is somebody's own, and stays a table.
-    if (apart && agree && (each((a, b) => a < b) || each((a, b) => a > b))) {
+    if (apart && agree && alike && evenly(values) && (each((a, b) => a < b) || each((a, b) => a > b))) {
       const grain = grainOf(time.name, values[0]);
       // Dates written in full may be a day apart or a month, so "by day" is only said when the field says it.
       const by = grain === "day" && wordsOf(time.name).at(-1) !== "day" ? "date" : grain;
-      const lines = groups.map((g) => defined({ path, kind: "series" as const, label: `${g.fields.map((f) => labelFor(f, g.unit)).join(" and ")} by ${by}`, unit: g.unit, time: { field: time.name, grain }, measures: g.fields }) as DataDescriptor);
+      const lines = groups.map((g) => defined({ path, kind: "series" as const, label: whole?.label !== undefined && groups.length === 1 ? whole.label : `${g.fields.map((f) => called(f, g.unit)).join(" and ")} by ${by}`, unit: g.unit, time: { field: time.name, grain }, measures: g.fields, fields: spoken(g.fields, g.unit) }) as DataDescriptor);
       return loses([time, ...numbers], groups.map((g) => g.unit)) ? [...lines, table({ role: "evidence", measures: [] })] : lines;
     }
   }
@@ -173,18 +313,45 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   // Beside a table one set of bars is enough: the measures with a unit that is known, or the only one there is.
   const group = groups.find((g) => g.unit !== undefined) ?? (groups.length === 1 ? groups[0] : undefined);
   if (!group) return [table({ measures: [] })];
-  return [table({ unit: group.unit, measures: group.fields, ...(own === undefined && numbers.length === 1 && key ? { label: `${labelFor(group.fields[0]!, group.unit)} by ${humanize(key.name).toLowerCase()}` } : {}) })];
+  // A total beside its own parts would be the longest bar and say nothing, so such rows have nothing to be compared by.
+  const totalled = sumsUp(rows, group.fields) || texts.some((f) => rows.some((r) => TOTAL.test(String(r[f.name]).trim())));
+  return [
+    table({
+      unit: group.unit,
+      measures: group.fields,
+      fields: spoken(group.fields, group.unit),
+      ...(whole?.label === undefined && own === undefined && numbers.length === 1 && key ? { label: `${called(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
+      ...(totalled || whole?.table ? { key: undefined, dimensions: [] } : {}),
+    }),
+  ];
 }
 
-/** Says what is in `data`, for automatic mode. Lists of plain values are left out: there is nothing to call them. */
-export function describeData(data: unknown): DataDescriptor[] {
+/**
+ * Says what is in `data`, for automatic mode. Lists of plain values are left out: there is nothing to call them.
+ *
+ * `fixes` correct it by path, and are applied before a layout is picked, since a unit decides what may share an
+ * axis. They stay right when rows, order or other fields change. One that finds nothing to correct is not used,
+ * and `onProblem` is told.
+ */
+export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (problem: FixProblem) => void): DataDescriptor[] {
+  const used = new Set<string>();
+  const fixing: Fixing = {
+    of: (tokens) => {
+      const path = formatPointer(tokens);
+      if (!Object.hasOwn(fixes, path)) return undefined;
+      used.add(path);
+      return fixes[path];
+    },
+    problem: (tokens, reason) => onProblem?.({ path: formatPointer(tokens), reason }),
+  };
   const out: DataDescriptor[] = [];
   let figures = 0;
   let visits = 0;
   const walk = (value: unknown, tokens: readonly string[], outer: unknown): void => {
     if (tokens.length > MAX_DEPTH || out.length >= MAX_DESCRIPTORS || ++visits > MAX_VISITS) return;
+    if (tokens.length > 0 && fixing.of(tokens) === false) return;
     if (Array.isArray(value)) {
-      if (value.length > 0 && value.every(isPlainObject)) out.push(...describeRows(value as readonly Row[], tokens, outer));
+      if (value.length > 0 && value.every(isPlainObject)) out.push(...describeRows(value as readonly Row[], tokens, outer, fixing));
       return;
     }
     if (!isPlainObject(value)) {
@@ -193,36 +360,41 @@ export function describeData(data: unknown): DataDescriptor[] {
     }
     const around = currencyIn(value, outer);
     const currency = isCode(around) ? around : undefined;
-    const entries = Object.entries(value).filter(([k]) => !BLOCKED_KEYS.has(k));
-    const nested = entries.filter(([, v]) => typeof v === "object" && v !== null);
+    const at = (k: string) => fixing.of([...tokens, k]);
+    const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
+    const nested = entries.filter(([k, v]) => typeof v === "object" && v !== null && !isPaging(k, v));
     const word = (k: string) => wordsOf(k).join("");
     const paged = entries.some(([k]) => PAGING.has(word(k)));
     // A request that worked goes without saying. One that failed does not. And a page may be "/home".
     const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
     // A currency that cannot be used is still a fact about the amount beside it.
     const facts = entries.filter((e) => e[1] !== null && typeof e[1] !== "object" && !(isCurrencyField(e[0]) && isCode(e[1])) && !(nested.length > 0 && fetched(e)));
-    const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k));
+    const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
     const own = nameOf(tokens);
     if (numbers.length > 0 && numbers.length === facts.length && !empty && figures + numbers.length <= DEFAULT_COMPOSE_BUDGETS.maxKpis) {
       figures += numbers.length;
       for (const [k] of numbers) {
-        const unit = unitOf(k, currency);
-        const said = labelFor(k, unit);
-        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
+        const fix = at(k) || undefined;
+        const guess = unitOf(k, currency);
+        const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
+        const said = fix?.label ?? labelFor(k, unit);
+        out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || fix?.label !== undefined ? said : `${humanize(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
     } else if (facts.length > 0) {
-      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency);
-      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: own === undefined ? "Details" : humanize(own), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
+      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency && (at(k) || undefined)?.unit !== null);
+      const hidden = Object.keys(value).filter((k) => at(k) === false);
+      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : humanize(own)), fields: notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason)), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around);
   };
   walk(data, [], undefined);
+  for (const path of Object.keys(fixes)) if (!used.has(path)) onProblem?.({ path, reason: "nothing-there" });
   return out.slice(0, MAX_DESCRIPTORS);
 }
 
-/** What each tool returns, with paths from its own output. "auto" works them out from the output. */
-export type ToolDescriptions = Readonly<Record<string, readonly DataDescriptor[] | "auto">>;
+/** What each tool returns, with paths from its own output. "auto" works them out from the output, and fixes correct what it works out. */
+export type ToolDescriptions = Readonly<Record<string, readonly DataDescriptor[] | Fixes | "auto">>;
 
 /**
  * Descriptors for the tool results in a message, wherever its calls put them. Only results you
@@ -237,7 +409,7 @@ export function toolDescriptors(message: { readonly parts?: readonly Part[]; rea
     const said = tools[part.toolName]!;
     const at = part.dataPath;
     const output = resolvePointer(message.data, at);
-    const list = said === "auto" ? describeData(output.state === "present" ? output.value : undefined) : said;
+    const list = Array.isArray(said) ? (said as readonly DataDescriptor[]) : describeData(output.state === "present" ? output.value : undefined, said === "auto" ? {} : (said as Fixes));
     // Without a label or a path of its own, a part would be named after the end of its path here: the call's id.
     const labels = list.map((d) => d.label ?? (d.path.split("/").at(-1) || humanize(part.toolName)));
     const nth = 1 + Math.max(0, ...labels.map((l) => used.get(l) ?? 0));

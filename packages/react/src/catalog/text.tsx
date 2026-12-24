@@ -1,8 +1,8 @@
 import { checkUrl, DEFAULT_LIMITS } from "@parergon/core";
-import { CodeFrame } from "../code.js";
 import { Icon } from "../icons.js";
 import { useParergon } from "../provider.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
+import { later } from "./later.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -55,14 +55,6 @@ function Citation({ props }: P<{ label: string; href?: string; source?: string }
   );
 }
 
-function CodeBlock({ props, idPrefix }: P<{ code: string; language?: string; title?: string }>) {
-  return (
-    <CodeFrame title={props.title} language={props.language} labelId={`${idPrefix}-c`}>
-      <code>{props.code}</code>
-    </CodeFrame>
-  );
-}
-
 const tone = (...v: string[]) => s.literal(...v).optional();
 
 export const textEntries: Record<string, CatalogEntry<never>> = {
@@ -89,7 +81,7 @@ export const textEntries: Record<string, CatalogEntry<never>> = {
   },
   CodeBlock: {
     definition: { type: "CodeBlock", role: "text", props: s.object({ code: s.string(), language: s.string().optional(), title: s.string().optional() }), bindable: ["code"] },
-    component: CodeBlock as never,
+    component: later("CodeBlock") as never,
     fallbackText: ((p: { code: string }) => p.code) as never,
   },
 };

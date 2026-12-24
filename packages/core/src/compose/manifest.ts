@@ -139,7 +139,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let at = base;
     const say = (message: string, code: DiagnosticCode = "data.invalid", severity: DiagnosticSeverity = "warning"): void => void diagnostics.push(diag(code, severity, `Descriptor ${index}${message}`, at));
     if (!isPlainObject(raw) || typeof raw["path"] !== "string" || typeof raw["kind"] !== "string" || !KINDS.has(raw["kind"])) {
-      say(" is malformed (needs a string path and a known kind)", "data.invalid", "error");
+      say(" needs a path and a known kind", "data.invalid", "error");
       continue;
     }
     const path = raw["path"];
@@ -166,11 +166,11 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
       const first = facts.get(factId);
       if (first !== undefined) {
         duplicateOf = first;
-        say(` repeats the factId of descriptor ${first}; it is not presented again`);
+        say(` repeats the factId of descriptor ${first} and is not shown`);
       } else facts.set(factId, index);
     }
 
-    const common = { index, path, kind, role, label, unit, factId, provenance, duplicateOf, units: unit !== undefined ? ("uniform" as const) : ("none" as const) };
+    const common = { index, path, kind, role, label, unit, factId, provenance, duplicateOf, units: unit !== undefined ? ("uniform" as const) : ("none" as const), about: isPlainObject(raw["fields"]) ? (raw["fields"] as ManifestEntry["about"]) : undefined };
     const finish = (status: EntryStatus, extra: { readonly [K in keyof ManifestEntry]?: ManifestEntry[K] | undefined } = {}): void => {
       entries.push(defined({ ...common, ...extra, status, usable: status !== "missing" && status !== "invalid" && duplicateOf === undefined }) as ManifestEntry);
     };
@@ -212,7 +212,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     const value = resolution.value;
     const problem = checkJsonValue(value, limits);
     if (problem !== undefined) {
-      fail(`: data is not JSON-like or exceeds limits (${problem})`, "data.invalid", "error");
+      fail(`: data is not JSON or is past the limits (${problem})`, "data.invalid", "error");
       continue;
     }
 
@@ -244,10 +244,10 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
         const field = rawTime["field"];
         const order = BLOCKED_KEYS.has(field) ? NO_TIME : timeOrder(rows, field);
         time = { field, grain: rawTime["grain"] as NonNullable<DataDescriptor["time"]>["grain"], ...order };
-        if (!order.valid) say(": time field is absent or not date-like in some rows", "value.invalid");
-        else if (!order.ordered && !order.reversed) say(": time values are not strictly ascending", "value.invalid");
+        if (!order.valid) say(": time is missing or not a date in some rows", "value.invalid");
+        else if (!order.ordered && !order.reversed) say(": time values are not in order", "value.invalid");
       } else {
-        say(": malformed time declaration ignored");
+        say(": malformed time ignored");
       }
     }
 
@@ -255,16 +255,16 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let keyUnique: boolean | undefined;
     if (typeof raw["key"] === "string" && !BLOCKED_KEYS.has(raw["key"])) {
       keyUnique = isUnique(rows, raw["key"]);
-      if (keyUnique === undefined) say(": key field is missing or not scalar in some rows");
+      if (keyUnique === undefined) say(": key is missing or not a plain value in some rows");
       else key = raw["key"];
-      if (keyUnique === false) say(": key values are not unique; rows are kept separate and unkeyed");
+      if (keyUnique === false) say(": key values are not unique, so rows have no key");
     }
 
     const declaredDimensions = stringList(raw["dimensions"]);
     let dimensions: string[];
     if (declaredDimensions) {
       dimensions = declaredDimensions.filter((d) => fieldMap.has(d));
-      if (dimensions.length < declaredDimensions.length) say(": declared dimension(s) absent from rows were ignored");
+      if (dimensions.length < declaredDimensions.length) say(": dimensions absent from rows were ignored");
     } else {
       dimensions = fields.filter((f) => f.type === "string" && f.name !== time?.field && f.name !== "unit").map((f) => f.name);
     }
@@ -272,7 +272,7 @@ export function buildManifest(data: unknown, descriptors: readonly DataDescripto
     let measures: string[];
     if (declaredMeasures) {
       measures = declaredMeasures.filter((m) => fieldMap.get(m)?.type === "number");
-      if (measures.length < declaredMeasures.length) say(": declared measure(s) absent or not numeric were ignored", "value.invalid");
+      if (measures.length < declaredMeasures.length) say(": measures absent or not numeric were ignored", "value.invalid");
     } else {
       measures = fields
         .filter((f) => f.type === "number" && f.name !== time?.field && f.name !== key && !dimensions.includes(f.name))

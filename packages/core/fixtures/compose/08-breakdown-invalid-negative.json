@@ -1,5 +1,5 @@
 {
-  "description": "A negative part forbids a DonutChart; it falls back to BarChart + Table",
+  "description": "A negative part forbids a DonutChart; it falls back to BarChart",
   "input": {
     "messageId": "m-08-breakdown-invalid-negative",
     "data": {
@@ -33,10 +33,6 @@
   },
   "expected": {
     "intent": "COMPARISON",
-    "nodeTypes": [
-      "Stack",
-      "BarChart",
-      "Table"
-    ]
+    "nodeTypes": ["BarChart"]
   }
 }

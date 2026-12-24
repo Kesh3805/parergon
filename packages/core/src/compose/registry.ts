@@ -10,6 +10,7 @@ const chart = (type: string) => data(type, ["data"], "title", { a11y: { nameProp
 const DEFINITIONS: readonly ComponentDefinition[] = [
   { type: "Stack", role: "layout", children: "any" },
   { type: "Grid", role: "layout", children: "any" },
+  { type: "Card", role: "layout", children: "any" },
   { type: "Section", role: "layout", children: "any", a11y: { nameProp: "title" } },
   data("Kpi", ["value", "delta"], "label"),
   data("Table", ["rows"], "caption"),
@@ -21,6 +22,6 @@ const DEFINITIONS: readonly ComponentDefinition[] = [
   data("Timeline", ["items"], "title", { role: "planning" }),
 ];
 
-export type ComposeComponentType = "Stack" | "Grid" | "Section" | "Kpi" | "Table" | "LineChart" | "BarChart" | "DonutChart" | "KeyValue" | "Checklist" | "Timeline";
+export type ComposeComponentType = "Stack" | "Grid" | "Card" | "Section" | "Kpi" | "Table" | "LineChart" | "BarChart" | "DonutChart" | "KeyValue" | "Checklist" | "Timeline";
 export const COMPOSE_COMPONENT_TYPES = DEFINITIONS.map((d) => d.type) as readonly ComposeComponentType[];
 export const composeRegistryDefinitions = (): ComponentDefinition[] => [...DEFINITIONS];
