@@ -397,3 +397,26 @@ describe("fixes", () => {
     expect(describeData([{ id: "a", "b.long_name": "x" }, { id: "b", "b.long_name": "y" }], { "/*/b.long_name": { label: "Mine" } })[0]!.fields).toEqual({ "b.long_name": { label: "Mine" } });
   });
 });
+
+describe("short field names", () => {
+  const columns = (row: Record<string, unknown>) => {
+    const data = { list: [row, { ...row, id: 2 }] };
+    const nodes = Object.values(compose({ messageId: "m", data, descriptors: describeData(data) }).surface!.nodes);
+    const table = nodes.find((n) => n.type === "Table")!;
+    return (table.props!["columns"] as { key: string; label: string }[]).filter((c) => c.key !== "id").map((c) => c.label);
+  };
+  it.each([
+    [{ cust_nm: "Acme", due_dt: "2026-01-10", amt: 1200 }, ["Customer name", "Due date", "Amount"]],
+    [{ custNm: "Acme", ACCT_ID: "a1", first_nm: "Ann" }, ["Customer name", "Account ID", "First name"]],
+    // More than one reading, so nothing is guessed.
+    [{ wavelength_nm: 500, inv_no: "x", prod_desc: "y", dv_dt: 2, dt_start: "z" }, ["Wavelength nm", "Inv no", "Prod desc", "Dv dt", "Dt start"]],
+    // Two columns never end up with one name.
+    [{ amt: 1, amount: 2, note: "x" }, ["Amt", "Amount", "Note"]],
+  ])("%j", (row, labels) => expect(columns({ id: 1, ...row })).toEqual(labels));
+
+  it("spells them out in a record, and leaves a label you gave", () => {
+    const data = { cust_nm: "Acme", acct_mgr: "Ann" };
+    expect(describeData(data)[0]!.fields).toMatchObject({ cust_nm: { label: "Customer name" }, acct_mgr: { label: "Account manager" } });
+    expect(describeData(data, { "/cust_nm": { label: "Buyer" } })[0]!.fields).toMatchObject({ cust_nm: { label: "Buyer" } });
+  });
+});
