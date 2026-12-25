@@ -25,8 +25,23 @@ It has not been used in a real app outside this project.
 
 ## Install
 
+Parergon is not on npm yet. Build it from a copy of the repository and pack it into files (you need pnpm):
+
 ```sh
-npm install @parergon/angular @parergon/core
+git clone https://github.com/Kesh3805/parergon
+cd parergon
+pnpm install
+pnpm build
+pnpm -C packages/core pack --pack-destination "$PWD/../parergon-packs"
+pnpm -C packages/markdown pack --pack-destination "$PWD/../parergon-packs"
+pnpm -C packages/cards pack --pack-destination "$PWD/../parergon-packs"
+pnpm -C packages/angular pack --pack-destination "$PWD/../parergon-packs"
+```
+
+Then, in your app, install all four at once, since they need each other. These paths are for an app in a folder beside the repository:
+
+```sh
+npm install ../parergon-packs/parergon-core-0.1.0-alpha.0.tgz ../parergon-packs/parergon-markdown-0.1.0-alpha.0.tgz ../parergon-packs/parergon-cards-0.1.0-alpha.0.tgz ../parergon-packs/parergon-angular-0.1.0-alpha.0.tgz
 ```
 
 Add the styles in `angular.json`, beside your own:
@@ -35,9 +50,21 @@ Add the styles in `angular.json`, beside your own:
 "styles": ["src/styles.css", "@parergon/angular/styles.css"]
 ```
 
+Answers are light or dark as the reader's system is, but your page does not change with them. Let the page follow too, in `src/styles.css`, or text outside the cards cannot be read in dark mode:
+
+```css
+:root {
+  color-scheme: light dark;
+}
+```
+
+If your page is always light, keep answers light instead, with `provideParergon({ theme: "light" })`.
+
 It needs Angular 22.2 or newer. It is published in Angular's partial format, so your app's compiler finishes it. Tested on 22.2.0 and 22.3.4.
 
 Markdown brings one small CommonJS module, and Angular's builder warns about it. To say you know, add `"allowedCommonJsDependencies": ["extend"]` to the build options in `angular.json`.
+
+With `styles.css` it adds to your first load. Measured on 22.3 in a new app from `ng new`, one `<parergon-message>` took it from 219 kB to 482 kB (60 to 125 kB compressed). A new app warns above 500 kB, so a little more of your own code will pass that. Raise the budget in `angular.json`, or load the route that shows answers lazily. The Markdown parser is not in these figures: it loads on first use.
 
 ## A finished answer
 
@@ -51,9 +78,29 @@ import { ParergonMessage } from "@parergon/angular";
   template: `<parergon-message [message]="answer" [data]="figures" (diagnostic)="log($event)" />`,
 })
 export class Answer {
-  answer = /* the message the model wrote */;
-  figures = { revenue: 4812000, change: 382000 };
-  log = console.warn;
+  // What the model wrote: words, and a layout that points at your data.
+  readonly answer = {
+    id: "m1",
+    parts: [
+      { type: "text", id: "words", text: "Revenue is **still rising**." },
+      {
+        type: "surface",
+        id: "sales",
+        surface: {
+          id: "sales",
+          revision: 0,
+          rootId: "card",
+          nodes: {
+            card: { id: "card", type: "Card", props: {}, children: ["revenue", "change"] },
+            revenue: { id: "revenue", type: "Kpi", props: { label: "Revenue", unit: "USD", value: { path: "/revenue" } } },
+            change: { id: "change", type: "Kpi", props: { label: "Change", unit: "USD", value: { path: "/change" } } },
+          },
+        },
+      },
+    ],
+  };
+  readonly figures = { revenue: 4812000, change: 382000 };
+  readonly log = console.warn;
 }
 ```
 
@@ -64,17 +111,22 @@ export class Answer {
 Give `descriptors` and a message with no layout of its own, and the layout is worked out from the data. `describeData` writes the descriptors from a tool's result, with fixed rules and no model:
 
 ```ts
+import { Component, computed, signal } from "@angular/core";
+import { ParergonMessage } from "@parergon/angular";
 import { describeData } from "@parergon/angular/describe";
 
-result = await this.api.orders();
-descriptors = describeData(this.result);
+@Component({
+  selector: "app-orders",
+  imports: [ParergonMessage],
+  template: `<parergon-message message="Orders are up." [data]="result()" [descriptors]="descriptors()" />`,
+})
+export class Orders {
+  readonly result = signal({ orders: [{ market: "Germany", paid: 420 }, { market: "Spain", paid: 180 }] }); // your tool's result
+  readonly descriptors = computed(() => describeData(this.result()));
+}
 ```
 
-```html
-<parergon-message message="Orders are up." [data]="result" [descriptors]="descriptors" />
-```
-
-Work them out once for each result and not in the template, where they would be worked out again at every check. A `computed` does that. `toolDescriptors` does the same for the tool results in a message, by the tool's name. `tidy` opens nested results first, and corrections work [as they do in React](/automatic). [How the layout is chosen](/how-it-works).
+Work them out once for each result and not in the template, where they would be worked out again at every check. The `computed` above does that. `toolDescriptors` does the same for the tool results in a message, by the tool's name. `tidy` opens nested results first, and corrections work [as they do in React](/automatic). [How the layout is chosen](/how-it-works).
 
 `mode` says who may lay an answer out:
 
@@ -87,19 +139,24 @@ A source named in a descriptor's `provenance` is shown under its figures in ever
 ## Settings every message shares
 
 ```ts
+import { bootstrapApplication } from "@angular/platform-browser";
 import { provideParergon } from "@parergon/angular";
 import { brands } from "@parergon/angular/brand";
+import { App } from "./app/app";
 
 bootstrapApplication(App, {
   providers: [provideParergon({ theme: "system", brand: brands.graphite, onDiagnostic: (d) => console.warn(d.code, d.message) })],
 });
 ```
 
+In an app from `ng new`, add `provideParergon(…)` to the providers in `app.config.ts`.
+
 It also takes `motion`, `catalog`, `actions`, `urlPolicy`, `cents` and `markdown` (a component of yours that draws Markdown in place of ours). Give a function to `inject` your services and return a signal, so that a theme switch reaches every answer. An input on a message wins over the shared setting. A route or a component can provide its own.
 
 ## Your own components
 
 ```ts
+import { Component, input } from "@angular/core";
 import { defaultCatalog, defineComponent, s, type PrgPart } from "@parergon/angular";
 
 @Component({ selector: "app-seats", template: `<p>{{ part().props.free }} seats free</p>` })
@@ -107,7 +164,7 @@ class Seats {
   readonly part = input.required<PrgPart<{ free: number }>>();
 }
 
-const catalog = {
+export const catalog = {
   ...defaultCatalog,
   Seats: defineComponent<{ free: number }>({
     definition: { type: "Seats", role: "data", props: s.object({ free: s.number() }), bindable: ["free"], requiresBinding: ["free"] },
@@ -117,29 +174,83 @@ const catalog = {
 };
 ```
 
+Give it to one message with `[catalog]="catalog"`, or to all of them with `provideParergon({ catalog })`.
+
 `part()` holds the checked props, `state` for local state and `action(name)` for a registered action. `<prg-children [part]="part()" />` draws what is inside. With `requiresBinding`, a number the model typed is refused. If your component throws, the reader gets `fallbackText` and the rest of the answer stays.
+
+A component that holds others says so in its definition, with `children: "any"`, and imports `PrgChildren`:
+
+```ts
+import { Component, input } from "@angular/core";
+import { defineComponent, PrgChildren, s, type PrgPart } from "@parergon/angular";
+
+@Component({ selector: "app-box", imports: [PrgChildren], template: `<section><prg-children [part]="part()" /></section>` })
+class Box {
+  readonly part = input.required<PrgPart>();
+}
+
+export const box = defineComponent({
+  definition: { type: "Box", role: "layout", props: s.object({}), children: "any" },
+  component: Box,
+});
+```
+
+Add it to your catalog as `Box: box`.
 
 ### In place of ours
 
 To draw a type Parergon already knows with your component, swap it. Its rules stay: the same props are checked, and its figures still come only from your data.
 
 ```ts
-import { defaultCatalog, replaceComponents } from "@parergon/angular";
+import { Component, computed, input } from "@angular/core";
+import { defaultCatalog, replaceComponents, type PrgPart } from "@parergon/angular";
+import { formatNumber, type StandardProps } from "@parergon/angular/headless";
 
-const catalog = replaceComponents(defaultCatalog, { Kpi: MyMetric });
+@Component({ selector: "app-metric", template: `<p>{{ part().props.label }}: <strong>{{ shown() }}</strong></p>` })
+class MyMetric {
+  readonly part = input.required<PrgPart<StandardProps<"Kpi">>>();
+  readonly shown = computed(() => {
+    const { value, unit } = this.part().props;
+    return typeof value === "number" ? formatNumber(value, unit) : "Not available";
+  });
+}
+
+export const catalog = replaceComponents(defaultCatalog, { Kpi: MyMetric });
 ```
+
+`StandardProps<"Kpi">` is what a `Kpi` is given. Your component gets the number as it is in your data, and `formatNumber` writes it as ours would.
 
 ### Only yours
 
 ```ts
-import { ownCatalog, type StandardProps } from "@parergon/angular/headless";
+import { Component, computed, input } from "@angular/core";
+import { provideParergon, type PrgPart } from "@parergon/angular";
+import { formatCell, ownCatalog, rowsOf, type StandardProps } from "@parergon/angular/headless";
 
-@Component({ selector: "app-table", template: `<table mat-table [dataSource]="$any(part().props.rows ?? [])">…</table>` })
+@Component({
+  selector: "app-table",
+  template: `<table>
+    <caption>{{ part().props.caption }}</caption>
+    <thead>
+      <tr>@for (c of part().props.columns; track c.key) { <th>{{ c.label }}</th> }</tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track $index) {
+        <tr>@for (c of part().props.columns; track c.key) { <td>{{ cell(row, c) }}</td> }</tr>
+      }
+    </tbody>
+  </table>`,
+})
 class MyTable {
   readonly part = input.required<PrgPart<StandardProps<"Table">>>();
+  readonly rows = computed(() => rowsOf(this.part().props.rows));
+  cell(row: Readonly<Record<string, unknown>>, c: StandardProps<"Table">["columns"][number]) {
+    return formatCell(row[c.key], c.unit);
+  }
 }
 
-provideParergon({ catalog: ownCatalog({ components: { Table: MyTable, Kpi: MyMetric } }) });
+// Add this to your providers.
+export const ownComponents = provideParergon({ catalog: ownCatalog({ components: { Table: MyTable } }) });
 ```
 
 Only `Table` is needed. A figure or a chart you have not connected is said in your table with the same numbers, and a container draws what it holds and nothing round it. Leave `styles.css` out and nothing looks like ours. `Button`, `Form` and controls have to be connected before an answer may use them. Give `provideParergon` a `markdown` component to draw the words your way.
@@ -147,12 +258,13 @@ Only `Table` is needed. A figure or a chart you have not connected is said in yo
 ## More cards
 
 ```ts
-import { defaultCatalog } from "@parergon/angular";
+import { defaultCatalog, provideParergon } from "@parergon/angular";
 import { extraCatalog } from "@parergon/angular/extras";
 import { packs, suggest } from "@parergon/angular/packs";
 import { agentCatalog } from "@parergon/angular/agents";
 
-provideParergon({ catalog: { ...defaultCatalog, ...packs.shop.catalog } });
+// Add this to your providers.
+export const cards = provideParergon({ catalog: { ...defaultCatalog, ...packs.shop.catalog } });
 ```
 
 Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [business cards](/business-cards) and [agent cards](/agent-cards) React has, drawn from the same source by a small renderer that comes with them (Preact, 12 KB with what it needs). There is no React in them. An app that imports none of these entries ships none of it. Compressed, `extras` adds 67 KB, `agents` 48 KB, `packs` 92 KB with the extras in it, and all three 103 KB. Load them with a route if your first page does not need them.
@@ -160,10 +272,10 @@ Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [bu
 ## Answers to questions about your data
 
 ```html
-<parergon-ask-answer [answer]="answer" [data]="rows" (changed)="keep($event)" />
+<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />
 ```
 
-It comes from `@parergon/angular/ask`, with `ask.css`. A model says what a question means, and the figures are worked out from your rows. [How that works](/ask), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
+It comes from `@parergon/angular/ask`, with `ask.css`. `data` is the whole tool result the answer was worked out from, not only its rows: in a chat, `resultOf(messages, answer.source)`. A model says what a question means, and the figures are worked out from your rows. [How that works](/ask), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
 
 ## Tell a model what it may use
 
@@ -198,22 +310,29 @@ They are native inputs, so the keyboard and screen readers work as they do anywh
 A `Button` or a `Form` can only run an action your app registers. An answer that names any other is refused before it is drawn.
 
 ```ts
-import type { HostActions } from "@parergon/angular";
+import { Component, input } from "@angular/core";
+import { ParergonMessage, type HostActions } from "@parergon/angular";
 
-actions: HostActions = {
-  hold_rooms: {
-    confirm: (p) => `Hold ${p?.["rooms"]} rooms?`,
-    schema: holdSchema, // optional: Zod, Valibot, ArkType or any Standard Schema
-    handler: async (payload, { actionId }) => {
-      await this.api.hold(payload, actionId);
-      return { message: "Held for five days" };
+@Component({
+  selector: "app-rooms",
+  imports: [ParergonMessage],
+  template: `<parergon-message [message]="answer()" [data]="figures()" [actions]="actions" />`,
+})
+export class Rooms {
+  readonly answer = input.required<unknown>();
+  readonly figures = input<unknown>();
+  readonly actions: HostActions = {
+    hold_rooms: {
+      confirm: (p) => `Hold ${p?.["rooms"]} rooms?`,
+      // schema: holdSchema, // optional: Zod, Valibot, ArkType or any Standard Schema
+      handler: async (payload, { actionId }) => {
+        const response = await fetch("/api/holds", { method: "POST", body: JSON.stringify({ payload, actionId }) });
+        if (!response.ok) throw new Error("The rooms could not be held");
+        return { message: "Held for five days" };
+      },
     },
-  },
-};
-```
-
-```html
-<parergon-message [message]="answer" [data]="figures" [actions]="actions" />
+  };
+}
 ```
 
 - `confirm` asks first, with a string or a function of the payload. A string is shown with the payload under it. The question takes focus, not its Confirm button, so a second Enter does not answer it. What was confirmed is what is sent: if the payload changes while the question is open, the question closes. Throw an Error to refuse with its message.
@@ -228,19 +347,40 @@ Your server must still check who is asking. The payload comes from the model and
 Feed events to a store from `@parergon/core` and give the component the store:
 
 ```ts
+import { Component } from "@angular/core";
+import { ParergonMessage, standardRegistry, type HostActions } from "@parergon/angular";
 import { createEngineStore } from "@parergon/core";
-import { standardRegistry } from "@parergon/angular";
 
-store = createEngineStore({ registry: standardRegistry, policy: { actions: Object.keys(actions) } });
-// on each event from your server:
-this.store.dispatch(event);
-```
+const actions: HostActions = {
+  hold_rooms: { handler: async () => ({ message: "Held for five days" }) },
+};
 
-```html
-<parergon-message [store]="store" messageId="m1" />
+@Component({
+  selector: "app-live",
+  imports: [ParergonMessage],
+  template: `<parergon-message [store]="store" messageId="m1" [actions]="actions" />`,
+})
+export class Live {
+  readonly actions = actions;
+  readonly store = createEngineStore({ registry: standardRegistry, policy: { actions: Object.keys(actions) } });
+
+  /** Call this with each event from your server. */
+  receive(event: unknown) {
+    this.store.dispatch(event);
+  }
+}
 ```
 
 A store checks each surface as it arrives, so it needs the names of your actions too; leave `policy` out if you have none.
+
+`standardRegistry` knows the built-in components only, so a store refuses yours. With a catalog of your own, make the store's registry from it, and give the message the same catalog with `[catalog]`:
+
+```ts
+import { registryFromCatalog, type Catalog } from "@parergon/angular";
+import { createEngineStore } from "@parergon/core";
+
+export const storeFor = (catalog: Catalog) => createEngineStore({ registry: registryFromCatalog(catalog) });
+```
 
 The component follows the store with signals and is `OnPush`. It works without zone.js.
 
@@ -248,7 +388,7 @@ The component follows the store with signals and is `OnPush`. It works without z
 
 `theme` is `"system"` (the default), `"light"` or `"dark"`, as in React. `brand` takes the same object as [React's](/theming), and `motion="none"` turns movement off. Movement is always off for readers who ask their system for less.
 
-An element of yours that holds a part outside any message (a gated action, for example) needs `prgScope`, which gives it the theme and brand: `<div prgScope>…</div>`.
+An element of yours that holds a part outside any message (a gated action, for example) needs `prgScope`, which gives it the theme and brand: `<div prgScope>…</div>`. Import `PrgScope` where you use it.
 
 ## The grid and larger charts
 
@@ -267,13 +407,31 @@ Their styles are `grid.css` and `viz.css`, added as above. They take the same fi
 ## Gated actions
 
 ```ts
+import { Component } from "@angular/core";
+import { PrgScope } from "@parergon/angular";
 import { PrgGatedAction, provideGates } from "@parergon/angular/gate";
 
-providers: [provideGates({ actions: { refund_order: { label: "Refund an order", prepare, execute } } })];
-```
+const post = async (url: string, body: unknown) => (await fetch(url, { method: "POST", body: JSON.stringify(body) })).json();
 
-```html
-<div prgScope><prg-gated-action action="refund_order" [input]="orderId" /></div>
+// Add this to your providers.
+export const gates = provideGates({
+  actions: {
+    refund_order: {
+      label: "Refund an order",
+      prepare: (orderId) => post("/refunds/prepare", { orderId }),
+      execute: ({ planId, key }) => post("/refunds/execute", { planId, key }),
+    },
+  },
+});
+
+@Component({
+  selector: "app-refund",
+  imports: [PrgGatedAction, PrgScope],
+  template: `<div prgScope><prg-gated-action action="refund_order" [input]="orderId" /></div>`,
+})
+export class Refund {
+  readonly orderId = "A-1042";
+}
 ```
 
 Add `extras.css`, `packs.css`, `agents.css` and then `gate.css`, in that order. The rules, and what your server must still check, are in [Gated actions](/gated-actions). To let an answer show one, spread `gateCatalog` into your `catalog`.
@@ -281,17 +439,27 @@ Add `extras.css`, `packs.css`, `agents.css` and then `gate.css`, in that order. 
 ## Runs and the workspace
 
 ```ts
-import { createRunStore, ParergonRun, ParergonWorkspace } from "@parergon/angular/runs";
+import { Component, signal } from "@angular/core";
+import { standardRegistry } from "@parergon/angular";
+import { createRunStore, emptyDock, ParergonRun, ParergonWorkspace } from "@parergon/angular/runs";
 
-run = createRunStore({ registry: standardRegistry });
-// on each event from your server:
-this.run.push(event);
-```
+@Component({
+  selector: "app-report",
+  imports: [ParergonRun, ParergonWorkspace],
+  template: `<parergon-workspace [(dock)]="dock">
+    <parergon-run [store]="run" [text]="answerText()" />
+  </parergon-workspace>`,
+})
+export class Report {
+  readonly run = createRunStore({ registry: standardRegistry });
+  readonly dock = signal(emptyDock());
+  readonly answerText = signal("");
 
-```html
-<parergon-workspace [(dock)]="dock">
-  <parergon-run [store]="run" [text]="answerText" />
-</parergon-workspace>
+  /** Call this with each event from your server. */
+  receive(event: unknown) {
+    this.run.push(event);
+  }
+}
 ```
 
 Its styles are `runs.css`. The events are the ones in [Runs and artifacts](/runs), and pins work as in [Workspace](/workspace). Pass `onPromote` to add a button that hands you an open artifact.

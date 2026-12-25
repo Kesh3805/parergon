@@ -1,6 +1,6 @@
 # @parergon/angular
 
-Not on npm yet.
+Not on npm yet. [How to install it](https://parergon.ostriumlabs.org/docs/angular/).
 
 Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.
 
@@ -11,6 +11,8 @@ Add the styles in `angular.json`:
 ```json
 "styles": ["src/styles.css", "@parergon/angular/styles.css"]
 ```
+
+Answers are light or dark as the reader's system is, but your page does not change with them. Add `:root { color-scheme: light dark; }` to `src/styles.css`, or text outside the cards cannot be read in dark mode. If your page is always light, use `provideParergon({ theme: "light" })` instead.
 
 ```ts
 import { ParergonMessage } from "@parergon/angular";
@@ -24,7 +26,8 @@ With no model's layout, one is worked out from the data:
 
 ```ts
 import { describeData } from "@parergon/angular/describe";
-descriptors = describeData(result);
+const result = { orders: [{ market: "Germany", paid: 420 }] }; // your tool's result
+export const descriptors = describeData(result);
 ```
 
 ```html
