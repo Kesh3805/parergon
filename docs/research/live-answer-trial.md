@@ -65,3 +65,43 @@ On 25 December 2026, before the first build. The app is at its commit `c88d65a`,
 - The author's own two builds in ordinary React pass all 35 tests, in 342 and 368 lines of code. They do not count as
   builds in the trial.
 - All six builders are Claude Sonnet 5.6, as the author was.
+
+## The result: it failed
+
+Run on 25 December 2026. All six builds pass all 35 hidden tests at the first scoring, so nothing was scored again and
+the comparison stands.
+
+| | Hidden tests | Lines of code | CSS | Time | Tokens | What it took from Parergon |
+| --- | --- | --- | --- | --- | --- | --- |
+| With Parergon, 1 | 35 of 35 | 441 | 162 | 8 min 44 s | 168,000 | `formatNumber` |
+| With Parergon, 2 | 35 of 35 | 464 | 173 | 6 min 5 s | 153,000 | `formatNumber` |
+| With Parergon, 3 | 35 of 35 | 474 | 159 | 8 min 10 s | 174,000 | `ParergonMessage` for the text, `formatCell` |
+| Without, 1 | 35 of 35 | 507 | 194 | 5 min 49 s | 115,000 | |
+| Without, 2 | 35 of 35 | 472 | 189 | 11 min 29 s | 121,000 | |
+| Without, 3 | 35 of 35 | 499 | 169 | 6 min 40 s | 132,000 | |
+
+| Median | With | Without | With, as a share | To pass |
+| --- | --- | --- | --- | --- |
+| Lines of code | 464 | 499 | 93% | 60% or less |
+| Time | 8 min 10 s | 6 min 40 s | 122% | 100% or less |
+
+The seven per cent is no finding: the rule said beforehand that 10 or 20 would mean nothing, and the three used almost
+nothing of Parergon. Every build without it used React alone.
+
+**So the idea of a separate SDK for answers that stay alive is set aside,** as the rule says. What was tested was not
+that the runtime works badly. It was never used. The builders told to build on it looked and found that:
+
+- its table has no checkboxes for several rows, no rows that open, and no filter, together with a sort;
+- its figures cannot show how they were worked out, or a dash of one's own where there is no number;
+- its charts cannot say "No known cost", and the bars of a ranking are not boxes in proportion;
+- the words for a missing value are fixed;
+- it wants its own protocol, so an app with events of its own writes the ordering, repeats and resuming itself;
+- its docs say that it is not on npm.
+
+All six spent most of their effort on the same two things, neither of which Parergon offers them: keeping the page and
+the focus still while rows move, and applying late, repeated and disordered events once and in order.
+
+Notes. The counter also counted check scripts that two builders without Parergon had left in a `.checks` folder; they are
+not production code and are left out, which counts against Parergon. The second builder with Parergon once listed the
+names in the project's top folder by mistake and opened nothing. The third without had a port that Edge blocks and moved
+to another. The builders are agents, and one task by one model is a first look.
