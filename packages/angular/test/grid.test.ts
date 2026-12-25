@@ -1,4 +1,5 @@
 /** The grid, held to React's step by step, and the rest of what its reader can do. */
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ParergonGrid, type AskContext, type FieldSpec } from "@parergon/angular/grid";
 import { provideParergon } from "../src/public-api";
@@ -143,4 +144,41 @@ it("takes a column table, such as an Arrow table, as it is", async () => {
   const cols: Record<string, unknown[]> = { store: ["A", "B"], revenue: [10n, 20n], margin: [1, 2], opened: ["2026-01-01", "2026-01-02"] };
   const { el } = await grid({ data: { numRows: 2, getChild: (k: string) => ({ get: (i: number) => cols[k]![i] }) } });
   expect(el.querySelector('[data-cell="1:1"]')!.textContent).toBe("$20");
+});
+
+it("selects by box, finds in any column and says missing words, as React's does", () =>
+  both({ rowId: "store", checkboxes: true, search: true, words: { null: "Not reported" } }, [["click", ".prg-dgrid-box", { nth: 1 }], head(1), ["input", ".prg-dgrid-find input", { value: "south" }], ["input", ".prg-dgrid-find input", { value: "" }]]));
+
+it("keeps the selection, the open row and focus with their records when the data is replaced", async () => {
+  @Component({
+    imports: [ParergonGrid],
+    template: `
+      <ng-template #more let-row>Details of {{ data()[row]!.store }}</ng-template>
+      <ng-template #above let-view>{{ view.rows.length }} shown, {{ view.selected.length }} chosen</ng-template>
+      <parergon-grid id="s" title="Stores" [fields]="fields" [data]="data()" rowId="store" [checkboxes]="true" [details]="more" [summary]="above" />
+    `,
+  })
+  class Host {
+    readonly fields = fields;
+    readonly data = signal(rows.slice(0, 3));
+  }
+  const f = TestBed.createComponent(Host);
+  document.body.append(f.nativeElement);
+  await f.whenStable();
+  const el = f.nativeElement as HTMLElement;
+  const box = (name: string) => el.querySelector<HTMLInputElement>(`[aria-label="Select ${name}"]`)!;
+  box("South 2").click();
+  el.querySelector<HTMLElement>('[aria-label="Details for North 3"]')!.click();
+  box("South 2").focus();
+  await f.whenStable();
+  expect(el.textContent).toContain("3 shown, 1 chosen");
+  f.componentInstance.data.set([rows[2]!, rows[1]!, { ...rows[0]!, store: "East 9" }]);
+  await f.whenStable();
+  expect(box("South 2").checked).toBe(true);
+  expect(document.activeElement).toBe(box("South 2"));
+  expect(el.textContent).toContain("Details of North 3");
+  f.componentInstance.data.set([rows[2]!]);
+  await f.whenStable();
+  expect(el.textContent).toContain("1 shown, 0 chosen");
+  expect(await violations(el)).toEqual([]);
 });

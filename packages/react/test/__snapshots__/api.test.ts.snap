@@ -14,9 +14,11 @@ exports[`@parergon/core/compose 1`] = `"COMPOSE_COMPONENT_TYPES DEFAULT_COMPOSE_
 
 exports[`@parergon/core/decide 1`] = `"JOINT PRODUCT_TOLERANCE RELATIVE_TOLERANCE attribute attributeBetween partsOf rank sumOf"`;
 
+exports[`@parergon/core/feed 1`] = `"changeRows createFeed"`;
+
 exports[`@parergon/core/gate 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART changeWords createGate emptyGate gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews reduceGate restoreGate saveGate"`;
 
-exports[`@parergon/core/grid 1`] = `"askAbout cellText column columnize filterIndex filterText firstWay isColumnSource pressSort sortIndex summarize totalText turned typedFilters wayWords"`;
+exports[`@parergon/core/grid 1`] = `"askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
 
 exports[`@parergon/core/protocol 1`] = `"BLOCKED_KEYS DEFAULT_LIMITS DEFAULT_URL_PROTOCOLS PROTOCOL_VERSION checkJsonValue diag hasErrors hasOwn isActionRef isBinding isComponentNodeShape isPlainObject isStateRef isSurfaceShape isValidId parseEvent resolveLimits"`;
 
@@ -46,9 +48,11 @@ exports[`@parergon/react/experience 1`] = `"DEFAULT_EXPERIENCE MAX_MOVING MOTION
 
 exports[`@parergon/react/extras 1`] = `"analysisSet chartSet compareSet decisionSet extraCatalog insightSet planSet workSet"`;
 
+exports[`@parergon/react/feed 1`] = `"changeRows createFeed"`;
+
 exports[`@parergon/react/gate 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART GateCard GateProvider GatedAction browserGate changeWords createGate emptyGate gateCatalog gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews reduceGate restoreGate saveGate useGate"`;
 
-exports[`@parergon/react/grid 1`] = `"ParergonGrid askAbout cellText column columnize filterIndex filterText firstWay isColumnSource pressSort sortIndex summarize totalText turned typedFilters wayWords"`;
+exports[`@parergon/react/grid 1`] = `"KeepPlace ParergonGrid askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
 
 exports[`@parergon/react/headless 1`] = `"createAnswer defineComponent formatCell formatField formatNumber formatPoint rowsOf stateOf"`;
 

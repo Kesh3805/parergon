@@ -29,6 +29,31 @@ Use `setData` when you have the new data, or `data.patch` in a stream. Only digi
 
 ::example live-data
 
+## Use your own events
+
+An app that has a stream of its own can keep it. `createFeed` needs to know which answer an event belongs to, its number in it, and what it changes:
+
+```tsx
+import { changeRows, createFeed } from "@parergon/react/feed";
+
+const feed = createFeed<MyEvent, { text: string; loads: readonly Load[] }>({
+  place: (event) => ({ id: event.answerId, revision: event.revision, seq: event.seq }),
+  start: { text: "", loads: [] },
+  apply: (now, event) => {
+    if (event.type === "text") return { text: (now.text ?? "") + event.delta };
+    if (event.type === "loads") return { loads: event.loads };
+    return now.loads ? { loads: changeRows(now.loads, "id", event) } : {};
+  },
+  isLast: (event) => event.type === "done",
+});
+
+setAnswers((answers) => feed.add(answers, event));
+```
+
+Events count from 1 within each revision. One that comes twice is applied once, and one that comes early is applied again in its turn, so the answer ends the same whatever the order. A newer revision replaces an answer part by part: the old rows stay until the new ones arrive, and nothing from an older revision comes back. `complete` is true when the last event and all before it are there. To resume after a break, send the events again: those already applied change nothing.
+
+[A grid that changes while it is read](/workspace) shows the rest.
+
 ## When events are lost
 
 `seq` counts up from 0 within a stream.

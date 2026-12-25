@@ -6,6 +6,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- A grid's columns are as wide as what is in them, an edge fades where there are more, and a short table is no taller than its rows. A selection is kept when the rows are sorted or filtered.
 - **Every value in a result is shown, or reported** as `not-shown`. Lists of plain values, records inside rows and empty results used to be left out without a word. A random test over 2,000 shapes of result holds it.
 - **Rows inside rows are a table with headings.** Orders and their lines, or shifts and their machines, are one row for each inner row, and what belongs to the outer one, such as its total, is said once over them. `fields` in a descriptor and `columns` of a `Table` take `group: true` for it.
 - The size check measures what an app ships for `ParergonProvider` and `ParergonMessage`, 38.7 KB, as it always said. It used to count every export, which has a limit of its own now, 46 KB.
@@ -36,6 +37,10 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Added
 
+- **A grid that stays with its reader.** `ParergonGrid` forgot the selection at every new row. With `rowId`, what is selected, open, focused and scrolled to follows the record. New with it: `checkboxes`, `details` for rows that open, `search`, `words` for cells with no figure, `summary` for totals of what is shown, `labels`, and `height="all"`.
+- `workOut` gives a total with how it came about, and `groupRows` the rows for each part of a chart.
+- `KeepPlace` holds the page still for a reader while what is above them changes.
+- `@parergon/react/feed` and `@parergon/core/feed` apply an app's own events once and in order, however they arrive.
 - `group` on a descriptor and `groupBy` on `Table`: a value that rows next to each other share, such as a day, is a heading over them. `describeData` finds it. `lead` on `Grid`: the first child takes most of the width, and the second stands beside it.
 - `leadOf` and `placeSurface` in `@parergon/core`: where the figures go among the words of a message. No list, table, code or formula is cut in two. While text arrives, `leadOf(text, true)` holds back a last line that could still become one.
 - `examples/layouts`: twenty ordinary questions, each answer before and after, at three widths, light and dark. [What was learned](docs/research/chatgpt-layouts.md).

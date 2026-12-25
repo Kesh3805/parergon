@@ -314,3 +314,34 @@ test("the grid filters from its header and a column widens from its edge", async
   expect(after).toBeGreaterThan(before + 60);
   await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/grid.png` : "test-results/grid.png" });
 });
+
+test("a grid keeps what its reader did, their focus and their place while its data changes", async ({ page }) => {
+  await page.goto("workspace/");
+  const live = page.locator('[data-live="live-grid"]');
+  await live.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute("data-ready", "");
+  const box = (id: string) => live.getByRole("checkbox", { name: `Select ${id}` });
+  const next = live.getByRole("button", { name: "Next update" });
+  await box("L-4").check();
+  await live.getByRole("button", { name: "Details for L-3" }).click();
+  await live.getByRole("button", { name: "Cost", exact: true }).click();
+  await expect(live.getByText("Sum of 2 of 4 rows, 1 not reported, 1 withheld")).toBeVisible();
+  // A click would take the focus, so the updates are sent without one.
+  await box("L-4").focus();
+  const at = async () => (await box("L-4").boundingBox())!.y;
+  const before = await at();
+  await next.dispatchEvent("click");
+  await expect(live.getByText("Sum of 3 of 4 rows, 1 withheld")).toBeVisible();
+  await expect(box("L-4")).toBeFocused();
+  await next.dispatchEvent("click");
+  await expect(box("L-5")).toBeVisible();
+  await next.dispatchEvent("click");
+  // The row above went. What the reader is on is where it was, in the page as well as in the table.
+  await expect(box("L-1")).toHaveCount(0);
+  await expect(live.getByText("Sum of 3 of 4 rows, 1 withheld")).toBeVisible();
+  await expect(box("L-4")).toBeFocused();
+  await expect(box("L-4")).toBeChecked();
+  expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
+  await expect(live.getByText("Rate under dispute.")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});

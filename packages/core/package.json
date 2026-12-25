@@ -65,6 +65,10 @@
       "types": "./dist/adapters/index.d.ts",
       "default": "./dist/adapters/index.js"
     },
+    "./feed": {
+      "types": "./dist/feed/index.d.ts",
+      "default": "./dist/feed/index.js"
+    },
     "./grid": {
       "types": "./dist/grid/index.d.ts",
       "default": "./dist/grid/index.js"
