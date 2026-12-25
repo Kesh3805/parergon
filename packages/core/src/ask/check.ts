@@ -5,6 +5,7 @@
  * the question, that it is this question's: a name of the data that was said must be in it, a figure in it must have
  * been said, and a thing left out must have been asked to be. An ask can be sound and still answer something else.
  */
+import { editAsk, isEdit } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { Ask, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
 import { gistOf, mentions, whensIn, type MentionOptions } from "./read.js";
@@ -14,6 +15,10 @@ import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 export type AskProblem =
   | { readonly code: "shape"; readonly at: string }
   /** Two ends given, and no comparison of them asked for. */
+  /** A change to an answer that is not there. */
+  | { readonly code: "no-last" }
+  /** Each row was to weigh the same, and a rate is worked out over all of them. */
+  | { readonly code: "weighted" }
   | { readonly code: "ends" }
   /** Two times to compare, and no field that says when a row was. */
   | { readonly code: "no-dates"; readonly fields: readonly string[] }
@@ -41,6 +46,8 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 export interface CheckOptions extends MentionOptions {
   /** What was asked before in the same conversation: a figure or a name said there may be meant still. */
   readonly earlier?: readonly string[];
+  /** The ask that was answered last, which a change to it is made to. */
+  readonly last?: Ask;
 }
 
 /** Whether it is an ask over this data, whatever was asked. Apart from `checkAsk`, so that a page which only changes answers does not load the reading of questions. */
@@ -54,7 +61,8 @@ export function readAsk(value: unknown, { sheets }: Sheets): { readonly ok: true
   return ask && !problems.length ? { ok: true, ask, sheet } : { ok: false, problems };
 }
 export function checkAsk(value: unknown, sheets: Sheets, question?: string, options: CheckOptions = {}): Checked {
-  const read = readAsk(value, sheets);
+  if (isEdit(value) && !options.last) return { ok: false, problems: [{ code: "no-last" }] };
+  const read = readAsk(isEdit(value) ? editAsk(options.last!, value) : value, sheets);
   if (!read.ok) return read;
   const problems: AskProblem[] = [];
   if (question !== undefined) faithful(read.ask, read.sheet, question, options, problems);
@@ -117,8 +125,11 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
     const column = sheet.columns.find((x) => x.key === f) ?? { role: "measure" };
     const held = sheet.rows.map((r) => r[f]);
     const known = (x: unknown): unknown[] => {
-      const found = held.find((h) => h === x) ?? held.find((h) => !isAbsent(h) && String(h).trim().toLowerCase() === String(x).trim().toLowerCase());
-      if (x === null && !held.some(isAbsent)) return [null];
+      const found = held.find((h) => h === x);
+      // Written another way, it means each spelling there is.
+      const near = found === undefined && x !== null ? [...new Set(held.filter((h) => !isAbsent(h) && String(h).trim().toLowerCase() === String(x).trim().toLowerCase()))] : [];
+      if (near.length) return near;
+      if (x === null && !held.some((h) => isAbsent(h, column.role === "measure" || column.role === "time"))) return [null];
       if (found === undefined && x !== null && column.role !== "measure" && column.role !== "flag") return problems.push({ code: "no-value", field: f, value: x, values: [...new Set(held)].slice(0, 12) }), [];
       return [found ?? x];
     };
@@ -152,7 +163,8 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
     if (typeof x === "string") return field(x, at) ? { key: x } : undefined;
     if (isPlainObject(x) && "key" in x) return field(x["key"], at) ? { key: x["key"] } : undefined;
     const s = span(isPlainObject(x) && isPlainObject(x["span"]) ? x["span"] : x, at);
-    return s && { span: s, said: isPlainObject(x) && typeof x["said"] === "string" ? x["said"] : `${s.from} to ${s.to}` };
+    const on = isPlainObject(x) && x["on"] != null ? (field(x["on"], `${at}.on`) && sheet.columns.some((c) => c.key === x["on"] && c.role === "time") ? (x["on"] as string) : (bad(`${at}.on`), undefined)) : undefined;
+    return s && { span: s, said: isPlainObject(x) && typeof x["said"] === "string" ? x["said"] : `${s.from} to ${s.to}`, ...(on ? { on } : {}) };
   };
   const [from, to] = [end(v["from"], "from"), end(v["to"], "to")];
   if (want === "change" && (!from || !to)) bad(from ? "to" : "from");
@@ -167,11 +179,15 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   // Two times are compared over what lies in them, so a stretch that holds both says nothing more.
   const spans = want === "change" ? [from, to].flatMap((e) => (e && "span" in e ? [e] : [])) : [];
   const kept = where.filter((c) => {
-    if (!c.during || !spans.length) return true;
+    // About another date it narrows, and says something else.
+    const on = spans.find((e) => e.on)?.on ?? sheet.columns.find((x) => x.role === "time")?.key;
+    if (!c.during || !spans.length || c.field !== on) return true;
     const cut = spans.find((e) => e.span.from < c.during!.from || e.span.to > c.during!.to);
     if (cut) problems.push({ code: "cut", said: cut.said });
     return !!cut;
   });
+  // One figure has nothing to pick from. Whether it went up is in the answer.
+  if (having.length && !by) { if (want === "change") having.length = 0; else bad("having"); }
   const called = typeof v["called"] === "string" ? v["called"] : "";
   const plain = typeof of === "string" ? sheet.columns.find((c) => c.key === of) : undefined;
   if (plain && how !== "count" && how !== "distinct") {
@@ -216,7 +232,10 @@ function faithful(ask: Ask, sheet: Sheet, question: string, options: CheckOption
     const turned = conditions.some((c) => m.is.some((v) => v.field === c.field && (m.not ? c.is : c.not)?.some((x) => same(x, v.value)) && !(m.not ? c.not : c.is)?.length));
     if (turned && !(m.not === false && conditions.some((c) => c.not?.length))) problems.push({ code: "turned", said: m.said });
   }
-  const spoken = [...said.numbers, ...(options.earlier ?? []).flatMap((q) => mentions(q, sheet, options).numbers)];
+  // A rate over many rows is the rate of all of them. There is no way here to say the other one.
+  if (/\b(un-?weighted|equal(ly)? weight(ed)?|(simple|plain) (average|mean)|(average|mean) of (the |each )?(\p{L}+ )?(rates?|ratios?|percentages?))\b/iu.test(question) && typeof ask.of === "object" && "over" in ask.of) problems.push({ code: "weighted" });
+  // What stands in the answer on the page was said, or pressed.
+  const spoken = [...said.numbers, ...(options.earlier ?? []).flatMap((q) => mentions(q, sheet, options).numbers), ...(options.last ? [options.last.top ?? 1, ...[...(options.last.where ?? []), ...(options.last.having ?? [])].flatMap((c) => LIMITS.flatMap((k) => (c[k] === undefined ? [] : [c[k]!])))] : [])];
   const numbers = [...conditions, ...(ask.having ?? []), ...(ask.among?.having ?? [])].flatMap((c) => LIMITS.flatMap((k) => (c[k] === undefined ? [] : [c[k]!])));
   // Nothing is no figure: "any refund" is more than 0. Cents of dollars, and a share of a percentage, are the figure said.
   for (const n of numbers) if (n !== 0 && !spoken.some((x) => [1, 100, 0.01, 1000, 60, 3600, 0.001].some((k) => Math.abs(Math.abs(n) - Math.abs(x) * k) < 1e-9 * Math.max(1, Math.abs(n))))) problems.push({ code: "added", figure: n });
@@ -233,10 +252,18 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const doubts: string[] = [];
   const conditions = [...(ask.where ?? []), ...(ask.among?.where ?? [])];
   const again = "If the question means that, send exactly the same again.";
-  const said = [question, ...(options.earlier ?? [])].flatMap((q) => mentions(q, sheet, options).values.flatMap((m) => m.is.map((v) => String(v.value).toLowerCase())));
+  const said = [question, ...(options.earlier ?? [])].flatMap((q) => mentions(q, sheet, options).values.flatMap((m) => m.is.map((v) => String(v.value).toLowerCase()))).concat((options.last?.where ?? []).flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])].map((v) => String(v).toLowerCase())));
   const named = conditions.filter((c) => sheet.columns.some((x) => x.key === c.field && x.role === "name"));
   const unsaid = [...new Set(named.flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])]).filter((v): v is string => typeof v === "string" && !said.includes(v.toLowerCase())))];
   if (unsaid.length) doubts.push(`Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${unsaid.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${unsaid.length > 1 ? "them" : "it"} out.`);
+
+  const dates = sheet.columns.filter((c) => c.role === "time");
+  const chosen = [ask.from, ask.to].find((e) => e && "span" in e);
+  if (chosen && "span" in chosen && !chosen.on && dates.length > 1) doubts.push(`Each row has ${dates.length} dates: ${dates.map((c) => c.key).join(", ")}. This compares by "${dates[0]!.key}". For another, add "on": that field to "from" and "to". ${again}`);
+
+  // "Never bought B" is about all the rows of a customer. A condition sees one row at a time.
+  const whole = /\b(never|always|none of|not once|(?:where|whose|that|who|which|have|has|had) (?:every|all|only)|every (?:single )?\p{L}+ (?:has|have|had|is|are|was|were|met|passed|failed|exceeded|beat|did)|at least one)\b/iu.exec(question)?.[1];
+  if (whole && conditions.length) doubts.push(`The question says "${whole}". "where" looks at one row at a time: it finds customers with a row that is not B, and not customers with no row that is B. If that is not what was asked, and nothing else here can say it, answer {"stop":"missing","what":...}. ${again}`);
 
   const { rest, figures, went } = gistOf(question, sheet, options);
   const fieldsOf = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : partsOf(f).slice(1).flatMap((x) => fieldsOf(x as Figure)));
@@ -284,6 +311,8 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
 export function sayProblem(p: AskProblem): string {
   switch (p.code) {
     case "ends": return `"from" and "to" are only for "change". To compare two times or two fields, want "change". For one stretch of time, leave them out and put {"field": the date, "during": {"from", "to"}} in "where".`;
+    case "weighted": return `"over" gives one rate for all rows together. An average in which each row weighs the same cannot be worked out here: answer {"stop":"missing","what":"an average in which each row weighs the same"}.`;
+    case "no-last": return `There is no answer to change. Write the whole object, without "keep" and "drop".`;
     case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
     case "cut": return `"where" keeps a stretch of time that leaves out ${p.said}, which is one of the two ends. "from" and "to" are enough.`;
     case "misnamed": return `"called" says "${p.said}", and the figure is "${p.field}" as it stands. Work it out from two fields, as in {"minus":["paid","refund"]}, or call it what it is.`;
@@ -301,6 +330,6 @@ export function sayStop(s: Stop): string {
   switch (s.stop) {
     case "ambiguous": return `\u201c${s.about}\u201d can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
     case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
-    case "no-sum": return s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${s.field} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${s.field} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${s.field} is in more than one currency.` : `${s.field} puts together figures in different units.`;
+    case "no-sum": return s.why === "repeated" ? `${s.field} belongs to a whole ${s.per?.replace(/_?(id|no|number|code)$/i, "").replace(/_/g, " ") || "group"} and stands again on each of its rows, so it cannot be split or put together with a figure of one row.` : s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${s.field} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${s.field} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${s.field} is in more than one currency.` : `${s.field} puts together figures in different units.`;
   }
 }

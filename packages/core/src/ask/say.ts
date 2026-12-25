@@ -106,6 +106,7 @@ export function title(ask: Ask, sheet: Sheet): string {
   return `${base}${each && ask.want !== "rows" ? ` by ${each}` : ""}`;
 }
 
+const an = (w: string): string => `${/^[aeiou]/i.test(w) ? "an" : "a"} ${w}`;
 const nameOf = (i: Item): string => formatPoint(i.name);
 /** "in Oct 2026", "on Oct 3, 2026" */
 const when = (i: Item): string => `${whenOf(i.name)?.grain === "day" ? "on" : "in"} ${nameOf(i)}`;
@@ -122,14 +123,20 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const rows = rowsIn(ask, sheet);
   const ends = [ask.from, ask.to].flatMap((e) => (e && "span" in e ? [{ said: e.said, name: sayTime(e.span) }] : []));
   const gaps = found.unknown.length ? ` ${listed(found.unknown.map((u) => formatPoint(u)))} ${found.unknown.length === 1 ? "has" : "have"} no figure${found.value === null ? ", so the total is not known" : ""}.` : "";
-  const partial = sheet.partial ? ` These are the ${sheet.rows.length} ${rows} that came. There are more.` : "";
+  const partial = sheet.partial ? ` These are the ${sheet.rows.length} ${rows} that came. There may be more.` : "";
   const cut = (found.short ?? []).map((s) => {
     const value = ask.want === "trend" ? items.find((i) => i.name === s.name)?.value : undefined;
     const span = whenOf(s.name);
     const name = span ? sayTime(span) : (ends.find((e) => e.said === s.name)?.name ?? String(s.name));
     return ` ${name} counts only ${s.since ? `from ${formatPoint(s.since)}` : ""}${s.since && s.until ? " " : ""}${s.until ? `up to ${formatPoint(s.until)}` : ""}${value == null ? "" : `: ${say(value)}`}.`;
   }).join("");
-  const end = (s: string) => `${s}${cut}${gaps}${partial}`;
+  const per = typeof ask.of === "string" && !counting && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? sheet.columns.find((c) => c.key === ask.of)?.once : undefined;
+  const once = per ? ` ${figureLabel(ask.of, sheet)} stands on each row of ${an(lower(figureLabel(per, sheet).replace(/ (id|no|number|code|ref)$/i, "")))}, and is counted once for each.` : "";
+  const nameless = found.nameless ? ` ${found.nameless === 1 ? "One row has" : `${formatNumber(found.nameless)} rows have`} no ${lower(figureLabel(ask.by, sheet))}${found.value != null && ask.how === "sum" && !ask.having?.length ? ", and that is in the total only" : ""}.` : "";
+  const scope0 = sheet.scope?.length ? ` The data was looked up for ${listed(sheet.scope.map((x) => `${lower(x.label)} ${x.value}`), 6)}, and holds nothing else.` : "";
+  const end = (s: string) => `${s}${cut}${gaps}${once}${nameless}${partial}${scope0}`;
+  /** With a figure missing, the highest is only the highest of those there are. */
+  const of = found.unknown.length ? "Of what is known, " : "";
   const moved = (v: number) => (v > 0 ? "up" : v < 0 ? "down" : "unchanged");
   // A percentage of a loss, or a fall of more than all of it, says nothing.
   const isPart = (i: { before?: number | null; value?: number | null }) => !!i.value && !!i.before && i.before > 0 && i.before + i.value >= 0;
@@ -142,13 +149,17 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
     const total = found.value === null || found.value === undefined || ask.having?.length ? "" : `${counting || (ask.how !== "sum" && !("key" in (ask.from ?? {}))) ? title({ ...ask, want: "value", by: undefined, grain: undefined } as unknown as Ask, sheet) : ask.of && typeof ask.of === "string" && !("key" in (ask.from ?? {})) ? labelIn(ask, sheet) : ask.how === "sum" ? "The total" : `The ${HOW[ask.how].toLowerCase()}`}${scope} is ${found.value === 0 ? "unchanged" : `${moved(found.value)} ${say(Math.abs(found.value))}${percent(found)}`}, from ${say(found.before!)} to ${say(found.after!)}.`;
     const most = (way: 1 | -1): string | undefined => {
       const those = known.filter((i) => i.value! * way > 0);
-      const by = Math.max(...those.map((i) => i.value! * way));
-      const tie = those.filter((i) => i.value! * way === by);
+      // Asked by how much of itself each moved, the one that did most is another one.
+      const size = (i: Item) => (ask.rankBy === "percent" ? (isPart(i) ? (i.value! / i.before!) * way : -1) : i.value! * way);
+      const far = Math.max(...those.map(size));
+      const tie = those.filter((i) => size(i) === far);
+      const by = tie.length ? tie[0]!.value! * way : 0;
+      if (ask.rankBy === "percent") return tie.length && far > 0 ? `${listed(tie.map(nameOf))} ${way > 0 ? "rose" : "fell"}${those.length > tie.length ? " the most for its size," : ""} by ${formatNumber(Math.round(far * 1000) / 10, "%")}${tie.length > 1 ? " each" : ` (${way > 0 ? "+" : "−"}${say(by)})`}` : undefined;
       if (!tie.length) return undefined;
       const verb = way > 0 ? "rose" : "fell";
       return tie.length > 1 ? `${listed(tie.map(nameOf))} ${verb}${those.length > tie.length ? " the most, each" : ""} by ${say(by)}${those.length > tie.length ? "" : " each"}` : `${nameOf(tie[0]!)} ${verb}${those.length > 1 ? " the most," : ""} by ${say(by)}${percent(tie[0]!)}`;
     };
-    const parts = [most(1), most(-1)].filter(Boolean);
+    const parts = [most(1), most(-1)].filter(Boolean).map((x) => (x!.includes(" the most") ? `${of}${x}` : x));
     if (!total && !parts.length) return end(items.length && !known.length ? "What changed is not known." : found.unknown.length ? "Nothing changed in what is known." : "Nothing changed.");
     return end(`${total}${parts.length ? `${total ? " " : ""}${parts.join(". ")}.` : ""}`);
   }
@@ -165,7 +176,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
     const flat = a.value === b.value;
     const same = flat && over.every((i) => i.value === a.value);
     if (same) return end(`${what}${scope} was ${say(a.value!)} each time, from ${nameOf(a)} to ${nameOf(b)}.`);
-    return end(`${what}${scope} ${flat ? `was ${say(a.value!)} both ${when(a)} and ${when(b)}` : `went from ${say(a.value!)} ${when(a)} to ${say(b.value!)} ${when(b)}`}.${high !== b.value && high !== a.value ? ` The highest was ${say(high)}, ${when(at[0]!)}${at.length > 1 ? ` and ${at.length - 1} more` : ""}.` : ""}${flat && high === a.value ? ` The lowest was ${say(low.value!)}, ${when(low)}.` : ""}`);
+    return end(`${what}${scope} ${flat ? `was ${say(a.value!)} both ${when(a)} and ${when(b)}` : `went from ${say(a.value!)} ${when(a)} to ${say(b.value!)} ${when(b)}`}.${high !== b.value && high !== a.value ? ` ${of ? "Of what is known, the" : "The"} highest was ${say(high)}, ${when(at[0]!)}${at.length > 1 ? ` and ${at.length - 1} more` : ""}.` : ""}${flat && high === a.value ? ` ${of ? "Of what is known, the" : "The"} lowest was ${say(low.value!)}, ${when(low)}.` : ""}`);
   }
   if (found.mixed) return end(`${what}${scope}: ${known.map((i) => formatNumber(i.value!, /^[A-Z]{3}$/.test(String(i.name)) ? String(i.name) : undefined)).join(", ")}. They are in different currencies, so they are not added up.`);
   const [first, second] = ask.order ? known : [...known].sort((a, b) => b.value! - a.value!);
@@ -175,7 +186,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const tied = tie.length > 1;
   const lead = ask.want === "share" && first.share != null && !tied ? `${nameOf(first)} is ${formatNumber(Math.round(first.share * 1000) / 10, "%")} of the total` : items.length === 1 ? (ask.top === 1 && ask.order ? `${nameOf(first)} is ${least ? "lowest" : "highest"}, at ${say(first.value!)}` : `${nameOf(first)}: ${say(first.value!)}`) : tied ? (tie.length === items.length && tie.length === found.of ? `${tie.length === 2 ? "Both" : `All ${tie.length}`} are the same, at ${say(first.value!)}` : `${listed(tie.map(nameOf))} are ${least ? "lowest" : "highest"}, each at ${say(first.value!)}`) : `${nameOf(first)} is ${least ? "lowest" : "highest"} at ${say(first.value!)}${second ? `, then ${nameOf(second)} at ${say(second.value!)}` : ""}`;
   const whole = found.value !== null && found.value !== undefined && !ask.having?.length && ask.how === "sum" && items.length === found.of && items.length > 1 ? ` All together: ${say(found.value)}.` : "";
-  return end(`${tied && items.length === 1 ? "Among others, " : ""}${lead}.${whole}`);
+  return end(`${of && known.length > 1 && !(ask.want === "share" && first.share != null) ? of : ""}${tied && items.length === 1 ? (of && known.length > 1 ? "among others, " : "Among others, ") : ""}${lead}.${whole}`);
 }
 export const beforeOf = (span: Span): Span | undefined => {
   for (const g of ["day", "week", "month", "quarter", "year"] as const) {

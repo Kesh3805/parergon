@@ -29,6 +29,8 @@ export interface Column {
   readonly unit?: string;
   /** The end of a comparison this column holds, when its name says so. */
   readonly period?: Period;
+  /** The figure belongs to one of these, and stands again on each of its rows: an order's total on every line of the order. */
+  readonly once?: string;
   /** What the app says it means. */
   readonly about?: string;
   /** What is left of the name without the period: two columns with the same one are one figure at two times. */
@@ -50,6 +52,8 @@ export interface Sheet {
   readonly at: readonly number[];
   /** There are more rows than came. */
   readonly partial: boolean;
+  /** What the tool was asked for. Rows it left out are not here, whatever the ask says. */
+  readonly scope?: readonly { readonly label: string; readonly value: string }[];
   /** Today, when it was said. A month that is not over holds less than a month. */
   readonly today?: string;
 }
@@ -95,9 +99,11 @@ export function figure(v: unknown): number | undefined {
   if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
   if (typeof v !== "string") return undefined;
   const s = v.trim().replace(/^[($€£₹¥]+\s*/, (m) => (m.includes("(") ? "-" : "")).replace(/\)$/, "");
-  return /^-?(\d+|\d{1,3}(,\d{2,3})+)(\.\d+)?\s*%?$/.test(s) ? Number(s.replace(/[,%\s]/g, "")) : undefined;
+  // "12,50" is twelve and a half in half the world, and is not read as 1250. "12,34,567" is how India writes it.
+  return /^-?(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?\s*%?$/.test(s) ? Number(s.replace(/[,%\s]/g, "")) : undefined;
 }
-const absent = (v: unknown) => v === null || v === undefined || (typeof v === "string" && /^(|n\/?a|null|none|-|–|—|unknown|pending|tbd)$/i.test(v.trim()));
+/** Nothing there. Where a figure or a date belongs, "pending" is nothing too; in a list of statuses it is a status. */
+const absent = (v: unknown, measured = false) => v === null || v === undefined || (typeof v === "string" && (/^(|n\/?a|null|none|-|–|—)$/i.test(v.trim()) || (measured && /^(unknown|pending|tbd)$/i.test(v.trim()))));
 export const isAbsent = absent;
 
 const currencyKey = (key: string) => /(^|_)(ccy|cur)$/i.test(key) || /^(iso)?currency(code)?$/.test(stems(key).join("")) || stems(key).at(-1) === "currency";
@@ -162,7 +168,9 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
   return keys.map((key): Column => {
     const note = descriptor.fields?.[key] || undefined;
     const said = Object.hasOwn(measures, key) ? measures[key]! : undefined;
-    const values = rows.map((r) => r[key]).filter((v) => !absent(v));
+    const there = rows.map((r) => r[key]).filter((v) => !absent(v));
+    const some = there.filter((v) => !absent(v, true));
+    const values = some.length ? some : there;
     const label = said?.label ?? note?.label ?? humanize(degreesIn(key) ? key.slice(0, -2) : key);
     const words = stems(key);
     const base = { key, label, ...(said?.about ? { about: said.about } : {}), stems: [...words.filter((w) => !CODES.has(w) && !MINOR.has(w)), ...(said?.also ?? []).flatMap(stems)] };
@@ -191,6 +199,45 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
   });
 }
 
+/** Things that have lines, as an order does. Stems. */
+const DEALS = new Set("order invoice booking cart basket shipment purchase transaction receipt quote bill payment".split(" ").flatMap(stems));
+const WHOLE = set("total grand subtotal sum amount");
+/** Marks a figure that stands on every row of the thing it belongs to: added up as it is, an order of three lines counts three times. */
+function repeated(columns: Column[], rows: readonly Row[]): Column[] {
+  const keys = columns.filter((c) => c.role === "id" || c.role === "name");
+  const groups = new Map(keys.map((k) => { const of = new Map<string, Row[]>(); for (const r of rows) if (!isAbsent(r[k.key])) { const name = String(r[k.key]); const g = of.get(name); if (g) g.push(r); else of.set(name, [r]); } return [k.key, [...of.values()].filter((g) => g.length > 1)] as const; }));
+  const one = (g: readonly Row[], key: string) => g.every((r) => r[key] === g[0]![key]);
+  return columns.map((c) => {
+    if (c.role !== "measure" || c.adds === "rate") return c;
+    const words = stems(c.key);
+    const per = keys.find((k) => {
+      const own = stems(k.key).filter((w) => !["id", "no", "number", "code", "ref", "key", "name"].includes(w));
+      const named = own.length > 0 && own.every((w) => words.includes(w)) && words.length > own.length;
+      const total = k.role === "id" && words.every((w) => WHOLE.has(w)) && words.includes("total");
+      const again = groups.get(k.key)!;
+      const sure = k.role === "id" || own.some((w) => DEALS.has(w));
+      if (!(named && again.length >= (sure ? 1 : 2)) && !(total && again.length > 1)) return false;
+      // The same figure on another day is another figure.
+      return again.every((g) => one(g, c.key) && columns.every((x) => x.role !== "time" || one(g, x.key)) && columns.some((x) => x !== c && !one(g, x.key)));
+    });
+    return per ? { ...c, once: per.key } : c;
+  });
+}
+
+/** What a lookup was narrowed to, in words, and how many rows it was allowed. */
+function scopeOf(input: unknown): { readonly scope: readonly { readonly label: string; readonly value: string }[]; readonly most?: number } {
+  if (!isPlainObject(input)) return { scope: [] };
+  let most: number | undefined;
+  const scope = Object.entries(input).flatMap(([k, v]) => {
+    if (/^(limit|top|take|first|count|(page|batch)_?size|per_?page|max_?(rows|results|items|records)?)$/i.test(k)) { if (typeof v === "number" && v > 0) most = v; return []; }
+    if (/^(page|offset|cursor|skip|after|before_?cursor|sort|sort_?by|order|order_?by|direction|fields|select|columns|include|format)$/i.test(k)) return [];
+    const said = (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string" || typeof x === "number" || typeof x === "boolean").map((x) => (typeof x === "boolean" ? (x ? "yes" : "no") : String(x).trim()));
+    // A whole query or a paragraph is no name for what was left out.
+    return said.length && said.length <= 6 && said.every((x) => x && x.length <= 40 && !/[<>{}\n]/.test(x)) ? [{ label: humanize(k), value: said.join(", ") }] : [];
+  });
+  return { scope, ...(most !== undefined ? { most } : {}) };
+}
+
 /** Whether something around the rows says that amounts are in hundredths: `"unit": "cents"`. */
 function inCents(data: unknown, at: readonly string[]): boolean {
   let v: unknown = data;
@@ -202,7 +249,8 @@ function inCents(data: unknown, at: readonly string[]): boolean {
 }
 
 /** Opens a result as `readResult` does, and says what its columns are. */
-export function sheetsOf(result: unknown, options: ReadOptions & { readonly measures?: Measures; readonly today?: string | undefined } = {}): Sheets {
+export function sheetsOf(result: unknown, options: ReadOptions & { readonly measures?: Measures; readonly today?: string | undefined; /** What the tool that gave the result was called with. */ readonly input?: unknown } = {}): Sheets {
+  const { scope, most } = scopeOf(options.input);
   const { data, descriptors } = readResult(result, options);
   const sheets: Sheet[] = [];
   const facts: Fact[] = [];
@@ -225,7 +273,7 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
     if (Array.isArray(value)) {
       const all = value.filter(isPlainObject) as Row[];
       if (all.length !== value.length || !all.length) continue;
-      const columns = columnsOf(all, d, outer(at.tokens), options.measures ?? {}, inCents(data, at.tokens));
+      const columns = repeated(columnsOf(all, d, outer(at.tokens), options.measures ?? {}, inCents(data, at.tokens)), all);
       const names = columns.filter((c) => c.role === "name");
       const figures = columns.filter((c) => c.role === "measure" && c.adds !== "rate");
       // Every figure it has is what the others come to. One that is near by chance leaves the rest far off.
@@ -238,8 +286,8 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
       for (const c of columns) if ((c.role === "id" || c.role === "name") && (c.key === d.key || columns[0] === c)) for (const w of c.stems) if (!["id", "name", "number", "code", "titl", "key", "label"].includes(w)) nouns.add(w);
       const holder = at.tokens.length ? resolvePointer(data, d.path.slice(0, d.path.lastIndexOf("/"))) : undefined;
       const beside = holder?.state === "present" && isPlainObject(holder.value) ? (holder.value as Row) : {};
-      const partial = Object.entries(beside).some(([k, v]) => (v === true && /^has_?(more|next)/i.test(k)) || (typeof v === "number" && /^(total|total_?(count|results|items|records)|count)$/i.test(k) && v > all.length && v < 1e7));
-      sheets.push({ path: d.path, /* A list with no name has a label made from its fields, "Trips by city", which names no rows. */ label: (at.tokens.length && !NAMELESS.test(at.tokens.at(-1)!) ? d.label : undefined) ?? "Results", nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(options.today ? { today: options.today } : {}) });
+      const partial = (most !== undefined && all.length >= most) || Object.entries(beside).some(([k, v]) => (v === true && /^has_?(more|next)/i.test(k)) || (typeof v === "number" && /^(total|total_?(count|results|items|records)|count)$/i.test(k) && v > all.length && v < 1e7));
+      sheets.push({ path: d.path, /* A list with no name has a label made from its fields, "Trips by city", which names no rows. */ label: (at.tokens.length && !NAMELESS.test(at.tokens.at(-1)!) ? d.label : undefined) ?? "Results", nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(scope.length ? { scope } : {}), ...(options.today ? { today: options.today } : {}) });
     } else if (d.kind === "metric") {
       const key = at.tokens.at(-1) ?? "result";
       const [column] = columnsOf([{ [key]: value }], d, outer(at.tokens), options.measures ?? {});

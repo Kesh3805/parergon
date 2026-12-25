@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askPrompt, ASK_RULES, checkAsk, createDesk, createTalk, run, sheetsOf, type Found, type Turn } from "../src/ask/index.js";
+import { openAnswer, askPrompt, ASK_RULES, checkAsk, createDesk, createTalk, run, sheetsOf, type Found, type Turn } from "../src/ask/index.js";
 import { timeOf } from "../src/ask/time.js";
 import { createRegistry } from "../src/registry/index.js";
 import { standardDefinitions } from "../src/catalog/definitions.js";
@@ -408,5 +408,122 @@ describe("a sentence claims no more than its figures do", () => {
     expect(says(at(9, 3, 9), trend)).toContain("The lowest was 3, in Feb 2026.");
     const span = (m: number) => ({ from: `2026-0${m}-01`, to: `2026-0${m}-28` });
     expect(says([...at(1, 1), { day: "2026-02-11", paid: 1 }], { want: "change", how: "count", from: span(1), to: span(2) })).toContain("Number of rows is up 1 (+100%), from 1 to 2.");
+  });
+});
+
+/** Found by GPT-6.3 Astra, reading the code for answers that are sure and wrong. */
+describe("is not sure of what is wrong", () => {
+  const ask = (rows: object[], a: object, question?: string) => {
+    const sheets = sheetsOf({ rows } as never);
+    const c = checkAsk({ over: "/rows", ...a }, sheets, question);
+    if (!c.ok) return { refused: c.problems.map((p) => p.code), doubts: [], found: undefined, text: "" };
+    const t = createTalk({ rows } as never).follow("", c.ask);
+    return { refused: [], doubts: c.doubts, found: t.ok ? t.found : undefined, text: t.message.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ") };
+  };
+  it("a status called pending is a status, and a figure that is pending is none", () => {
+    expect(ask(["Pending", "Open", "Closed"].map((status, n) => ({ n, status })), { want: "value", how: "distinct", of: "status" }).found?.value).toBe(3);
+    expect(ask([{ team: "A", paid: 5 }, { team: "B", paid: "pending" }], { want: "value", how: "sum", of: "paid" }).found?.value).toBeNull();
+    expect(ask([{ team: "A", paid: 5 }, { team: "B", paid: "pending" }], { want: "value", how: "avg", of: "paid", where: [{ field: "paid", not: [null] }] }).found?.value).toBe(5);
+  });
+  it("who rose the most, by how much of itself", () => {
+    const text = ask([{ team: "Red", plan: 100, actual: 150 }, { team: "Blue", plan: 10, actual: 20 }], { want: "change", how: "sum", from: { key: "plan" }, to: { key: "actual" }, by: "team", rankBy: "percent" }).text;
+    expect(text).toContain("Blue rose the most for its size, by 100%");
+  });
+  it("an average in which each row weighs the same", () => {
+    expect(ask([{ clicks: 1, impressions: 2 }, { clicks: 1, impressions: 8 }], { want: "value", how: "avg", of: { over: ["clicks", "impressions"] } }, "What is the unweighted average of clicks per impression?").refused).toEqual(["weighted"]);
+  });
+  it("a comma that is a decimal point", () => {
+    expect(ask([{ day: 1, amount: "12,50" }, { day: 2, amount: "7,25" }], { want: "value", how: "sum", of: "amount" }).found?.value ?? null).toBeNull();
+    expect(ask([{ day: 1, amount: "12,34,567" }, { day: 2, amount: "1,000.50" }], { want: "value", how: "sum", of: "amount" }).found?.value).toBe(1235567.5);
+  });
+  it("the days of the month that was found", () => {
+    const rows = [{ date: "2025-01-05", buyer: "Ada", revenue: 60 }, { date: "2025-01-19", buyer: "Ben", revenue: 50 }, { date: "2025-02-08", buyer: "Cara", revenue: 80 }];
+    expect(ask(rows, { want: "value", how: "distinct", of: "buyer", among: { want: "rank", by: "date", grain: "month", of: "revenue", top: 1 } }).found?.value).toBe(2);
+  });
+  it("two codes that differ in a capital", () => {
+    const rows = [{ sku: "Ax7", units: 3 }, { sku: "AX7", units: 8 }];
+    expect(ask(rows, { want: "rank", how: "sum", of: "units", by: "sku" }).found?.items?.map((i) => [i.name, i.value])).toEqual([["AX7", 8], ["Ax7", 3]]);
+    expect(ask(rows, { want: "value", how: "sum", of: "units", where: [{ field: "sku", is: ["ax7"] }] }).found?.value).toBe(11);
+    expect(ask(rows, { want: "value", how: "sum", of: "units", where: [{ field: "sku", is: ["AX7"] }] }).found?.value).toBe(8);
+  });
+  it("one figure that went up", () => {
+    expect(ask([{ plan: 100, actual: 125 }], { want: "change", how: "sum", from: { key: "plan" }, to: { key: "actual" }, having: [{ on: "change", above: 0 }] }).text).toContain("up 25 (+25%)");
+  });
+  it("how many different ones at each end", () => {
+    expect(ask([{ n: 1, old_owner: "Ada", new_owner: "Ben" }, { n: 2, old_owner: "Ada", new_owner: "Cara" }], { want: "change", how: "distinct", from: { key: "old_owner" }, to: { key: "new_owner" } }).found).toMatchObject({ before: 1, after: 2 });
+  });
+  it("a second date narrows, and the first compares", () => {
+    const rows = [{ ordered_at: "2025-01-01", shipped_at: "2025-01-01", units: 2 }, { ordered_at: "2025-01-02", shipped_at: "2025-01-02", units: 4 }, { ordered_at: "2025-01-02", shipped_at: "2025-01-03", units: 9 }];
+    const day = (d: number, on?: string) => ({ from: `2025-01-0${d}`, to: `2025-01-0${d}`, ...(on ? { on } : {}) });
+    const a = { want: "change", how: "sum", of: "units", from: day(1), to: day(2) };
+    expect(ask(rows, { ...a, where: [{ field: "shipped_at", during: { from: "2025-01-01", to: "2025-01-02" } }] }).found?.value).toBe(2);
+    expect(ask(rows, { ...a, from: day(2, "shipped_at"), to: day(3, "shipped_at") }).found?.value).toBe(5);
+    expect(ask(rows, a, "Units on Jan 1 against Jan 2").doubts.join()).toContain("2 dates");
+  });
+  it("an order's total on each of its lines", () => {
+    const rows = [{ order: "A", item: "Keyboard", order_total: 100 }, { order: "A", item: "Mouse", order_total: 100 }, { order: "B", item: "Monitor", order_total: 200 }];
+    const total = ask(rows, { want: "value", how: "sum", of: "order_total" });
+    expect(total.found?.value).toBe(300);
+    expect(total.text).toContain("counted once for each");
+    expect(ask(rows, { want: "rank", how: "sum", of: "order_total", by: "item" }).text).toContain("cannot be split");
+    // The same figure in two months is two figures.
+    expect(ask([{ service: "A", month: "2025-01", service_cost: 5 }, { service: "A", month: "2025-02", service_cost: 5 }], { want: "value", how: "sum", of: "service_cost" }).found?.value).toBe(10);
+  });
+  it("the highest, with one that is not known", () => {
+    const text = ask([{ product: "A", revenue: 500 }, { product: "B", revenue: 450 }, { product: "C", revenue: null }], { want: "rank", how: "sum", of: "revenue", by: "product" }).text;
+    expect(text).toMatch(/^Of what is known, A is highest at .*500/);
+    expect(text).toContain("C has no figure");
+  });
+  it("what somebody never did", () => {
+    const rows = [{ customer: "Ada", product: "A" }, { customer: "Ada", product: "B" }, { customer: "Ben", product: "A" }];
+    expect(ask(rows, { want: "rank", how: "count", by: "customer", where: [{ field: "product", is: ["A"] }, { field: "product", not: ["B"] }] }, "Which customers bought A but never bought B?").doubts.join()).toContain('"never"');
+  });
+  it("rows that were never looked up", () => {
+    const desk = createDesk({ questions: ["How much was paid?"] });
+    const told = desk.shows("orders")({ toolCallId: "c", input: { country: "India", limit: 2 }, output: { orders: [{ id: 1, team: "A", paid: 5 }, { id: 2, team: "B", paid: 6 }] } });
+    expect(told.value).toContain("looked up for Country: India");
+    const a = desk.tool.execute({ over: "/orders/orders", want: "value", how: "sum", of: "paid" });
+    if (!a.ok) throw new Error(JSON.stringify(a));
+    expect(a.text).toContain("The data was looked up for country India, and holds nothing else.");
+    expect(a.text).toContain("There may be more.");
+    const open = openAnswer(a, { orders: [{ id: 1, team: "A", paid: 5 }, { id: 2, team: "B", paid: 6 }] });
+    expect(JSON.stringify(open?.turn.message)).toContain("country India");
+  });
+});
+
+describe("a change to the last answer", () => {
+  const rows = { orders: [["Spain", "app", 10], ["Spain", "web", 20], ["Italy", "app", 30], ["Italy", "web", 40], ["France", "web", 50]].map(([market, channel, paid], n) => ({ id: n + 1, market, channel, paid })) };
+  const sheets = sheetsOf(rows as never);
+  const last = checkAsk({ over: "/orders", want: "rank", how: "sum", of: "paid", by: "market", top: 2, where: [{ field: "channel", is: ["web"] }, { field: "paid", above: 15 }] }, sheets);
+  if (!last.ok) throw new Error();
+  const edit = (said: object, question?: string) => { const c = checkAsk(said, sheets, question, { last: last.ask, earlier: ["Top 2 markets on the web over 15"] }); return c.ok ? c.ask : c.problems; };
+  it("keeps all that was not said", () => {
+    expect(edit({ keep: true, top: 3 }, "Make that 3")).toEqual({ ...last.ask, top: 3 });
+    expect(edit({ keep: true, where: [{ field: "channel", is: ["app"] }] })).toMatchObject({ top: 2, where: [{ field: "paid", above: 15 }, { field: "channel", is: ["app"] }] });
+  });
+  it("is the ask that a press on the same part gives", () => {
+    const turn = createTalk(rows).follow("", last.ask);
+    if (!turn.ok) throw new Error();
+    expect(turn.parts).toHaveLength(3);
+    expect(edit({ keep: true, drop: ["channel"] })).toEqual(turn.parts[0]!.without);
+    expect(edit({ keep: true, drop: ["paid"] })).toEqual(turn.parts[1]!.without);
+    expect(edit({ keep: true, drop: ["top"] })).toEqual(turn.parts[2]!.without);
+  });
+  it("leaves behind what the new question has no use for", () => {
+    expect(edit({ keep: true, want: "value", drop: ["where"] })).toEqual({ over: "/orders", want: "value", how: "sum", of: "paid" });
+    expect(edit({ keep: true, by: "channel", drop: ["where", "top"] })).toMatchObject({ want: "rank", by: "channel" });
+  });
+  it("needs an answer to change", () => expect(checkAsk({ keep: true, top: 3 }, sheets)).toMatchObject({ ok: false, problems: [{ code: "no-last" }] }));
+  it("works through a desk, on the answer the person is looking at", () => {
+    const before = createDesk({ questions: ["Paid by market on the web"] });
+    before.shows("orders")({ toolCallId: "c1", output: rows });
+    const first = before.tool.execute({ over: "/orders/orders", want: "rank", how: "sum", of: "paid", by: "market", where: [{ field: "channel", is: ["web"] }] });
+    if (!first.ok) throw new Error(JSON.stringify(first));
+    const desk = createDesk({ questions: ["Paid by market on the web", "Leave out Spain"] });
+    desk.shows("orders")({ toolCallId: "c1", output: rows });
+    desk.tool.toModelOutput({ output: { ...first, now: { ...first.ask, where: [{ field: "channel", is: ["app"] }] } } });
+    const next = desk.tool.execute({ keep: true, where: [{ field: "market", not: ["Spain"] }] });
+    if (!next.ok) throw new Error(JSON.stringify(next));
+    expect(next.ask.where).toEqual([{ field: "channel", is: ["app"] }, { field: "market", not: ["Spain"] }]);
   });
 });

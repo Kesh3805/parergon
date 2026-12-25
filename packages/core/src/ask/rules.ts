@@ -13,7 +13,7 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
   "grain": "day" | "week" | "month" | "quarter" | "year", only to put dates together,
   "where": [ { "field": f, and one of "is": [values], "not": [values], "above": n, "below": n, "atLeast": n, "atMost": n, "during": {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, "outside": the same, "than": {"field": g, "is": "more"|"less"|"same"} } ]. "field" may be worked out as "of" may. A missing value is null: {"is":[null]}. A row that does not hold the field makes the answer unknown: when the question leaves such rows out, say {"not":[null]},
   "having": [ { "on": "value" | "change" | "percent" | "count" | "before", and "above", "below", "atLeast" or "atMost": n } ]: a condition on the figures after they are put together,
-  "from", "to": for change: both are needed. {"key": field} when the two ends are two fields, else each a stretch of time {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"},
+  "from", "to": for change: both are needed. {"key": field} when the two ends are two fields, else each a stretch of time {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, with "on": the date field when there is more than one,
   "rankBy": "percent" to order a change by how much of itself it moved,
   "order": "desc" | "asc", "top": n, when the question asks for an order or for the first few. "Which is the highest" is top 1,
   "tally": true to answer with how many things "by" lists, as in "how many teams spent over 500",
@@ -29,7 +29,7 @@ const MOST = 14;
 function sayColumn(sheet: Sheet, key: string): string {
   const c = sheet.columns.find((x) => x.key === key)!;
   const held = [...new Set(sheet.rows.map((r) => r[key]))];
-  const what = c.role === "measure" ? `figure${c.unit ? `, ${c.unit.endsWith("/100") ? `hundredths${c.unit === "/100" ? "" : ` of ${c.unit.slice(0, -4)}`}` : c.unit}` : ""}${c.adds === "rate" ? ", never added up" : c.adds === "level" ? ", never added up over time" : ""}` : c.role === "time" ? "date" : c.role;
+  const what = c.role === "measure" ? `figure${c.unit ? `, ${c.unit.endsWith("/100") ? `hundredths${c.unit === "/100" ? "" : ` of ${c.unit.slice(0, -4)}`}` : c.unit}` : ""}${c.once ? `, one for each ${JSON.stringify(c.once)} and counted once for it, so never by or narrowed by what differs within one` : c.adds === "rate" ? ", never added up" : c.adds === "level" ? ", never added up over time" : ""}` : c.role === "time" ? "date" : c.role;
   const some = held.slice(0, c.role === "measure" ? 3 : c.role === "text" || c.role === "id" ? 4 : MOST);
   return `- ${JSON.stringify(key)}: ${what}. ${c.role === "measure" || held.length > some.length ? "Such as " : ""}${some.map((v) => JSON.stringify(v)).join(", ")}${sheet.rows.some((r) => r[key] === null || r[key] === undefined) && !some.includes(null) ? ", and some are null" : ""}${c.about ? `. ${c.about}` : ""}`;
 }
@@ -42,7 +42,13 @@ export interface Earlier {
   /** The things it listed, without their figures. */
   readonly names?: readonly unknown[];
 }
-export const FOLLOW_RULES = `What was asked before is below, the oldest first, each with the object that answered it. Write the whole object for the new question, not a change to an old one. Keep from before only what the new question still means: "exclude marketing" keeps the rest, "bring it back" takes that away again, "how many in total" drops what narrowed it, "compare with the month before" keeps the grouping and wants "change", and a new subject keeps nothing. Words that tell you what to do with an answer ("exclude", "only", "combined", "the other way round") are about the answer before, and not ambiguous. "Those same five" are the things listed then: name them in a condition.`;
+export const FOLLOW_RULES = `What was asked before is below, the oldest first, each with the object that answered it. When the new question leans on the answer before it, write only what is different, with "keep": true. All you do not write stays as it was:
+- "make that ten": {"keep":true,"top":10}
+- "exclude marketing": {"keep":true,"where":[{"field":"team","not":["Marketing"]}]}. A condition takes the place of the one on the same field.
+- "bring it back": {"keep":true,"drop":["team"]}. "drop" names fields to stop narrowing by, or parts of the object such as "top", "by" or "having".
+- "by region instead": {"keep":true,"by":"region"}
+- "compare with the month before": {"keep":true,"want":"change","from":...,"to":...}
+Drop also what the new question no longer means: "how many in total" drops what narrowed it. When the question has a new subject, or goes back to an answer before the last, write a whole object without "keep". Words that tell you what to do with an answer ("exclude", "only", "combined", "the other way round") are about the answer before, and not ambiguous. "Those same five" are the things listed then: name them in a condition.`;
 const sayEarlier = (e: Earlier, i: number) => `${i + 1}. ${e.question}\n${JSON.stringify(e.ask)}${e.names?.length ? `\nIt listed, in order: ${e.names.slice(0, 12).map((n) => JSON.stringify(n)).join(", ")}${e.names.length > 12 ? ` and ${e.names.length - 12} more` : ""}` : ""}`;
 
 /** The data as a model needs to see it to write an ask: fields, and some of what they hold. */

@@ -116,7 +116,7 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
         const said = parse(await options.say({ rules: ASK_RULES, prompt }));
         const stop = stopIn(said);
         if (stop) return held(question, stop);
-        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question) });
+        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
         const meant = checked.ok ? JSON.stringify(checked.ask) : "";
         // With no try left, the narrowing is shown beside the answer, where a person can take it away.
         if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet);

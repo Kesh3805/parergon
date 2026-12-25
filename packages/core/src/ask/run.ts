@@ -3,7 +3,7 @@
  * figures, then order, then the first few. What is not known is never taken as 0, and is named.
  */
 import type { Ask, Calc, Condition, End, Figure, Having, How, Stop } from "./ask.js";
-import { figure, isAbsent, type Column, type Row, type Sheet } from "./sheet.js";
+import { figure, isAbsent as absent, isAbsent, type Column, type Row, type Sheet } from "./sheet.js";
 import { around, daysIn, fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
 export interface Item {
@@ -32,6 +32,8 @@ export interface Found {
   readonly unit?: string;
   /** Each figure is in the currency its name says: they have no order, no total and no axis in common. */
   readonly mixed?: true;
+  /** Rows that hold nothing to group them by, and are in none of the items. */
+  readonly nameless?: number;
   /** Stretches of time that the data covers a part of: a month that has only begun is no month to compare with. */
   readonly short?: readonly Short[];
   /** How many there were before the first few were taken. */
@@ -51,11 +53,13 @@ const clean = (n: number) => Number(n.toPrecision(12));
 /** When a row is, by a column of dates. */
 export const whenOf = (v: unknown): (Span & { readonly grain: Grain }) | undefined => timeOf(v) ?? fromEpoch(v) ?? (/^(19|20)\d\d$/.test(String(v)) ? { from: `${v}-01-01`, to: `${v}-12-31`, grain: "year" } : undefined);
 const inside = (a: Span, b: Span) => a.from >= b.from && a.to <= b.to;
-const same = (a: unknown, b: unknown) => a === b || (typeof a === "string" && typeof b === "string" && a.trim().toLowerCase() === b.trim().toLowerCase()) || (a !== null && b !== null && a !== undefined && b !== undefined && String(a) === String(b));
+/** "AX7" and "Ax7" may be two things, so a name is itself and no other. Which one was meant is settled when an ask is read. */
+const same = (a: unknown, b: unknown) => a === b || (a !== null && b !== null && a !== undefined && b !== undefined && String(a) === String(b));
 
 /** Whether a row meets it: yes, no, or not known because the row does not say. */
-function meets(row: Row, c: Condition & { readonly field: string }): boolean | undefined {
+function meets(row: Row, c: Condition & { readonly field: string }, measured: boolean): boolean | undefined {
   const v = row[c.field];
+  const isAbsent = (x: unknown) => absent(x, measured);
   if (c.is) return isAbsent(v) ? c.is.some(isAbsent) : c.is.some((x) => same(v, x));
   if (c.not) return isAbsent(v) ? !c.not.some(isAbsent) : !c.not.some((x) => same(v, x));
   if (c.during ?? c.outside) {
@@ -170,9 +174,11 @@ export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; part
     const v = m === undefined || n === undefined || Number.isNaN(m) || Number.isNaN(n) ? null : op === "minus" ? m - n : op === "plus" ? m + n : op === "times" ? m * n * scale : n === 0 ? null : m / n;
     return { ...r, [key]: v === null ? null : clean(v) };
   });
+  // An order's total less a line's own figure is a figure of neither.
+  if (op !== "over" && a.once !== b.once) return { stop: "no-sum", field: (a.once ? a : b).key, why: "repeated", per: (a.once ?? b.once)! };
   const adds = op === "over" ? "rate" : op === "times" ? "sum" : a.adds === "rate" && b.adds === "rate" ? "rate" : a.adds === "level" || b.adds === "level" ? "level" : "sum";
   const label = op === "over" ? `${a.label} per ${b.label.toLowerCase()}` : op === "times" ? `${a.label} \u00d7 ${b.label.toLowerCase()}` : op === "minus" ? `${a.label} less ${b.label.toLowerCase()}` : `${a.label} and ${b.label.toLowerCase()}`;
-  return { key, parts: [x, y], sheet: { ...sheet, rows, columns: [...sheet.columns, { key, label, stems: [], role: "measure", adds, ...(unit ? { unit } : {}) }] } };
+  return { key, parts: [x, y], sheet: { ...sheet, rows, columns: [...sheet.columns, { key, label, stems: [], role: "measure", adds, ...(a.once && a.once === b.once ? { once: a.once } : {}), ...(unit ? { unit } : {}) }] } };
 }
 
 export function run(asked: Ask, from: Sheet): Result {
@@ -198,6 +204,7 @@ export function run(asked: Ask, from: Sheet): Result {
     }
     ask = { ...ask, where };
   }
+  let kin: Set<number> | undefined;
   if (ask.among) {
     const { among, ...rest } = ask;
     const { among: deeper, ...plain } = among;
@@ -206,15 +213,21 @@ export function run(asked: Ask, from: Sheet): Result {
     if (!cohort.ok) return cohort;
     const field = among.by ?? namer(sheet)?.key;
     if (!field || !cohort.items) return no({ stop: "missing", what: "names for the rows" });
-    ask = { ...rest, where: [...(ask.where ?? []), { field, is: cohort.items.map((i) => i.name) }] } as typeof ask;
+    // A month that was found holds days, and its name is none of them.
+    const names = new Set(cohort.items.map((i) => String(i.name)));
+    const grain = among.grain;
+    if (grain) kin = new Set(from.rows.flatMap((row, i) => { const at = whenOf(row[field]); return at && names.has(labelOf(grain, around(grain, at.from))) ? [i] : []; }));
+    ask = { ...rest, where: grain ? ask.where : [...(ask.where ?? []), { field, is: cohort.items.map((i) => i.name) }] } as typeof ask;
   }
   const column = (key: string | undefined) => sheet.columns.find((c) => c.key === key);
   for (const key of [ask.of, ask.by, ...(ask.where ?? []).map((c) => c.field), ...[ask.from, ask.to].map((e) => (e && "key" in e ? e.key : undefined))]) if (key !== undefined && !column(key)) return no({ stop: "missing", what: key });
   const unsure: number[] = [];
+  const measures = new Set(sheet.columns.filter((c) => c.role === "measure" || c.role === "time").map((c) => c.key));
   let picked = sheet.rows.flatMap((row, i) => {
+    if (kin && !kin.has(i)) return [];
     let sure = true;
     for (const c of ask.where ?? []) {
-      const m = meets(row, c);
+      const m = meets(row, c, measures.has(c.field));
       if (m === false) return [];
       if (m === undefined) sure = false;
     }
@@ -229,7 +242,8 @@ export function run(asked: Ask, from: Sheet): Result {
   const unknown = new Set(unsure.map((i) => callOf(sheet, i)));
 
   const measure = column(ask.of ?? (ask.from && "key" in ask.from ? ask.from.key : undefined));
-  const time = sheet.columns.find((c) => c.role === "time");
+  const on = [ask.from, ask.to].flatMap((e) => (e && "span" in e && e.on ? [e.on] : []))[0];
+  const time = (on && column(on)) || sheet.columns.find((c) => c.role === "time");
   const unit = measure?.unit;
   // A money figure in two currencies is two figures.
   const codes = sheet.columns.find((c) => c.role === "unit");
@@ -249,6 +263,19 @@ export function run(asked: Ask, from: Sheet): Result {
   // Nothing at all from one of the two stretches is not a figure of 0: the data does not reach there.
   if (ask.want === "change") for (const e of [ask.from, ask.to]) if (e && "span" in e && !sheet.rows.some((r) => { const at = time && whenOf(r[time.key]); return at && inside(at, e.span); })) return no({ stop: "missing", what: `anything for ${e.said}` });
 
+  /** Each order's total once. Split by line, or with some lines left out, it would be a part of no order. */
+  const once = [...new Set((ratio ?? (measure ? [measure.key] : [])).map((k) => column(k)?.once))];
+  const per = ask.how !== "count" && ask.how !== "distinct" && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? once.find((k) => k !== undefined) : undefined;
+  if (per) {
+    const first = new Map<string, Row>();
+    const cuts = [ask.by, ...(ask.where ?? []).map((c) => c.field)].filter((k): k is string => k !== undefined && k !== per);
+    let split = once.length > 1;
+    for (const row of sheet.rows) { const at = first.get(String(row[per])); if (!at) first.set(String(row[per]), row); else if (cuts.some((k) => row[k] !== at[k])) split = true; }
+    if (split) return no({ stop: "no-sum", field: (ratio ?? [measure!.key]).find((k) => column(k)?.once)!, why: "repeated", per });
+    const seen = new Set<string>();
+    picked = picked.filter((i) => { const k = String(sheet.rows[i]![per]); return seen.has(k) ? false : !!seen.add(k); });
+  }
+
   const spans = (e: End | undefined) => (e && "span" in e ? e.span : undefined);
   /** One figure of some rows, at one end when there are two. */
   const over = (rows: readonly number[], end?: End): { value: number | null; blank: number[]; rows: number[] } | Stop => {
@@ -256,7 +283,7 @@ export function run(asked: Ask, from: Sheet): Result {
     const span = spans(end);
     const used = span ? rows.filter((i) => { const at = time && whenOf(sheet.rows[i]![time.key]); return at && inside(at, span); }) : [...rows];
     if (ask.how === "count") return { value: used.length, blank: [], rows: used };
-    if (ask.how === "distinct") return { value: new Set(used.map((i) => sheet.rows[i]![ask.of!]).filter((v) => !isAbsent(v)).map(String)).size, blank: [], rows: used };
+    if (ask.how === "distinct") return { value: new Set(used.map((i) => sheet.rows[i]![key!]).filter((v) => !isAbsent(v)).map(String)).size, blank: [], rows: used };
     if (ratio) {
       const blank = used.filter((i) => ratio!.some((k) => figure(sheet.rows[i]![k]) === undefined));
       const [a, b] = ratio.map((k) => used.reduce((n, i) => n + (figure(sheet.rows[i]![k]) ?? 0), 0)) as [number, number];
@@ -306,15 +333,19 @@ export function run(asked: Ask, from: Sheet): Result {
 
   const groups = new Map<string, { name: Item["name"]; rows: number[] }>();
   const by = column(ask.by)!;
+  let nameless = 0;
   for (const i of picked) {
     const raw = sheet.rows[i]![ask.by];
-    if (isAbsent(raw)) continue;
+    if (isAbsent(raw)) {
+      nameless++;
+      continue;
+    }
     let name = raw as Item["name"];
     if (ask.grain && by.role === "time") {
       const at = whenOf(raw);
       if (at) name = labelOf(ask.grain, around(ask.grain, at.from));
     }
-    const key = String(name).toLowerCase();
+    const key = String(name);
     if (!groups.has(key)) groups.set(key, { name, rows: [] });
     groups.get(key)!.rows.push(i);
   }
@@ -362,7 +393,7 @@ export function run(asked: Ask, from: Sheet): Result {
   const rest = sums ? { value: changing ? (unsure.length ? null : diff(low?.value ?? null, top!.value)) : total, ...(changing ? { before: unsure.length ? null : (low?.value ?? null), after: total } : {}) } : {};
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items, unknown: [...unknown], rows: picked.map(place), of };
   const stretches = changing ? ends : ask.want === "trend" && by.key === time?.key ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
-  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...rest, items, unknown: [...unknown], rows: picked.map(place), of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...rest, items, unknown: [...unknown], rows: picked.map(place), of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
 /** A stretch of time under the name data would give it. */

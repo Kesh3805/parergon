@@ -27,7 +27,7 @@ export type Figure = string | Calc;
 export type Calc = { readonly minus: readonly [Figure, Figure] } | { readonly plus: readonly [Figure, Figure] } | { readonly times: readonly [Figure, Figure] } | { readonly over: readonly [Figure, Figure] };
 
 /** One end of a comparison: a column that holds it, or the rows of a stretch of time. */
-export type End = { readonly key: string } | { readonly span: Span; readonly said: string };
+export type End = { readonly key: string } | { readonly span: Span; readonly said: string; /** The date field it is about, when the rows have more than one. */ readonly on?: string };
 
 export interface Condition {
   readonly field: Figure;
@@ -89,4 +89,4 @@ export type Stop =
   /** The data does not hold it. */
   | { readonly stop: "missing"; readonly what: string }
   /** The sum would make no sense. */
-  | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" | "parts" };
+  | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" | "parts" | "repeated"; readonly per?: string };
