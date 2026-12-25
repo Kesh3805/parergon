@@ -45,7 +45,7 @@ const PAGING = set("page perpage pagesize offset startat maxresults cursor nextc
 const COUNT = set("count total totalcount totalresults resultcount numresults");
 /** An object that only says where in a list this result is. */
 const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")) || (/^meta$/i.test(name) && Object.keys(v).every((k) => PAGING.has(wordsOf(k).join("")) || COUNT.has(wordsOf(k).join("")))));
-const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv close closing open opening high low");
+const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
 /** Makes a figure out of money that is not money: "percent of sales". */
@@ -79,21 +79,66 @@ const isCurrencyField = (name: string) => /^(iso)?currency(code)?$/.test(wordsOf
 /** The currency written here, whatever it looks like, or else the one around it. One that cannot be used still hides the outer one. */
 const currencyIn = (value: Row, outer: unknown): unknown => Object.entries(value).find(([k, v]) => isCurrencyField(k) && v != null)?.[1] ?? outer;
 
+const HIGH = set("high");
+const LOW = set("low");
+const TRADED = set("open opening close closing");
+/** What may stand beside "price" or "high" in the name of a quote. Anything else, as in "priority high", makes it something else. */
+const MARKET = set("day daily intraday week month year all time session regular market adj adjusted previous prev current last latest share stock trade");
+const WEATHER = set("temp temps temperature temperatures weather rain humidity wind forecast conditions sky snow sunrise sunset celsius fahrenheit");
+const PRICED = set("price");
+const NO_QUOTES: ReadonlySet<string> = new Set();
+
+/**
+ * Which of "high", "low", "open" and "close" are prices here. Beside a currency they may as well be deals, tickets
+ * or a day's temperatures, and a sign on one of those misleads. So they are amounts only with all of this: a price
+ * in the same object, or a close that is no whole number and has no other amount beside it; a part of a unit in one
+ * of them, as a count has none; and in every row, no low above a price and no high below one.
+ */
+function quotesOf(rows: readonly Row[]): ReadonlySet<string> {
+  const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const found = new Set<string>();
+  // Fields that `tidy` brought up belong with those from the same object: "quote.high" and "quote.price".
+  const home = (name: string) => name.slice(0, name.lastIndexOf(".") + 1);
+  const wordOf = (name: string) => {
+    const words = wordsOf(name.slice(home(name).length)).filter((w) => !/^\d+[dwmy]$/.test(w));
+    return words.slice(0, -1).every((w) => MARKET.has(w)) ? (words.at(-1) ?? "") : "";
+  };
+  for (const at of new Set(keys.filter((k) => HIGH.has(wordOf(k)) || LOW.has(wordOf(k)) || TRADED.has(wordOf(k))).map(home))) {
+    const beside = keys.filter((k) => home(k) === at);
+    if (beside.some((k) => has(k, WEATHER))) continue;
+    const some = (words: ReadonlySet<string>) => beside.filter((k) => words.has(wordOf(k)));
+    const [highs, lows, traded, prices] = [some(HIGH), some(LOW), some(TRADED), some(PRICED)];
+    const quotes = [...highs, ...lows, ...traded];
+    const values = (r: Row, names: readonly string[]) => names.map((k) => r[k]).filter((v) => typeof v === "number");
+    const parts = (names: readonly string[]) => rows.some((r) => values(r, names).some((v) => v > 1 && !Number.isInteger(v)));
+    const closes = traded.filter((k) => /^clos/.test(wordOf(k)));
+    const priced = prices.some((k) => rows.some((r) => typeof r[k] === "number")) ? quotes.length > traded.length || closes.length > 0 : parts(closes) && !beside.some((k) => isMoney(k));
+    // Yesterday's close may be outside today's range.
+    const between = [...prices, ...traded].filter((k) => !/prev/i.test(k));
+    const ordered = rows.every((r) => {
+      const [high, low, mid] = [values(r, highs), values(r, lows), values(r, between)];
+      return Math.max(...low) <= Math.min(...mid, ...high) && Math.max(...mid) <= Math.min(...high) && [...high, ...low, ...mid].every((v) => v >= 0);
+    });
+    if (priced && parts(quotes) && ordered) for (const k of quotes) found.add(k);
+  }
+  return found;
+}
+
 /** The last word says what a name is: "sales tax" is money, and "total errors", "refund rate" and "cost micros" are not. */
-function isMoney(name: string): boolean {
+function isMoney(name: string, quotes = NO_QUOTES): boolean {
+  if (quotes.has(name)) return true;
   const all = wordsOf(name);
-  // "high 52w" is a high.
-  const words = (all.includes("per") ? all.slice(0, all.indexOf("per")) : all).filter((w) => !/^\d+[dwmy]$/.test(w));
+  const words = all.includes("per") ? all.slice(0, all.indexOf("per")) : all;
   if (words.length === 0 || words.some((w) => RATIO.has(w))) return false;
   return MONEY.has(words.at(-1)!) || words.every((w) => MONEY.has(w) || VAGUE.has(w));
 }
 
-function unitOf(name: string, currency: string | undefined): string | undefined {
+function unitOf(name: string, currency: string | undefined, quotes?: ReadonlySet<string>): string | undefined {
   const last = wordsOf(name).at(-1) ?? "";
   if (CODES.has(last)) return last.toUpperCase();
   if (last === "cents") return currency && `${currency}/100`;
   if (Object.hasOwn(SUFFIXES, last)) return SUFFIXES[last];
-  return currency !== undefined && isMoney(name) ? currency : undefined;
+  return currency !== undefined && isMoney(name, quotes) ? currency : undefined;
 }
 
 const minor = new Map<string, boolean>();
@@ -105,7 +150,7 @@ function hasCents(currency: string): boolean {
 }
 
 /** Whether this field's unit comes from the code beside it and nothing else. */
-const borrowed = (name: string, currency: string | undefined) => currency !== undefined && !CODES.has(wordsOf(name).at(-1) ?? "") && unitOf(name, currency) === currency;
+const borrowed = (name: string, currency: string | undefined, quotes?: ReadonlySet<string>) => currency !== undefined && !CODES.has(wordsOf(name).at(-1) ?? "") && unitOf(name, currency, quotes) === currency;
 
 /**
  * Whether the amounts a currency code covers are whole units or might be cents. 124050 beside "USD" is $124,050 in
@@ -126,15 +171,19 @@ function scaleOf(value: unknown, currency: string | undefined, tokens: readonly 
   let whole = false;
   let priced = false;
   let visits = 0;
-  const look = (v: unknown, at: readonly string[], top: boolean): void => {
+  const look = (v: unknown, at: readonly string[], top: boolean, quotes?: ReadonlySet<string>): void => {
     if (known || at.length > tokens.length + MAX_DEPTH * 2 || ++visits > MAX_VISITS * 10) return;
-    if (Array.isArray(v)) return v.forEach((item) => look(item, [...at, "*"], top));
+    if (Array.isArray(v)) {
+      const all = quotesOf(v.filter(isPlainObject));
+      return v.forEach((item) => look(item, [...at, "*"], top, all));
+    }
     if (!isPlainObject(v)) return;
     // Something with another currency is measured by itself.
     if (!top && ![undefined, currency].includes(currencyIn(v, undefined) as string)) return;
+    const own = quotes ?? quotesOf([v]);
     for (const [k, inner] of Object.entries(v)) {
       if (typeof inner === "number") {
-        if (!borrowed(k, currency)) continue;
+        if (!borrowed(k, currency, own)) continue;
         const price = has(k, PRICE);
         if (!Number.isInteger(inner)) price ? (priced = true) : (known = true);
         else if (inner !== 0 && !price) whole = true;
@@ -374,8 +423,9 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const unsure = !(rows.some((r) => currencyIn(r, undefined) !== undefined) ? scaleOf(rows, currency, tokens, fixing.has) : scale).known;
   // One unit over rows that name several would be wrong for some of them, so the fix waits and says so.
   const mixed = codes.size > 1 || units.size > 1;
+  const quotes = quotesOf(rows);
   // A currency its amounts already carry as a sign is not said again.
-  const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency) === currency && !(unsure && borrowed(f.name, currency))) ? false : undefined);
+  const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency, quotes) === currency && !(unsure && borrowed(f.name, currency, quotes))) ? false : undefined);
   const short = called(all.map((f) => f.name));
   const fixed = notes(
     all.map((f) => f.name),
@@ -418,12 +468,12 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   if (fields.length === all.length && texts.length === 1 && marks.length === 1 && !loses([...texts, ...marks])) return [{ path, kind: "list", label }];
 
   // A unit beside the figure is about it only when there is one figure. Beside a price, "kg" is what the price is for.
-  const beside = numbers.length === 1 && typeof rowUnit === "string" && rowUnit !== "" && (isCode(rowUnit) || !isMoney(numbers[0]!.name)) ? rowUnit : undefined;
+  const beside = numbers.length === 1 && typeof rowUnit === "string" && rowUnit !== "" && (isCode(rowUnit) || !isMoney(numbers[0]!.name, quotes)) ? rowUnit : undefined;
   const unit = (name: string) => {
     const said = (fixOf(name) || undefined)?.unit;
     if (said !== undefined) return said ?? undefined;
-    if (unsure && borrowed(name, currency)) return void fixing.problem([...tokens, "*", name], "cents-or-whole", currency);
-    const guess = unitOf(name, currency) ?? beside;
+    if (unsure && borrowed(name, currency, quotes)) return void fixing.problem([...tokens, "*", name], "cents-or-whole", currency);
+    const guess = unitOf(name, currency, quotes) ?? beside;
     return unclear(guess, rows.map((r) => r[name]).filter((v) => v != null)) ? undefined : guess;
   };
   /** Fields whose unit is shown with each value are not named after it as well: "Latency" over 212 ms. */
@@ -572,9 +622,10 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
     const own = nameOf(tokens);
+    const quotes = quotesOf([value]);
     /** Whether the amount needs its unit from a fix. Says so when there is none. */
     const unknown = (k: string) => {
-      if (scale.known || !borrowed(k, currency) || (at(k) || undefined)?.unit !== undefined) return false;
+      if (scale.known || !borrowed(k, currency, quotes) || (at(k) || undefined)?.unit !== undefined) return false;
       fixing.problem([...tokens, k], "cents-or-whole", currency);
       return true;
     };
@@ -582,14 +633,14 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       figures += numbers.length;
       for (const [k] of numbers) {
         const fix = at(k) || undefined;
-        const guess = unknown(k) ? undefined : unitOf(k, currency);
+        const guess = unknown(k) ? undefined : unitOf(k, currency, quotes);
         const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
       if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
     } else if (facts.length > 0) {
-      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
+      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
       const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label, ...(fixed?.[k] || undefined) }]);

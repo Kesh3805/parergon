@@ -9,7 +9,7 @@
 import { calculate } from "@parergon/core";
 import { createElement, Fragment, Suspense, type ComponentType, type ReactNode } from "react";
 import { useStreaming } from "../streaming.js";
-import { ChartFrame, choiceOf, DataTable, named, Pick, pickedOf } from "../charts/index.js";
+import { axesKit, ChartFrame, choiceOf, DataTable, named, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { motionKit } from "../motion.js";
 import type { ComponentRenderProps } from "../types.js";
@@ -25,7 +25,7 @@ let loading: Promise<void> | undefined;
 /** Loads how these components are drawn, and never rejects: a component that needs them says so itself. The provider calls it as it mounts. */
 export const loadDynamicParts = (): Promise<void> =>
   (loading ??= import("./dynamic-parts.js").then(
-    (m) => void (parts = m.default([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming, ChartFrame, choiceOf, named])),
+    (m) => void (parts = m.default([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming, ChartFrame, choiceOf, named, axesKit])),
     (error: unknown) => {
       failed = error;
       // The next one asked for tries again.
@@ -41,7 +41,7 @@ const detail = (kind: string, value: unknown) => (value != null ? span(kind, for
 const held = { "data-prg-shape": "", "aria-busy": true } as const;
 
 function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly props: Props["props"]; readonly given: Props["node"]["given"] }): ReactNode {
-  if (name === "Confirm") return null;
+  if (name === "Confirm" || name === "Axes") return null;
   if (name === "CodeBlock")
     return (
       <figure className="prg-codeblock" {...held}>
@@ -131,6 +131,8 @@ function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly
 /** One component whether or not the part is here, so its arrival never remounts what a reader is using. */
 export function later(name: keyof Parts): ComponentType<Props> {
   const Part = (p: Props) => {
+    // A chart whose axes cannot be had still has its marks, its reading and its table.
+    if (failed && name === "Axes") return null;
     if (failed) throw failed;
     if (!parts) throw loadDynamicParts();
     return createElement(parts[name] as unknown as ComponentType<Props>, p);
@@ -141,3 +143,4 @@ export function later(name: keyof Parts): ComponentType<Props> {
     </Suspense>
   );
 }
+axesKit.Axes = later("Axes") as unknown as typeof axesKit.Axes;

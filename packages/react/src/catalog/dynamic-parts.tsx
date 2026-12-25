@@ -45,6 +45,7 @@ export type Deps = readonly [
   ChartFrame: typeof Charts.ChartFrame,
   choiceOf: typeof Charts.choiceOf,
   named: typeof Charts.named,
+  axesKit: typeof Charts.axesKit,
 ];
 
 type P<T> = ComponentRenderProps<T>;
@@ -52,7 +53,7 @@ type P<T> = ComponentRenderProps<T>;
 const MAX_PARTS = 6;
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-export default function parts([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming, ChartFrame, choiceOf, named]: Deps) {
+export default function parts([DataTable, Pick, pickedOf, Icon, motionKit, Figure, Titled, ValueOrState, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL, stateOf, isPlain, calculate, useStreaming, ChartFrame, choiceOf, named, { wide, fit }]: Deps) {
   const { useGlide, useReorder } = glideMotion(motionKit);
 
   const Calculation = calculation({ calculate, Figure, formatNumber, stateOf, STATE_LABEL, useStreaming });
@@ -364,5 +365,47 @@ function DonutChart({ props, state }: P<{ title: string; data: unknown; label: s
   );
 }
 
-  return { CodeBlock, Confirm, Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps, Sparkline, DonutChart };
+  /** More numbered positions than this and only round ones are named. */
+  const MAX_COUNTED = 7;
+
+  /** As many x labels as fit without touching: round numbers where positions are counted, otherwise every nth up to the last. One too long for the plot is cut. */
+  function Axes({ ticks, s, labels }: Charts.AxesProps) {
+    labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
+    const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
+    const room = Math.max(1, Math.floor((s.right - s.left) / widest));
+    const step = Math.ceil(labels.length / room);
+    const counts = new Set(labels.map((l) => l.count));
+    // Round numbers stay put as the range grows. Where hardly any position is round, this says nothing.
+    const every = labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger) ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((n) => {
+      const hits = [...counts].filter((c) => c! % n === 0).length;
+      return hits > 2 && hits <= Math.min(room, MAX_COUNTED);
+    }) : undefined;
+    const shown = every ? labels.filter((l) => l.count! % every === 0) : labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
+    return (
+      <g className="prg-axes" aria-hidden="true">
+        {ticks.map((t, i) => s.bare && t !== 0 ? null : (
+          <g key={t} className="prg-tick" style={{ transform: `translateY(${s.y(t)}px)` }}>
+            <line x1={s.left} x2={s.right} y1={0} y2={0} className="prg-gridline" data-base={t === 0 || undefined} />
+            {s.bare ? null : (
+              <text x={s.left - 8} y={0} textAnchor="end" dominantBaseline="middle">
+                {s.text[i]}
+              </text>
+            )}
+          </g>
+        ))}
+        {shown.map((l) => {
+          const half = wide(l.text) / 2;
+          // Edge labels anchor inward so they are never clipped by the chart's edge.
+          const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 4 ? "end" : "middle";
+          return (
+            <text key={every ? l.text : l.x} className="prg-tick" style={{ transform: `translateX(${anchor === "end" ? s.right + 4 : l.x}px)` }} x={0} y={s.bottom + 19} textAnchor={anchor}>
+              {l.text}
+            </text>
+          );
+        })}
+      </g>
+    );
+  }
+
+  return { Axes, CodeBlock, Confirm, Calculation, Slider, Stepper, Choices, Ranking, Gauge, Steps, Sparkline, DonutChart };
 }

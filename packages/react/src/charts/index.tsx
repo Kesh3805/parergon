@@ -4,7 +4,7 @@
  * replaces the chart. Charts are drawn at the size they are shown, so labels keep their text size
  * on a phone; the server and the first render assume 640px.
  */
-import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Icon } from "../icons.js";
 import { useBeforePaint } from "../arrival.js";
 import { isSliding } from "../motion.js";
@@ -29,8 +29,6 @@ const fit = (t: string, room: number): string => {
   const kept = [...t].filter((c) => (w += wide(c)) + 6 <= room);
   return w > room ? `${kept.join("")}…` : t;
 };
-/** More numbered positions than this and only round ones are named. */
-const MAX_COUNTED = 7;
 /** Lines are drawn with a whole multiple of this many points, so one shape can glide into the next. */
 const POINTS = 64;
 
@@ -276,44 +274,16 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
 }
 type Scales = ReturnType<typeof scales>;
 
-/** As many x labels as fit without touching: round numbers where positions are counted, otherwise every nth up to the last. One too long for the plot is cut. */
-function Axes({ ticks, s, labels }: { readonly ticks: readonly number[]; readonly s: Scales; readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[] }) {
-  labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
-  const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
-  const room = Math.max(1, Math.floor((s.right - s.left) / widest));
-  const step = Math.ceil(labels.length / room);
-  const counts = new Set(labels.map((l) => l.count));
-  // Round numbers stay put as the range grows. Where hardly any position is round, this says nothing.
-  const every = labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger) ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((n) => {
-    const hits = [...counts].filter((c) => c! % n === 0).length;
-    return hits > 2 && hits <= Math.min(room, MAX_COUNTED);
-  }) : undefined;
-  const shown = every ? labels.filter((l) => l.count! % every === 0) : labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
-  return (
-    <g className="prg-axes" aria-hidden="true">
-      {ticks.map((t, i) => s.bare && t !== 0 ? null : (
-        <g key={t} className="prg-tick" style={{ transform: `translateY(${s.y(t)}px)` }}>
-          <line x1={s.left} x2={s.right} y1={0} y2={0} className="prg-gridline" data-base={t === 0 || undefined} />
-          {s.bare ? null : (
-            <text x={s.left - 8} y={0} textAnchor="end" dominantBaseline="middle">
-              {s.text[i]}
-            </text>
-          )}
-        </g>
-      ))}
-      {shown.map((l) => {
-        const half = wide(l.text) / 2;
-        // Edge labels anchor inward so they are never clipped by the chart's edge.
-        const anchor = l.x - half < 0 ? "start" : l.x + half > s.right + 4 ? "end" : "middle";
-        return (
-          <text key={every ? l.text : l.x} className="prg-tick" style={{ transform: `translateX(${anchor === "end" ? s.right + 4 : l.x}px)` }} x={0} y={s.bottom + 19} textAnchor={anchor}>
-            {l.text}
-          </text>
-        );
-      })}
-    </g>
-  );
+export interface AxesProps {
+  readonly ticks: readonly number[];
+  readonly s: Scales;
+  readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[];
 }
+/**
+ * The scale's lines and the names under the marks load on demand (dynamic-parts.tsx), and later.tsx puts them here.
+ * They stand inside the drawing, in room it keeps for them, so nothing moves when they come. The marks, the reading and the data are in the first load.
+ */
+export const axesKit = { wide, fit, Axes: (() => null) as ComponentType<AxesProps> };
 
 interface XYProps {
   readonly title: string;
@@ -416,7 +386,7 @@ export function LineChart({ props, state }: ComponentRenderProps<XYProps>) {
         const xs = rows.map((_, i) => s.left + inset + (i / (rows.length - 1)) * (s.right - s.left - inset * 2));
         const body = (
           <>
-            <Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: short(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
+            <axesKit.Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: short(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
             {props.y.map((key, si) => {
               let d = "";
               let pen = false;
@@ -489,7 +459,7 @@ export function BarChart({ props, state }: ComponentRenderProps<XYProps>) {
         const cut = names.some((n, i) => n !== full[i]);
         const body = (
           <>
-            <Axes ticks={ticks} s={s} labels={names.map((text, i) => ({ x: xs[i]!, text }))} />
+            <axesKit.Axes ticks={ticks} s={s} labels={names.map((text, i) => ({ x: xs[i]!, text }))} />
             {rows.map((r, i) =>
               props.y.map((key, si) => {
                 const v = r[key];

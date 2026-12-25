@@ -92,14 +92,55 @@ describe("one form for each part", () => {
     expect(describeData({ total: 1, edges: [{ cursor: "x", node: { a: 1 } }] }).map((d) => d.path)).toEqual(["/total"]);
   });
 
-  it("a price's highs and lows are money where a currency is beside them, and never without one", () => {
-    const quotes = [{ month: "2026-01", close: 12.5, currency: "USD" }, { month: "2026-02", close: 13, currency: "USD" }];
-    expect(type(quotes)).toBe("LineChart");
-    expect(describeData(quotes)[0]!.unit).toBe("USD");
-    expect(describeData({ currency: "USD", high_52w: 20.5 })[0]!.unit).toBe("USD");
-    expect(describeData({ high: 20 })[0]).not.toHaveProperty("unit");
-    // Whole amounts beside a code may still be cents (ADR-054).
-    expect(describeData({ currency: "USD", close: 1250 })[0]).not.toHaveProperty("unit");
+  describe("high, low, open and close beside a currency", () => {
+    /** Every field that would be drawn with a sign, by any descriptor. */
+    const signed = (data: unknown) => {
+      const { nodes } = compose({ messageId: "m", data, descriptors: describeData(data) }).surface!;
+      const found = new Set<string>();
+      for (const { props } of Object.values(nodes)) {
+        for (const c of [props["columns"], props["fields"]].flat() as ({ key: string; unit?: string } | undefined)[]) if (c?.unit?.startsWith("USD")) found.add(c.key);
+        if (String(props["unit"]).startsWith("USD")) for (const y of [props["y"] ?? (props["value"] as { path: string }).path.split("/").at(-1)].flat() as string[]) found.add(y);
+      }
+      return [...found].sort();
+    };
+
+    it("are prices beside a price of the same thing", () => {
+      expect(signed({ currency: "USD", price: 140.81, high_52w: 201.4, low_52w: 128.36 })).toEqual(["high_52w", "low_52w", "price"]);
+      expect(signed({ currency: "USD", bars: rows(4, (i) => ({ date: `2026-05-0${i + 1}`, open: 12.5 + i, high: 14.5 + i, low: 11.5 + i, close: 13.5 + i })) })).toEqual(["close", "high", "low", "open"]);
+      const quotes = rows(3, (i) => ({ month: `2026-0${i + 1}`, close: 12.5 + i, currency: "USD" }));
+      expect(type(quotes)).toBe("LineChart");
+      expect(signed(quotes)).toEqual(["close"]);
+      // Yesterday's close can be outside today's range.
+      expect(signed({ currency: "USD", price: 12.5, day_high: 12.9, day_low: 12.1, previous_close: 13.4 })).toEqual(["day_high", "day_low", "previous_close", "price"]);
+    });
+
+    it.each([
+      ["deals", { currency: "USD", pipeline: { revenue: 1200.5, open: 4, high: 2, low: 9 } }, ["revenue"]],
+      ["tickets", { currency: "USD", refunds: 45.5, tickets: { open: 12, close: 30 } }, ["refunds"]],
+      ["tickets in rows", { currency: "USD", teams: [{ team: "A", cost: 10.5, open: 4, closed: 9 }, { team: "B", cost: 12.5, open: 2, closed: 5 }] }, ["cost"]],
+      ["priorities", { currency: "USD", budget: 99.5, priority: { high: 3, medium: 5, low: 8 } }, ["budget"]],
+      ["priorities beside a price", { currency: "USD", plans: [{ plan: "A", price: 5.5, high: 9, low: 2 }, { plan: "B", price: 7.5, high: 11, low: 3 }] }, ["price"]],
+      ["seats beside a price", { currency: "USD", shows: [{ show: "A", price: 45.5, open: 12 }, { show: "B", price: 30, open: 9 }] }, ["price"]],
+      ["chances to close", { currency: "USD", deals: [{ deal: "A", amount: 1200.5, close: 45.5 }, { deal: "B", amount: 90, close: 0.7 }] }, ["amount"]],
+      ["a day's temperatures", { currency: "USD", fare: 12.5, days: rows(4, (i) => ({ date: `2026-05-0${i + 1}`, high: 20.5 + i, low: 11.5 })) }, []],
+      ["temperatures beside a price", { currency: "USD", days: rows(4, (i) => ({ date: `2026-05-0${i + 1}`, high: 20.5 + i, low: 11.5, room_price: 95.5 + i })) }, ["room_price"]],
+      ["temperatures around a price", { currency: "USD", days: rows(4, (i) => ({ date: `2026-05-0${i + 1}`, high: 20.5 + i, low: 11.5, price: 15.5, conditions: "Sunny" })) }, ["price"]],
+      ["below zero", { currency: "USD", days: rows(3, (i) => ({ date: `2026-05-0${i + 1}`, high: 20.5, low: -2.5, price: 15.5 })) }, ["price"]],
+      ["no price at all", { currency: "USD", high: 20.5, low: 3.5 }, []],
+    ])("are not amounts when they are %s", (_, data, money) => expect(signed(data).filter((k) => k !== "fare")).toEqual(money));
+
+    it("do not settle whether other amounts are cents", () => {
+      const seen: string[] = [];
+      expect(describeData({ currency: "USD", amount: 124050, high: 20.5, low: 3.5 }, {}, (p) => seen.push(`${p.reason} ${p.path}`))[0]).not.toHaveProperty("unit");
+      expect(seen).toEqual(["cents-or-whole /amount"]);
+      expect(describeData({ currency: "USD", close: 1250 })[0]).not.toHaveProperty("unit");
+      expect(describeData({ high: 20.5, low: 3.5, price: 9.5 })[0]).not.toHaveProperty("unit");
+    });
+
+    it("are prices only with the ones from the same object, once opened", () => {
+      const row = (i: number) => ({ day: `D${i}`, "quote.price": 12.5 + i, "quote.high": 14.5 + i, "weather.high": 20.5, "weather.low": 3.5 });
+      expect(signed({ currency: "USD", list: [row(1), row(2)] })).toEqual(["quote.high", "quote.price"]);
+    });
   });
 });
 
@@ -190,6 +231,73 @@ describe("where the figures stand among the words", () => {
   it("holds a place for words that are still to come, and none when the answer has ended", () => {
     expect(read(message([tool], { status: "streaming" }))).toEqual(["tool", "", "surface"]);
     expect(read(message([tool]))).toEqual(["tool", "surface"]);
+  });
+
+  it("cuts no block in two where no blank line parts it from the sentence", () => {
+    for (const block of ["```js\nconst a = 1;\n\nconst b = 2;\n```", "~~~\na\n\nb\n~~~", "- one\n\n- two", "* one\n* two", "1. one\n\n2. two", "| a | b |\n|---|---|\n| 1 | 2 |", "a | b\n---|---\n1 | 2", "$$\nx\n\ny\n$$", "> one\n\n> two", "## Next\n\nMore.", "***\nMore.", "<details>\na\n\nb\n</details>"]) {
+      expect(leadOf(`Run this:\n${block}\nDone.`)).toEqual(["Run this:", `${block}\nDone.`]);
+      expect(leadOf(`${block}\nDone.`)[0]).toBe(/^(##|\*\*\*)/.test(block) ? `${block}${block.startsWith("#") ? "\nDone." : "\nDone."}` : "");
+    }
+    // A line of figures, and a year at the start of one, are words.
+    expect(leadOf("It fell by\n-5% in\n1999. Then it rose.\n\nMore.")).toEqual(["It fell by\n-5% in\n1999. Then it rose.", "More."]);
+    // A formula inside the sentence stays whole.
+    expect(leadOf("The sum is $$a\n\nb$$ here.\n\nMore.")).toEqual(["The sum is $$a\n\nb$$ here.", "More."]);
+  });
+
+  it("knows a rule and a title from a sentence, and reads lines that end as Windows ends them", () => {
+    expect(leadOf("First.\r\n\r\nSecond.\r\n\r\nThird.")).toEqual(["First.", "Second.\r\n\r\nThird."]);
+    expect(leadOf("Run this:\r\n```\r\na\r\n\r\nb\r\n```")).toEqual(["Run this:", "```\r\na\r\n\r\nb\r\n```"]);
+    for (const t of ["---", "Title\n===", "Title\n---\n\n- a", "## May", "---\n\n- a", "## May\n\n| a |"]) expect(leadOf(t)).toEqual(["", t]);
+    expect(leadOf("---\n\nIt rose.\n\nMore.")).toEqual(["---\n\nIt rose.", "More."]);
+    expect(leadOf("Title\n===\n\nIt rose.\n\nMore.")).toEqual(["Title\n===\n\nIt rose.", "More."]);
+    // Meant as a rule, though it makes a title.
+    expect(leadOf("It rose.\n---\nMore.")).toEqual(["It rose.\n---", "More."]);
+  });
+
+  const BLOCKS = ["It rose.", "Two\nlines, 5% up", "Run this:", "```js\na\n\nb\n```", "~~~\n- a\n~~~", "- one\n\n- two", "1. one\n\n2. two", "3) x", "| a | b |\n|---|---|\n| 1 | 2 |", "a | b\n--- | ---\n1 | 2", "either | or", "$$\nx\n\ny\n$$", "So $$x$$ it is", "$5 more", "> said", "## May", "---", "***", "**Up** by 3", "-5% on it", "1999 was good", "    code", "* a\n* b"];
+  const document = fc.array(fc.tuple(fc.constantFrom(...BLOCKS), fc.constantFrom("\n", "\n\n", "\n \n", "\n\n\n")), { minLength: 1, maxLength: 6 }).chain((bits) => fc.constantFrom("\n", "\r\n").map((nl) => bits.map(([b, gap]) => b + gap).join("").replace(/\n/g, nl)));
+  const written = (t: string) => t.split("\n").map((l) => l.trimEnd()).filter(Boolean);
+  const whole = (t: string) => written(t).filter((l) => /^(```|~~~)/.test(l)).length % 2 === 0 && t.split("$$").length % 2 === 1;
+
+  it("holds every line in order, with no fence or formula left open, for any mix of blocks", () => {
+    fc.assert(
+      fc.property(document, (t) => {
+        const [lead, rest] = leadOf(t);
+        expect([...written(lead), ...written(rest)]).toEqual(written(t));
+        expect([whole(lead), whole(rest)]).toEqual([true, true]);
+        // A list or a table is on one side.
+        expect(written(lead).some((l) => /^([-*] |1[.)] |> |\|)/.test(l))).toBe(false);
+      }),
+      { numRuns: 3000 },
+    );
+  });
+
+  it("what has been drawn above the figures stays above them, at every letter", () => {
+    fc.assert(
+      fc.property(document, (t) => {
+        let above = "";
+        for (let n = 1; n <= t.length; n++) {
+          const now = t.slice(0, n);
+          const lead = leadOf(now, true)[0].trimEnd().replace(/\r/g, "");
+          // A title, and a table with no line at its edge, are known only by the line under them.
+          if (!lead.startsWith(above) && !/\n(-+\r?\n|---.*\|)/.test(now)) throw new Error(`${JSON.stringify(above)} then ${JSON.stringify(lead)} at ${JSON.stringify(now)}`);
+          above = lead;
+        }
+        // Ended, it may only have grown.
+        const last = leadOf(t)[0].trimEnd().replace(/\r/g, "");
+        if (!/\n(-+\r?\n|---.*\|)/.test(t)) expect(last.startsWith(above)).toBe(true);
+      }),
+      { numRuns: 600 },
+    );
+  });
+
+  it("holds a place while the first letters could still open a list", () => {
+    const at = (t: string) => read(message([text("a", t)], { status: "streaming" }));
+    expect(at("1")).toEqual(["", "surface", "1"]);
+    expect(at("## May")).toEqual(["", "surface", "## May"]);
+    expect(at("1. a")).toEqual(["surface", "1. a"]);
+    expect(at("12 are late")).toEqual(["12 are late", "surface"]);
+    expect(at("Run this:\n``")).toEqual(["Run this:", "surface", "``"]);
   });
 
   it("evidence follows all the words", () => {

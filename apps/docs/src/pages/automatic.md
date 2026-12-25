@@ -151,7 +151,7 @@ Rows sorted newest first are drawn oldest first. If dates are in no order, or un
 
 ## How it is arranged
 
-- The first paragraph of your text leads. Figures and charts follow it, and the rest of the words come after them. Text that opens with a list, a table or code goes after the figures.
+- The first paragraph of your text leads. Figures and charts follow it, and the rest of the words come after them. A list, table, block of code or formula right under that paragraph is never cut in two: it goes with the rest. Text that opens with one goes after the figures.
 - KPIs come before charts and tables. Facts about the answer stand beside it on a wide screen, and after it on a phone.
 - Two small tables or lists share a row where there is room.
 - Data marked `evidence` comes last. When all of it is evidence, it follows all the words.

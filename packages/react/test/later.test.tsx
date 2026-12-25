@@ -47,3 +47,38 @@ it("a control drawn late keeps its element, and so its focus, when the answer ne
   expect(screen.getByRole("slider", { name: "Seats" })).toBe(slider);
   expect(document.activeElement).toBe(slider);
 });
+
+async function chart(type: string, props: object, rows: readonly object[]) {
+  const { ParergonMessage, ParergonProvider } = await import("../src/index.js");
+  const surface = { id: "s", revision: 0, rootId: "root", nodes: { root: { id: "root", type, props: { title: "Sales", data: { path: "/rows" }, ...props } } } };
+  const message = { id: "m", status: "complete", data: { rows }, parts: [{ type: "surface", id: "s", surface }] };
+  return render(
+    <ParergonProvider>
+      <ParergonMessage message={message as never} mode="planned" />
+    </ParergonProvider>,
+  ).container;
+}
+
+it("a chart has its marks, its reading and its figures from the first draw, and only its axes come later", async () => {
+  const container = await chart("LineChart", { x: "month", y: ["revenue"] }, [1, 2, 3].map((n) => ({ month: `2026-0${n}`, revenue: n * 100 })));
+  const plot = container.querySelector(".prg-plot svg")!;
+  const line = plot.querySelector("path")!;
+  const size = plot.getAttribute("viewBox");
+  expect(plot.querySelector(".prg-axes")).toBeNull();
+  expect(container.querySelector(".prg-read")!.textContent).toContain("300");
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+  await vi.waitFor(() => expect(plot.querySelector(".prg-axes")!.textContent).toContain("Jan"));
+  expect(plot.querySelector("path")).toBe(line);
+  expect(plot.getAttribute("viewBox")).toBe(size);
+});
+
+it("a chart whose axes cannot be loaded is still a chart", async () => {
+  vi.doMock("../src/catalog/dynamic-parts.js", () => {
+    throw new Error("offline");
+  });
+  const container = await chart("BarChart", { x: "who", y: ["n"] }, [{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]);
+  await act(() => new Promise((done) => setTimeout(done, 100)));
+  expect(container.querySelectorAll(".prg-bar")).toHaveLength(2);
+  expect(container.querySelector(".prg-axes")).toBeNull();
+  vi.doUnmock("../src/catalog/dynamic-parts.js");
+});
