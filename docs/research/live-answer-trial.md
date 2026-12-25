@@ -54,3 +54,14 @@ A run that broke because of this computer or its tools is replaced under the sam
 
 Three builds a side is a first look. A difference of 10 or 20 per cent would mean nothing. The task asks for nearly
 everything Parergon does, so it flatters it. And no agent is a customer.
+
+## Locked
+
+On 25 December 2026, before the first build. The app is at its commit `c88d65a`, and Parergon is `05868eb`, packed.
+
+- SHA-256 of the list of hashes of the app, spec, hidden tests, counter and both briefs:
+  `5d7a9fbbffeb1596d6a618d05b7f81f373e8f9aa0aacb435cac507d4b1141401`
+- SHA-256 of the React package: `785d91b6991305e9d04d3e92798d81956caeb8af2525a57254405680344f5a30`
+- The author's own two builds in ordinary React pass all 35 tests, in 342 and 368 lines of code. They do not count as
+  builds in the trial.
+- All six builders are Claude Sonnet 5.6, as the author was.
