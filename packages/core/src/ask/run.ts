@@ -2,7 +2,7 @@
  * Works out an ask over a sheet. The order is fixed: rows that match, then groups, then figures, then conditions on
  * figures, then order, then the first few. What is not known is never taken as 0, and is named.
  */
-import type { Ask, Calc, Condition, End, Figure, Having, How, Stop } from "./ask.js";
+import { metOf, type Ask, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop } from "./ask.js";
 import { figure, isAbsent as absent, isAbsent, type Column, type Row, type Sheet } from "./sheet.js";
 import { around, daysIn, fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
@@ -68,6 +68,8 @@ const sumOf = (numbers: readonly number[]): number => {
   return sum + lost;
 };
 
+/** The days a group stands for. A week goes by the name of its first day. */
+export const stretchOf = (name: unknown, grain?: Ask["grain"]): Span | undefined => { const at = whenOf(name); return at && grain === "week" ? around("week", at.from) : at; };
 /** When a row is, by a column of dates. */
 export const whenOf = (v: unknown): (Span & { readonly grain: Grain }) | undefined => timeOf(v) ?? fromEpoch(v) ?? (/^(19|20)\d\d$/.test(String(v)) ? { from: `${v}-01-01`, to: `${v}-12-31`, grain: "year" } : undefined);
 const inside = (a: Span, b: Span) => a.from >= b.from && a.to <= b.to;
@@ -150,14 +152,13 @@ export function shortOf(days: readonly Span[], today: string | undefined, spans:
 }
 
 type Op = "minus" | "plus" | "times" | "over";
-export const partsOf = (of: Calc): readonly [Op, Figure, Figure] => {
+const partsOf = (of: Exclude<Calc, { readonly met: unknown }>): readonly [Op, Figure, Figure] => {
   const [op, [a, b]] = Object.entries(of)[0] as [Op, [Figure, Figure]];
   return [op, a, b];
 };
 
 /** A sheet with the worked-out figure as one more column, or why the two do not go together. */
 export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; parts: readonly [string, string] } | Stop {
-  const [op, first, second] = partsOf(of);
   let sheet = from;
   const keyOf = (f: Figure): string | Stop => {
     if (typeof f === "string") return f;
@@ -166,6 +167,24 @@ export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; part
     sheet = made.sheet;
     return made.key;
   };
+  if ("met" in of) {
+    const all: (Condition & { readonly field: string })[] = [];
+    for (const c of of.met) {
+      const key = keyOf(c.field);
+      if (typeof key !== "string") return key;
+      all.push({ ...c, field: key });
+    }
+    const role = (k: string) => sheet.columns.find((c) => c.key === k)?.role;
+    const lost = all.find((c) => !role(c.field));
+    if (lost) return { stop: "missing", what: lost.field };
+    const key = `met ${JSON.stringify(of.met)}`;
+    const rows = sheet.rows.map((r) => {
+      const each = all.map((c) => meets(r, c, ["measure", "time"].includes(role(c.field)!)));
+      return { ...r, [key]: each.includes(false) ? 0 : each.includes(undefined) ? null : 1 };
+    });
+    return { key, parts: [key, key], sheet: { ...sheet, rows, columns: [...sheet.columns, { key, label: "Share", stems: [], role: "measure", adds: "rate", unit: "ratio" }] } };
+  }
+  const [op, first, second] = partsOf(of);
   const x = keyOf(first);
   if (typeof x !== "string") return x;
   const y = keyOf(second);
@@ -277,7 +296,7 @@ export function run(asked: Ask, from: Sheet): Result {
   let shared = unit;
   /** One figure for each currency has no total. */
   let mixed = false;
-  if (codes && measure && ask.how !== "count" && ask.how !== "distinct" && adding && ask.want !== "rows") {
+  if (codes && measure && !metOf(asked.of).length && ask.how !== "count" && ask.how !== "distinct" && adding && ask.want !== "rows") {
     const held = new Set(picked.map((i) => sheet.rows[i]![codes.key]).filter((v) => !isAbsent(v)));
     if (held.size > 1 && (ask.by !== codes.key || ask.want === "share")) return no({ stop: "no-sum", field: measure.key, why: "currencies" });
     mixed = held.size > 1;
@@ -364,7 +383,8 @@ export function run(asked: Ask, from: Sheet): Result {
     ...(ask.by === undefined ? {} : { groups: [...groups.values()].map((g) => ({ name: g.name, ...pair(g.rows) })) }),
     unsure: [...unknown],
     rows: picked.map(place),
-    short: (spans) => (time && adds ? shortOf(sheet.rows.flatMap((r) => whenOf(r[time.key]) ?? []), sheet.today, spans, limit) : []),
+    // One day of a month is no month for an average either.
+    short: (spans) => (time && (adds || ask.want === "trend") ? shortOf(sheet.rows.flatMap((r) => whenOf(r[time.key]) ?? []), sheet.today, spans, limit) : []),
     ...(rest && "value" in rest ? { least: rest.value } : {}),
     nameless: unnamed.length, mixed, measure, ratio: !!ratio, timed: ask.by !== undefined && ask.by === time?.key,
     ...unplaced,
@@ -488,7 +508,7 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
   if (ask.want === "rank" || ask.want === "change") if (ask.top !== undefined || ask.having) items = items.filter((i) => measured(i) !== null);
   const of = items.length;
   // The month that has just begun is the lowest one, and nobody asks for that.
-  const spansIn = (list: readonly Item[]) => list.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; });
+  const spansIn = (list: readonly Item[]) => list.flatMap((i) => { const span = stretchOf(i.name, ask.grain); return span ? [{ name: i.name, span }] : []; });
   const begun = ask.want === "rank" && ask.grain && ask.order && timed ? parted(spansIn(items)).short : undefined;
   const over = begun?.some((s) => s.name === items[0]?.name) ? items.find((i) => i.value !== null && !begun.some((s) => s.name === i.name)) : undefined;
   // A place that several share goes to all of them, or it is said that others have the same.
@@ -499,10 +519,10 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
   const rest = sums ? { value: changing ? (unsure.length ? null : diff(low?.value ?? null, top!.value)) : total, ...(changing ? { before: unsure.length ? null : (low?.value ?? null), after: total } : {}) } : {};
   if (ask.tally === "average") {
     const known = items.flatMap((i) => (i.value === null ? [] : [i.value]));
-    return { ok: true, value: known.length && known.length === of && !unknown.size && !mixed ? clean(sumOf(known) / of) : null, items: list, unknown: [...unknown], rows, of, ...(nameless ? { nameless } : {}), ...unplaced, ...(timed ? parted(items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; })) : {}), ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+    return { ok: true, value: known.length && known.length === of && !unknown.size && !mixed ? clean(sumOf(known) / of) : null, items: list, unknown: [...unknown], rows, of, ...(nameless ? { nameless } : {}), ...unplaced, ...(timed ? parted(spansIn(items)) : {}), ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
   }
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items: list, unknown: [...unknown], rows, of };
-  const stretches = changing ? ends : ask.want === "trend" && timed ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
+  const stretches = changing ? ends : ask.want === "trend" && timed ? spansIn(items) : [];
   const here = begun?.filter((s) => list.some((i) => i.name === s.name));
   return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(here?.length ? { short: here } : {}), ...(over ? { over: { name: over.name, value: over.value! } } : {}), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }

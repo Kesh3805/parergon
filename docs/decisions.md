@@ -576,7 +576,7 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 
 **What data at its worst found.** A name such as `[Pay here](https://…)` became a link in the sentence, so a text part can now say that it is plain, and an answer's always does. Order numbers were added up. A rise from 2% to 5% was told as 3%, and is now 3 points.
 
-**What it costs.** 31 KB compressed for a page that uses it, most of it the reader that `describe` shares. Nothing for a page that does not.
+**What it costs.** 31 KB compressed when this was written for a page that uses it, most of it the reader that `describe` shares. Nothing for a page that does not.
 
 **Not covered.** Joining two lists, statistics, forecasts, and questions in other languages, where the checks catch less.
 
@@ -659,3 +659,14 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 - **A limit is held to the field's own unit.** "Over 150 euros" could pass as 15,000, in case the field counted cents, on a field that says it is in euros. The answer was "0 orders". What a figure may be multiplied by now follows from the unit.
 - **`grain: "weekday"`** puts all Mondays together. "Which day of the week is busiest" had been answered with one day of the year.
 - **A number of rows is not called a quantity**: "units sold" was the number of orders.
+
+A third round of the same questions, over rows and over a database, found what no rule was wrong about and what could not be asked at all.
+
+- **`{"met": [conditions]}`** is a figure: 1 for a row that meets them, 0 for one that does not, nothing for one that does not say. Its average is the percentage of rows that do. "What percentage of orders were refunded" had been answered with "3,862 different percentage of orders refundeds" and with "0 is 96.6% of the total". As a figure it goes by market, over time and into SQL with no code of its own there.
+- **`"split"`** gives a trend a line for each value of a field, up to six. "Web and app over time" had been one line of both added together, or "from €175,401 in Web to €86,708 in App". Each line is the same trend asked again, so one query for each over a database.
+- **A trend goes through time**, and is refused by any other field.
+- **The same days of both.** A whole year against the eleven months there are of the next is sent back once, with the days to use.
+- **A week that is cut short is said to be**, as a month was. Weeks go by their first day, and that day had been taken for all of the week.
+- **How many orders** counts orders, and not the one market they were asked of.
+
+What it costs: `@parergon/react/ask` adds 43 KB compressed to a page, and the docs had said 31, which was true when it was first written. The size check now holds it under 45.

@@ -3,7 +3,7 @@
  * that picks another gives a sound answer to a different question. So a word that is defined is used by its name, what
  * it stands for is put in here, and a question that has it is not answered without it.
  */
-import type { Ask } from "./ask.js";
+import { fieldsOf, type Ask } from "./ask.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { Condition, Figure, How } from "./ask.js";
 import type { Column } from "./sheet.js";
@@ -43,7 +43,6 @@ export interface Known {
   /** Fields it needs and that are not here. */
   readonly lacks: readonly string[];
 }
-const fieldsOf = (f: Figure): string[] => (typeof f === "string" ? [f] : (Object.values(f)[0] as readonly [Figure, Figure]).flatMap(fieldsOf));
 
 export function termsOf(terms: Terms, columns: readonly Column[], today: string | undefined): Known[] {
   return Object.entries(terms).map(([name, t]): Known => {
@@ -109,12 +108,16 @@ const same = (a: string, b: string) => wordsIn(a).join(" ").toLowerCase() === wo
  */
 export function withTerms(v: Readonly<Record<string, unknown>>, terms: readonly Known[]): { readonly ask: Readonly<Record<string, unknown>>; readonly unknown: readonly string[] } {
   const find = (n: unknown) => terms.find((t) => typeof n === "string" && !t.readings && !t.lacks.length && [t.name, ...t.also].some((x) => same(x, n)));
-  const given = [...list(v["figure"]), ...list(v["terms"])];
+  // "What percentage are active": the word says which part, and not which rows to look at.
+  const parts = isPlainObject(v["of"]) && Array.isArray(v["of"]["met"]) ? v["of"]["met"] : undefined;
+  const named = [...new Set((parts ?? []).flatMap((c) => (isPlainObject(c) && typeof c["term"] === "string" ? [c["term"]] : [])))];
+  const given = [...list(v["figure"]), ...list(v["terms"]), ...named];
   const unknown = given.filter((n) => !find(n)).map(String);
-  const used = [...new Set(given.flatMap((n) => find(n) ?? []))];
+  const used = [...new Set([...list(v["figure"]), ...list(v["terms"])].flatMap((n) => find(n) ?? []))];
   const figure = used.find((t) => t.figure);
   const rows = used.filter((t) => !t.figure);
-  const { figure: _, terms: __, where, ...rest } = v;
+  const { figure: _, terms: __, where, ...given0 } = v;
+  const rest = named.length ? { ...given0, of: { met: [...parts!.filter((c) => !(isPlainObject(c) && c["term"] !== undefined)), ...named.flatMap((n) => { const t = find(n); return t && !t.figure ? t.where.map((c) => ({ ...c, term: t.name })) : []; })] } } : given0;
   const kept = list(where).filter((c) => !(isPlainObject(c) && c["term"] !== undefined));
   const all = [...kept, ...used.filter((t) => t === figure || !t.figure).flatMap((t) => t.where.map((c) => ({ ...c, term: t.name })))];
   const { of: ___, how: ____, called: _____, ...plain } = rest;
@@ -126,5 +129,5 @@ export function sayTerms(terms: readonly Known[]): string {
   const usable = terms.filter((t) => !t.lacks.length);
   if (!usable.length) return "";
   const say = (t: Known) => `- ${JSON.stringify(t.name)}${t.also.length ? ` (${t.also.map((a) => JSON.stringify(a)).join(", ")})` : ""}: ${t.readings ? `can mean ${t.readings.map((r) => JSON.stringify(r)).join(" or ")}. Write the object with the first of them, and the person is asked which` : t.figure ? "a figure" : "which rows count"}${t.about ? `. ${t.about}` : ""}`;
-  return `These words are defined, and mean this and nothing else. Do not write out what they stand for. Name a figure in "figure", in place of "of" and "how". Name those that say which rows count in "terms": ["..."], a list. To show another defined word next to the one you name, as in "net and gross sales by region", put it in "beside". To stop using one of an earlier answer, put its name in "drop".\n${usable.map(say).join("\n")}`;
+  return `These words are defined, and mean this and nothing else. Do not write out what they stand for. Name a figure in "figure", in place of "of" and "how". Name those that say which rows count in "terms": ["..."], a list, or inside "met" as {"term": "..."}. To show another defined word next to the one you name, as in "net and gross sales by region", put it in "beside". To stop using one of an earlier answer, put its name in "drop".\n${usable.map(say).join("\n")}`;
 }

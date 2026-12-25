@@ -4,6 +4,7 @@ import { run, whenOf, type Result } from "./run.js";
 import { besideOf } from "./beside.js";
 import { beforeOf, figureLabel, lower, sayCondition, title, sayHaving, sayTime, unitOf } from "./say.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
+import { MOST_LINES, namesOf } from "./split.js";
 import { daysIn } from "./time.js";
 
 export interface Part {
@@ -34,6 +35,7 @@ export function partsOfAsk(ask: Ask, sheet: Sheet): Part[] {
     ...terms.map((t) => { const left = less((ask.where ?? []).filter((c) => c.term !== t)); return { text: t, without: terms.length === 1 ? drop(left, "terms") : { ...left, terms: terms.filter((x) => x !== t) } }; }),
     ...own.map((c) => ({ text: sayCondition(c, sheet), without: less((ask.where ?? []).filter((x) => x !== c)) })),
     ...lists("having", ask.having ?? [], (h) => sayHaving(h, unitOf(ask.of, sheet), lower(sheet.label === "Results" ? "rows" : sheet.label))),
+    ...(ask.split ? [{ text: `each ${lower(figureLabel(ask.split, sheet))}`, without: drop(ask, "split") }] : []),
     ...(ask.beside ? [{ text: `beside ${ask.beside.name}`, without: drop(ask, "beside") }] : []),
     ...(ask.among ? [{ text: `only ${ask.among.top ? `the ${ask.among.order === "asc" ? "lowest" : "highest"} ${ask.among.top}` : "some"}`, without: drop(ask, "among") }] : []),
     // The first of a ranking is drawn among the rest, so there is nothing to take away.
@@ -59,7 +61,7 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
   const steps: Step[] = [];
   const time = sheet.columns.find((c) => c.role === "time");
   const held = sheet.held !== undefined;
-  const seen = new Set([JSON.stringify(held ? ask : now)]);
+  const seen = new Set([held ? JSON.stringify(ask) : `${JSON.stringify(now)}${ask.split ?? ""}`]);
   const offer = (text: string, next: Ask) => {
     if (steps.length >= most) return;
     if (held) {
@@ -67,7 +69,8 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
       return;
     }
     const r = run(next, sheet);
-    const same = JSON.stringify(r);
+    // One line for each is worked out from the same figures, and shows more.
+    const same = `${JSON.stringify(r)}${next.split ?? ""}`;
     if (!r.ok || seen.has(same) || (next.by && (r.items?.length ?? 0) < 2) || (!next.by && (r.value === null || r.value === undefined))) return;
     if (next.want === "change" && r.items?.every((i) => !i.value)) return;
     if (r.items?.length && r.items.every((i) => i.value === null)) return;
@@ -78,7 +81,8 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
   if (now.ok && now.mixed) return [];
   const pairs = sheet.columns.filter((c) => c.period?.at === "before").flatMap((a) => sheet.columns.filter((b) => b.period?.at === "after" && b.figure === a.figure).map((b) => [a, b] as const));
   const groups = sheet.columns.filter((c) => c.role === "name" && !c.more && !isCode(c.key) && c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1)).filter((c) => { const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
-  const plain = drop(ask, "top", "having", "tally", "rankBy");
+  const plain = drop(ask, "top", "having", "tally", "rankBy", "split");
+  const few = (field: string) => { const n = sheet.columns.some((c) => c.key === field && c.role === "name" && !c.more) ? namesOf(ask, field, sheet).length : 0; return n > 1 && n <= MOST_LINES; };
 
   // The other meaning of a word that has two, for whoever wants to know if it matters.
   const twin = ask.beside ? undefined : sheet.terms?.flatMap((t) => (t.readings?.includes(ask.figure ?? "") ? t.readings.filter((r) => r !== ask.figure) : []))[0];
@@ -89,7 +93,7 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
 
   // From a figure to what it is made of, the widest grouping first.
   const wide = [...groups].sort((a, b) => new Set(sheet.rows.map((r) => r[a.key])).size - new Set(sheet.rows.map((r) => r[b.key])).size);
-  for (const g of wide.slice(0, 2)) offer(`By ${lower(g.label)}`, { ...plain, want: ask.want === "change" ? "change" : "rank", by: g.key, order: "desc" });
+  for (const g of wide.slice(0, 2)) offer(`${ask.split === g.key ? "In total, by" : "By"} ${lower(g.label)}`, ask.want === "trend" && g.key !== ask.split && few(g.key) ? { ...plain, split: g.key } : { ...plain, want: ask.want === "change" ? "change" : "rank", by: g.key, order: "desc" });
   if (ask.want === "change" && ask.by) offer("Only what went up", { ...plain, having: [{ on: "change", above: 0 }], order: "desc" });
   if (ask.want === "rank" && ask.how === "sum" && !(typeof ask.of === "object" && "over" in ask.of) && !ask.top && !ask.having && now.ok && !now.unknown.length && now.value != null) offer("As shares of the total", { ...plain, want: "share" });
   if (ask.want !== "change") {
@@ -102,7 +106,7 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
     const usual = during && beforeOf({ from: during.from, to: during.to });
     const early = usual && past.some((w) => (held || w.from >= usual.from) && (held ? w.from <= usual.to : w.to <= usual.to)) ? usual : !held && during?.from === during?.to ? past.sort((a, b) => b.from.localeCompare(a.from)).map(({ from, to }) => ({ from, to }))[0] : undefined;
     if (during && early) offer(`Compare with ${sayTime(early)}`, { ...drop(plain, "where"), ...(ask.where!.length > 1 ? { where: ask.where!.filter((_, i) => i !== at) } : {}), want: "change", from: { span: early, said: sayTime(early) }, to: { span: { from: during.from, to: during.to }, said: sayTime(during) }, ...(ask.by ? { order: "desc" as const } : {}) });
-    if (time && ask.by !== time.key && !during) offer("Over time", { ...drop(plain, "order"), want: "trend", by: time.key, ...(manyDays(sheet, time.key) ? { grain: "month" as const } : {}) });
+    if (time && ask.by !== time.key && !during) offer("Over time", { ...drop(plain, "order"), want: "trend", by: time.key, ...(ask.want === "rank" && ask.by && few(ask.by) ? { split: ask.by } : {}), ...(manyDays(sheet, time.key) ? { grain: "month" as const } : {}) });
   }
   if (ask.by && ask.want === "rank" && !ask.top && now.ok && (now.items?.length ?? 0) > 5) offer("Highest 3", { ...ask, order: "desc", top: 3 });
   return steps;

@@ -9,7 +9,8 @@ import type { ComponentNode, Surface } from "../protocol/types.js";
 import type { Ask } from "./ask.js";
 import { alike as onOneScale, otherOf, sayBeside } from "./beside.js";
 import { run, type Found, type Result } from "./run.js";
-import { figureLabel, fitted, labelIn, lower, sayAnswer, sayTime, sized, title } from "./say.js";
+import type { Line } from "./split.js";
+import { figureLabel, fitted, labelIn, lower, rowsIn, sayAnswer, sayTime, sized, title } from "./say.js";
 import { figure, type Sheet } from "./sheet.js";
 
 export interface Drawn {
@@ -25,8 +26,14 @@ const FEW_COLUMNS = 6;
 /** More rows than anyone reads down, and a page that never ends. */
 const MOST_ROWS = 100;
 
-export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", /** The same without `top`, when the rows are in a database. */ untopped?: Result, /** By what stands beside it. */ other?: Result): Drawn {
-  let text = sayAnswer(ask, sheet, found);
+export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", /** The same without `top`, when the rows are in a database. */ untopped?: Result, /** By what stands beside it. */ other?: Result, split?: readonly Line[]): Drawn {
+  const measure = typeof ask.of === "string" ? sheet.columns.find((c) => c.key === ask.of) : undefined;
+  // Nothing sold in a month is 0. The average of nothing is not.
+  const none = ask.how === "count" || ask.how === "distinct" || (ask.how === "sum" && (measure ? measure.adds === "sum" : !(typeof ask.of === "object" && "over" in ask.of))) ? 0 : null;
+  const last = ((found.items ?? []).filter((i) => !found.short?.some((s) => s.name === i.name)).at(-1) ?? found.items?.at(-1))?.name;
+  const lines = split?.flatMap(({ name, found: f }) => (f.ok ? [{ name, values: (found.items ?? []).map((i) => { const at = f.items?.find((x) => x.name === i.name); return at ? at.value : none; }) }] : [])).sort((a, b) => { const i = (found.items ?? []).findIndex((x) => x.name === last); const all = (r: typeof a) => r.values.reduce<number>((n, v) => n + (v ?? 0), 0); const [x, y] = [a.values[i] ?? -Infinity, b.values[i] ?? -Infinity]; return x === y ? all(b) - all(a) || String(a.name).localeCompare(String(b.name)) : y - x; });
+  const drawn = lines && lines.length > 1 && lines.length === split!.length ? lines : undefined;
+  let text = sayAnswer(ask, sheet, found, drawn);
   const few = <T>(list: readonly T[]): readonly T[] => {
     if (list.length <= MOST_ROWS) return list;
     text += ` The first ${MOST_ROWS} are shown.`;
@@ -112,6 +119,16 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", 
   // A month that has only begun is said in the sentence. As the end of a line it would be a fall that has not happened.
   const begun = ask.want === "trend" && all.length > 3 && found.short?.some((s) => s.until !== undefined && s.name === all.at(-1)!.name);
   data["items"] = (begun ? all.slice(0, -1) : ask.want === "trend" ? all : few(all)).map((i) => ({ name: i.name, value: fit(i.value), ...(ask.want === "change" ? { before: fit(i.before), after: fit(i.after) } : {}), ...(ask.want === "share" ? { share: i.share === null || i.share === undefined ? null : Math.round(i.share * 1000) / 10 } : {}) }));
+  if (drawn) {
+    const size = sized(found.unit, drawn.flatMap((l) => l.values));
+    const rows = (begun ? all.slice(0, -1) : all).map((i, n) => ({ name: i.name, ...Object.fromEntries(drawn.map((l, k) => [`line${k}`, l.values[n] === null ? null : fitted(l.values[n]!, size, ask)])) }));
+    data["items"] = rows;
+    const keys = drawn.map((_, k) => `line${k}`);
+    const names = drawn.map((l) => formatPoint(l.name));
+    if (rows.length >= 3 && drawn.every((l) => l.values.every((v) => v !== null))) return done(add("LineChart", { title: name, data: { path: "/items" }, x: "name", y: keys, labels: names, unit: size.unit }));
+    data["items"] = few(rows);
+    return done(add("Table", { caption: name, rows: { path: "/items" }, rowKey: "name", columns: [{ key: "name", label }, ...keys.map((key, k) => ({ key, label: names[k], unit: size.unit, align: "end" }))] }));
+  }
   const known = all.filter((i) => i.value !== null);
   const items = { path: "/items" };
   const table = (columns: readonly Record<string, unknown>[], caption = name) => add("Table", { caption, rows: items, rowKey: "name", columns: [{ key: "name", label }, ...columns.map((c) => ({ align: "end", ...c }))] });
@@ -130,7 +147,7 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", 
   // One name and its figure: the sentence has both, and the card holds the figure.
   if (all.length === 1 && known.length === 1 && ask.want === "share" && all[0]!.share != null) {
     data["value"] = Math.round(all[0]!.share * 1000) / 10;
-    return done(add("Kpi", { label: `${formatPoint(all[0]!.name)}, share of ${lower(labelIn(ask, sheet))}`, value: { path: "/value" }, unit: "%" }));
+    return done(add("Kpi", { label: `${formatPoint(all[0]!.name)}, share of ${ask.how === "count" ? rowsIn(ask, sheet) : lower(labelIn(ask, sheet))}`, value: { path: "/value" }, unit: "%" }));
   }
   if (all.length === 1 && known.length === 1) {
     data["value"] = fit(all[0]!.value);

@@ -62,9 +62,10 @@ export interface Desk<Answer = DeskAnswer> {
 
 const limits = { above: { type: "number" }, below: { type: "number" }, atLeast: { type: "number" }, atMost: { type: "number" } } as const;
 const two = { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 } as const;
-const FIGURE = { anyOf: [{ type: "string" }, { type: "object", properties: { minus: two, plus: two, times: two, over: two } }], description: "A field, or one of minus, plus, times and over with two fields" } as const;
 const day = { type: "string", description: "YYYY-MM-DD" } as const;
 const SPAN = { type: "object", properties: { from: day, to: day }, required: ["from", "to"] } as const;
+const MEETS = { is: { type: "array", items: {} }, not: { type: "array", items: {} }, ...limits, during: SPAN, outside: SPAN, than: { type: "object", properties: { field: { type: "string" }, is: { type: "string", enum: ["more", "less", "same"] } } } } as const;
+const FIGURE = { anyOf: [{ type: "string" }, { type: "object", properties: { minus: two, plus: two, times: two, over: two, met: { type: "array", items: { type: "object", properties: { field: { type: "string" }, ...MEETS }, required: ["field"] } } } }], description: "A field, or one of minus, plus, times and over with two fields, or met with conditions" } as const;
 const END = { type: "object", properties: { key: { type: "string" }, from: day, to: day, on: { type: "string" } }, description: "Only for change: a field, or a stretch of time" } as const;
 /** The shape of an ask. Loose, so any provider takes it: what is wrong with an ask is said better than a schema says it. */
 export const ASK_SCHEMA = {
@@ -80,7 +81,8 @@ export const ASK_SCHEMA = {
     beside: { type: "string", description: "A second defined word, shown next to the first" },
     by: { type: "string" },
     grain: { type: "string", enum: ["day", "week", "month", "quarter", "year", "weekday"] },
-    where: { type: "array", items: { type: "object", properties: { field: FIGURE, is: { type: "array", items: {} }, not: { type: "array", items: {} }, ...limits, during: SPAN, outside: SPAN, than: { type: "object", properties: { field: { type: "string" }, is: { type: "string", enum: ["more", "less", "same"] } } } }, required: ["field"] } },
+    split: { type: "string", description: "Only for trend: a line for each value of this field" },
+    where: { type: "array", items: { type: "object", properties: { field: FIGURE, ...MEETS }, required: ["field"] } },
     having: { type: "array", items: { type: "object", properties: { on: { type: "string", enum: ["value", "change", "percent", "count", "before"] }, ...limits }, required: ["on"] } },
     from: END,
     to: END,

@@ -7,7 +7,7 @@ import type { Ask } from "./ask.js";
 
 /** Parts of an ask that mean nothing once it wants something else. */
 const ONLY_FOR: Readonly<Record<string, readonly string[]>> = {
-  beside: ["value", "rank"], from: ["change"], to: ["change"], rankBy: ["change"], grain: ["trend", "change", "rank"],
+  beside: ["value", "rank"], from: ["change"], to: ["change"], rankBy: ["change"], split: ["trend"], grain: ["trend", "change", "rank"],
   by: ["rank", "share", "trend", "change"], top: ["rank", "change", "rows", "share"], order: ["rank", "change", "rows", "share"], tally: ["rank", "value", "change"], having: ["rank", "change", "value"], show: ["rows"],
 };
 const list = (x: unknown): readonly unknown[] => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x]);

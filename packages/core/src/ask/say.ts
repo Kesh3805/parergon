@@ -1,7 +1,7 @@
 /** An answer in words, written from the figures that were worked out. Nothing in it comes from a model. */
 import { formatNumber, formatPoint, humanize } from "../catalog/format.js";
-import type { Ask, Condition, End, Figure, Having } from "./ask.js";
-import { isShareOf, labelOf, whenOf, worked, type Found, type Item } from "./run.js";
+import { fieldsOf, metOf, type Ask, type Condition, type End, type Figure, type Having } from "./ask.js";
+import { isShareOf, labelOf, stretchOf, whenOf, worked, type Found, type Item } from "./run.js";
 import type { Column, Sheet } from "./sheet.js";
 import { around, shift, type Span } from "./time.js";
 import { stems } from "./words.js";
@@ -42,6 +42,7 @@ export function figureLabel(of: Figure | undefined, sheet: Sheet): string {
     // "Duration seconds: 26 h" says two sizes. The figure has its own.
     return (column?.label ?? humanize(of)).replace(column?.unit === "s" ? / (seconds|secs|s)$/i : column?.unit === "B" ? / bytes$/i : / (cents|usd|eur|gbp|pct)$/i, "");
   }
+  if ("met" in of) return `Share of ${lower(sheet.label === "Results" ? "rows" : sheet.label)} ${sayParts(of.met, sheet)}`;
   const made = worked(of, sheet);
   return "stop" in made ? "Figure" : made.sheet.columns.at(-1)!.label.replace(/ (cents|usd|eur|gbp)\b/gi, "").replace(unitOf(of, sheet) === "s" ? / (seconds|secs|s)\b/gi : /$^/, "");
 }
@@ -61,7 +62,7 @@ export function sayTime(span: Span): string {
     const a = around(g, span.from);
     if (a.from === span.from && a.to === span.to) return formatPoint(labelOf(g, a));
   }
-  return `${formatPoint(span.from)} to ${formatPoint(span.to)}`;
+  return `${span.from.slice(0, 4) === span.to.slice(0, 4) ? formatPoint(span.from).replace(/, \d{4}$/, "") : formatPoint(span.from)} to ${formatPoint(span.to)}`;
 }
 const sayEnd = (e: End, sheet: Sheet): string => ("key" in e ? figureLabel(e.key, sheet) : sayTime(e.span));
 const sayValue = (v: unknown, column: Column | undefined): string => (v === null ? "missing" : column?.role === "time" ? (whenOf(v) ? sayTime(whenOf(v)!) : String(v)) : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
@@ -83,6 +84,23 @@ export function sayCondition(c: Condition, sheet: Sheet): string {
   const size = sized(unitOf(c.field, sheet), LIMITS.map(([k]) => c[k]));
   return `${lower(label)} ${sayLimits(c, size.unit, size.by)}`;
 }
+const sayParts = (met: readonly Condition[], sheet: Sheet): string => {
+  const terms = [...new Set(met.flatMap((c) => c.term ?? []))];
+  const own = met.filter((c) => !c.term).map((c) => sayMet(c, sheet));
+  return [...(terms.length ? [`that count as ${terms.map((t) => `\u201c${t}\u201d`).join(" and ")}`] : []), ...(own.length ? [`where ${own.join(" and ")}`] : [])].join(" and ");
+};
+/** The same inside a sentence: "refund is over $0", "channel is Web". */
+function sayMet(c: Condition, sheet: Sheet): string {
+  const column = typeof c.field === "string" ? sheet.columns.find((x) => x.key === c.field) : undefined;
+  const label = lower(figureLabel(c.field, sheet));
+  const or = (all: readonly unknown[], word: string) => all.map((v) => sayValue(v, column)).join(` ${word} `);
+  if (c.is) return `${label} is ${or(c.is, "or")}`;
+  if (c.not) return `${label} is not ${or(c.not, "or")}`;
+  if (c.during) return `${label} is in ${sayTime(c.during)}`;
+  if (c.outside) return `${label} is not in ${sayTime(c.outside)}`;
+  if (c.than) return `${label} is ${c.than.is === "same" ? "equal to" : `${c.than.is} than`} ${lower(figureLabel(c.than.field, sheet))}`;
+  return `${label} is ${sayCondition(c, sheet).slice(label.length + 1)}`;
+}
 export function sayHaving(h: Having, unit: string | undefined, rows = "rows"): string {
   const size = sized(unit, LIMITS.map(([k]) => h[k]));
   if (h.on === "change" && h.above === 0) return "went up";
@@ -95,20 +113,22 @@ export const sayWhere = (ask: Ask, sheet: Sheet): string => [...new Set((ask.whe
 
 /** What the defined words in an ask stand for, from what is worked out and not from what anybody wrote about them: "Net sales: paid less refund." */
 export function sayMeant(ask: Ask, sheet: Sheet): string[] {
-  const rows = (t: string) => (ask.where ?? []).filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return c.during || c.outside ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
+  const rows = (t: string) => [...(ask.where ?? []), ...metOf(ask.of)].filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return c.during || c.outside ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
   const say = (name: string, parts: readonly string[]) => `${name[0]!.toUpperCase()}${name.slice(1)}: ${parts.filter(Boolean).join(", ")}.`;
   const { figure, terms, called: _, by: __, grain: ___, where: ____, beside: _____, tally: ______, of, ...rest } = ask;
   const plain = { ...rest, ...(figure && of !== undefined ? { of } : {}) };
   const { beside } = ask;
   const other = beside ? sayMeant({ ...plain, how: beside.how, ...(beside.of === undefined ? {} : { of: beside.of }), where: beside.where ?? [], ...(figure === beside.instead ? { figure: beside.name } : { terms: [beside.name] }) } as Ask, sheet) : [];
   const { called } = ask;
-  const fields = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : (Object.values(f)[0] as readonly [Figure, Figure]).flatMap(fields));
   // What a model put together itself is seen nowhere else: "Net sales" may have left the refunds in.
-  const hidden = !figure && called && ask.how !== "count" && typeof of === "object" && fields(of).some((k) => { const label = figureLabel(k, sheet); return !stems(label).some((w) => stems(called).includes(w)); });
-  return [...(hidden ? [say(called, [lower(title({ ...rest, of, want: "value" } as Ask, sheet))])] : []), ...(figure ? [say(figure, [lower(title({ ...plain, want: "value" }, sheet)), rows(figure)])] : []), ...(terms ?? []).map((t) => say(t, [rows(t)])), ...other];
+  const hidden = !figure && called && ask.how !== "count" && typeof of === "object" && (metOf(of).length > 0 || fieldsOf(of).some((k) => { const label = figureLabel(k, sheet); return !stems(label).some((w) => stems(called).includes(w)); }));
+  return [...(hidden ? [say(called, [lower(title({ ...rest, of, want: "value" } as Ask, sheet))])] : []), ...(figure ? [say(figure, [lower(title({ ...plain, want: "value" }, sheet)), rows(figure)])] : []), ...[...new Set([...(terms ?? []), ...metOf(ask.of).flatMap((c) => c.term ?? [])])].map((t) => say(t, [rows(t)])), ...other];
 }
 
 const HOW = { sum: "Total", avg: "Average", median: "Median", min: "Lowest", max: "Highest", count: "Number of", distinct: "Different" } as const;
+const isAre = (label: string): string => (/[^su]s$/i.test(label) ? "are" : "is");
+/** What the question calls it may say so already: "biggest single order". */
+const NAMED: Partial<Record<Ask["how"], RegExp>> = { avg: /^(average|mean) /i, median: /^median /i, max: /^(\p{L}+est|most|maximum|max|top) /iu, min: /^(\p{L}+est|least|minimum|min) /iu };
 const plural = (w: string) => (/s$/.test(w) ? w : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
 const one = (w: string) => (/[^aeiou]ies$/.test(w) ? `${w.slice(0, -3)}y` : /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 /** The figure's name: the question's own word for it, or else the field's. */
@@ -118,23 +138,47 @@ export function title(ask: Ask, sheet: Sheet): string {
   const by = ask.by ? sheet.columns.find((c) => c.key === ask.by) : undefined;
   const label = labelIn(ask, sheet);
   const rows = rowsIn(ask, sheet);
-  const over = typeof ask.of === "object" && "over" in ask.of;
-  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : ask.how === "avg" && /^(average|mean) /i.test(label) ? label : `${HOW[ask.how]} ${lower(label)}`;
+  const over = typeof ask.of === "object" && ("over" in ask.of || "met" in ask.of);
+  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : NAMED[ask.how]?.test(label) ? label : ask.how === "distinct" ? `Number of different ${plural(lower(label))}` : `${HOW[ask.how]} ${lower(label)}`;
   const said = (e: End) => ("key" in e ? lower(sayEnd(e, sheet)) : sayEnd(e, sheet));
-  const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
+  const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? / to /.test(said(ask.from) + said(ask.to)) && !("key" in ask.to) ? `${what}, ${said(ask.to)} against ${said(ask.from)}` : `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
   const each = ask.tally ? undefined : (ask.grain ?? (by && lower(by.label)));
   // "By merged at" is no way to say it.
-  if (by?.role === "time" && !ask.grain && ask.want !== "rows" && !/\b(day|date|week|month|quarter|year|hour)$/i.test(by.label)) return `${base} over time`;
-  return `${base}${each && ask.want !== "rows" ? ` by ${each}` : ""}`;
+  if (by?.role === "time" && !ask.grain && ask.want !== "rows" && !/\b(day|date|week|month|quarter|year|hour)$/i.test(by.label)) return `${base} over time${ask.split && ask.want === "trend" ? ` by ${lower(figureLabel(ask.split, sheet))}` : ""}`;
+  const split = ask.split && ask.want === "trend" ? ` and ${lower(figureLabel(ask.split, sheet))}` : "";
+  return `${base}${each && ask.want !== "rows" ? ` by ${each}${split}` : ""}`;
 }
 
 const an = (w: string): string => `${/^[aeiou]/i.test(w) ? "an" : "a"} ${w}`;
 const nameOf = (i: Item): string => formatPoint(i.name);
 /** "in Oct 2026", "on Oct 3, 2026" */
-const when = (i: Item): string => `${whenOf(i.name)?.grain === "day" ? "on" : "in"} ${nameOf(i)}`;
+const whenIn = (i: Item, grain: Ask["grain"]): string => (grain === "week" ? `in the week of ${nameOf(i)}` : `${whenOf(i.name)?.grain === "day" ? "on" : "in"} ${nameOf(i)}`);
+/** What one thing had in each stretch of time. */
+export interface Row {
+  readonly name: Item["name"];
+  readonly values: readonly (number | null)[];
+}
+function sayLines(lines: readonly Row[], over: readonly Item[], items: readonly Item[], when: (i: Item) => string, say: (n: number) => string, grain: string): string {
+  const at = over.map((i) => items.indexOf(i));
+  const [from, to] = [at[0]!, at.at(-1)!];
+  const [a, b] = [items[from]!, items[to]!];
+  const told = (n: number | null | undefined) => (n === null || n === undefined ? "no figure" : say(n));
+  const [first, second] = lines as [Row, Row];
+  const both = at.filter((i) => lines.every((l) => l.values[i] !== null));
+  const ahead = (one: Row) => both.filter((i) => lines.every((l) => l === one || l.values[i]! < one.values[i]!)).length;
+  const wins = ahead(first);
+  // Higher in 4 of 22 says something else when the other was in 3 and the rest were the same.
+  const rest = lines.length === 2 && wins < both.length ? ahead(second) : 0;
+  const often = !both.length || !wins ? "" : ` ${formatPoint(first.name)} was ${lines.length === 2 ? "higher" : "highest"} in ${wins === both.length ? (wins > 2 ? `all ${wins}` : "each") : `${wins} of ${both.length}`} ${wins === both.length && wins <= 2 ? grain : `${grain}s`}${rest ? `, and ${formatPoint(second.name)} in ${rest}` : ""}.`;
+  if (lines.length === 2) return `: ${formatPoint(first.name)} went from ${told(first.values[from])} ${when(a)} to ${told(first.values[to])} ${when(b)}, and ${formatPoint(second.name)} from ${told(second.values[from])} to ${told(second.values[to])}.${often}`;
+  const last = lines.filter((l) => l.values[to] !== null);
+  if (!last.length) return `: nothing is known ${when(b)}.`;
+  return `: ${when(b)}, ${formatPoint(last[0]!.name)} is highest at ${told(last[0]!.values[to])}, and ${formatPoint(last.at(-1)!.name)} is lowest at ${told(last.at(-1)!.values[to])}.${last[0] === first ? often : ""}`;
+}
 /** The answer first, then what it is made of, then what is not known. */
-export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
+export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each thing, the highest now first, over the same stretches as `found`. */ lines?: readonly Row[]): string {
   const counting = ask.how === "count" || ask.how === "distinct";
+  const when = (i: Item) => whenIn(i, ask.grain);
   const size = sized(found.unit, [...(found.items?.map((i) => i.value) ?? []), ...(found.items?.length ? [] : [found.value])]);
   const say = (v: number, unit = size.unit) => formatNumber(fitted(v, size, ask), unit);
   // From 2% to 5% is 3 points, and not 3% more.
@@ -150,9 +194,9 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const gaps = ask.by && ask.want !== "rows" && items.length > 1 && !known.length ? ` No ${lower(figureLabel(ask.by, sheet))} has a figure.` : found.unknown.length ? ` ${listed(found.unknown.map((u) => formatPoint(u)))} ${found.unknown.length === 1 ? "has" : "have"} no figure${found.value === null && ask.tally !== "average" ? ", so the total is not known" : ""}.` : "";
   const partial = sheet.partial ? ` These are the ${sheet.rows.length} ${rows} that came. There may be more.` : "";
   const cut = (found.short ?? []).map((s) => {
-    const value = ask.want === "trend" ? items.find((i) => i.name === s.name)?.value : undefined;
-    const span = whenOf(s.name);
-    const name = span ? sayTime(span) : (ends.find((e) => e.said === s.name)?.name ?? String(s.name));
+    const value = ask.want === "trend" && !lines ? items.find((i) => i.name === s.name)?.value : undefined;
+    const span = stretchOf(s.name, ask.grain);
+    const name = span ? (ask.grain === "week" && ask.want !== "change" ? `The week of ${formatPoint(span.from)}` : sayTime(span)) : (ends.find((e) => e.said === s.name)?.name ?? String(s.name));
     return ` ${name} counts only ${s.since ? `from ${formatPoint(s.since)}` : ""}${s.since && s.until ? " " : ""}${s.until ? `up to ${formatPoint(s.until)}` : ""}${value == null ? "" : `: ${say(value)}`}.`;
   }).join("");
   const per = typeof ask.of === "string" && !counting && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? sheet.columns.find((c) => c.key === ask.of)?.once : undefined;
@@ -178,9 +222,10 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   }
   if (ask.tally) return end(found.value === null || found.value === undefined ? `${what}${scope} cannot be counted.` : `${found.value === 0 ? "None" : formatNumber(found.value)}${found.value && ask.having?.length ? ` ${ask.having.map((h) => sayHaving(h, found.unit, rows)).join(" and ").replace(/^(over|under|at)/, `${found.value === 1 ? "is" : "are"} $1`)}` : ""}${found.value && known.length ? `: ${listed(known.map(nameOf), 6)}` : ""}.`);
   if (ask.want === "rows") return end(found.of === 0 ? `No ${rows}${scope}.` : found.of === sheet.rows.length ? `${formatNumber(found.of)} ${found.of === 1 ? one(rows) : rows}${scope}.` : `${formatNumber(found.of)} of ${formatNumber(sheet.rows.length)} ${rows}${scope}.`);
-  if (ask.by && !items.length) return end(`Nothing${scope || " in the data"} ${ask.having?.length ? "is " + ask.having.map((h) => sayHaving(h, found.unit, rows)).join(" and ") : "matches"}.`);
+  if (ask.by && !items.length) return end(ask.having?.length ? `No ${ask.grain && ask.grain !== "weekday" ? ask.grain : one(lower(figureLabel(ask.by, sheet)))}${scope} ${ask.having.map((h) => { const s = sayHaving(h, found.unit, rows); return /^(over|under|at) /.test(s) ? `${h.on === "count" ? "has" : "is"} ${s}` : s; }).join(" and ")}.` : `Nothing${scope || " in the data"} matches.`);
   if (ask.want === "change" && !found.mixed) {
-    const total = found.value === null || found.value === undefined || ask.having?.length ? "" : `${counting || (ask.how !== "sum" && !("key" in (ask.from ?? {}))) ? title({ ...ask, want: "value", by: undefined, grain: undefined } as unknown as Ask, sheet) : ask.of && typeof ask.of === "string" && !("key" in (ask.from ?? {})) ? labelIn(ask, sheet) : ask.how === "sum" ? "The total" : `The ${HOW[ask.how].toLowerCase()}`}${scope} is ${found.value === 0 ? "unchanged" : `${moved(found.value)} ${sayMove(Math.abs(found.value))}${percent(found)}`}, from ${say(found.before!)} to ${say(found.after!)}.`;
+    const plain = !counting && ask.how === "sum" && typeof ask.of === "string" && !("key" in (ask.from ?? {}));
+    const total = found.value === null || found.value === undefined || ask.having?.length ? "" : `${counting || (ask.how !== "sum" && !("key" in (ask.from ?? {}))) ? title({ ...ask, want: "value", by: undefined, grain: undefined } as unknown as Ask, sheet) : plain ? labelIn(ask, sheet) : ask.how === "sum" ? "The total" : `The ${HOW[ask.how].toLowerCase()}`}${scope} ${plain ? isAre(labelIn(ask, sheet)) : "is"} ${found.value === 0 ? "unchanged" : `${moved(found.value)} ${sayMove(Math.abs(found.value))}${percent(found)}`}, from ${say(found.before!)} to ${say(found.after!)}.`;
     const most = (way: 1 | -1): string | undefined => {
       const those = known.filter((i) => i.value! * way > 0);
       // Asked by how much of itself each moved, the one that did most is another one.
@@ -204,6 +249,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
     const over = whole.length > 1 ? whole : known;
     const [a, b] = [over[0], over.at(-1)];
     if (!a || !b || a === b) return end(a ? `${what}: ${say(a.value!)} ${when(a)}.` : `${what} is not known.`);
+    if (lines) return end(`${what}${scope}${sayLines(lines, over, items, when, say, ask.grain ?? "date")}`);
     const high = Math.max(...over.map((i) => i.value!));
     const at = over.filter((i) => i.value === high);
     const low = over.reduce((m, i) => (i.value! < m.value! ? i : m));

@@ -62,7 +62,7 @@ describe("words a team has defined", () => {
     expect(words(t)).toBe("Germany is highest at 275.99, then Spain at 100. All together: 375.99. Net sales: paid less refund, without Test.");
     const n = await talk({ want: "value", figure: "active customers" }).ask("How many active customers do we have?");
     expect(words(n)).toContain("2");
-    expect(words(n)).toContain("Active customers: different customer, placed on Nov 2, 2026 to Dec 1, 2026.");
+    expect(words(n)).toContain("Active customers: number of different customers, placed on Nov 2 to Dec 1, 2026.");
   });
 
   it("one that says which rows count is one part to take away", async () => {

@@ -22,9 +22,16 @@ export type How = "sum" | "avg" | "median" | "min" | "max" | "count" | "distinct
 /**
  * A figure worked out from two fields of a row: paid less refunded, price times quantity, spend for each lead.
  * `over` divides one sum by the other, so that a rate over many rows is the rate of all of them and not a mean of rates.
+ * `met` is 1 for a row that meets all of its conditions and 0 for one that does not: its average is the part of the rows that do.
  */
 export type Figure = string | Calc;
-export type Calc = { readonly minus: readonly [Figure, Figure] } | { readonly plus: readonly [Figure, Figure] } | { readonly times: readonly [Figure, Figure] } | { readonly over: readonly [Figure, Figure] };
+export type Calc = { readonly minus: readonly [Figure, Figure] } | { readonly plus: readonly [Figure, Figure] } | { readonly times: readonly [Figure, Figure] } | { readonly over: readonly [Figure, Figure] } | { readonly met: readonly Condition[] };
+
+/** The conditions of a figure that says which part of the rows meets them. */
+export const metOf = (f: Figure | undefined): readonly Condition[] => (typeof f === "object" && "met" in f ? f.met : []);
+/** Every field a figure is made of. */
+export const fieldsOf = (f: Figure | undefined): string[] =>
+  f === undefined ? [] : typeof f === "string" ? [f] : "met" in f ? f.met.flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]) : (Object.values(f)[0] as readonly [Figure, Figure]).flatMap(fieldsOf);
 
 /** One end of a comparison: a column that holds it, or the rows of a stretch of time. */
 export type End = { readonly key: string } | { readonly span: Span; readonly said: string; /** The date field it is about, when the rows have more than one. */ readonly on?: string };
@@ -71,6 +78,8 @@ export interface Ask {
   readonly called?: string;
   /** One figure for each value of this field. */
   readonly by?: string;
+  /** Trends only: a line for each value of this field. */
+  readonly split?: string;
   /** `weekday` puts all Mondays together, so what it gives is no stretch of time. */
   readonly grain?: Grain | "weekday";
   readonly where?: readonly Condition[];

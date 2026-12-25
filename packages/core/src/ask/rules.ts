@@ -7,11 +7,12 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
 
 { "over": path of the list, exactly as given,
   "want": "value" one figure | "rank" a figure for each thing | "change" two ends compared | "share" parts of a total | "trend" a figure for each date | "rows" the rows themselves,
-  "of": the field with the figure, or one worked out from two: {"minus":[a,b]}, {"plus":[a,b]}, {"times":[a,b]}, {"over":[a,b]}. a and b are fields, or another of these. Two time fields can be subtracted: a length of time. Leave out to count rows,
+  "of": the field with the figure, or one worked out from two: {"minus":[a,b]}, {"plus":[a,b]}, {"times":[a,b]}, {"over":[a,b]}. a and b are fields, or another of these. Two time fields can be subtracted: a length of time. {"met":[conditions, as in "where"]} is the percentage of the rows that meet them, as in "what percentage of orders came late": "where" then says of which rows, and "by" gives a percentage for each. Leave out to count rows,
   "called": a short name for the figure in the words of the question, such as "downtime", "net sales", "open tickets". No numbers, no dates, no names of things,
   "how": "sum" | "avg" | "median" | "min" | "max" | "count" rows | "distinct" different values of "of",
   "by": field: one figure for each of its values. Needed for rank, share and trend,
   "grain": "day" | "week" | "month" | "quarter" | "year", only to put dates together, or "weekday" to put all Mondays together,
+  "split": for trend only: a second field, for a line for each of its values, as in "web and app over time" or "monthly sales by market",
   "where": [ { "field": f, and one of "is": [values], "not": [values], "above": n, "below": n, "atLeast": n, "atMost": n, "during": {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, "outside": the same, "than": {"field": g, "is": "more"|"less"|"same"} } ]. "field" may be worked out as "of" may. A missing value is null: {"is":[null]}. A row that does not hold the field makes the answer unknown: when the question leaves such rows out, say {"not":[null]},
   "having": [ { "on": "value" | "change" | "percent" | "count" | "before", and "above", "below", "atLeast" or "atMost": n } ]: a condition on the figures after they are put together,
   "from", "to": for change: both are needed. {"key": field} when the two ends are two fields, else each a stretch of time {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, with "on": the date field when there is more than one,

@@ -1,6 +1,8 @@
 /** What a reader was told that was not so: found by a review of the two meanings and of the average, on 26 December 2026. */
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { askPrompt, checkAsk, createDesk, createTalk, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
+import { askPrompt, checkAsk, createDesk, createTalk, sayProblem, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
+import { openTable } from "../src/ask/sql.js";
 import { tidy } from "../src/compose/tidy.js";
 
 const words = (t: Turn) => t.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
@@ -267,5 +269,110 @@ describe("limits, weekdays and names", () => {
     const last = { over: "/orders", want: "rank", how: "sum", of: "refund", by: "market", order: "desc" } as Ask;
     const c = check("As a share of its sales", { keep: true, figure: "net sales" }, { last });
     expect(!c.ok && c.doubts?.[0]).toContain('{"over":["refund","amount"]}');
+  });
+});
+
+describe("a part of the rows, and a line for each thing", () => {
+  const rows = Array.from({ length: 400 }, (_, i) => ({ order: `A-${i}`, placed_at: new Date(Date.UTC(2025, 0, 1 + Math.floor(i * 1.74))).toISOString().slice(0, 10), amount: 40 + ((i * 37) % 160), refund: i % 11 === 0 ? (i % 5) * 7 + 3 : 0, market: ["Poland", "Spain", "France"][i % 3]!, channel: i % 4 ? "Web" : "App" }));
+  const EUR = { amount: { unit: "EUR" }, refund: { unit: "EUR" } };
+  const terms: Terms = { "refunded order": { where: [{ field: "refund", above: 0 }] } };
+  const table = { name: "orders", terms, columns: { order: { is: "id" }, placed_at: { is: "date" }, amount: { is: "figure", unit: "EUR" }, refund: { is: "figure", unit: "EUR" }, market: { is: "name" }, channel: { is: "name" } } } as const;
+  const open = async () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec('CREATE TABLE orders ("order" TEXT, placed_at TEXT, amount REAL, refund REAL, market TEXT, channel TEXT)');
+    const put = db.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?)");
+    for (const r of rows) put.run(...Object.values(r));
+    return openTable({ table, dialect: "sqlite", only: "all", today, query: (sql, params) => db.prepare(sql).all(...params) as Record<string, unknown>[] });
+  };
+  const check = (q: string, ask: object, options: object = {}) => checkAsk({ over: "/orders", ...ask }, sheetsOf({ orders: rows }, { measures: EUR }), q, { today, ...options });
+  const answer = (ask: object) => createTalk({ orders: rows }, { today, measures: EUR, terms }).follow("", { over: "/orders", ...ask });
+  const refunded = { met: [{ field: "refund", above: 0 }] };
+  const web = { met: [{ field: "channel", is: ["Web"] }] };
+  const days = { by: "placed_at", grain: "month" };
+
+  it("says the same over rows and over a database", async () => {
+    const source = await open();
+    const text = (m: { parts: readonly { type: string; text?: string }[] }) => m.parts.map((p) => p.text ?? "").join("");
+    for (const ask of [
+      { want: "value", of: refunded, called: "orders refunded" }, { want: "rank", of: refunded, by: "channel" }, { want: "trend", of: refunded, ...days }, { want: "value", of: { met: [{ term: "refunded order" }] } },
+      { want: "value", of: web, where: [{ field: "market", is: ["Poland"] }] }, { want: "change", of: web, from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } },
+      { want: "trend", how: "sum", of: "amount", ...days, split: "channel" }, { want: "trend", how: "avg", of: "amount", ...days, split: "market" }, { want: "trend", how: "count", ...days, split: "market", where: [{ field: "market", not: ["Spain"] }] },
+      { want: "trend", of: refunded, ...days, split: "channel" }, { want: "trend", how: "sum", of: "amount", by: "placed_at", grain: "week", where: [{ field: "placed_at", during: { from: "2026-10-01", to: "2026-12-01" } }], split: "channel" },
+    ]) {
+      const [a, b] = [answer(ask), await source.answer("", { over: "/orders", ...ask })];
+      if (!a.ok || !("message" in b)) throw new Error(JSON.stringify([ask, a.message, b]));
+      expect(text(b.message as never)).toBe(text(a.message as never));
+      expect(b.message.data).toEqual(a.message.data);
+    }
+  });
+  it("what percentage of orders were refunded", () => {
+    const t = answer({ want: "value", of: refunded, called: "orders refunded" });
+    expect(words(t)).toBe("Orders refunded: 9.25%. Orders refunded: share of orders where refund is over €0.");
+    expect(t.message.data).toMatchObject({ value: 0.0925 });
+    const wrong = check("What percentage of orders were refunded?", { want: "value", how: "count", called: "percentage of orders refunded", where: [{ field: "refund", above: 0 }] });
+    expect(wrong.ok && wrong.doubts.join()).toContain('"met"');
+    expect(wrong.ok && wrong.ask.called).toBe(undefined);
+    const right = check("What percentage of orders were refunded?", { want: "value", of: refunded });
+    expect(right.ok && right.doubts).toEqual([]);
+    // Whatever word was used for it, and with a figure for each market.
+    const each = check("By market", { keep: true, want: "value", how: "count", of: refunded, by: "market" }, { last: { over: "/orders", want: "value", how: "avg", of: refunded } as Ask });
+    expect(each.ok && each.ask).toMatchObject({ want: "rank", how: "avg", by: "market" });
+    // A row that does not say is not a no.
+    const some = createTalk([{ id: "a", paid: 1 }, { id: "b", paid: null }, { id: "c", paid: 3 }], {}).follow("", { over: "", want: "value", of: { met: [{ field: "paid", above: 2 }] } });
+    expect(some.ok && some.found.value).toBe(null);
+    for (const of of [{ met: [] }, { minus: ["amount", { met: [{ field: "refund", above: 0 }] }] }, { met: [{ field: "nope", above: 1 }] }]) expect(check("?", { want: "value", of }).ok).toBe(false);
+    expect(check("?", { want: "share", of: refunded, by: "market" }).ok && answer({ want: "share", of: refunded, by: "market" }).ok).toBe(false);
+  });
+  it("web and app over time are two lines, and the sentence compares them", () => {
+    const t = answer({ want: "trend", how: "sum", of: "amount", ...days, split: "channel" });
+    expect(words(t)).toMatch(/^Amount: Web went from €[\d,]+ in Jan 2025 to €[\d,]+ in Oct 2026, and App from €[\d,]+ to €[\d,]+\. Web was higher in all \d+ months\./);
+    const chart = t.message.parts.flatMap((p) => (p.type === "surface" ? Object.values((p as { surface: { nodes: Record<string, { type: string; props: Record<string, unknown> }> } }).surface.nodes) : []))[0]!;
+    expect(chart).toMatchObject({ type: "LineChart", props: { title: "Amount by month and channel", y: ["line0", "line1"], labels: ["Web", "App"] } });
+    const items = (t.message.data as { items: { name: string; line0: number; line1: number }[] }).items;
+    const jan = rows.filter((r) => r.placed_at.startsWith("2025-01"));
+    expect(items[0]).toEqual({ name: "2025-01", line0: jan.filter((r) => r.channel === "Web").reduce((n, r) => n + r.amount, 0), line1: jan.filter((r) => r.channel === "App").reduce((n, r) => n + r.amount, 0) });
+    expect(t.ok && t.parts.map((p) => p.text)).toContain("each channel");
+  });
+  it("asks for the lines when the question compares", () => {
+    const flat = { want: "trend", how: "sum", of: "amount", ...days };
+    const both = { where: [{ field: "channel", is: ["Web", "App"] }] };
+    const named = check("Compare web and app over time", flat);
+    expect(!named.ok && named.problems.map(sayProblem).join()).toContain('"split": "channel"');
+    for (const [q, field, more] of [["Compare web and app over time", "channel", both], ["Monthly amount by market", "market", {}]] as const) {
+      const c = check(q, { ...flat, ...more });
+      expect(c.ok && c.doubts.join()).toContain(`"split": "${field}"`);
+      expect(check(q, { ...flat, ...more, split: field })).toMatchObject({ ok: true, doubts: [] });
+    }
+    const all = check("Compare web and app over time", { ...flat, split: "channel" });
+    expect(all.ok && all.doubts.join()).toContain('"is": ["Web","App"]');
+    expect(check("Amount over time", flat)).toMatchObject({ ok: true, doubts: [] });
+    expect(check("By channel over time", { want: "trend", how: "sum", of: "amount", by: "channel" })).toMatchObject({ ok: false, problems: [{ code: "shape", at: "trend" }] });
+    const many = sheetsOf(rows.map((r, i) => ({ ...r, market: `M${i % 9}` })));
+    expect(checkAsk({ over: "", ...flat, split: "market" }, many, "By market")).toMatchObject({ ok: false, problems: [{ code: "lines", most: 6 }] });
+  });
+  it("a ranking goes on to a line for each, and a trend to its parts", () => {
+    const rank = answer({ want: "rank", how: "sum", of: "amount", by: "market" });
+    expect(rank.ok && rank.next.find((s) => s.text === "Over time")?.ask).toMatchObject({ want: "trend", split: "market" });
+    const trend = answer({ want: "trend", how: "sum", of: "amount", ...days });
+    expect(trend.ok && trend.next.find((s) => s.text === "By channel")?.ask).toMatchObject({ want: "trend", split: "channel" });
+  });
+  it("compares, counts and names what was asked", () => {
+    const orders = check("How many orders in Poland?", { want: "value", how: "count", by: "market", tally: true, where: [{ field: "market", is: ["Poland"] }] });
+    expect(orders.ok && orders.doubts.join()).toContain('leave out "tally" and "by"');
+    const year = check("Which markets grew compared to last year?", { want: "change", how: "sum", of: "amount", by: "market", having: [{ on: "change", above: 0 }], from: { from: "2025-01-01", to: "2025-12-31" }, to: { from: "2026-01-01", to: "2026-12-01" } });
+    expect(year.ok && year.doubts.join()).toContain('"from": {"from":"2025-01-01","to":"2025-12-01"}, "to": {"from":"2026-01-01","to":"2026-12-01"}');
+    const over = check("This year against last?", { want: "change", how: "sum", of: "amount", from: { from: "2025-01-01", to: "2026-12-01" }, to: { from: "2026-01-01", to: "2026-12-01" } });
+    expect(!over.ok && over.problems[0]!.code).toBe("both");
+    const refunds = { over: "/orders", want: "rank", how: "sum", of: "refund", by: "market", order: "desc" } as Ask;
+    const its = check("As a share of its amount", { keep: true, want: "share", of: "amount" }, { last: refunds });
+    expect(its.ok && its.doubts.join()).toContain('{"over":["refund","amount"]}');
+    const month = check("Did refunds go up?", { want: "change", how: "sum", of: "refund", ...days, from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } });
+    expect(month.ok && [month.ask.by, month.ask.grain]).toEqual([undefined, undefined]);
+    const none = answer({ want: "change", how: "sum", of: "amount", by: "market", having: [{ on: "change", above: 1e9 }], from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } });
+    expect(words(none)).toMatch(/^No market changed over €1,000,000,000\./);
+    expect(words(answer({ want: "value", how: "max", of: "amount", called: "biggest single order" }))).toBe("Biggest single order: €199.");
+    expect(words(answer({ want: "value", how: "median", of: "amount", called: "median order value" }))).toMatch(/^Median order value: /);
+    expect(words(answer({ want: "rank", how: "distinct", of: "market", by: "market" }))).toBe("3 different markets.");
+    expect(words(answer({ want: "trend", how: "sum", of: "amount", by: "placed_at", grain: "week", where: [{ field: "placed_at", during: { from: "2026-10-01", to: "2026-12-01" } }] }))).toMatch(/^Amount \(Oct 1 to Dec 1, 2026\) went from €[\d,]+ in the week of Oct 5, 2026 .* The week of Sep 28, 2026 counts only from Oct 1, 2026: /);
   });
 });

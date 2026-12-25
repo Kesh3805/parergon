@@ -6,7 +6,7 @@
  * value is a parameter. Who may see which rows is the app's to say, in `only`, with each question.
  */
 import { humanize } from "../catalog/format.js";
-import type { Ask, Condition, End, Figure, Stop } from "./ask.js";
+import { fieldsOf, metOf, type Ask, type Condition, type End, type Figure, type Stop } from "./ask.js";
 import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
 import { isShareOf, nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
@@ -14,6 +14,7 @@ import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sh
 import { otherOf, sayChoice } from "./beside.js";
 import type { Step } from "./steps.js";
 import { heldTurn, turnOf } from "./talk.js";
+import { asksOf } from "./split.js";
 import { termsOf, type Terms } from "./terms.js";
 import { addDays, type Span } from "./time.js";
 import { stems } from "./words.js";
@@ -153,6 +154,10 @@ function writer(table: Table, dialect: Dialect, only: Only | "all") {
   /** A figure of one row. Nothing when a part of it is not there, or it would be divided by nothing. */
   const figure = (of: Figure, sheet: Pick<Sheet, "columns">): Piece => {
     if (typeof of === "string") return number(place(of));
+    if ("met" in of) {
+      const all = sql`(${join(of.met.map((c) => meets(c, sheet)), " AND ")})`;
+      return sql`(CASE WHEN ${all} THEN 1 WHEN NOT ${all} THEN 0 END)`;
+    }
     const [op, [a, b]] = Object.entries(of)[0] as [string, [Figure, Figure]];
     const [x, y] = [figure(a, sheet), figure(b, sheet)];
     const share = (f: Figure) => typeof f === "string" && sheet.columns.find((c) => c.key === f)?.unit === "%";
@@ -230,17 +235,16 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
   if (ask.want === "rows") return refuse("a list of single rows");
   if (ask.how === "median") return refuse("a median");
   if (ask.among) return refuse("a question inside a question");
-  const calcs = [ask.of, ...(ask.where ?? []).map((c) => c.field)].filter((f): f is Exclude<Figure, string> => f !== undefined && typeof f !== "string");
-  const said = (f: Figure): string[] => (typeof f === "string" ? [f] : (Object.values(f)[0] as [Figure, Figure]).flatMap(said));
+  const calcs = [ask.of, ...[...metOf(ask.of), ...(ask.where ?? [])].map((c) => c.field)].filter((f): f is Exclude<Figure, string> => f !== undefined && typeof f !== "string");
   let made: Column | undefined;
   for (const f of calcs) {
-    if (said(f).some((k) => own(table, k)?.is === "date")) return refuse("a length of time");
+    if (!metOf(f).length && fieldsOf(f).some((k) => own(table, k)?.is === "date")) return refuse("a length of time");
     const x = worked(f, sheet);
     if ("stop" in x) return x;
     if (f === ask.of) made = x.sheet.columns.at(-1)!;
   }
   const column = (key: string | undefined) => sheet.columns.find((c) => c.key === key);
-  const asked = [...(ask.of === undefined ? [] : said(ask.of)), ask.by, ...(ask.where ?? []).flatMap((c) => [...said(c.field), ...(c.than ? [c.than.field] : [])]), ...[ask.from, ask.to].flatMap((e) => (e ? ("key" in e ? [e.key] : e.on ? [e.on] : []) : []))];
+  const asked = [...fieldsOf(ask.of), ask.by, ...(ask.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[ask.from, ask.to].flatMap((e) => (e ? ("key" in e ? [e.key] : e.on ? [e.on] : []) : []))];
   for (const key of asked) if (key !== undefined && !own(table, key)) return { stop: "missing", what: key };
 
   const odd = unlike(ask, sheet);
@@ -284,7 +288,7 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
       ...(level ? [[`a${i}`, sql`MIN(${when(w.day(time!.key))})`] as const, [`z${i}`, sql`MAX(${when(w.day(time!.key))})`] as const, [`d${i}`, sql`COUNT(${when(w.day(time!.key))})`] as const] : []),
     ];
   });
-  const money = codes && measure && !counting;
+  const money = codes && measure && !counting && !metOf(ask.of).length;
   const shown = [
     ...sides.flat(),
     ["u", sql`COUNT(CASE WHEN prg_m IS NULL THEN 1 END)`] as const,
@@ -363,7 +367,7 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
       ...(group ? { groups: [...groups.values()].map((x) => ({ name: x.name, ...pair(x.rows) })) } : {}),
       unsure: unsure ? [`${unsure.toLocaleString("en-US")} ${unsure === 1 ? "row" : "rows"}`] : [],
       rows: [], nameless, mixed, measure, ratio: !!ratio, timed: daily && by!.key === time?.key,
-      short: (spans) => (time && (ask.how === "sum" || ask.how === "count") ? shortOf(days, sheet.today, spans, limit) : []),
+      short: (spans) => (time && (ask.how === "sum" || ask.how === "count" || ask.want === "trend") ? shortOf(days, sheet.today, spans, limit) : []),
       ...(missing ? { unplaced: { field: left!.field as string, rows: missing } } : {}),
       ...(unit ? { unit } : {}),
       least: figureIn(lines[0]?.["least"]),
@@ -426,8 +430,8 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
     async answer(question, said, notes = []) {
       const read = checkAsk(said, sheets);
       const second = read.ok ? otherOf(read.ask) : undefined;
-      const [[found, whole], other] = read.ok ? await Promise.all([work(read.ask), second && work(second)]) : [[undefined, undefined], undefined];
-      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0]) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
+      const [[found, whole], other, lines] = read.ok ? await Promise.all([work(read.ask), second && work(second), read.ask.split ? Promise.all(asksOf(read.ask, sheet).map(async (l) => ({ name: l.name, found: (await work(l.ask))[0] }))) : undefined]) : [[undefined, undefined], undefined, undefined];
+      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0], lines) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
       const text = turn.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (!turn.ok) return { ok: false, question, message: turn.message, text };
       return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { parts: turn.parts, next: turn.next } };

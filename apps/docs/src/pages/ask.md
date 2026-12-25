@@ -157,11 +157,11 @@ const turn = await talk.ask("Which market sold the most last month?");
 
 ## What it costs
 
-`@parergon/react/ask` adds about 31 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
+`@parergon/react/ask` adds about 43 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
 
 ## What it cannot do
 
 - **One list at a time.** It does not join two lists. Join them in your tool.
 - **Rows that were not sent.** It works on what the tool returned, and the page needs those rows to change an answer. A change over 50,000 rows took under a tenth of a second on a laptop, but that is 5 MB to send: [ask the database](#rows-that-stay-in-your-database) then.
-- **Statistics and forecasts.** It adds, averages, counts, compares and divides.
+- **Statistics and forecasts.** It adds, averages, counts, compares, divides and gives percentages, over time and for up to six things side by side.
 - **Languages.** The checks read English. Questions in others may be answered, with fewer mistakes caught.
