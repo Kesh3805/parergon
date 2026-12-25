@@ -76,12 +76,18 @@ const epoch = (name: string, v: unknown): boolean => typeof v === "number" && v 
 const MOMENT = set("at time timestamp ts date start end created updated modified expires expiry attempt due since until");
 /** A moment sure enough to be written as a date: seconds or milliseconds between 2008 and 2039, under a name that ends as one. A length of time is not. */
 const moment = (name: string, v: unknown) => Number.isInteger(v) && MOMENT.has(wordsOf(name).at(-1) ?? "") && !/elapsed|duration|total|response|cpu|(up|down|run|wait)_?time/i.test(name) && [1, 1000].some((n) => (v as number) >= 1.2e9 * n && (v as number) < 2.2e9 * n);
-/** 1990 in "published_from" is a year. As an amount it would only lose its comma. */
-const yearIn = (name: string, v: unknown) => /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(name) && Number.isInteger(v) && (v as number) >= 1000 && (v as number) <= 2100;
-/** How a number that is not an amount is written, when every value says so. */
+const whole = (v: unknown, from: number, to: number) => Number.isInteger(v) && (v as number) >= from && (v as number) <= to;
+const YEARS = set("year yr yob born built founded established vintage");
+/** A year by its name: 1871 in "built_from". It is never an amount. */
+const yearIn = (name: string, v: unknown) => (wordsOf(name).some((w) => YEARS.has(w)) || /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(name)) && whole(v, 1000, 2100);
+/** Codes that are written in digits. "900,031" is no supplier. */
+const CODED = set("no nr num mrn barcode ean upc gtin isbn pin lot batch serial ref account iban lat lng lon latitude longitude");
+/** A number that must not get a comma. One between 1500 and 2100 may be a year under any name, and an amount only loses its comma. */
+const plain = (name: string, v: unknown) => typeof v === "number" && (names(name) || yearIn(name, v) || whole(v, 1500, 2100) || CODED.has(wordsOf(name).at(-1) ?? ""));
+/** How a number that has no unit is written, when every value says so. */
 const writtenAs = (name: string, values: readonly unknown[]): [string, FieldNote][] => {
   const all = (test: typeof moment) => values.every((v) => v == null || test(name, v));
-  return values.some((v) => typeof v === "number") ? (all(moment) ? [[name, { unit: "epoch" }]] : all(yearIn) ? [[name, { unit: "year" }]] : []) : [];
+  return values.some((v) => typeof v === "number") ? (all(moment) ? [[name, { unit: "epoch" }]] : !isNameField(name) && all(plain) ? [[name, { unit: "plain" }]] : []) : [];
 };
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
@@ -138,11 +144,14 @@ function quotesOf(rows: readonly Row[]): ReadonlySet<string> {
 }
 
 /** The last word says what a name is: "sales tax" is money, and "total errors", "refund rate" and "cost micros" are not. */
+const QUALIFIED = set("invoiced confirmed quoted agreed actual planned expected original old new current previous final before after");
 function isMoney(name: string, quotes = NO_QUOTES): boolean {
   if (quotes.has(name)) return true;
   const all = wordsOf(name);
-  const words = all.includes("per") ? all.slice(0, all.indexOf("per")) : all;
+  const words = all.includes("per") ? all.slice(0, all.indexOf("per")) : [...all];
   if (words.length === 0 || words.some((w) => RATIO.has(w))) return false;
+  // "Unit price invoiced" is a price as much as the unit price beside it.
+  while (words.length > 1 && QUALIFIED.has(words.at(-1)!)) words.pop();
   return MONEY.has(words.at(-1)!) || words.every((w) => MONEY.has(w) || VAGUE.has(w));
 }
 
@@ -479,7 +488,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     (name) => (mixed ? "mixed-currencies" : all.find((f) => f.name === name)!.type !== "number" ? "not-a-number" : undefined),
     (name, reason) => fixing.problem([...tokens, "*", name], reason),
   );
-  const moments = fields.flatMap((f) => ((fixOf(f.name) || undefined)?.unit === undefined ? writtenAs(f.name, rows.map((r) => r[f.name])) : []));
+  const moments = fields.flatMap((f) => ((fixOf(f.name) || undefined)?.unit === undefined && unitOf(f.name, currency, quotes) === undefined ? writtenAs(f.name, rows.map((r) => r[f.name])) : []));
   const about = merged(fixed, [...short].map(([name, label]) => [name, { label }]), moments);
 
   const distinct = (f: ManifestField) => !f.nullable && new Set(rows.map((r) => r[f.name])).size === rows.length;
@@ -718,7 +727,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const isSigned = ([k, v]: [string, unknown]) => (typeof v === "number" ? names(k) || epoch(k, v) || COUNTED.has(wordsOf(k).at(-1) ?? "") || unitFor(k, v) !== undefined : !(numeric(v) && isMoney(k)));
       const signs = facts.some(([k, v]) => currency !== undefined && unitFor(k, v)?.startsWith(currency)) && facts.every(isSigned);
       const again = signs ? Object.keys(value).filter((k) => isCurrencyField(k) && isCode(value[k]) && at(k) === undefined) : [];
-      const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined ? writtenAs(k, [v]) : []));
+      const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined && unitOf(k, currency, quotes) === undefined ? writtenAs(k, [v]) : []));
       const fields = merged({ ...fixed, ...Object.fromEntries([...about, ...again.map((k): [string, false] => [k, false])]) }, moments);
       out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: Object.keys(fields ?? {}).length ? fields : undefined, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }

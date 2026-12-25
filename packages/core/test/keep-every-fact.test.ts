@@ -36,15 +36,15 @@ describe("every fact is shown", () => {
 });
 
 describe("a number is not rounded into another", () => {
-  it.each([[0.9987, "0.9987"], [0.0175, "0.0175"], [1.0842, "1.0842"], [0.99996, "0.99996"], [0.000031, "0.000031"], [-0.0042, "−0.0042"], [0.1 + 0.2, "0.3"], [2 / 3, "0.6667"], [14 / 3, "4.67"], [182.3456, "182.35"], [0, "0"]])("%s", (n, text) => expect(formatNumber(n)).toBe(text));
+  it.each([[0.9987, "0.9987"], [0.0175, "0.0175"], [1.0842, "1.0842"], [0.99996, "0.99996"], [0.000031, "0.000031"], [-0.0042, "−0.0042"], [0.1 + 0.2, "0.3"], [2 / 3, "0.6667"], [14 / 3, "4.67"], [100 / 3, "33.33"], [182.3456, "182.3456"], [1.27346, "1.27346"], [53.3703842, "53.3703842"], [2.7e-7, "0.00000027"], [1234567.891, "1,234,567.891"], [0, "0"]])("%s", (n, text) => expect(formatNumber(n)).toBe(text));
   it("shows a price below a cent", () => {
     expect(formatNumber(0.0025, "USD")).toBe("$0.0025");
     expect(formatNumber(0.5, "USD")).toBe("$0.50");
   });
   it("writes years in a range as years", () => {
     const { fields } = readResult({ hall: "Usher", built_from: 1871, valid_to: 2031, copied_to: 12500 }).descriptors[0]!;
-    expect(fields).toEqual({ built_from: { unit: "year" }, valid_to: { unit: "year" } });
-    expect(formatField("built_from", 1871, "year")).toBe("1871");
+    expect(fields).toEqual({ built_from: { unit: "plain" }, valid_to: { unit: "plain" } });
+    expect(formatField("built_from", 1871, "plain")).toBe("1871");
   });
 });
 
@@ -161,4 +161,18 @@ describe("rows inside rows", () => {
     ["when two outer rows start alike", [{ day: "Mon", jobs: [{ a: 1 }, { a: 2 }] }, { day: "Mon", jobs: [{ a: 3 }] }]],
     ["when there are two lists", [{ day: "Mon", jobs: [{ a: 1 }, { a: 2 }], calls: [{ b: 1 }] }]],
   ])("stay in their row %s", (_, rows) => expect((tidy(rows).data as unknown[]).length).toBe(rows.length));
+});
+
+describe("numbers that are not amounts", () => {
+  const notes = (o: object) => readResult({ of: "x", ...o }).descriptors[0]!.fields;
+  it("never get a comma", () => {
+    expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" } });
+  });
+  it("leave prices alone", () => {
+    const { descriptors } = readResult({ hire: [{ boat: "Tern", price: 1800, price_confirmed: 1950.5, currency: "EUR" }, { boat: "Skua", price: 1600.25, price_confirmed: 1700, currency: "EUR" }] });
+    expect(descriptors).toMatchObject([{ unit: "EUR", measures: ["price", "price_confirmed"], fields: { currency: false } }]);
+  });
+  it("keep a field that only later rows have where those rows have it", () => {
+    expect(columnsIn([{ dish: "Pie", grams: 3 }, { dish: "Pie", cut: "small", grams: 2 }])).toEqual(["dish", "cut", "grams"]);
+  });
 });

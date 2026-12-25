@@ -77,14 +77,17 @@ function inferFields(rows: readonly unknown[]): ManifestField[] {
   const acc = new Map<string, FieldAccumulator>();
   for (const row of rows) {
     if (!isPlainObject(row)) continue;
+    let next = 0;
     for (const name of Object.keys(row)) {
       if (BLOCKED_KEYS.has(name)) continue;
       let a = acc.get(name);
       if (!a) {
         a = { type: undefined, present: 0, nonNegative: true };
         acc.set(name, a);
-        order.push(name);
+        // A field that only later rows have keeps the place it has in them.
+        order.splice(next, 0, name);
       }
+      next = order.indexOf(name) + 1;
       const value = read(row, name);
       if (value === undefined || value === null || isEmpty(value)) continue;
       a.present++;

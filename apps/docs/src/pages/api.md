@@ -179,6 +179,8 @@ A `unit` is a currency code, `"%"`, or any word, which is written after the figu
 | `"USD/100"` | `1250` | $12.50 |
 | `"/100"` | `1250`, with the currency in a column of its own | 12.5 |
 | `"ratio"` | `0.9` | 90% |
+| `"plain"` | `1987` | 1987, never 1,987 |
+| `"epoch"` | `1893456000` | Jan 1, 2030, 00:00 UTC |
 
 The model writes the unit, so one ending in `/100` is refused unless the field says it is in cents: by its name (`total_cents`, `totalCents`) or because you list it: `cents={["amount"]}` on the provider, or the `cents` input in Angular. Give a store, `promptFor` and `checkPlan` the same list as `policy: { cents: ["amount"] }`.
 

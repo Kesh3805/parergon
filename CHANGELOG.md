@@ -11,8 +11,9 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - The size check measures what an app ships for `ParergonProvider` and `ParergonMessage`, 38.7 KB, as it always said. It used to count every export, which has a limit of its own now, 46 KB.
 - `readResult` reads records kept under their ids, such as `{ "u1": {...}, "u2": {...}, "u3": {...} }`, as rows. A moment in seconds or milliseconds is written as a date, and a fix can ask for it with the unit `epoch`. A result can have 24 parts, and could have 12.
 - **Rows in different currencies keep their currency column.** It was dropped, which left amounts nobody could tell apart.
-- **Small numbers are no longer rounded into others.** `0.9987` was "1" and a fee of `0.0175` was "0.02". A price below a cent is shown too.
-- Dates and figures sent as separate lists, as weather services do, are read as rows by `readResult`. A whole number between 1000 and 2100 in a field such as `published_from` is a year, without a comma.
+- **A figure is written with every decimal it came with.** `0.9987` was "1", a rate of `1.27346` was "1.27" and a latitude lost its last five digits. Only one that fills all a number can hold, as 14 / 3 does, is cut.
+- **Years, codes and coordinates never get a comma.** Neither does any whole number between 1500 and 2100 that has no unit. A fix can ask for it with the unit `plain`.
+- Dates and figures sent as separate lists, as weather services do, are read as rows by `readResult`.
 - **Automatic mode lays out a whole answer** (ADR-057). The first paragraph of the text leads, then the figures, then the rest of the words. It used to be all the words last. Facts about the answer stand beside it on a wide screen, and two small tables share a row.
 - Rows compared on several measures, or holding sentences, are one table, without bars of one measure above it. Numbered steps are never drawn as bars. `reasons` says `rows-say-more`.
 - Tables wrap sentences where they used to run off the edge, set a last row called "Total" apart, and are only as wide as they need to be. A single figure is no longer as wide as the page.

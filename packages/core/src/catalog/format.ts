@@ -33,12 +33,11 @@ export function humanize(name: string): string {
   return words.join(" ");
 }
 
-/** Decimals that keep a small number itself: 0.9987 is not 1. A figure that goes on for ever is cut once enough of it is there. */
+/** Every decimal a figure came with: 0.9987 is not 1, and a rate of 1.27346 is not 1.27. Only one that fills all a number can hold, as 14 / 3 does, is cut. */
 function decimals(value: number, least: number): number {
-  const size = Math.abs(value);
-  let n = 2;
-  while (n < 6 && +value.toFixed(n) !== +value.toFixed(12)) n++;
-  return size < 10 && n < 6 ? n : size < least ? Math.min(20, Math.max(4, 1 - Math.floor(Math.log10(size)))) : 2;
+  const [digits, power] = value.toExponential(14).split("e") as [string, string];
+  const count = digits.replace(/\D/g, "").replace(/0+$/, "").length;
+  return Math.min(20, Math.max(2, count < 13 ? count - 1 - +power : Math.abs(value) < least ? Math.max(4, 1 - +power) : 0));
 }
 
 /** Deterministic number formatting (fixed locale for hydration safety). */
@@ -108,7 +107,7 @@ export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key
 /** A number that is a name, such as an id: never grouped by thousands, and never drawn as an amount. */
 export const isNameField = (key: string): boolean => /((^|[._-])i?id|[a-z0-9]I[dD])$/.test(key) || /(number|code|zip|phone|sku|founded|_account)$/i.test(key) || isYearField(key);
 /** A field's value as a table or a list of facts shows it. Under a name that says month, "2026-03" is one. */
-export const formatField = (key: string, value: unknown, unit?: string, name = unit ? unit === "year" : isNameField(key), depth = 0): string => (/month$/i.test(key) && formatDate(value)) || (name ? formatLabel(value) : formatCell(value, unit, depth));
+export const formatField = (key: string, value: unknown, unit?: string, name = unit ? unit === "plain" : isNameField(key), depth = 0): string => (/month$/i.test(key) && formatDate(value)) || (name ? formatLabel(value) : formatCell(value, unit, depth));
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */
 export function stateOf(node: FrameNode, propPointer: string): ValueState {
