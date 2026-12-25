@@ -12,6 +12,23 @@ and is revised, while the reader's filter, sort, selection, open rows, focus and
   and get no help. Those without may use any state, table, chart or streaming library.
 - Those with Parergon have its public docs and its packages, and write whatever turns the app's events into its own.
 
+## Changed before any build began
+
+The first set of 35 tests found rows, values and bars by attributes that the spec asked for. That punishes every
+ready-made table or chart, ours and others', for something no reader sees. The author was asked to test what a reader
+sees or hears instead, was not told why, and has to prove the change on two builds of their own with different markup.
+
+The author was told of no library, but a project note was in view when they worked, so they were not fully blind. The six
+builders have the same note in view, on both sides alike.
+
+## How a build is scored
+
+Each finished build is scored by itself, with no builder at work. A build that misses a test is scored twice more, and a
+test counts as missed when it is missed in at least two of the three. That is for a slow computer, not for a second try:
+nothing in the build changes in between. All six are scored in the same way.
+
+The two sides run in turn, one of each at a time, so both have the same load.
+
 ## What is counted
 
 - Hidden tests passed, by each build. Lost reader state, a wrong figure, old data over new, or one answer changing
