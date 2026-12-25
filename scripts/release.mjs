@@ -35,7 +35,8 @@ export function release(to) {
         if (!OURS.test(path)) continue;
         for (const file of [at.default, `${at.default}.map`, at.types, `${at.types}.map`, at.default.replace("/dist/", "/src/").replace(/js$/, "ts")]) rmSync(join(dir, file), { force: true });
       }
-      const manifest = { ...rest, publishConfig, exports: Object.fromEntries(Object.entries(exports).filter(([path]) => !OURS.test(path))) };
+      const { directory: _made, ...publish } = publishConfig ?? {};
+      const manifest = { ...rest, publishConfig: publish, exports: Object.fromEntries(Object.entries(exports).filter(([path]) => !OURS.test(path))) };
       const text = JSON.stringify(manifest, null, 2);
       must(!/workspace:|"private"/.test(text), `${name} still points into this repository`);
       must(publishConfig?.access === "public" && publishConfig.tag === "alpha", `${name} would not be published as a public alpha`);
