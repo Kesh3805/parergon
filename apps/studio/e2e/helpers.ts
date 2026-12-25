@@ -4,10 +4,11 @@ import { expect, type Page } from "@playwright/test";
 /** Seeds saved preferences before the app boots (the Studio reads them from localStorage). */
 export async function prefs(page: Page, saved: { speed?: 0.25 | 1 | 4 | "instant"; theme?: "light" | "dark"; tab?: string }) {
   // Seed once per tab, so a reload keeps whatever the test changed.
-  await page.addInitScript((value) => {
+  await page.addInitScript(({ theme, ...value }) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem("parergon.studio.v3", JSON.stringify(value));
+    if (theme) localStorage.setItem("parergon.theme", theme);
   }, saved);
 }
 

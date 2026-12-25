@@ -12,6 +12,7 @@ import "@parergon/react/experience.css";
 import "./docs.css";
 import { createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
+import { keep, onChosen } from "../../landing/src/switch/choice";
 import { reveal } from "../../landing/src/switch/reveal";
 import { getTheme, setTheme } from "./theme";
 
@@ -55,6 +56,10 @@ const showTheme = () => {
   for (const m of all("[data-parergon-theme]")) m.dataset["parergonTheme"] = theme;
 };
 showTheme();
+onChosen((theme) => {
+  setTheme(theme);
+  showTheme();
+});
 
 /* Search */
 
@@ -202,6 +207,7 @@ document.addEventListener("click", (event) => {
   const theme = at("[data-set-theme]")?.dataset["setTheme"] as "light" | "dark" | "system" | undefined;
   if (theme) {
     const apply = () => {
+      keep(theme);
       setTheme(theme);
       showTheme();
     };

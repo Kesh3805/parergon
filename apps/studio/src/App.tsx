@@ -22,6 +22,7 @@ import { LIVE_ASKS } from "./live-data.js";
 import { SPEEDS, type Speed } from "./timeline.js";
 import { flushSync } from "react-dom";
 import { Orb } from "../../landing/src/switch/Orb.js";
+import { chosen, keep, onChosen } from "../../landing/src/switch/choice.js";
 import { atOnce, reveal } from "../../landing/src/switch/reveal.js";
 import { compositionAt, delayBefore, recordTrace, refusedSurfaces, scenarioOf, storeAt } from "./trace.js";
 
@@ -62,7 +63,6 @@ function hash(text: string): string {
 interface Saved {
   speed?: Speed;
   brand?: BrandId;
-  theme?: Theme;
   split?: number;
   tab?: DockTab;
 }
@@ -170,7 +170,7 @@ export function App() {
     }
   }, [turns]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [theme, setTheme] = useState<Theme>(boot.saved.theme ?? "system");
+  const [theme, setTheme] = useState<Theme>(chosen);
   const [inspect, setInspect] = useState(false);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
@@ -190,9 +190,17 @@ export function App() {
   const [undo, setUndo] = useState<{ id: string; payload: unknown } | undefined>();
   const compact = useMedia("(max-width: 980px)");
   const resolved = useResolvedTheme(theme);
+  useEffect(() => onChosen(setTheme), []);
+  // What the Studio does not cover: the page behind it and the scrollbars.
+  useEffect(() => {
+    document.documentElement.style.colorScheme = resolved;
+  }, [resolved]);
   /** The whole page changes at once, so no light card is ever seen on a dark wall. From the keyboard it does so without a show. */
   const changeTheme = useCallback((next: Theme, from?: Element, was?: Theme) => {
-    const show = (t: Theme) => () => flushSync(() => setTheme(t));
+    const show = (t: Theme) => () => {
+      keep(t);
+      flushSync(() => setTheme(t));
+    };
     if (from) reveal(from, show(next), was && show(was));
     else atOnce(show(next));
   }, []);
@@ -201,11 +209,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ theme, split, tab, speed, brand: brandId } satisfies Saved));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ split, tab, speed, brand: brandId } satisfies Saved));
     } catch {
       /* storage blocked or full: the Studio still works, it just forgets */
     }
-  }, [theme, split, tab, speed, brandId]);
+  }, [split, tab, speed, brandId]);
 
   // One run per turn object; a new question never rebuilds the answers above it.
   const cache = useRef(new WeakMap<Turn, Run>());

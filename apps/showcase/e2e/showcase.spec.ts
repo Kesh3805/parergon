@@ -1,16 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PREFS = "parergon.showcase.v1";
+const THEME = "parergon.theme";
 const IDS = ["about", "analysis", "trip", "learning", "decision", "technical", "compatibility"] as const;
 
 async function open(page: Page, id: string, opts: { theme?: string; instant?: boolean } = {}) {
   await page.addInitScript(([key, theme]) => {
     if (!sessionStorage.getItem("seeded")) {
-      localStorage.setItem(key!, JSON.stringify({ theme: theme ?? "light" }));
+      localStorage.setItem(key!, theme ?? "light");
       sessionStorage.setItem("seeded", "1");
     }
-  }, [PREFS, opts.theme] as const);
+  }, [THEME, opts.theme] as const);
   if (opts.instant !== false) await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/#c=${id}`);
 }
