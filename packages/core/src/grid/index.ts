@@ -15,17 +15,29 @@
 import { formatValue, measure, MEASURES, type FieldSpec } from "../viz/index.js";
 
 export * from "./header.js";
+export * from "./rows.js";
 export type { FieldSpec, Semantic } from "../viz/index.js";
 
 export type Column =
-  | { readonly key: string; readonly label: string; readonly semantic: FieldSpec["semantic"]; readonly unit?: string; readonly kind: "measure"; readonly values: Float64Array; readonly missing: Uint8Array }
-  | { readonly key: string; readonly label: string; readonly semantic: FieldSpec["semantic"]; readonly unit?: string; readonly kind: "text"; readonly values: readonly (string | null)[] };
+  | { readonly key: string; readonly label: string; readonly semantic: FieldSpec["semantic"]; readonly unit?: string; readonly first?: SortKey["direction"]; readonly kind: "measure"; readonly values: Float64Array; readonly missing: Uint8Array; /** What stands where there is no figure, by row, when the host has words for it. */ readonly said?: readonly (string | undefined)[] }
+  | { readonly key: string; readonly label: string; readonly semantic: FieldSpec["semantic"]; readonly unit?: string; readonly first?: SortKey["direction"]; readonly kind: "text"; readonly values: readonly (string | null)[] };
 
 export interface ColumnTable {
   readonly id: string;
   readonly rowCount: number;
   readonly columns: readonly Column[];
 }
+
+/** A column of a grid. `first` is the way it sorts at the first press: figures go from the largest and words from A without it. */
+export interface GridField extends FieldSpec {
+  readonly first?: SortKey["direction"];
+}
+
+/**
+ * Words for a cell with no figure in it, by what the data holds there: `{ null: "Not reported", withheld: "Withheld" }`.
+ * A string listed here is not a figure and not a fault: it is left out of every total, sorted last, and shown in these words.
+ */
+export type MissingWords = Readonly<Record<string, string>>;
 
 export type TableResult = { readonly ok: true; readonly table: ColumnTable } | { readonly ok: false; readonly reason: string };
 
@@ -55,7 +67,7 @@ function fromBigInt(v: bigint): number | undefined {
  * Reads rows, or columns (`ColumnSource`), into columns, each by its declared type. A value of the
  * wrong kind refuses the table; so does a 64-bit integer too large to hold exactly.
  */
-export function columnize(id: string, fields: readonly FieldSpec[], data: unknown): TableResult {
+export function columnize(id: string, fields: readonly GridField[], data: unknown, words: MissingWords = {}): TableResult {
   const no = (reason: string): TableResult => ({ ok: false, reason });
   if (!ID.test(id)) return no("The table id is not a plain id");
   const source = isColumnSource(data) ? data : undefined;
@@ -84,12 +96,23 @@ export function columnize(id: string, fields: readonly FieldSpec[], data: unknow
   for (const f of fields) {
     const read = reader(f.key);
     if (!read) return no(`The column table has no column "${f.key}"`);
-    const base = { key: f.key, label: f.label, semantic: f.semantic, ...(f.unit ? { unit: f.unit } : {}) };
+    const base = { key: f.key, label: f.label, semantic: f.semantic, ...(f.unit ? { unit: f.unit } : {}), ...(f.first ? { first: f.first } : {}) };
+    const wordFor = (raw: unknown): string | undefined => {
+      const name = raw === null || raw === undefined ? "null" : typeof raw === "string" ? raw : undefined;
+      return name !== undefined && Object.hasOwn(words, name) ? words[name] : undefined;
+    };
     if (MEASURES.has(f.semantic) || f.semantic === "year" || f.semantic === "time") {
       const values = new Float64Array(n);
       const missing = new Uint8Array(n);
+      const said: (string | undefined)[] = [];
       for (let i = 0; i < n; i++) {
         let raw = read(i);
+        const word = wordFor(raw);
+        if (word !== undefined) {
+          missing[i] = 1;
+          said[i] = word;
+          continue;
+        }
         if (typeof raw === "bigint") {
           const exact = fromBigInt(raw);
           if (exact === undefined) return no(`Row ${i} has a ${f.label} too large to hold exactly`);
@@ -108,12 +131,12 @@ export function columnize(id: string, fields: readonly FieldSpec[], data: unknow
         if (v === null) missing[i] = 1;
         else values[i] = v;
       }
-      columns.push({ ...base, kind: "measure", values, missing });
+      columns.push({ ...base, kind: "measure", values, missing, ...(said.length ? { said } : {}) });
     } else {
       const values: (string | null)[] = new Array(n);
       for (let i = 0; i < n; i++) {
         const raw = read(i);
-        if (raw === null || raw === undefined) values[i] = null;
+        if (raw === null || raw === undefined) values[i] = wordFor(raw) ?? null;
         else if (typeof raw === "string" || typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") values[i] = String(raw);
         else return no(`Row ${i} has a ${f.label} that is not text`);
       }
@@ -130,7 +153,7 @@ export function column(table: ColumnTable, key: string): Column | undefined {
 /** The words for one cell, formatted the way charts format it. */
 export function cellText(c: Column, row: number, locale = "en-US"): string {
   if (c.kind === "text") return c.values[row] ?? "";
-  if (c.missing[row]) return "";
+  if (c.missing[row]) return c.said?.[row] ?? "";
   const v = c.values[row]!;
   if (c.semantic === "time") return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(v);
   return formatValue(v, c.semantic, c.unit, { locale });
@@ -229,6 +252,13 @@ export function filterIndex(table: ColumnTable, filters: readonly Filter[]): Uin
   return Uint32Array.from(out);
 }
 
+/** Rows where any column says the text, as the reader sees it. Every row when there is no text. */
+export function searchIndex(table: ColumnTable, text: string, index?: Uint32Array): Uint32Array {
+  const needle = text.trim().toLocaleLowerCase("en");
+  const all = index ?? Uint32Array.from({ length: table.rowCount }, (_, i) => i);
+  return needle ? all.filter((i) => table.columns.some((c) => cellText(c, i).toLocaleLowerCase("en").includes(needle))) : all;
+}
+
 export interface Summary {
   readonly rows: number;
   readonly empty: number;
@@ -265,6 +295,52 @@ export function summarize(table: ColumnTable, key: string, rows: ArrayLike<numbe
   // A sum of times or ranks means nothing.
   const additive = c.semantic !== "time" && c.semantic !== "year" && c.semantic !== "rank" && c.semantic !== "percent" && c.semantic !== "ratio" && c.semantic !== "temperature";
   return n === 0 ? { rows: rows.length, empty } : { rows: rows.length, empty, ...(additive ? { sum } : {}), min, max, mean: sum / n };
+}
+
+/** Rows by what one column says, in the order each is first met: `groupRows(table, "carrier", rows)`, then `workOut` for each. */
+export function groupRows(table: ColumnTable, key: string, rows: ArrayLike<number>): ReadonlyMap<string, readonly number[]> {
+  const c = column(table, key);
+  const groups = new Map<string, number[]>();
+  for (let k = 0; c && k < rows.length; k++) {
+    const name = cellText(c, rows[k]!);
+    const group = groups.get(name);
+    if (group) group.push(rows[k]!);
+    else groups.set(name, [rows[k]!]);
+  }
+  return groups;
+}
+
+/** A total with how it was worked out: what was counted, out of how many, and what was left out and why. */
+export interface Worked {
+  /** Not there when no row has a figure, which is not the same as zero. */
+  readonly value?: number;
+  /** The value as the column writes it, or a dash. */
+  readonly text: string;
+  readonly used: number;
+  readonly of: number;
+  readonly left: readonly { readonly words: string; readonly rows: number }[];
+  /** "Sum of 4 of 6 rows, 1 not reported, 1 withheld". */
+  readonly how: string;
+}
+
+/** The sum or the average of a column over some rows. A sum of what does not add up, such as rates, has no value. */
+export function workOut(table: ColumnTable, key: string, rows: ArrayLike<number>, op: "sum" | "average"): Worked {
+  const c = column(table, key);
+  const s = summarize(table, key, rows);
+  const value = c?.kind === "measure" ? (op === "sum" ? s.sum : s.mean) : undefined;
+  const counts = new Map<string, number>();
+  if (c)
+    for (let k = 0; k < rows.length; k++) {
+      const i = rows[k]!;
+      if (c.kind === "measure" ? !c.missing[i] : c.values[i]) continue;
+      const words = cellText(c, i) || "no value";
+      counts.set(words, (counts.get(words) ?? 0) + 1);
+    }
+  const left = [...counts].map(([words, n]) => ({ words, rows: n }));
+  const used = s.rows - s.empty;
+  const quiet = (w: string) => (/^\p{Lu}\p{Ll}/u.test(w) ? w[0]!.toLocaleLowerCase("en") + w.slice(1) : w).replace(/(\u2026|\.\.\.)$/, "");
+  const how = [`${op === "sum" ? "Sum" : "Average"} of ${used.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "row" : "rows"}`, ...left.map((l) => `${l.rows.toLocaleString("en-US")} ${quiet(l.words)}`)].join(", ");
+  return { ...(value === undefined ? {} : { value }), text: value === undefined || !c ? "\u2014" : formatValue(value, c.semantic, c.unit), used, of: rows.length, left, how };
 }
 
 /* Brush-to-Ask --------------------------------------------------------------------------------- */

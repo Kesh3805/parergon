@@ -22,8 +22,8 @@ export function typedFilters(typed: Readonly<Record<string, Typed>>, kinds: Read
   return out;
 }
 
-/** The way a column sorts first: figures from the largest, words from A. */
-export const firstWay = (c: Column): SortKey["direction"] => (c.kind === "measure" ? "descending" : "ascending");
+/** The way a column sorts first: the one its field asks for, or figures from the largest and words from A. */
+export const firstWay = (c: Column): SortKey["direction"] => c.first ?? (c.kind === "measure" ? "descending" : "ascending");
 export const turned = (d: SortKey["direction"]): SortKey["direction"] => (d === "ascending" ? "descending" : "ascending");
 export const wayWords = (c: Column, d: SortKey["direction"]) => {
   const up = d === "ascending";

@@ -6,10 +6,17 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- A grid's columns are as wide as what is in them, an edge fades where there are more, and a short table is no taller than its rows. A selection is kept when the rows are sorted or filtered.
+- Short field names are spelled out when Parergon reads the data: `cust_nm` is "Customer name" and `due_dt` is "Due date". A short form with more than one reading stays as it is, and two columns never end up with one name.
+- Lists, headings, links and dividers in an answer keep their looks beside a page reset such as Tailwind's. [How to use Tailwind 4 and 3](https://parergon.ostriumlabs.org/docs/theming/).
 - Whole amounts beside a currency code get no currency sign until something shows they are not cents. `124050` beside `"USD"` was drawn as $124,050, which is a hundred times too much when a service sends cents. `onProblem` now asks with `cents-or-whole`, and `toolDescriptors` has an `onProblem` too. To settle it, give the unit as `"USD"` or `"USD/100"`.
 
 ### Added
 
+- **A grid that stays with its reader.** `ParergonGrid` forgot the selection at every new row. With `rowId`, what is selected, open, focused and scrolled to follows the record. New with it: `checkboxes`, `details` for rows that open, `search`, `words` for cells with no figure, `summary` for totals of what is shown, `labels`, and `height="all"`.
+- `workOut` gives a total with how it came about, and `groupRows` the rows for each part of a chart.
+- `KeepPlace` holds the page still for a reader while what is above them changes.
+- `@parergon/react/feed` and `@parergon/core/feed` apply an app's own events once and in order, however they arrive.
 - `readResult(result)` in `@parergon/react/describe` opens nested rows, describes them and reports what stood in the way, in one call. `readTools` does it for the tool results in a message. A result kept in GraphQL connections is drawn without the app calling `tidy`.
 - `readResult(result).reasons` says why rows are a table where a chart might be expected, such as `out-of-order` or `units-unknown`.
 - `onProblem` says `not-a-date`, with the row, when one value keeps a field of dates from being a line, and `nested-rows` when rows have nothing at their own level.

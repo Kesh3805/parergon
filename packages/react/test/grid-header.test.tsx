@@ -50,14 +50,14 @@ it("a column's edge widens it from the keys, within bounds, and Enter gives the 
   render(<ParergonGrid id="s" title="Stores" fields={fields} data={rows} />);
   const edge = screen.getByRole("separator", { name: "Store column width" });
   const head = () => (document.querySelector(".prg-dgrid-columns") as HTMLElement).style.gridTemplateColumns;
-  expect(head()).toBe("minmax(120px, 1fr) minmax(120px, 1fr)");
+  expect(head()).toBe("minmax(75px, 1fr) minmax(90px, 1fr)");
   fireEvent.keyDown(edge, { key: "End" });
-  expect(head()).toBe("640px minmax(120px, 1fr)");
+  expect(head()).toBe("640px minmax(90px, 1fr)");
   expect(edge.getAttribute("aria-valuenow")).toBe("640");
   fireEvent.keyDown(edge, { key: "ArrowRight" });
   expect(edge.getAttribute("aria-valuenow")).toBe("640");
   fireEvent.keyDown(edge, { key: "Enter" });
-  expect(head()).toBe("minmax(120px, 1fr) minmax(120px, 1fr)");
+  expect(head()).toBe("minmax(75px, 1fr) minmax(90px, 1fr)");
   expect(edge.getAttribute("aria-valuetext")).toBe("Shares the room");
 });
 

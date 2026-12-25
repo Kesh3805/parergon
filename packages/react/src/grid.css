@@ -33,7 +33,31 @@
   font-variant-numeric: tabular-nums;
 }
 /* Filters and the grid scroll sideways together, so a filter stays over its column. */
+@property --prg-dgrid-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes prg-dgrid-more {
+  from {
+    --prg-dgrid-more: 36px;
+  }
+}
+/* An edge that fades says there are more columns that way, and is whole again at the last one. */
+@supports (animation-timeline: scroll(self inline)) {
+  .prg-dgrid-scroll {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--prg-dgrid-more)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--prg-dgrid-more)), transparent);
+    animation: prg-dgrid-more linear;
+    animation-timeline: scroll(self inline);
+  }
+  .prg-dgrid-scroll:dir(rtl) {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--prg-dgrid-more)), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--prg-dgrid-more)), transparent);
+  }
+}
 .prg-dgrid-scroll {
+  container-type: inline-size;
   display: grid;
   gap: 8px;
   /* Room for a focus ring, which a sideways scroller would otherwise cut off. */
@@ -208,6 +232,147 @@
     width: 40px;
   }
 }
+/* One box for every column, and how many rows are selected. */
+.prg-dgrid-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+.prg-dgrid-find input {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 360px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prg-text) 5%, transparent);
+  color: var(--prg-text);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+  transition: background-color 160ms var(--prg-ease), box-shadow 160ms var(--prg-ease);
+}
+.prg-dgrid-find input::placeholder {
+  color: var(--prg-muted);
+}
+.prg-dgrid-find input:focus-visible {
+  background: var(--prg-surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--prg-accent) 55%, transparent);
+}
+.prg-dgrid-chosen {
+  color: var(--prg-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+/* The controls in front of a row. The whole cell answers a finger; what is drawn is smaller. */
+.prg-dgrid-row > .prg-dgrid-lead {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+.prg-dgrid-box,
+.prg-dgrid-more {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--prg-muted);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+}
+.prg-dgrid-box {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--prg-text) 46%, transparent);
+  transition: background-color 160ms var(--prg-ease), box-shadow 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-dgrid-box::before,
+.prg-dgrid-more::before {
+  position: absolute;
+  inset: -11px -13px;
+  content: "";
+}
+.prg-dgrid-box:checked {
+  background: var(--prg-accent-fill);
+  box-shadow: none;
+}
+.prg-dgrid-box::after {
+  position: absolute;
+  inset: 3px auto auto 6px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--prg-accent-fill-contrast, #fff);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  content: "";
+  opacity: 0;
+  rotate: 45deg;
+  scale: 0.6;
+  transition: opacity 120ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-dgrid-box:checked::after {
+  opacity: 1;
+  scale: 1;
+}
+.prg-dgrid-more::after {
+  position: absolute;
+  inset: 5px auto auto 4px;
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 1.75px 1.75px 0;
+  border-radius: 1px;
+  content: "";
+  rotate: -45deg;
+  transition: rotate 200ms var(--prg-ease), translate 200ms var(--prg-ease);
+}
+.prg-dgrid-more[aria-expanded="true"]::after {
+  rotate: 45deg;
+  translate: 1px -2px;
+}
+.prg-dgrid-more[aria-expanded="true"] {
+  color: var(--prg-text);
+}
+:is(.prg-dgrid-box, .prg-dgrid-more):active {
+  scale: 0.92;
+}
+:is(.prg-dgrid-box, .prg-dgrid-more):focus-visible {
+  box-shadow: 0 0 0 2px var(--prg-surface), 0 0 0 4px var(--prg-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .prg-dgrid-more:hover {
+    color: var(--prg-text);
+  }
+  .prg-dgrid-box:not(:checked):hover {
+    box-shadow: inset 0 0 0 1.5px var(--prg-accent);
+  }
+}
+/* What an open row shows stays under the reader's eye while the table scrolls sideways. */
+.prg-dgrid-open {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.prg-dgrid-details {
+  position: sticky;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: min(100%, 100cqi);
+  padding: 4px 16px 14px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+/* Why there is no figure, told apart from a figure at a glance. */
+.prg-dgrid-body [data-none] {
+  color: var(--prg-muted);
+  font-size: 0.8125rem;
+}
 .prg-dgrid-filters {
   display: grid;
   gap: 0;
@@ -270,6 +435,10 @@
   cursor: col-resize;
   touch-action: none;
 }
+/* The last edge has nothing past it, and would make the table look wider than it is. */
+.prg-dgrid-columns > :last-child .prg-dgrid-edge {
+  inset-inline-end: 0;
+}
 .prg-dgrid-edge::after {
   position: absolute;
   inset-block: 25%;
@@ -321,7 +490,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  max-width: calc(100% + 16px);
   margin: 0 -8px;
   padding: 6px 8px;
   border: 0;
@@ -396,6 +565,7 @@
   box-shadow: inset 0 0 0 2px var(--prg-accent, var(--prg-s1));
 }
 .prg-dgrid-row[aria-selected="true"] {
+  border-radius: 10px;
   background: color-mix(in srgb, var(--prg-accent, var(--prg-s1)) 14%, transparent);
 }
 .prg-dgrid-pick {
@@ -443,12 +613,21 @@
   .prg-dgrid-columns button,
   .prg-dgrid-sorts :is(button, select),
   .prg-dgrid-sort,
+  .prg-dgrid-box,
+  .prg-dgrid-box::after,
+  .prg-dgrid-more::after,
   .prg-dgrid-ask,
   .prg-viz-ask {
     transition: none;
   }
 }
 @media (forced-colors: active) {
+  .prg-dgrid-box {
+    appearance: auto;
+  }
+  .prg-dgrid-box::after {
+    content: none;
+  }
   .prg-dgrid-sorts li {
     outline: 1px solid CanvasText;
   }

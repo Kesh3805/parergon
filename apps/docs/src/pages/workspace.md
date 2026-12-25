@@ -1,5 +1,7 @@
 Drag across the chart, or select rows in the table with Shift, then ask about what you selected. Nothing here calls a model: the question and what it would carry appear below.
 
+## Try it
+
 ::example workspace
 
 ## A table of any size
@@ -26,6 +28,31 @@ A selection shows a total for figures that add up and an average for those that 
 **Filter** opens a row of filters under the headers: words a column contains, or the lowest and highest figure (`$100`, `1,200` and `15%` are read as numbers; anything else is left out, never guessed at). The count says how many rows are left, as "1,204 of 20,000 rows". A question about a selection says which filters the reader had, so the model knows they saw part of the table.
 
 Each column's edge widens or narrows it: drag it, or focus it and use the arrow keys (Shift for bigger steps, Home and End for the narrowest and widest). Double-click it or press Enter to give the column back its share of the room. A table wider than its space scrolls sideways, filters and headers with it.
+
+### Data that changes while it is read
+
+Name the field that says which record a row is, and the reader's work follows the record. Select a load, open one, then press **Next update**:
+
+::example live-grid
+
+With `rowId`, the selection, the open rows, focus and the place scrolled to stay with their records when the data is sorted, filtered, reordered or replaced. A record that goes takes them with it, and is new if it comes back in a later update. Without `rowId`, new data clears the selection.
+
+| Prop | What it does |
+|---|---|
+| `rowId` | The field that holds a record's id |
+| `checkboxes` | A box in front of each row. Space on a row does the same |
+| `details` | What a row opens to show, from its place in `data`. Enter on a row does the same |
+| `search` | One box that finds text in any column |
+| `words` | Words for a cell with no figure, by what the data holds there: `{ null: "Not reported", withheld: "Withheld" }`. They are left out of totals and sorted last. Any other text in a column of figures still refuses the table |
+| `summary` | Drawn above the rows from what they show now |
+| `labels` | The grid's own words for the search box, the boxes and the buttons |
+| `height` | The most height the rows take before they scroll, 360 by default. `"all"` puts every row in the page, for a table of up to a few hundred |
+
+`summary` is given the table and the rows on show, so a total never disagrees with them. `workOut(table, "cost", rows, "sum")` returns the figure and how it came about, as "Sum of 2 of 4 rows, 1 not reported, 1 withheld". With no figure at all it is a dash and has no `value`, which is not zero. `groupRows(table, "carrier", rows)` gives the rows of each carrier, for a chart.
+
+`KeepPlace` goes round a conversation in a page that scrolls. What the reader is looking at stays where it is on the screen while the page above it grows or shrinks. Pass `follow` something that changes with each new piece, and a reader at the end is taken along.
+
+The Angular grid has the same inputs. There, `details` and `summary` are templates: `<ng-template #more let-row>` and `<ng-template #above let-view>`. `KeepPlace` is in the React package only.
 
 ### Data already in columns
 
