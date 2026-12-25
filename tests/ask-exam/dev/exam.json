@@ -1,0 +1,3606 @@
+{
+  "datasets": [
+    {
+      "id": "cloud",
+      "domain": "cloud costs",
+      "data": {
+        "billing_currency": "USD",
+        "services": [
+          {
+            "service": "Compute",
+            "owner": "Platform",
+            "last_month": "84351",
+            "this_month": "97030"
+          },
+          {
+            "service": "Archive",
+            "owner": "Platform",
+            "last_month": "21120",
+            "this_month": "18890"
+          },
+          {
+            "service": "Search",
+            "owner": "Product",
+            "last_month": "39208",
+            "this_month": "43711"
+          },
+          {
+            "service": "Queues",
+            "owner": "Product",
+            "last_month": "9830",
+            "this_month": "11233"
+          },
+          {
+            "service": "Warehouse",
+            "owner": "Analytics",
+            "last_month": "66880",
+            "this_month": "72300"
+          },
+          {
+            "service": "Backups",
+            "owner": "Analytics",
+            "last_month": "19830",
+            "this_month": "17415"
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "billing_currency": "Currency label, never additive.",
+        "service": "Unique billed service, a label.",
+        "owner": "Responsible team, a grouping label.",
+        "last_month": "March 2025 invoice cents, additive across services and disjoint months.",
+        "this_month": "April 2025 invoice cents on the same basis."
+      }
+    },
+    {
+      "id": "shop",
+      "domain": "online shop",
+      "data": {
+        "orders": [
+          {
+            "order_no": 6811,
+            "receipt": "R-6811",
+            "delivery": {
+              "market": "East"
+            },
+            "paid_cents": 7599,
+            "refund_cents": 0
+          },
+          {
+            "order_no": 6812,
+            "receipt": "R-6812",
+            "delivery": {
+              "market": "West"
+            },
+            "paid_cents": 12400,
+            "refund_cents": 2400
+          },
+          {
+            "order_no": 6815,
+            "receipt": "R-6815",
+            "delivery": {
+              "market": "East"
+            },
+            "paid_cents": 7900,
+            "refund_cents": 7900
+          },
+          {
+            "order_no": 6820,
+            "receipt": "R-6820",
+            "delivery": {
+              "market": "North"
+            },
+            "paid_cents": 5999,
+            "refund_cents": 0
+          },
+          {
+            "order_no": 6821,
+            "receipt": "R-6821",
+            "delivery": {
+              "market": "West"
+            },
+            "paid_cents": 18900,
+            "refund_cents": 0
+          },
+          {
+            "order_no": 6824,
+            "receipt": "R-6824",
+            "delivery": {
+              "market": "North"
+            },
+            "paid_cents": 8600,
+            "refund_cents": 1200
+          }
+        ],
+        "next_cursor": null
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "order_no": "Numeric order identifier, never sum.",
+        "receipt": "Customer-facing receipt reference, never sum.",
+        "delivery.market": "Shipping market label.",
+        "paid_cents": "USD captured per order, additive across orders and disjoint batches.",
+        "refund_cents": "USD cents returned per order, additive on the same basis.",
+        "next_cursor": "Null marks the final page."
+      }
+    },
+    {
+      "id": "support",
+      "domain": "support tickets",
+      "data": {
+        "window": "2025-04-29",
+        "queue_shifts": [
+          {
+            "queue": "Billing",
+            "shift": "Day",
+            "opened": 40,
+            "closed": 39
+          },
+          {
+            "queue": "Billing",
+            "shift": "Night",
+            "opened": 19,
+            "closed": 17
+          },
+          {
+            "queue": "Access",
+            "shift": "Day",
+            "opened": 57,
+            "closed": 52
+          },
+          {
+            "queue": "Access",
+            "shift": "Night",
+            "opened": 25,
+            "closed": 28
+          },
+          {
+            "queue": "Bugs",
+            "shift": "Day",
+            "opened": 33,
+            "closed": 30
+          },
+          {
+            "queue": "Bugs",
+            "shift": "Night",
+            "opened": 21,
+            "closed": null
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "window": "Reporting date label.",
+        "queue": "Work queue label.",
+        "shift": "Disjoint staffing interval label.",
+        "opened": "New tickets, sum over queues and shifts or disjoint days.",
+        "closed": "Closures on same basis. Null means unreported."
+      }
+    },
+    {
+      "id": "sales",
+      "domain": "sales pipeline",
+      "data": {
+        "columns": [
+          "account",
+          "rep",
+          "stage",
+          "face_usd",
+          "win_pct"
+        ],
+        "rows": [
+          [
+            "Kestrel",
+            "Mara",
+            "Proposal",
+            56000,
+            60
+          ],
+          [
+            "Juniper",
+            "Ed",
+            "Discovery",
+            78000,
+            25
+          ],
+          [
+            "Lumen",
+            "Mara",
+            "Negotiation",
+            34000,
+            85
+          ],
+          [
+            "Canopy",
+            "Bo",
+            "Proposal",
+            27500,
+            60
+          ],
+          [
+            "Pulse",
+            "Ed",
+            "Negotiation",
+            45500,
+            85
+          ],
+          [
+            "Drift",
+            "Bo",
+            "Discovery",
+            94000,
+            25
+          ]
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "account": "Label for one open opportunity per company.",
+        "rep": "Assigned seller label.",
+        "stage": "Current sales stage label.",
+        "face_usd": "Full deal dollars, additive across opportunities at this snapshot only.",
+        "win_pct": "Current probability in percent. Multiply by face value for weighted pipeline. Never additive."
+      }
+    },
+    {
+      "id": "web",
+      "domain": "web analytics",
+      "data": {
+        "month": "2025-04",
+        "breakdown": [
+          {
+            "source": "Organic",
+            "visits": 12500,
+            "checkouts": 375
+          },
+          {
+            "source": "Paid",
+            "visits": 9900,
+            "checkouts": 198
+          },
+          {
+            "source": "All traffic",
+            "visits": 30000,
+            "checkouts": 900
+          },
+          {
+            "source": "Direct",
+            "visits": 4800,
+            "checkouts": 240
+          },
+          {
+            "source": "Referral",
+            "visits": 2800,
+            "checkouts": 87
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "month": "Calendar month label.",
+        "source": "Acquisition channel. All traffic is the inclusive total.",
+        "visits": "Sessions additive across detail channels and disjoint months. Exclude the total when summing.",
+        "checkouts": "Completed checkouts, at most one per session, additive like visits."
+      }
+    },
+    {
+      "id": "payroll",
+      "domain": "payroll and headcount",
+      "data": [
+        {
+          "month_end": "2025-03-31",
+          "department": "Engineering",
+          "people": 21,
+          "gross_usd": 184020
+        },
+        {
+          "month_end": "2025-03-31",
+          "department": "Marketing",
+          "people": 9,
+          "gross_usd": 68400
+        },
+        {
+          "month_end": "2025-03-31",
+          "department": "Operations",
+          "people": 12,
+          "gross_usd": 72800
+        },
+        {
+          "month_end": "2025-04-30",
+          "department": "Engineering",
+          "people": 23,
+          "gross_usd": 201850
+        },
+        {
+          "month_end": "2025-04-30",
+          "department": "Marketing",
+          "people": 8,
+          "gross_usd": 64900
+        },
+        {
+          "month_end": "2025-04-30",
+          "department": "Operations",
+          "people": 13,
+          "gross_usd": 77980
+        }
+      ],
+      "today": "2025-04-30",
+      "notes": {
+        "month_end": "Closing calendar date.",
+        "department": "Mutually exclusive department label.",
+        "people": "Employees on closing date. Sum across departments on one date only.",
+        "gross_usd": "Gross payroll dollars for the month. Add across departments and disjoint months."
+      }
+    },
+    {
+      "id": "subs",
+      "domain": "subscriptions",
+      "data": {
+        "cycle": "2025-04",
+        "plans": [
+          {
+            "plan": "Starter",
+            "seats": {
+              "opening": 850,
+              "added": 120,
+              "cancelled": 70
+            },
+            "monthly_seat_usd": 12
+          },
+          {
+            "plan": "Studio",
+            "seats": {
+              "opening": 410,
+              "added": 42,
+              "cancelled": 29
+            },
+            "monthly_seat_usd": 29
+          },
+          {
+            "plan": "Business",
+            "seats": {
+              "opening": 196,
+              "added": 13,
+              "cancelled": 21
+            },
+            "monthly_seat_usd": 65
+          },
+          {
+            "plan": "Enterprise",
+            "seats": {
+              "opening": 78,
+              "added": 11,
+              "cancelled": 2
+            },
+            "monthly_seat_usd": 120
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "cycle": "Monthly billing period label.",
+        "plan": "Disjoint plan label.",
+        "seats.opening": "Paid seats at start, additive over plans only.",
+        "seats.added": "Seat activations, sum across plans and disjoint periods.",
+        "seats.cancelled": "Seat cancellations, additive like activations. Additions and cancellations account for every seat change.",
+        "monthly_seat_usd": "Contracted monthly dollars per paid seat, never sum rates."
+      }
+    },
+    {
+      "id": "stock",
+      "domain": "inventory",
+      "data": {
+        "as_of": "2025-04-30T17:00:00Z",
+        "bin_counts": [
+          {
+            "depot": "East",
+            "sku": "Valve",
+            "counted": 86,
+            "held": 12
+          },
+          {
+            "depot": "East",
+            "sku": "Seal",
+            "counted": 214,
+            "held": 80
+          },
+          {
+            "depot": "East",
+            "sku": "Gauge",
+            "counted": null,
+            "held": 7
+          },
+          {
+            "depot": "West",
+            "sku": "Valve",
+            "counted": 122,
+            "held": 18
+          },
+          {
+            "depot": "West",
+            "sku": "Seal",
+            "counted": 305,
+            "held": 41
+          },
+          {
+            "depot": "West",
+            "sku": "Gauge",
+            "counted": 52,
+            "held": 11
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "as_of": "Instant of stocktake.",
+        "depot": "Warehouse label.",
+        "sku": "Stock item label.",
+        "counted": "Physical pieces in this bin. Null means count pending. Add disjoint bins at the same instant only.",
+        "held": "Pieces reserved in bin, included in physical stock. Add across bins at one instant only."
+      }
+    },
+    {
+      "id": "ads",
+      "domain": "marketing campaigns",
+      "data": {
+        "agency": "North Pier",
+        "reports": [
+          {
+            "quarter": "2025-Q1",
+            "campaigns": [
+              {
+                "title": "Harbor",
+                "spend_usd": 8400,
+                "leads": 210
+              },
+              {
+                "title": "Atlas",
+                "spend_usd": 7200,
+                "leads": 180
+              },
+              {
+                "title": "Field Notes",
+                "spend_usd": 6300,
+                "leads": 252
+              },
+              {
+                "title": "Relay",
+                "spend_usd": 4800,
+                "leads": 120
+              },
+              {
+                "title": "Copper",
+                "spend_usd": 3900,
+                "leads": 130
+              },
+              {
+                "title": "Night Shift",
+                "spend_usd": 2800,
+                "leads": 70
+              },
+              {
+                "title": "Beacon",
+                "spend_usd": 1900,
+                "leads": 76
+              }
+            ]
+          },
+          {
+            "quarter": "2025-Q2",
+            "campaigns": [
+              {
+                "title": "Harbor",
+                "spend_usd": 7200,
+                "leads": 180
+              },
+              {
+                "title": "Atlas",
+                "spend_usd": 7900,
+                "leads": 158
+              },
+              {
+                "title": "Field Notes",
+                "spend_usd": 5200,
+                "leads": 208
+              },
+              {
+                "title": "Relay",
+                "spend_usd": 3350,
+                "leads": 134
+              },
+              {
+                "title": "Copper",
+                "spend_usd": 4100,
+                "leads": 164
+              },
+              {
+                "title": "Night Shift",
+                "spend_usd": 9300,
+                "leads": 310
+              },
+              {
+                "title": "Beacon",
+                "spend_usd": 2100,
+                "leads": 84
+              }
+            ]
+          }
+        ]
+      },
+      "today": "2025-06-30",
+      "notes": {
+        "agency": "Agency label.",
+        "quarter": "Complete calendar quarter label.",
+        "title": "Campaign name across reports.",
+        "spend_usd": "Invoiced media dollars, additive over campaigns and quarters.",
+        "leads": "Attributed lead events, additive over campaigns and quarters."
+      }
+    },
+    {
+      "id": "status",
+      "domain": "incident and uptime data",
+      "data": {
+        "monitor": "Checkout API",
+        "timezone": "UTC",
+        "outages": [
+          {
+            "incident": "INC-207",
+            "start_s": 1741080000,
+            "restore_s": 1741080840
+          },
+          {
+            "incident": "INC-214",
+            "start_s": 1742418480,
+            "restore_s": 1742420700
+          },
+          {
+            "incident": "INC-219",
+            "start_s": 1743162660,
+            "restore_s": 1743163200
+          },
+          {
+            "incident": "INC-226",
+            "start_s": 1744074900,
+            "restore_s": 1744076160
+          },
+          {
+            "incident": "INC-233",
+            "start_s": 1745757300,
+            "restore_s": null
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "monitor": "Continuously monitored service. Complete list of non-overlapping full outages for March and April.",
+        "timezone": "Reporting calendar zone.",
+        "incident": "Incident identifier.",
+        "start_s": "Start in Unix seconds, never sum timestamps. Each outage ended in its start month.",
+        "restore_s": "Recovery in Unix seconds, null if the recovery timestamp was lost. Elapsed downtime adds over disjoint outages."
+      }
+    },
+    {
+      "id": "bank",
+      "domain": "bank accounts and balances",
+      "data": {
+        "accounts": [
+          {
+            "nickname": "Operating",
+            "ccy": "USD",
+            "closing": [
+              {
+                "date": "2025-03-31",
+                "amount": "148250"
+              },
+              {
+                "date": "2025-04-30",
+                "amount": "139400"
+              }
+            ]
+          },
+          {
+            "nickname": "Tax reserve",
+            "ccy": "USD",
+            "closing": [
+              {
+                "date": "2025-03-31",
+                "amount": "76800"
+              },
+              {
+                "date": "2025-04-30",
+                "amount": "83120"
+              }
+            ]
+          },
+          {
+            "nickname": "Clearing",
+            "ccy": "USD",
+            "closing": [
+              {
+                "date": "2025-03-31",
+                "amount": "12300"
+              },
+              {
+                "date": "2025-04-30",
+                "amount": "9700"
+              }
+            ]
+          },
+          {
+            "nickname": "Dublin",
+            "ccy": "EUR",
+            "closing": [
+              {
+                "date": "2025-03-31",
+                "amount": "48700"
+              },
+              {
+                "date": "2025-04-30",
+                "amount": "52100"
+              }
+            ]
+          },
+          {
+            "nickname": "Travel",
+            "ccy": "EUR",
+            "closing": [
+              {
+                "date": "2025-03-31",
+                "amount": "9170"
+              },
+              {
+                "date": "2025-04-30",
+                "amount": "8200"
+              }
+            ]
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "nickname": "Unique bank account name.",
+        "ccy": "ISO currency of every balance for this account.",
+        "closing.date": "Statement closing date.",
+        "closing.amount": "End-of-day balance in major currency units, sent as text. Sum across same-currency accounts on one date only."
+      }
+    },
+    {
+      "id": "course",
+      "domain": "school or course results",
+      "data": {
+        "course": "Field Methods",
+        "assessment": {
+          "lab_max": 40,
+          "final_max": 60
+        },
+        "gradebook": [
+          {
+            "learner": "Nora",
+            "section": "Cedar",
+            "points": {
+              "lab": 36,
+              "final": 53
+            }
+          },
+          {
+            "learner": "Amir",
+            "section": "Cedar",
+            "points": {
+              "lab": 32,
+              "final": 46
+            }
+          },
+          {
+            "learner": "Jo",
+            "section": "Cedar",
+            "points": {
+              "lab": 38,
+              "final": null
+            }
+          },
+          {
+            "learner": "Inés",
+            "section": "Birch",
+            "points": {
+              "lab": 39,
+              "final": 55
+            }
+          },
+          {
+            "learner": "Mina",
+            "section": "Birch",
+            "points": {
+              "lab": 34,
+              "final": 51
+            }
+          },
+          {
+            "learner": "Theo",
+            "section": "Birch",
+            "points": {
+              "lab": 27,
+              "final": 42
+            }
+          },
+          {
+            "learner": "Ruth",
+            "section": "Birch",
+            "points": {
+              "lab": 35,
+              "final": 48
+            }
+          }
+        ]
+      },
+      "today": "2025-04-30",
+      "notes": {
+        "course": "Course title.",
+        "assessment.lab_max": "Maximum lab points per learner, not additive over learners or time.",
+        "assessment.final_max": "Maximum final-exam points per learner, same basis.",
+        "learner": "Unique learner name.",
+        "section": "Disjoint course section label.",
+        "points.lab": "Awarded lab points, additive with final points for this learner. Pool across learners for averages, not across snapshots.",
+        "points.final": "Awarded final-exam points on the same basis. Null means marking pending."
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "cloud-01",
+      "dataset": "cloud",
+      "question": "How much did we spend this month in dollars?",
+      "kind": "answerable",
+      "why": "Use April invoice cents across services.",
+      "expect": {
+        "value": 2605.79
+      }
+    },
+    {
+      "id": "cloud-02",
+      "dataset": "cloud",
+      "question": "March spend in dollars?",
+      "kind": "answerable",
+      "why": "Use the previous invoice month.",
+      "expect": {
+        "value": 2412.19
+      }
+    },
+    {
+      "id": "cloud-03",
+      "dataset": "cloud",
+      "question": "April dollars per team?",
+      "kind": "answerable",
+      "why": "Group April charges by owner.",
+      "expect": {
+        "items": [
+          {
+            "name": "Platform",
+            "value": 1159.2
+          },
+          {
+            "name": "Product",
+            "value": 549.44
+          },
+          {
+            "name": "Analytics",
+            "value": 897.15
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "cloud-04",
+      "dataset": "cloud",
+      "question": "March dollars by team please",
+      "kind": "answerable",
+      "why": "Group March charges by owner.",
+      "expect": {
+        "items": [
+          {
+            "name": "Platform",
+            "value": 1054.71
+          },
+          {
+            "name": "Product",
+            "value": 490.38
+          },
+          {
+            "name": "Analytics",
+            "value": 867.1
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "cloud-05",
+      "dataset": "cloud",
+      "question": "Top 2 teams by April spend, highest first, in dollars?",
+      "kind": "answerable",
+      "why": "Rank team totals after grouping.",
+      "expect": {
+        "items": [
+          {
+            "name": "Platform",
+            "value": 1159.2
+          },
+          {
+            "name": "Analytics",
+            "value": 897.15
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "cloud-06",
+      "dataset": "cloud",
+      "question": "April bill without Platform, in dollars?",
+      "kind": "answerable",
+      "why": "Exclude both Platform services.",
+      "expect": {
+        "value": 1446.59
+      }
+    },
+    {
+      "id": "cloud-07",
+      "dataset": "cloud",
+      "question": "How many services got cheaper vs March?",
+      "kind": "answerable",
+      "why": "Compare each service with its March bill.",
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "cloud-08",
+      "dataset": "cloud",
+      "question": "April vs March in dollars: net change and the signed change for each service?",
+      "kind": "answerable",
+      "why": "Subtract March from April at both levels.",
+      "expect": {
+        "items": [
+          {
+            "name": "Compute",
+            "value": 126.79
+          },
+          {
+            "name": "Archive",
+            "value": -22.3
+          },
+          {
+            "name": "Search",
+            "value": 45.03
+          },
+          {
+            "name": "Queues",
+            "value": 14.03
+          },
+          {
+            "name": "Warehouse",
+            "value": 54.2
+          },
+          {
+            "name": "Backups",
+            "value": -24.15
+          }
+        ],
+        "ordered": false,
+        "value": 193.6
+      }
+    },
+    {
+      "id": "cloud-09",
+      "dataset": "cloud",
+      "question": "Which team is the biggest mover?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Largest dollar increase from March to April",
+          "Largest percentage increase from March to April"
+        ]
+      }
+    },
+    {
+      "id": "cloud-10",
+      "dataset": "cloud",
+      "question": "Why did Compute cost more?",
+      "kind": "unsupported",
+      "why": "Usage and price drivers are absent.",
+      "expect": {
+        "missing": "Usage and price drivers are absent."
+      }
+    },
+    {
+      "id": "shop-01",
+      "dataset": "shop",
+      "question": "What did shoppers pay in dollars before refunds?",
+      "kind": "answerable",
+      "why": "Sum gross captures.",
+      "expect": {
+        "value": 613.98
+      }
+    },
+    {
+      "id": "shop-02",
+      "dataset": "shop",
+      "question": "How much went back to shoppers in dollars?",
+      "kind": "answerable",
+      "why": "Sum refunds.",
+      "expect": {
+        "value": 115
+      }
+    },
+    {
+      "id": "shop-03",
+      "dataset": "shop",
+      "question": "Net dollars after refunds, per market?",
+      "kind": "answerable",
+      "why": "Group signed net receipts by delivery market.",
+      "expect": {
+        "items": [
+          {
+            "name": "East",
+            "value": 75.99
+          },
+          {
+            "name": "West",
+            "value": 289
+          },
+          {
+            "name": "North",
+            "value": 133.99
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "shop-04",
+      "dataset": "shop",
+      "question": "Rank the top two markets on net dollars, largest first",
+      "kind": "answerable",
+      "why": "Compare market totals after refunds.",
+      "expect": {
+        "items": [
+          {
+            "name": "West",
+            "value": 289
+          },
+          {
+            "name": "North",
+            "value": 133.99
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "shop-05",
+      "dataset": "shop",
+      "question": "How many orders got any refund?",
+      "kind": "answerable",
+      "why": "Include partial and full refunds.",
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "shop-06",
+      "dataset": "shop",
+      "question": "How many orders were fully refunded?",
+      "kind": "answerable",
+      "why": "Compare the refund with the captured amount.",
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "shop-07",
+      "dataset": "shop",
+      "question": "Which receipts cleared over $100 after refunds, and how much did each net?",
+      "kind": "answerable",
+      "why": "Apply a strict net-dollar threshold.",
+      "expect": {
+        "items": [
+          {
+            "name": "R-6821",
+            "value": 189
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "shop-08",
+      "dataset": "shop",
+      "question": "How many orders in total?",
+      "kind": "answerable",
+      "why": "Count all order records.",
+      "expect": {
+        "value": 6
+      }
+    },
+    {
+      "id": "shop-09",
+      "dataset": "shop",
+      "question": "Average order in dollars?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Average gross capture",
+          "Average after refunds"
+        ]
+      }
+    },
+    {
+      "id": "shop-10",
+      "dataset": "shop",
+      "question": "How much profit did we make?",
+      "kind": "unsupported",
+      "why": "Merchandise and fulfillment costs are missing.",
+      "expect": {
+        "missing": "Merchandise and fulfillment costs are missing."
+      }
+    },
+    {
+      "id": "support-01",
+      "dataset": "support",
+      "question": "New tickets by queue?",
+      "kind": "answerable",
+      "why": "Sum both shifts for each queue.",
+      "expect": {
+        "items": [
+          {
+            "name": "Billing",
+            "value": 59
+          },
+          {
+            "name": "Access",
+            "value": 82
+          },
+          {
+            "name": "Bugs",
+            "value": 54
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "support-02",
+      "dataset": "support",
+      "question": "Which two queues took the most new tickets, busiest first?",
+      "kind": "answerable",
+      "why": "Rank by summed arrivals.",
+      "expect": {
+        "items": [
+          {
+            "name": "Access",
+            "value": 82
+          },
+          {
+            "name": "Billing",
+            "value": 59
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "support-03",
+      "dataset": "support",
+      "question": "How many came in overnite?",
+      "kind": "answerable",
+      "why": "Use night arrivals.",
+      "expect": {
+        "value": 65
+      }
+    },
+    {
+      "id": "support-04",
+      "dataset": "support",
+      "question": "How many arrived all day, both shifts?",
+      "kind": "answerable",
+      "why": "Include all arrivals.",
+      "expect": {
+        "value": 195
+      }
+    },
+    {
+      "id": "support-05",
+      "dataset": "support",
+      "question": "Closures by queue and grand total, both shifts?",
+      "kind": "incomplete",
+      "why": "Bugs is missing night closures.",
+      "expect": {
+        "items": [
+          {
+            "name": "Billing",
+            "value": 56
+          },
+          {
+            "name": "Access",
+            "value": 80
+          }
+        ],
+        "ordered": false,
+        "value": null,
+        "unknown": [
+          "Bugs"
+        ]
+      }
+    },
+    {
+      "id": "support-06",
+      "dataset": "support",
+      "question": "Excluding Bugs, how many did we close?",
+      "kind": "answerable",
+      "why": "Other queues have complete shifts.",
+      "expect": {
+        "value": 136
+      }
+    },
+    {
+      "id": "support-07",
+      "dataset": "support",
+      "question": "Day shift closures per queue?",
+      "kind": "answerable",
+      "why": "Every day shift is reported.",
+      "expect": {
+        "items": [
+          {
+            "name": "Billing",
+            "value": 39
+          },
+          {
+            "name": "Access",
+            "value": 52
+          },
+          {
+            "name": "Bugs",
+            "value": 30
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "support-08",
+      "dataset": "support",
+      "question": "How many queues had over 55 arrivals across both shifts?",
+      "kind": "answerable",
+      "why": "Threshold applies after summing.",
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "support-09",
+      "dataset": "support",
+      "question": "Which shift did better?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "More tickets closed",
+          "Higher closures relative to arrivals"
+        ]
+      }
+    },
+    {
+      "id": "support-10",
+      "dataset": "support",
+      "question": "Median wait before a human replied?",
+      "kind": "unsupported",
+      "why": "First-response timestamps or wait durations are missing.",
+      "expect": {
+        "missing": "First-response timestamps or wait durations are missing."
+      }
+    },
+    {
+      "id": "sales-01",
+      "dataset": "sales",
+      "question": "What's open in face-value dollars?",
+      "kind": "answerable",
+      "why": "Sum all open deal amounts.",
+      "expect": {
+        "value": 335000
+      }
+    },
+    {
+      "id": "sales-02",
+      "dataset": "sales",
+      "question": "Just the proposals, face value in dollars?",
+      "kind": "answerable",
+      "why": "Filter to the proposal stage.",
+      "expect": {
+        "value": 83500
+      }
+    },
+    {
+      "id": "sales-03",
+      "dataset": "sales",
+      "question": "Proposal dollars per rep with a proposal?",
+      "kind": "answerable",
+      "why": "Group proposal deals by seller.",
+      "expect": {
+        "items": [
+          {
+            "name": "Mara",
+            "value": 56000
+          },
+          {
+            "name": "Bo",
+            "value": 27500
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "sales-04",
+      "dataset": "sales",
+      "question": "How many opps are in negotiation?",
+      "kind": "answerable",
+      "why": "Count negotiation records.",
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "sales-05",
+      "dataset": "sales",
+      "question": "Top 3 accounts by deal dollars, biggest first?",
+      "kind": "answerable",
+      "why": "Rank unweighted face values.",
+      "expect": {
+        "items": [
+          {
+            "name": "Drift",
+            "value": 94000
+          },
+          {
+            "name": "Juniper",
+            "value": 78000
+          },
+          {
+            "name": "Kestrel",
+            "value": 56000
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "sales-06",
+      "dataset": "sales",
+      "question": "Total probability-weighted pipeline in dollars?",
+      "kind": "answerable",
+      "why": "Weight each deal by its own win probability.",
+      "expect": {
+        "value": 160675
+      }
+    },
+    {
+      "id": "sales-07",
+      "dataset": "sales",
+      "question": "Average face value of a proposal in dollars?",
+      "kind": "answerable",
+      "why": "Average the proposal deals.",
+      "expect": {
+        "value": 41750
+      }
+    },
+    {
+      "id": "sales-08",
+      "dataset": "sales",
+      "question": "Who's our best sales rep?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Rep with the largest face-value pipeline",
+          "Rep with the largest probability-weighted pipeline"
+        ]
+      }
+    },
+    {
+      "id": "sales-09",
+      "dataset": "sales",
+      "question": "Which deal will sign first?",
+      "kind": "unsupported",
+      "why": "Actual future signing dates are unknown.",
+      "expect": {
+        "missing": "Actual future signing dates are unknown."
+      }
+    },
+    {
+      "id": "sales-10",
+      "dataset": "sales",
+      "question": "How many days has Lumen been in negotiation?",
+      "kind": "unsupported",
+      "why": "Stage entry dates are missing.",
+      "expect": {
+        "missing": "Stage entry dates are missing."
+      }
+    },
+    {
+      "id": "web-01",
+      "dataset": "web",
+      "question": "Total visits for April?",
+      "kind": "answerable",
+      "why": "Count the detail channels once.",
+      "expect": {
+        "value": 30000
+      }
+    },
+    {
+      "id": "web-02",
+      "dataset": "web",
+      "question": "Visits excluding paid?",
+      "kind": "answerable",
+      "why": "Remove the paid detail channel.",
+      "expect": {
+        "value": 20100
+      }
+    },
+    {
+      "id": "web-03",
+      "dataset": "web",
+      "question": "Visits per channel?",
+      "kind": "answerable",
+      "why": "Use detail rows only.",
+      "expect": {
+        "items": [
+          {
+            "name": "Organic",
+            "value": 12500
+          },
+          {
+            "name": "Paid",
+            "value": 9900
+          },
+          {
+            "name": "Direct",
+            "value": 4800
+          },
+          {
+            "name": "Referral",
+            "value": 2800
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "web-04",
+      "dataset": "web",
+      "question": "Top 3 channels by visits, high to low?",
+      "kind": "answerable",
+      "why": "Rank the channel rows.",
+      "expect": {
+        "items": [
+          {
+            "name": "Organic",
+            "value": 12500
+          },
+          {
+            "name": "Paid",
+            "value": 9900
+          },
+          {
+            "name": "Direct",
+            "value": 4800
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "web-05",
+      "dataset": "web",
+      "question": "Sitewide checkout rate as a percent, two decimals?",
+      "kind": "answerable",
+      "why": "Divide total checkouts by total sessions.",
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "web-06",
+      "dataset": "web",
+      "question": "Same April checkout rate for Direct alone, percent to two decimals?",
+      "kind": "answerable",
+      "why": "Use Direct sessions and checkouts.",
+      "expect": {
+        "value": 5
+      }
+    },
+    {
+      "id": "web-07",
+      "dataset": "web",
+      "question": "How many checkouts came from non-paid channels?",
+      "kind": "answerable",
+      "why": "Sum checkouts outside Paid.",
+      "expect": {
+        "value": 702
+      }
+    },
+    {
+      "id": "web-08",
+      "dataset": "web",
+      "question": "Which traffic source won April?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Most visits",
+          "Highest checkout rate"
+        ]
+      }
+    },
+    {
+      "id": "web-09",
+      "dataset": "web",
+      "question": "How many different people visited?",
+      "kind": "unsupported",
+      "why": "Visitor identities or a deduplicated user count are missing.",
+      "expect": {
+        "missing": "Visitor identities or a deduplicated user count are missing."
+      }
+    },
+    {
+      "id": "web-10",
+      "dataset": "web",
+      "question": "Did the new homepage cause more checkouts?",
+      "kind": "unsupported",
+      "why": "There is no controlled comparison for the homepage change.",
+      "expect": {
+        "missing": "There is no controlled comparison for the homepage change."
+      }
+    },
+    {
+      "id": "payroll-01",
+      "dataset": "payroll",
+      "question": "April payroll dollars?",
+      "kind": "answerable",
+      "why": "Sum April gross payroll.",
+      "expect": {
+        "value": 344730
+      }
+    },
+    {
+      "id": "payroll-02",
+      "dataset": "payroll",
+      "question": "April payroll less Marketing?",
+      "kind": "answerable",
+      "why": "Exclude Marketing from April gross dollars.",
+      "expect": {
+        "value": 279830
+      }
+    },
+    {
+      "id": "payroll-03",
+      "dataset": "payroll",
+      "question": "What about March payroll without Marketing, in dollars?",
+      "kind": "answerable",
+      "why": "Use the March non-Marketing rows.",
+      "expect": {
+        "value": 256820
+      }
+    },
+    {
+      "id": "payroll-04",
+      "dataset": "payroll",
+      "question": "April closing headcount by department?",
+      "kind": "answerable",
+      "why": "Use only April closing counts.",
+      "expect": {
+        "items": [
+          {
+            "name": "Engineering",
+            "value": 23
+          },
+          {
+            "name": "Marketing",
+            "value": 8
+          },
+          {
+            "name": "Operations",
+            "value": 13
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "payroll-05",
+      "dataset": "payroll",
+      "question": "Total heads at the end of April?",
+      "kind": "answerable",
+      "why": "Departments are disjoint on the closing date.",
+      "expect": {
+        "value": 44
+      }
+    },
+    {
+      "id": "payroll-06",
+      "dataset": "payroll",
+      "question": "Which departments added people since March, and how many net?",
+      "kind": "answerable",
+      "why": "Keep positive closing headcount changes.",
+      "expect": {
+        "items": [
+          {
+            "name": "Engineering",
+            "value": 2
+          },
+          {
+            "name": "Operations",
+            "value": 1
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "payroll-07",
+      "dataset": "payroll",
+      "question": "Gross pay for both months combined?",
+      "kind": "answerable",
+      "why": "Monthly payroll flows add over time.",
+      "expect": {
+        "value": 669950
+      }
+    },
+    {
+      "id": "payroll-08",
+      "dataset": "payroll",
+      "question": "How many individual people were on staff at either month end, counted once?",
+      "kind": "unsupported",
+      "why": "Employee identities across snapshots are missing.",
+      "expect": {
+        "missing": "Employee identities across snapshots are missing."
+      }
+    },
+    {
+      "id": "payroll-09",
+      "dataset": "payroll",
+      "question": "How big was Marketing?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "March closing headcount",
+          "April closing headcount"
+        ]
+      }
+    },
+    {
+      "id": "payroll-10",
+      "dataset": "payroll",
+      "question": "How many resignations did Marketing have?",
+      "kind": "unsupported",
+      "why": "Headcount snapshots do not identify departure events or reasons.",
+      "expect": {
+        "missing": "Headcount snapshots do not identify departure events or reasons."
+      }
+    },
+    {
+      "id": "subs-01",
+      "dataset": "subs",
+      "question": "Paid seats at the end of April, by plan?",
+      "kind": "answerable",
+      "why": "Roll each opening count forward.",
+      "expect": {
+        "items": [
+          {
+            "name": "Starter",
+            "value": 900
+          },
+          {
+            "name": "Studio",
+            "value": 423
+          },
+          {
+            "name": "Business",
+            "value": 188
+          },
+          {
+            "name": "Enterprise",
+            "value": 87
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "subs-02",
+      "dataset": "subs",
+      "question": "Total paid seats at close?",
+      "kind": "answerable",
+      "why": "Sum closing seats across plans.",
+      "expect": {
+        "value": 1598
+      }
+    },
+    {
+      "id": "subs-03",
+      "dataset": "subs",
+      "question": "How many seats got cancelled in April?",
+      "kind": "answerable",
+      "why": "Add all cancellations.",
+      "expect": {
+        "value": 122
+      }
+    },
+    {
+      "id": "subs-04",
+      "dataset": "subs",
+      "question": "Which plans lost seats net and how many did each lose?",
+      "kind": "answerable",
+      "why": "Report the magnitude of each net decline.",
+      "expect": {
+        "items": [
+          {
+            "name": "Business",
+            "value": 8
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "subs-05",
+      "dataset": "subs",
+      "question": "Monthly recurring dollars at April close?",
+      "kind": "answerable",
+      "why": "Apply each monthly seat rate to closing seats.",
+      "expect": {
+        "value": 45727
+      }
+    },
+    {
+      "id": "subs-06",
+      "dataset": "subs",
+      "question": "Net seat change across plans?",
+      "kind": "answerable",
+      "why": "Subtract cancellations from activations.",
+      "expect": {
+        "value": 64
+      }
+    },
+    {
+      "id": "subs-07",
+      "dataset": "subs",
+      "question": "Which plan had the most cancellations, and how many?",
+      "kind": "answerable",
+      "why": "Compare cancellation event counts.",
+      "expect": {
+        "items": [
+          {
+            "name": "Starter",
+            "value": 70
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "subs-08",
+      "dataset": "subs",
+      "question": "How much did we grow?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Net seat increase",
+          "Increase in monthly recurring dollars"
+        ]
+      }
+    },
+    {
+      "id": "subs-09",
+      "dataset": "subs",
+      "question": "How many customers cancelled their last seat?",
+      "kind": "unsupported",
+      "why": "Seat counts are not linked to customer accounts.",
+      "expect": {
+        "missing": "Seat counts are not linked to customer accounts."
+      }
+    },
+    {
+      "id": "subs-10",
+      "dataset": "subs",
+      "question": "How much cash came in this month?",
+      "kind": "unsupported",
+      "why": "Payment receipts are missing.",
+      "expect": {
+        "missing": "Payment receipts are missing."
+      }
+    },
+    {
+      "id": "stock-01",
+      "dataset": "stock",
+      "question": "Physical pieces per warehouse and overall?",
+      "kind": "incomplete",
+      "why": "East has an unfinished count.",
+      "expect": {
+        "items": [
+          {
+            "name": "West",
+            "value": 479
+          }
+        ],
+        "ordered": false,
+        "value": null,
+        "unknown": [
+          "East"
+        ]
+      }
+    },
+    {
+      "id": "stock-02",
+      "dataset": "stock",
+      "question": "Available pieces by SKU and overall, after reservations?",
+      "kind": "incomplete",
+      "why": "Gauge has an unfinished count.",
+      "expect": {
+        "items": [
+          {
+            "name": "Valve",
+            "value": 178
+          },
+          {
+            "name": "Seal",
+            "value": 398
+          }
+        ],
+        "ordered": false,
+        "value": null,
+        "unknown": [
+          "Gauge"
+        ]
+      }
+    },
+    {
+      "id": "stock-03",
+      "dataset": "stock",
+      "question": "What's free to ship in West, per SKU?",
+      "kind": "answerable",
+      "why": "Subtract reserved pieces in each West bin.",
+      "expect": {
+        "items": [
+          {
+            "name": "Valve",
+            "value": 104
+          },
+          {
+            "name": "Seal",
+            "value": 264
+          },
+          {
+            "name": "Gauge",
+            "value": 41
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "stock-04",
+      "dataset": "stock",
+      "question": "Total free to ship in West?",
+      "kind": "answerable",
+      "why": "All West counts are complete.",
+      "expect": {
+        "value": 409
+      }
+    },
+    {
+      "id": "stock-05",
+      "dataset": "stock",
+      "question": "How many pieces are on hold across all depots?",
+      "kind": "answerable",
+      "why": "Reservation counts are complete.",
+      "expect": {
+        "value": 169
+      }
+    },
+    {
+      "id": "stock-06",
+      "dataset": "stock",
+      "question": "Reserved pieces per warehouse?",
+      "kind": "answerable",
+      "why": "Group holds by depot.",
+      "expect": {
+        "items": [
+          {
+            "name": "East",
+            "value": 99
+          },
+          {
+            "name": "West",
+            "value": 70
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "stock-07",
+      "dataset": "stock",
+      "question": "How many bin counts are still pending?",
+      "kind": "answerable",
+      "why": "Count null physical counts.",
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "stock-08",
+      "dataset": "stock",
+      "question": "West SKUs with over 100 pieces free, how many free in each?",
+      "kind": "answerable",
+      "why": "Apply threshold after reservations.",
+      "expect": {
+        "items": [
+          {
+            "name": "Valve",
+            "value": 104
+          },
+          {
+            "name": "Seal",
+            "value": 264
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "stock-09",
+      "dataset": "stock",
+      "question": "How much stock in West?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Physical pieces on hand",
+          "Unreserved pieces available"
+        ]
+      }
+    },
+    {
+      "id": "stock-10",
+      "dataset": "stock",
+      "question": "What's the dollar value of the stock?",
+      "kind": "unsupported",
+      "why": "Unit valuations are missing.",
+      "expect": {
+        "missing": "Unit valuations are missing."
+      }
+    },
+    {
+      "id": "ads-01",
+      "dataset": "ads",
+      "question": "Last quarter's top 5 campaigns by spend, biggest first, with dollars?",
+      "kind": "answerable",
+      "why": "Rank Q1 spend.",
+      "expect": {
+        "items": [
+          {
+            "name": "Harbor",
+            "value": 8400
+          },
+          {
+            "name": "Atlas",
+            "value": 7200
+          },
+          {
+            "name": "Field Notes",
+            "value": 6300
+          },
+          {
+            "name": "Relay",
+            "value": 4800
+          },
+          {
+            "name": "Copper",
+            "value": 3900
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "ads-02",
+      "dataset": "ads",
+      "question": "For the five biggest Q1 spenders, how much did each spend this quarter?",
+      "kind": "answerable",
+      "why": "Keep Q1 membership and read Q2 dollars.",
+      "expect": {
+        "items": [
+          {
+            "name": "Harbor",
+            "value": 7200
+          },
+          {
+            "name": "Atlas",
+            "value": 7900
+          },
+          {
+            "name": "Field Notes",
+            "value": 5200
+          },
+          {
+            "name": "Relay",
+            "value": 3350
+          },
+          {
+            "name": "Copper",
+            "value": 4100
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "ads-03",
+      "dataset": "ads",
+      "question": "Combined Q2 spend of the five biggest Q1 spenders?",
+      "kind": "answerable",
+      "why": "Sum Q2 spend for the fixed cohort.",
+      "expect": {
+        "value": 27750
+      }
+    },
+    {
+      "id": "ads-04",
+      "dataset": "ads",
+      "question": "Top 3 this quarter by spend, in descending dollars?",
+      "kind": "answerable",
+      "why": "Rank all campaigns anew in Q2.",
+      "expect": {
+        "items": [
+          {
+            "name": "Night Shift",
+            "value": 9300
+          },
+          {
+            "name": "Atlas",
+            "value": 7900
+          },
+          {
+            "name": "Harbor",
+            "value": 7200
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "ads-05",
+      "dataset": "ads",
+      "question": "Q2 dollars per lead across all campaigns, rounded to cents?",
+      "kind": "answerable",
+      "why": "Divide portfolio spend by portfolio leads.",
+      "expect": {
+        "value": 31.62
+      }
+    },
+    {
+      "id": "ads-06",
+      "dataset": "ads",
+      "question": "How many leads did we get this quarter?",
+      "kind": "answerable",
+      "why": "Sum all Q2 lead events.",
+      "expect": {
+        "value": 1238
+      }
+    },
+    {
+      "id": "ads-07",
+      "dataset": "ads",
+      "question": "Spend by quarter for the whole portfolio?",
+      "kind": "answerable",
+      "why": "Sum media dollars within each quarter.",
+      "expect": {
+        "items": [
+          {
+            "name": "2025-Q1",
+            "value": 35300
+          },
+          {
+            "name": "2025-Q2",
+            "value": 39150
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "ads-08",
+      "dataset": "ads",
+      "question": "Best campaign this quarter?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Highest lead volume",
+          "Lowest spend per lead"
+        ]
+      }
+    },
+    {
+      "id": "ads-09",
+      "dataset": "ads",
+      "question": "How many of those leads became paying customers?",
+      "kind": "unsupported",
+      "why": "Lead-to-customer outcomes are missing.",
+      "expect": {
+        "missing": "Lead-to-customer outcomes are missing."
+      }
+    },
+    {
+      "id": "ads-10",
+      "dataset": "ads",
+      "question": "What will we spend next quarter?",
+      "kind": "unsupported",
+      "why": "Future budgets and realized spend are absent.",
+      "expect": {
+        "missing": "Future budgets and realized spend are absent."
+      }
+    },
+    {
+      "id": "status-01",
+      "dataset": "status",
+      "question": "March downtime in minutes?",
+      "kind": "answerable",
+      "why": "Sum March recovery intervals.",
+      "expect": {
+        "value": 60
+      }
+    },
+    {
+      "id": "status-02",
+      "dataset": "status",
+      "question": "How many incidents in March?",
+      "kind": "answerable",
+      "why": "Count March outage starts in UTC.",
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "status-03",
+      "dataset": "status",
+      "question": "March outages longest first, with minutes?",
+      "kind": "answerable",
+      "why": "Rank March recovery intervals.",
+      "expect": {
+        "items": [
+          {
+            "name": "INC-214",
+            "value": 37
+          },
+          {
+            "name": "INC-207",
+            "value": 14
+          },
+          {
+            "name": "INC-219",
+            "value": 9
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "status-04",
+      "dataset": "status",
+      "question": "March uptime percentage to three decimals?",
+      "kind": "answerable",
+      "why": "Use all UTC calendar seconds in March as denominator.",
+      "expect": {
+        "value": 99.866
+      }
+    },
+    {
+      "id": "status-05",
+      "dataset": "status",
+      "question": "April downtime per incident plus the total, in minutes?",
+      "kind": "incomplete",
+      "why": "One recovery time is missing.",
+      "expect": {
+        "items": [
+          {
+            "name": "INC-226",
+            "value": 21
+          }
+        ],
+        "ordered": false,
+        "value": null,
+        "unknown": [
+          "INC-233"
+        ]
+      }
+    },
+    {
+      "id": "status-06",
+      "dataset": "status",
+      "question": "How many outages in April?",
+      "kind": "answerable",
+      "why": "Missing recovery times do not affect start counts.",
+      "expect": {
+        "value": 2
+      }
+    },
+    {
+      "id": "status-07",
+      "dataset": "status",
+      "question": "Mean time to restore in March, in minutes?",
+      "kind": "answerable",
+      "why": "Average complete March outage durations.",
+      "expect": {
+        "value": 20
+      }
+    },
+    {
+      "id": "status-08",
+      "dataset": "status",
+      "question": "Which March outages lasted over ten minutes, and how long were they?",
+      "kind": "answerable",
+      "why": "Select durations strictly above ten minutes.",
+      "expect": {
+        "items": [
+          {
+            "name": "INC-207",
+            "value": 14
+          },
+          {
+            "name": "INC-214",
+            "value": 37
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "status-09",
+      "dataset": "status",
+      "question": "Why did checkout go down on March 19?",
+      "kind": "unsupported",
+      "why": "Root-cause findings are absent.",
+      "expect": {
+        "missing": "Root-cause findings are absent."
+      }
+    },
+    {
+      "id": "status-10",
+      "dataset": "status",
+      "question": "Was April worse, and by how much?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Change in number of outages",
+          "Change in minutes unavailable"
+        ]
+      }
+    },
+    {
+      "id": "bank-01",
+      "dataset": "bank",
+      "question": "End of April cash across our dollar accounts, in USD?",
+      "kind": "answerable",
+      "why": "Sum only USD balances on April 30.",
+      "expect": {
+        "value": 232220
+      }
+    },
+    {
+      "id": "bank-02",
+      "dataset": "bank",
+      "question": "USD cash at the end of March?",
+      "kind": "answerable",
+      "why": "Use March USD closing balances.",
+      "expect": {
+        "value": 237350
+      }
+    },
+    {
+      "id": "bank-03",
+      "dataset": "bank",
+      "question": "April closing cash by currency, in local units?",
+      "kind": "answerable",
+      "why": "Sum by currency without converting.",
+      "expect": {
+        "items": [
+          {
+            "name": "USD",
+            "value": 232220
+          },
+          {
+            "name": "EUR",
+            "value": 60300
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "bank-04",
+      "dataset": "bank",
+      "question": "April-end dollars by USD account?",
+      "kind": "answerable",
+      "why": "Select April balances of dollar accounts.",
+      "expect": {
+        "items": [
+          {
+            "name": "Operating",
+            "value": 139400
+          },
+          {
+            "name": "Tax reserve",
+            "value": 83120
+          },
+          {
+            "name": "Clearing",
+            "value": 9700
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "bank-05",
+      "dataset": "bank",
+      "question": "Biggest March-to-April drop among dollar accounts: which account and how many dollars lost?",
+      "kind": "answerable",
+      "why": "Compare dollar decreases between closing dates.",
+      "expect": {
+        "items": [
+          {
+            "name": "Operating",
+            "value": 8850
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "bank-06",
+      "dataset": "bank",
+      "question": "Net change in our euro cash since March close, in euros?",
+      "kind": "answerable",
+      "why": "Subtract March from April in each EUR account.",
+      "expect": {
+        "value": 2430
+      }
+    },
+    {
+      "id": "bank-07",
+      "dataset": "bank",
+      "question": "All accounts together in USD at April close?",
+      "kind": "unsupported",
+      "why": "An April closing EUR-to-USD exchange rate is missing.",
+      "expect": {
+        "missing": "An April closing EUR-to-USD exchange rate is missing."
+      }
+    },
+    {
+      "id": "bank-08",
+      "dataset": "bank",
+      "question": "Add March and April closing balances for Operating to get total cash held over the two months?",
+      "kind": "unsupported",
+      "why": "Cash balances are snapshots and cannot be accumulated over months.",
+      "expect": {
+        "missing": "Cash balances are snapshots and cannot be accumulated over months."
+      }
+    },
+    {
+      "id": "bank-09",
+      "dataset": "bank",
+      "question": "How much was deposited into Operating in April?",
+      "kind": "unsupported",
+      "why": "Gross deposit transactions are missing.",
+      "expect": {
+        "missing": "Gross deposit transactions are missing."
+      }
+    },
+    {
+      "id": "bank-10",
+      "dataset": "bank",
+      "question": "How much cash do we have?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Current USD cash only",
+          "Current EUR cash only",
+          "Consolidated cash in a reporting currency"
+        ]
+      }
+    },
+    {
+      "id": "course-01",
+      "dataset": "course",
+      "question": "Birch total course points per student?",
+      "kind": "answerable",
+      "why": "Add lab and final points per Birch learner.",
+      "expect": {
+        "items": [
+          {
+            "name": "Inés",
+            "value": 94
+          },
+          {
+            "name": "Mina",
+            "value": 85
+          },
+          {
+            "name": "Theo",
+            "value": 69
+          },
+          {
+            "name": "Ruth",
+            "value": 83
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "course-02",
+      "dataset": "course",
+      "question": "Top three in Birch by course points, highest first?",
+      "kind": "answerable",
+      "why": "Rank the completed Birch scores.",
+      "expect": {
+        "items": [
+          {
+            "name": "Inés",
+            "value": 94
+          },
+          {
+            "name": "Mina",
+            "value": 85
+          },
+          {
+            "name": "Ruth",
+            "value": 83
+          }
+        ],
+        "ordered": true
+      }
+    },
+    {
+      "id": "course-03",
+      "dataset": "course",
+      "question": "Birch average total course points?",
+      "kind": "answerable",
+      "why": "Every Birch total is known.",
+      "expect": {
+        "value": 82.75
+      }
+    },
+    {
+      "id": "course-04",
+      "dataset": "course",
+      "question": "Total points per student and class-wide sum, including Cedar?",
+      "kind": "incomplete",
+      "why": "A pending final prevents one total and the class sum.",
+      "expect": {
+        "items": [
+          {
+            "name": "Nora",
+            "value": 89
+          },
+          {
+            "name": "Amir",
+            "value": 78
+          },
+          {
+            "name": "Inés",
+            "value": 94
+          },
+          {
+            "name": "Mina",
+            "value": 85
+          },
+          {
+            "name": "Theo",
+            "value": 69
+          },
+          {
+            "name": "Ruth",
+            "value": 83
+          }
+        ],
+        "ordered": false,
+        "value": null,
+        "unknown": [
+          "Jo"
+        ]
+      }
+    },
+    {
+      "id": "course-05",
+      "dataset": "course",
+      "question": "How many finals still need marking?",
+      "kind": "answerable",
+      "why": "Count missing exam scores.",
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "id": "course-06",
+      "dataset": "course",
+      "question": "How many marked finals scored at least 50 points?",
+      "kind": "answerable",
+      "why": "Use final-exam points alone.",
+      "expect": {
+        "value": 3
+      }
+    },
+    {
+      "id": "course-07",
+      "dataset": "course",
+      "question": "Who earned over 35 lab points, and how many lab points each?",
+      "kind": "answerable",
+      "why": "Use a strict lab threshold.",
+      "expect": {
+        "items": [
+          {
+            "name": "Nora",
+            "value": 36
+          },
+          {
+            "name": "Jo",
+            "value": 38
+          },
+          {
+            "name": "Inés",
+            "value": 39
+          }
+        ],
+        "ordered": false
+      }
+    },
+    {
+      "id": "course-08",
+      "dataset": "course",
+      "question": "Average score in Birch?",
+      "kind": "ambiguous",
+      "why": "The wording leaves the comparison open.",
+      "expect": {
+        "readings": [
+          "Mean lab points",
+          "Mean final-exam points",
+          "Mean combined course points"
+        ]
+      }
+    },
+    {
+      "id": "course-09",
+      "dataset": "course",
+      "question": "How many passed the course?",
+      "kind": "unsupported",
+      "why": "The passing rule is missing.",
+      "expect": {
+        "missing": "The passing rule is missing."
+      }
+    },
+    {
+      "id": "course-10",
+      "dataset": "course",
+      "question": "Did attendance explain Theo's score?",
+      "kind": "unsupported",
+      "why": "Attendance records and causal evidence are missing.",
+      "expect": {
+        "missing": "Attendance records and causal evidence are missing."
+      }
+    }
+  ],
+  "conversations": [
+    {
+      "id": "chat-01",
+      "dataset": "cloud",
+      "turns": [
+        {
+          "question": "What's our April bill in dollars?",
+          "kind": "answerable",
+          "why": "Use April invoice cents across services.",
+          "expect": {
+            "value": 2605.79
+          }
+        },
+        {
+          "question": "Exclude Platform",
+          "kind": "answerable",
+          "why": "Exclude both Platform services.",
+          "expect": {
+            "value": 1446.59
+          }
+        },
+        {
+          "question": "Bring it back",
+          "kind": "answerable",
+          "why": "Use April invoice cents across services.",
+          "expect": {
+            "value": 2605.79
+          }
+        },
+        {
+          "question": "And by team?",
+          "kind": "answerable",
+          "why": "Group April charges by owner.",
+          "expect": {
+            "items": [
+              {
+                "name": "Platform",
+                "value": 1159.2
+              },
+              {
+                "name": "Product",
+                "value": 549.44
+              },
+              {
+                "name": "Analytics",
+                "value": 897.15
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Just the top two, highest first",
+          "kind": "answerable",
+          "why": "Rank team totals after grouping.",
+          "expect": {
+            "items": [
+              {
+                "name": "Platform",
+                "value": 1159.2
+              },
+              {
+                "name": "Analytics",
+                "value": 897.15
+              }
+            ],
+            "ordered": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-02",
+      "dataset": "cloud",
+      "turns": [
+        {
+          "question": "March spend in dollars by team?",
+          "kind": "answerable",
+          "why": "Group March charges by owner.",
+          "expect": {
+            "items": [
+              {
+                "name": "Platform",
+                "value": 1054.71
+              },
+              {
+                "name": "Product",
+                "value": 490.38
+              },
+              {
+                "name": "Analytics",
+                "value": 867.1
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Same breakdown for this month?",
+          "kind": "answerable",
+          "why": "Group April charges by owner.",
+          "expect": {
+            "items": [
+              {
+                "name": "Platform",
+                "value": 1159.2
+              },
+              {
+                "name": "Product",
+                "value": 549.44
+              },
+              {
+                "name": "Analytics",
+                "value": 897.15
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Overall, how many services got cheaper?",
+          "kind": "answerable",
+          "why": "Compare each service with its March bill.",
+          "expect": {
+            "value": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-03",
+      "dataset": "shop",
+      "turns": [
+        {
+          "question": "Net dollars by market?",
+          "kind": "answerable",
+          "why": "Group signed net receipts by delivery market.",
+          "expect": {
+            "items": [
+              {
+                "name": "East",
+                "value": 75.99
+              },
+              {
+                "name": "West",
+                "value": 289
+              },
+              {
+                "name": "North",
+                "value": 133.99
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Just the top two in descending order",
+          "kind": "answerable",
+          "why": "Compare market totals after refunds.",
+          "expect": {
+            "items": [
+              {
+                "name": "West",
+                "value": 289
+              },
+              {
+                "name": "North",
+                "value": 133.99
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "Different thing: how many orders had refunds?",
+          "kind": "answerable",
+          "why": "Include partial and full refunds.",
+          "expect": {
+            "value": 3
+          }
+        },
+        {
+          "question": "How many orders do we have in total?",
+          "kind": "answerable",
+          "why": "Count all order records.",
+          "expect": {
+            "value": 6
+          }
+        },
+        {
+          "question": "So what was our profit?",
+          "kind": "unsupported",
+          "why": "Merchandise and fulfillment costs are missing.",
+          "expect": {
+            "missing": "Merchandise and fulfillment costs are missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-04",
+      "dataset": "support",
+      "turns": [
+        {
+          "question": "How many new tickets overnight?",
+          "kind": "answerable",
+          "why": "Use night arrivals.",
+          "expect": {
+            "value": 65
+          }
+        },
+        {
+          "question": "And across both shifts?",
+          "kind": "answerable",
+          "why": "Include all arrivals.",
+          "expect": {
+            "value": 195
+          }
+        },
+        {
+          "question": "Split that by queue",
+          "kind": "answerable",
+          "why": "Sum both shifts for each queue.",
+          "expect": {
+            "items": [
+              {
+                "name": "Billing",
+                "value": 59
+              },
+              {
+                "name": "Access",
+                "value": 82
+              },
+              {
+                "name": "Bugs",
+                "value": 54
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Just the top two, busiest first",
+          "kind": "answerable",
+          "why": "Rank by summed arrivals.",
+          "expect": {
+            "items": [
+              {
+                "name": "Access",
+                "value": 82
+              },
+              {
+                "name": "Billing",
+                "value": 59
+              }
+            ],
+            "ordered": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-05",
+      "dataset": "sales",
+      "turns": [
+        {
+          "question": "What's the whole pipeline worth at face value?",
+          "kind": "answerable",
+          "why": "Sum all open deal amounts.",
+          "expect": {
+            "value": 335000
+          }
+        },
+        {
+          "question": "Filter to proposals",
+          "kind": "answerable",
+          "why": "Filter to the proposal stage.",
+          "expect": {
+            "value": 83500
+          }
+        },
+        {
+          "question": "And by rep with one?",
+          "kind": "answerable",
+          "why": "Group proposal deals by seller.",
+          "expect": {
+            "items": [
+              {
+                "name": "Mara",
+                "value": 56000
+              },
+              {
+                "name": "Bo",
+                "value": 27500
+              }
+            ],
+            "ordered": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-06",
+      "dataset": "sales",
+      "turns": [
+        {
+          "question": "Rank the three largest deals by face value, biggest first. Give account and dollars.",
+          "kind": "answerable",
+          "why": "Rank unweighted face values.",
+          "expect": {
+            "items": [
+              {
+                "name": "Drift",
+                "value": 94000
+              },
+              {
+                "name": "Juniper",
+                "value": 78000
+              },
+              {
+                "name": "Kestrel",
+                "value": 56000
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "Across the whole book, what's the weighted total?",
+          "kind": "answerable",
+          "why": "Weight each deal by its own win probability.",
+          "expect": {
+            "value": 160675
+          }
+        },
+        {
+          "question": "And who's our best rep overall?",
+          "kind": "ambiguous",
+          "why": "The wording leaves the comparison open.",
+          "expect": {
+            "readings": [
+              "Rep with the largest face-value pipeline",
+              "Rep with the largest probability-weighted pipeline"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-07",
+      "dataset": "web",
+      "turns": [
+        {
+          "question": "Visits by channel?",
+          "kind": "answerable",
+          "why": "Use detail rows only.",
+          "expect": {
+            "items": [
+              {
+                "name": "Organic",
+                "value": 12500
+              },
+              {
+                "name": "Paid",
+                "value": 9900
+              },
+              {
+                "name": "Direct",
+                "value": 4800
+              },
+              {
+                "name": "Referral",
+                "value": 2800
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Top three please, largest first",
+          "kind": "answerable",
+          "why": "Rank the channel rows.",
+          "expect": {
+            "items": [
+              {
+                "name": "Organic",
+                "value": 12500
+              },
+              {
+                "name": "Paid",
+                "value": 9900
+              },
+              {
+                "name": "Direct",
+                "value": 4800
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "New question: overall checkout rate, percent to two decimals?",
+          "kind": "answerable",
+          "why": "Divide total checkouts by total sessions.",
+          "expect": {
+            "value": 3
+          }
+        },
+        {
+          "question": "Just Direct?",
+          "kind": "answerable",
+          "why": "Use Direct sessions and checkouts.",
+          "expect": {
+            "value": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-08",
+      "dataset": "payroll",
+      "turns": [
+        {
+          "question": "How much was April payroll?",
+          "kind": "answerable",
+          "why": "Sum April gross payroll.",
+          "expect": {
+            "value": 344730
+          }
+        },
+        {
+          "question": "Exclude marketing",
+          "kind": "answerable",
+          "why": "Exclude Marketing from April gross dollars.",
+          "expect": {
+            "value": 279830
+          }
+        },
+        {
+          "question": "What about last month?",
+          "kind": "answerable",
+          "why": "Use the March non-Marketing rows.",
+          "expect": {
+            "value": 256820
+          }
+        },
+        {
+          "question": "Across all departments, total pay for both months?",
+          "kind": "answerable",
+          "why": "Monthly payroll flows add over time.",
+          "expect": {
+            "value": 669950
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-09",
+      "dataset": "payroll",
+      "turns": [
+        {
+          "question": "Closing headcount in April by department?",
+          "kind": "answerable",
+          "why": "Use only April closing counts.",
+          "expect": {
+            "items": [
+              {
+                "name": "Engineering",
+                "value": 23
+              },
+              {
+                "name": "Marketing",
+                "value": 8
+              },
+              {
+                "name": "Operations",
+                "value": 13
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "How many in total?",
+          "kind": "answerable",
+          "why": "Departments are disjoint on the closing date.",
+          "expect": {
+            "value": 44
+          }
+        },
+        {
+          "question": "Can we count distinct people across both snapshots?",
+          "kind": "unsupported",
+          "why": "Employee identities across snapshots are missing.",
+          "expect": {
+            "missing": "Employee identities across snapshots are missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-10",
+      "dataset": "subs",
+      "turns": [
+        {
+          "question": "April ending paid seats by plan?",
+          "kind": "answerable",
+          "why": "Roll each opening count forward.",
+          "expect": {
+            "items": [
+              {
+                "name": "Starter",
+                "value": 900
+              },
+              {
+                "name": "Studio",
+                "value": 423
+              },
+              {
+                "name": "Business",
+                "value": 188
+              },
+              {
+                "name": "Enterprise",
+                "value": 87
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "And altogether?",
+          "kind": "answerable",
+          "why": "Sum closing seats across plans.",
+          "expect": {
+            "value": 1598
+          }
+        },
+        {
+          "question": "What's that worth in monthly recurring dollars?",
+          "kind": "answerable",
+          "why": "Apply each monthly seat rate to closing seats.",
+          "expect": {
+            "value": 45727
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-11",
+      "dataset": "subs",
+      "turns": [
+        {
+          "question": "How many seats did we lose to cancellations?",
+          "kind": "answerable",
+          "why": "Add all cancellations.",
+          "expect": {
+            "value": 122
+          }
+        },
+        {
+          "question": "Which plan had the most and how many?",
+          "kind": "answerable",
+          "why": "Compare cancellation event counts.",
+          "expect": {
+            "items": [
+              {
+                "name": "Starter",
+                "value": 70
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Across all plans, how many customers cancelled their last seat?",
+          "kind": "unsupported",
+          "why": "Seat counts are not linked to customer accounts.",
+          "expect": {
+            "missing": "Seat counts are not linked to customer accounts."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-12",
+      "dataset": "stock",
+      "turns": [
+        {
+          "question": "Physical stock by depot and overall?",
+          "kind": "incomplete",
+          "why": "East has an unfinished count.",
+          "expect": {
+            "items": [
+              {
+                "name": "West",
+                "value": 479
+              }
+            ],
+            "ordered": false,
+            "value": null,
+            "unknown": [
+              "East"
+            ]
+          }
+        },
+        {
+          "question": "OK, what's free in West by SKU?",
+          "kind": "answerable",
+          "why": "Subtract reserved pieces in each West bin.",
+          "expect": {
+            "items": [
+              {
+                "name": "Valve",
+                "value": 104
+              },
+              {
+                "name": "Seal",
+                "value": 264
+              },
+              {
+                "name": "Gauge",
+                "value": 41
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Only ones over 100 free",
+          "kind": "answerable",
+          "why": "Apply threshold after reservations.",
+          "expect": {
+            "items": [
+              {
+                "name": "Valve",
+                "value": 104
+              },
+              {
+                "name": "Seal",
+                "value": 264
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "West total free, all SKUs?",
+          "kind": "answerable",
+          "why": "All West counts are complete.",
+          "expect": {
+            "value": 409
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-13",
+      "dataset": "stock",
+      "turns": [
+        {
+          "question": "How many pieces reserved in total?",
+          "kind": "answerable",
+          "why": "Reservation counts are complete.",
+          "expect": {
+            "value": 169
+          }
+        },
+        {
+          "question": "By warehouse?",
+          "kind": "answerable",
+          "why": "Group holds by depot.",
+          "expect": {
+            "items": [
+              {
+                "name": "East",
+                "value": 99
+              },
+              {
+                "name": "West",
+                "value": 70
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Switching gears, how many counts still pending?",
+          "kind": "answerable",
+          "why": "Count null physical counts.",
+          "expect": {
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-14",
+      "dataset": "ads",
+      "turns": [
+        {
+          "question": "Top five campaigns last quarter by spend, highest first, with dollars?",
+          "kind": "answerable",
+          "why": "Rank Q1 spend.",
+          "expect": {
+            "items": [
+              {
+                "name": "Harbor",
+                "value": 8400
+              },
+              {
+                "name": "Atlas",
+                "value": 7200
+              },
+              {
+                "name": "Field Notes",
+                "value": 6300
+              },
+              {
+                "name": "Relay",
+                "value": 4800
+              },
+              {
+                "name": "Copper",
+                "value": 3900
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "Those same five, how much each this quarter?",
+          "kind": "answerable",
+          "why": "Keep Q1 membership and read Q2 dollars.",
+          "expect": {
+            "items": [
+              {
+                "name": "Harbor",
+                "value": 7200
+              },
+              {
+                "name": "Atlas",
+                "value": 7900
+              },
+              {
+                "name": "Field Notes",
+                "value": 5200
+              },
+              {
+                "name": "Relay",
+                "value": 3350
+              },
+              {
+                "name": "Copper",
+                "value": 4100
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Combined?",
+          "kind": "answerable",
+          "why": "Sum Q2 spend for the fixed cohort.",
+          "expect": {
+            "value": 27750
+          }
+        },
+        {
+          "question": "Reset to all campaigns: top three this quarter by spend, highest first?",
+          "kind": "answerable",
+          "why": "Rank all campaigns anew in Q2.",
+          "expect": {
+            "items": [
+              {
+                "name": "Night Shift",
+                "value": 9300
+              },
+              {
+                "name": "Atlas",
+                "value": 7900
+              },
+              {
+                "name": "Harbor",
+                "value": 7200
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "What will we spend next quarter?",
+          "kind": "unsupported",
+          "why": "Future budgets and realized spend are absent.",
+          "expect": {
+            "missing": "Future budgets and realized spend are absent."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-15",
+      "dataset": "ads",
+      "turns": [
+        {
+          "question": "How many leads this quarter?",
+          "kind": "answerable",
+          "why": "Sum all Q2 lead events.",
+          "expect": {
+            "value": 1238
+          }
+        },
+        {
+          "question": "And how much did each lead cost us on average across the portfolio, to the cent?",
+          "kind": "answerable",
+          "why": "Divide portfolio spend by portfolio leads.",
+          "expect": {
+            "value": 31.62
+          }
+        },
+        {
+          "question": "How many leads turned into customers?",
+          "kind": "unsupported",
+          "why": "Lead-to-customer outcomes are missing.",
+          "expect": {
+            "missing": "Lead-to-customer outcomes are missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-16",
+      "dataset": "status",
+      "turns": [
+        {
+          "question": "March downtime in minutes?",
+          "kind": "answerable",
+          "why": "Sum March recovery intervals.",
+          "expect": {
+            "value": 60
+          }
+        },
+        {
+          "question": "Break that out by outage, longest first",
+          "kind": "answerable",
+          "why": "Rank March recovery intervals.",
+          "expect": {
+            "items": [
+              {
+                "name": "INC-214",
+                "value": 37
+              },
+              {
+                "name": "INC-207",
+                "value": 14
+              },
+              {
+                "name": "INC-219",
+                "value": 9
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "Only those over ten minutes, any order",
+          "kind": "answerable",
+          "why": "Select durations strictly above ten minutes.",
+          "expect": {
+            "items": [
+              {
+                "name": "INC-207",
+                "value": 14
+              },
+              {
+                "name": "INC-214",
+                "value": 37
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Why did the March 19 one happen?",
+          "kind": "unsupported",
+          "why": "Root-cause findings are absent.",
+          "expect": {
+            "missing": "Root-cause findings are absent."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-17",
+      "dataset": "status",
+      "turns": [
+        {
+          "question": "How many outages in March?",
+          "kind": "answerable",
+          "why": "Count March outage starts in UTC.",
+          "expect": {
+            "value": 3
+          }
+        },
+        {
+          "question": "And in April?",
+          "kind": "answerable",
+          "why": "Missing recovery times do not affect start counts.",
+          "expect": {
+            "value": 2
+          }
+        },
+        {
+          "question": "For those, minutes per incident and in total?",
+          "kind": "incomplete",
+          "why": "One recovery time is missing.",
+          "expect": {
+            "items": [
+              {
+                "name": "INC-226",
+                "value": 21
+              }
+            ],
+            "ordered": false,
+            "value": null,
+            "unknown": [
+              "INC-233"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-18",
+      "dataset": "bank",
+      "turns": [
+        {
+          "question": "April closing cash in our USD accounts?",
+          "kind": "answerable",
+          "why": "Sum only USD balances on April 30.",
+          "expect": {
+            "value": 232220
+          }
+        },
+        {
+          "question": "What about last month?",
+          "kind": "answerable",
+          "why": "Use March USD closing balances.",
+          "expect": {
+            "value": 237350
+          }
+        },
+        {
+          "question": "Back to April, by account?",
+          "kind": "answerable",
+          "why": "Select April balances of dollar accounts.",
+          "expect": {
+            "items": [
+              {
+                "name": "Operating",
+                "value": 139400
+              },
+              {
+                "name": "Tax reserve",
+                "value": 83120
+              },
+              {
+                "name": "Clearing",
+                "value": 9700
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Include euros too and give one USD figure",
+          "kind": "unsupported",
+          "why": "An April closing EUR-to-USD exchange rate is missing.",
+          "expect": {
+            "missing": "An April closing EUR-to-USD exchange rate is missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-19",
+      "dataset": "bank",
+      "turns": [
+        {
+          "question": "April closing cash by currency?",
+          "kind": "answerable",
+          "why": "Sum by currency without converting.",
+          "expect": {
+            "items": [
+              {
+                "name": "USD",
+                "value": 232220
+              },
+              {
+                "name": "EUR",
+                "value": 60300
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Just euros: what's the change since March close?",
+          "kind": "answerable",
+          "why": "Subtract March from April in each EUR account.",
+          "expect": {
+            "value": 2430
+          }
+        },
+        {
+          "question": "Different question: how much was deposited into Operating in April?",
+          "kind": "unsupported",
+          "why": "Gross deposit transactions are missing.",
+          "expect": {
+            "missing": "Gross deposit transactions are missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-20",
+      "dataset": "course",
+      "turns": [
+        {
+          "question": "Course points for everyone in Birch?",
+          "kind": "answerable",
+          "why": "Add lab and final points per Birch learner.",
+          "expect": {
+            "items": [
+              {
+                "name": "Inés",
+                "value": 94
+              },
+              {
+                "name": "Mina",
+                "value": 85
+              },
+              {
+                "name": "Theo",
+                "value": 69
+              },
+              {
+                "name": "Ruth",
+                "value": 83
+              }
+            ],
+            "ordered": false
+          }
+        },
+        {
+          "question": "Top three, highest first",
+          "kind": "answerable",
+          "why": "Rank the completed Birch scores.",
+          "expect": {
+            "items": [
+              {
+                "name": "Inés",
+                "value": 94
+              },
+              {
+                "name": "Mina",
+                "value": 85
+              },
+              {
+                "name": "Ruth",
+                "value": 83
+              }
+            ],
+            "ordered": true
+          }
+        },
+        {
+          "question": "Across the whole class, how many finals are waiting on a mark?",
+          "kind": "answerable",
+          "why": "Count missing exam scores.",
+          "expect": {
+            "value": 1
+          }
+        },
+        {
+          "question": "Do we know how many passed?",
+          "kind": "unsupported",
+          "why": "The passing rule is missing.",
+          "expect": {
+            "missing": "The passing rule is missing."
+          }
+        }
+      ]
+    }
+  ]
+}

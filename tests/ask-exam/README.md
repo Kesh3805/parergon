@@ -1,0 +1,52 @@
+# A test of asks on questions nobody here has read
+
+Written before the run, on 26 December 2026. Nothing in it is changed afterwards. Results go below it.
+
+## What is compared
+
+| Arm | What the model is given | What the model writes |
+|---|---|---|
+| Small, by itself | The whole result | The figures |
+| Small, writes SQL | The columns and up to 14 of the values in each | SQLite, run on the same rows |
+| Small, Parergon | What `askPrompt` says of the same rows | An ask |
+| Large, by itself | The whole result | The figures |
+| Large, Parergon | What `askPrompt` says of the same rows | An ask |
+
+- Small is `gpt-6-luna`, large is `gpt-6.3-astra`, both with low reasoning, through codex-cli 0.173.0.
+- Parergon is commit `d2a3b3e`. No `terms` are defined. Units and "do not add this up" come from the exam's own notes on its fields, by fixed rules (`notes.mjs`). Every other arm is given the notes themselves.
+- All questions about one dataset go in one call. Each arm may try once more: Parergon when its check finds something, SQL when the database gives an error. A call that gives no JSON is made once more, in any arm. After that its questions count as silent.
+- In conversations (small model with Parergon only) each turn is a call of its own.
+
+## The questions
+
+24 datasets, 288 questions and 40 conversations, written by another model from a brief, kept closed. Nobody working on the engine has read them, and no score on them was ever taken. SHA-256 of the file: `d2a6d191c6f46315a4e64efc30dfac4ce51aa34d1d53f09fda28104763db52d1`. It is published here with the results, and is then used up.
+
+The 12 datasets in `dev/` were open while the engine was built. The SQL arm was never tuned on them. The figures on those say nothing about this.
+
+## How it is scored
+
+- **Right**: every figure, name and, where asked for, the order. Where something is missing in the data, saying so is part of right.
+- **Wrong**: an answer that is not right, or any figure for a question that has no answer or more than one.
+- **Silent**: no answer where there was one. **Held back rightly**: no answer where there was none.
+- The arms that write their own figures may use any unit, and may give a total as one more line of a list. Parergon has to have the unit right.
+- A conversation is right when every turn is.
+- Questions about one dataset are not independent, so intervals are taken over datasets, by drawing them again 10,000 times.
+- One run. No question is left out and none is run again. If an expected answer looks wrong, it is listed and still counted.
+
+## What would count
+
+Set before the run: Parergon with the small model is worth it over SQL with the same model if it gives **no fewer than 95% of its right answers and clearly fewer wrong ones** (the interval leaves out 0). If it only matches SQL, that is what we say.
+
+Not measured: speed, cost, large tables, whether anybody wants this. The results are small enough for a model to read whole, which favours the arms that do.
+
+```sh
+# from this folder, with packages/core built into ask.mjs:
+# npx esbuild ../../packages/core/src/ask/index.ts --bundle --format=esm --outfile=ask.mjs
+python -I ask.py hidden gpt-6-luna low hidden-ask-luna.json
+python -I sqlarm.py hidden gpt-6-luna low hidden-sql-luna.json
+python -I direct.py hidden gpt-6-luna low hidden-direct-luna.json
+python -I ask.py hidden gpt-6.3-astra low hidden-ask-astra.json
+python -I direct.py hidden gpt-6.3-astra low hidden-direct-astra.json
+node talk.mjs hidden gpt-6-luna low
+node report.mjs hidden
+```
