@@ -65,7 +65,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, classNam
           return (
             <Fragment key={part.id}>
               {gaps.has(index) ? <Omitted /> : null}
-              {part.type === "text" ? <TextBlock text={part.text} streaming={streaming && index === lastText} /> : null}
+              {part.type === "text" && part.plain ? <PlainText text={part.text} streaming={streaming && index === lastText} /> : part.type === "text" ? <TextBlock text={part.text} streaming={streaming && index === lastText} /> : null}
               {part.type === "tool" ? <ToolStatus name={part.toolName} state={part.state} error={part.errorText} /> : null}
               {frame ? <SurfacePartView surfaceId={part.id} frame={frame} setState={setState} /> : null}
             </Fragment>

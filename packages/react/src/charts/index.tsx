@@ -22,7 +22,7 @@ const MAX_LABELLED = 8;
 /** Rough width of one 12px character, used to keep labels from colliding. */
 const CHAR = 6.6;
 /** A label's width, by its letters' shapes: "Enterprise" is narrower than "MMMMMMMMMM". */
-const wide = (t: string) => [...t].reduce((w, c) => w + (/[ijlfrt.,'| ]/.test(c) ? 4 : /[A-Zmw]/.test(c) ? 8 : 6), 0);
+const wide = (t: string) => [...t].reduce((w, c) => w + (/[ijlfrt.,'| ]/.test(c) ? 4 : /[A-Zmw]/.test(c) ? 8 : /[\u1100-\u11ff\u2e80-\uffef\u{1f000}-\u{3ffff}]/u.test(c) ? 12 : 6), 0);
 /** A name shortened to the room it has, ending in "…", which takes a letter's room. One pass, however long the name is. */
 const fit = (t: string, room: number): string => {
   let w = 0;
@@ -268,9 +268,11 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
   const right = width - (bare ? 0 : 4);
   const top = bare ? 24 : 8;
   const bottom = height - 26;
+  // The value of a bar that goes down stands under it, over the names.
+  const floor = bottom - (bare && ticks[0]! < 0 ? 20 : 0);
   const lo = ticks[0]!;
   const hi = ticks[ticks.length - 1]!;
-  return { text, left, right, top, bottom, bare, y: (v: number) => bottom - ((v - lo) / (hi - lo || 1)) * (bottom - top) };
+  return { text, left, right, top, bottom, bare, y: (v: number) => floor - ((v - lo) / (hi - lo || 1)) * (floor - top) };
 }
 type Scales = ReturnType<typeof scales>;
 

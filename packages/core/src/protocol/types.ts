@@ -63,6 +63,8 @@ export interface TextPart {
   readonly type: "text";
   readonly id: string;
   readonly text: string;
+  /** Drawn as it is written, and not read as Markdown: for words that hold names from data, which may look like a link. */
+  readonly plain?: true;
 }
 
 export interface SurfacePart {

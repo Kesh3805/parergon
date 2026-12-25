@@ -8,7 +8,7 @@ import { defaultCatalog, registryFromCatalog, type Catalog } from "./catalog.js"
 import { PRG_CONFIG, PRG_CONTEXT, type ParergonConfig, type ParergonMotion, type ParergonTheme, type PrgContext } from "./context.js";
 import { PRG_LOCAL_STATE, type PrgLocalState } from "./state.js";
 import { PrgSurface } from "./surface.component.js";
-import { PrgText } from "./text.component.js";
+import { PrgPlainText, PrgText } from "./text.component.js";
 
 /** markdown: words only · auto (the default): the surfaces the model wrote, else one laid out from `descriptors` · planned: the model's surfaces only. */
 export type ParergonMode = "markdown" | "auto" | "planned";
@@ -50,7 +50,7 @@ interface Shown {
  */
 @Component({
   selector: "parergon-message",
-  imports: [PrgSurface, PrgText],
+  imports: [PrgSurface, PrgPlainText, PrgText],
   providers: [
     { provide: PRG_LOCAL_STATE, useExisting: forwardRef(() => ParergonMessage) },
     { provide: PRG_ACTION_HOST, useExisting: forwardRef(() => ParergonMessage) },
@@ -75,7 +75,7 @@ interface Shown {
         @if (gaps().has(i)) { <p class="prg-omitted">Part of this answer could not be shown.</p> }
         @switch (part.type) {
           @case ("text") {
-            <prg-text [text]="part.text" [streaming]="busy() && i === lastText()" />
+            @if (part.plain) { <prg-plain-text [text]="part.text" [streaming]="busy() && i === lastText()" /> } @else { <prg-text [text]="part.text" [streaming]="busy() && i === lastText()" /> }
           }
           @case ("tool") {
             @if (part.state !== "complete") {

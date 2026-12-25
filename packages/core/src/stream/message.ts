@@ -62,7 +62,7 @@ export function normalizeMessage(input: unknown, ctx: Omit<ValidationContext, "a
         if (typeof part["text"] !== "string") return bad("Text part must have text", { messageId: id });
         textLength += part["text"].length;
         if (textLength > ctx.limits.maxTextLength) return bad("Text exceeds maxTextLength", { messageId: id });
-        parts.push({ type: "text", id: part["id"], text: part["text"] });
+        parts.push({ type: "text", id: part["id"], text: part["text"], ...(part["plain"] === true ? { plain: true as const } : {}) });
         break;
       case "surface": {
         const surface = part["surface"];
