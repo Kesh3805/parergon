@@ -6,7 +6,7 @@ import { parsePointer } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
 import type { JsonValue, Part } from "../protocol/types.js";
 import type { DataDescriptor } from "./types.js";
-import { describeData, toolDescriptors, type FixProblem, type Fixes, type Reason, type ToolDescriptions } from "./describe.js";
+import { describeData, named, toolDescriptors, WHOLE, type FixProblem, type Fixes, type Reason, type ToolDescriptions } from "./describe.js";
 import { tidy, type ColumnNames, type TidyIssue } from "./tidy.js";
 
 /** Something a developer should know: a fix that is needed or did not fit, or a value that could not be opened. */
@@ -14,7 +14,7 @@ export type Problem = FixProblem | TidyIssue;
 
 /** Plain data all through, so a server component can hand it to a client one. `tidy(result, columns).sourceOf(path)` says where a value was. */
 export interface ReadResult {
-  /** What to draw from. The same object as the result when nothing had to be opened. */
+  /** What to draw from. The same object as the result when nothing had to be opened. One value on its own, as "Done", is under `result`. */
   readonly data: JsonValue;
   readonly descriptors: readonly DataDescriptor[];
   /** Why rows are a table where a chart might be expected. */
@@ -33,7 +33,13 @@ export function readResult(result: unknown, { fixes = {}, columns, onProblem }: 
   const { data, issues } = tidy(result, columns);
   for (const issue of issues) onProblem?.(issue);
   const reasons: Reason[] = [];
-  const descriptors = describeData(data, fixes, onProblem, (reason) => reasons.push(reason));
+  const problems: FixProblem[] = [];
+  const descriptors = describeData(data, fixes, (p) => problems.push(p), (reason) => reasons.push(reason));
+  const whole = descriptors.length ? undefined : named(data);
+  // All of it is shown after all.
+  for (const p of problems) if (!whole || p.reason !== "not-shown") onProblem?.(p);
+  if (!whole && !descriptors.length && data !== undefined && !problems.length && !Object.keys(fixes).length) onProblem?.({ path: "", reason: "not-shown" });
+  if (whole) return { data: whole, descriptors: [WHOLE], reasons };
   return { data: data as JsonValue, descriptors, reasons };
 }
 
@@ -66,7 +72,8 @@ export function readTools<M extends Message>(message: M, tools: ToolDescriptions
     const read = tidy(output.value);
     for (const issue of read.issues) onProblem?.(issue, part.toolName);
     opened.add(part.dataPath);
-    if (read.data !== output.value) data = put(data, at.tokens, read.data);
+    const now = named(read.data) ?? read.data;
+    if (now !== output.value) data = put(data, at.tokens, now);
   }
   const read = data === message.data ? message : { ...message, data: data as JsonValue };
   return { message: read, descriptors: toolDescriptors(read, tools, onProblem) };

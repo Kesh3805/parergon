@@ -91,7 +91,7 @@ function FieldRow({ field, fixes, onFix }: Props & { readonly field: Field }) {
   );
 }
 
-const WHY = { "nothing-there": "is not in this data", "not-a-number": "is not a number in every row, so its unit is not used", "mixed-currencies": "is in more than one currency, so its unit is not used", "not-a-date": "is not written as the other dates are, so there is no line", "nested-rows": "has its values further down" };
+const WHY = { "nothing-there": "is not in this data", "not-a-number": "is not a number in every row, so its unit is not used", "mixed-currencies": "is in more than one currency, so its unit is not used", "not-a-date": "is not written as the other dates are, so there is no line", "nested-rows": "has its values further down", "not-shown": "is not shown" };
 
 /** Whole amounts beside a currency may be cents. Only a person who knows the service can say, so they are asked. */
 function Scale({ asked, fixes, onFix }: Props & { readonly asked: readonly FixProblem[] }) {

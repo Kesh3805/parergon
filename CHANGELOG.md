@@ -12,7 +12,10 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - `readResult` reads records kept under their ids, such as `{ "u1": {...}, "u2": {...}, "u3": {...} }`, as rows. A moment in seconds or milliseconds is written as a date, and a fix can ask for it with the unit `epoch`. A result can have 24 parts, and could have 12.
 - **Rows in different currencies keep their currency column.** It was dropped, which left amounts nobody could tell apart.
 - **A figure is written with every decimal it came with.** `0.9987` was "1", a rate of `1.27346` was "1.27" and a latitude lost its last five digits. Only one that fills all a number can hold, as 14 / 3 does, is cut.
-- **Years, codes and coordinates never get a comma.** Neither does any whole number between 1500 and 2100 that has no unit. A fix can ask for it with the unit `plain`.
+- **A whole number gets a comma only where its name says how much or how many.** Port 5060 was "5,060" and the year 1987 "1,987". A fix can ask for it with the unit `plain`.
+- **No result is blank.** `"Done"`, `null`, an empty list and a list of anything drew nothing and said nothing. They are shown as they came, and one that is too large to be is reported as `not-shown`.
+- **A result that is a part says so.** Ten rows with `"total": 47` or `hasNextPage: true` show that there are more.
+- **Bars are not drawn over rows that say three or more other things.** A list of repairs is looked up, not compared by cost.
 - Dates and figures sent as separate lists, as weather services do, are read as rows by `readResult`.
 - **Automatic mode lays out a whole answer** (ADR-057). The first paragraph of the text leads, then the figures, then the rest of the words. It used to be all the words last. Facts about the answer stand beside it on a wide screen, and two small tables share a row.
 - Rows compared on several measures, or holding sentences, are one table, without bars of one measure above it. Numbered steps are never drawn as bars. `reasons` says `rows-say-more`.

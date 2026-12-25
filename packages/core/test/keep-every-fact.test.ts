@@ -43,7 +43,7 @@ describe("a number is not rounded into another", () => {
   });
   it("writes years in a range as years", () => {
     const { fields } = readResult({ hall: "Usher", built_from: 1871, valid_to: 2031, copied_to: 12500 }).descriptors[0]!;
-    expect(fields).toEqual({ built_from: { unit: "plain" }, valid_to: { unit: "plain" } });
+    expect(fields).toEqual({ built_from: { unit: "plain" }, valid_to: { unit: "plain" }, copied_to: { unit: "plain" } });
     expect(formatField("built_from", 1871, "plain")).toBe("1871");
   });
 });
@@ -164,6 +164,11 @@ describe("rows inside rows", () => {
 });
 
 describe("numbers that are not amounts", () => {
+  it("get a comma only where something says how much or how many", () => {
+    const fields = readResult({ of: "x", port: 5060, extension: 40213, visitors: 40213, seats_sold: 1200, offset_from_sea: -4100, odd: 12345.5 }).descriptors[0]!.fields;
+    expect(fields).toEqual({ port: { unit: "plain" }, extension: { unit: "plain" } });
+    expect(formatField("x", [2026, 5060, -4100])).toBe("2026, 5060, \u22124100".replace("4100", "4,100"));
+  });
   const notes = (o: object) => readResult({ of: "x", ...o }).descriptors[0]!.fields;
   it("never get a comma", () => {
     expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" } });

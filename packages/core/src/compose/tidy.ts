@@ -18,7 +18,7 @@ const MAX_COLUMNS = 100;
 const MAX_CELLS = 100_000;
 /** How many names a value may be below its row. */
 const MAX_LEVELS = 4;
-const HEADERS = ["columnHeaders", "columns", "headers"];
+const HEADERS = ["columnHeaders", "columns", "headers", "cols"];
 const DATE = /^\d{4}-\d\d(-\d\d)?$/;
 
 /** Where a value was in the original. "key" when it is the name of the property at `path`. */

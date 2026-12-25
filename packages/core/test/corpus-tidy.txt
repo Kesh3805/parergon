@@ -61,7 +61,6 @@ paddle_transactions
 
 plaid_transactions_sync
   Table: Account ID, Balances available, Balances current, Iso currency code, Mask, Name, Type, Subtype
-  BarChart: Added
   Table: Account ID, Transaction ID, Amount, Date, Name, Merchant name, Merchant category code, Pending
   KeyValue: Details
 
@@ -167,6 +166,5 @@ opensky_states
   - /states: no-names
 
 football_data_team
-  BarChart: Squad
   Table: ID, Name, Position, Date of birth, Nationality, Shirt number, Market value
   KeyValue: Details

@@ -18,6 +18,8 @@ What its rules do:
 - Rows to compare are drawn as bars, never as slices, because nothing proves they add up to a whole. For a donut, write the descriptor.
 - Rows that include their own total stay in a table. So do four or more rows whose first or last equals the sum of the others.
 
+A result that is one value with no name, such as `"Done"`, `[]` or `null`, is shown as it came, and `data` has it under `result`. A whole number of 1,000 or more gets a comma only where its name says how much or how many, so port 5060 stays 5060. When a result says that there is more than it holds, as in `"total": 47` over ten rows, that is shown. Page numbers and cursors are not.
+
 A list of plain values under a name, such as `"tags": ["a", "b"]`, is one fact: "a, b". Past 12 items it says how many more there are. When each row holds one list of rows, as orders hold their lines, `readResult` draws a row for each inner one, under a heading that says once what belongs to the outer row, such as its total. Other records inside a row are written in its cell, with their names. `readResult` turns dates and figures kept as separate lists, such as `{ time: [...], temp: [...] }`, into rows, and records kept under their ids too. Anything too deep to draw is reported as `not-shown`, never dropped in silence. A part with more than 10,000 rows, or more than 20,000 characters in one value, is not drawn, and `onDiagnostic` says so.
 
 It guesses from names, so check what it says. Its output is plain JSON: print it once, correct it, and keep that instead. [Try it with your own JSON](https://parergon.ostriumlabs.org/#own).
@@ -108,7 +110,7 @@ readResult(result).reasons;
 | `one-row`, `too-many-figures`, `too-many-rows` | A line needs two rows and at most three axes. Bars hold 12 rows |
 | `units-unknown` | Give the figures their units |
 | `second-unit`, `mixed-currencies` | The rows name another unit, or several currencies. Split them |
-| `rows-say-more` | Nothing: the rows hold sentences, or several figures to compare, and bars would show one of them |
+| `rows-say-more` | Nothing: the rows hold sentences, three or more other facts each, or several figures to compare, and bars would show one of them |
 | `holds-its-total` | Take the total out of the rows |
 | `nothing-names-a-row` | No text field is different in every row |
 | `asked` | You gave `table: true` |

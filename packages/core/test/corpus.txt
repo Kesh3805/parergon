@@ -458,10 +458,10 @@ public/paddle_transactions: Table
   - /data/*/details/totals/earnings
   - /data/*/details/totals/currency_code
 
-public/plaid_transactions_sync: Table, BarChart, Table, KeyValue
+public/plaid_transactions_sync: Table, Table, KeyValue
   Details: record
   Accounts: table
-  Added (USD): table of amount
+  Added: table
   - /accounts/*/balances/available
   - /accounts/*/balances/current
   - /accounts/*/balances/iso_currency_code
@@ -639,6 +639,6 @@ public/opensky_states: KeyValue
   Details: record
   - /states/*/*
 
-public/football_data_team: BarChart, Table, KeyValue
+public/football_data_team: Table, KeyValue
   Details: record
-  Squad: table of marketValue
+  Squad: table

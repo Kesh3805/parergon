@@ -221,6 +221,10 @@ describe("describeData", () => {
   it("leaves out how a page of results was fetched", () => {
     expect(describeData({ success: true, page: 1, limit: 20, items: regions }).map((d) => d.path)).toEqual(["/items"]);
     expect(describeData({ limit: 5000, items: regions }).map((d) => d.path)).toEqual(["/limit", "/items"]);
+    // More than is shown is something a reader must know.
+    expect(describeData({ page: 1, total: 47, items: regions }).map((d) => d.path)).toEqual(["/total", "/items"]);
+    expect(describeData({ paging: { page: 1, page_size: 3, page_count: 12, next_cursor: "x9" }, items: regions }).map((d) => d.path)).toContain("/paging/page_count");
+    expect(describeData({ paging: { page: 1, page_count: 1, next_cursor: null }, items: regions }).map((d) => d.path)).toEqual(["/items"]);
     expect(describeData({ page: "/home", items: regions }).map((d) => d.path)).toEqual(["", "/items"]);
   });
 

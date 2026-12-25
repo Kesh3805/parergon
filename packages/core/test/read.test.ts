@@ -10,7 +10,10 @@ describe("readResult", () => {
   it("draws rows kept inside a GraphQL connection, and not how the pages go on", () => {
     const seen: Problem[] = [];
     const { data, descriptors } = readResult(jobs, { onProblem: (p) => seen.push(p) });
-    expect(descriptors.map((d) => [d.path, d.label])).toEqual([["/data/jobs/edges", "Jobs"]]);
+    expect(descriptors.map((d) => [d.path, d.label])).toEqual([["/data/jobs/edges", "Jobs"], ["/data/jobs/pageInfo", "Page info"]]);
+    // That there are more is said. The cursor is not.
+    expect(drawn(data, descriptors)).toContain("Has next page");
+    expect(drawn(data, descriptors)).not.toContain("ursor");
     expect(drawn(data, descriptors)).toContain("BarChart");
     expect(seen).toEqual([]);
     const source = tidy(jobs).sourceOf("/data/jobs/edges/1/node.stats.applied")!;
@@ -79,7 +82,7 @@ describe("readTools", () => {
   it("opens each named tool's result, and leaves the rest and the message it was given alone", () => {
     const before = JSON.stringify(message);
     const read = readTools(message, tools);
-    expect(read.descriptors.map((d) => [d.path, d.label])).toEqual([["/tools/a/data/jobs/edges", "Jobs"], ["/tools/b/data/jobs/edges", "Jobs (2)"], ["/tools/c/deep", "By hand"]]);
+    expect(read.descriptors.map((d) => [d.path, d.label])).toEqual([["/tools/a/data/jobs/edges", "Jobs"], ["/tools/a/data/jobs/pageInfo", "Page info"], ["/tools/b/data/jobs/edges", "Jobs (2)"], ["/tools/b/data/jobs/pageInfo", "Page info (2)"], ["/tools/c/deep", "By hand"]]);
     expect(read.message.id).toBe("m");
     expect((read.message.data as typeof message.data).tools.c).toBe(message.data.tools.c);
     expect((read.message.data as typeof message.data).tools.d).toBe(message.data.tools.d);
@@ -100,5 +103,30 @@ describe("readTools", () => {
   it("gives back the same message when nothing had to be opened", () => {
     const plain = { parts: [part("a", "n", "/a")], data: { a: { n: 3 } } };
     expect(readTools(plain, { n: "auto" }).message).toBe(plain);
+  });
+});
+
+describe("a result with nothing to describe", () => {
+  const shown = (result: unknown) => {
+    const seen: string[] = [];
+    const { data, descriptors } = readResult(result, { onProblem: (p) => seen.push(p.reason) });
+    return [descriptors.length > 0 && drawn(data, descriptors) !== "[]", (data as { result?: unknown } | null)?.result, seen];
+  };
+  it.each([["Done"], [true], [null], [[]], [{}], [["a", "b"]], [[1, "a", { x: 1 }, null, [2]]], [{ a: { b: { c: { d: { e: { f: { g: "v" } } } } } } }], [{ rows: [] }.rows]])("is shown as it is: %j", (result) => {
+    expect(shown(result)).toEqual([true, result, []]);
+  });
+  it("is shown for a tool in a message too", () => {
+    const read = readTools({ parts: [part("a", "cancel", "/a")], data: { a: "Cancelled" } }, { cancel: "auto" });
+    expect(read.message.data).toEqual({ a: { result: "Cancelled" } });
+    expect(read.descriptors).toEqual([{ path: "/a", kind: "record", label: "Result", fields: { result: { label: "Returned" } } }]);
+  });
+  it("holds no more than a person would read there, and never hangs on a loop", () => {
+    const loop: Record<string, unknown> = {};
+    loop["loop"] = loop;
+    for (const much of [loop, Array.from({ length: 900 }, () => ["x"])]) {
+      const seen: Problem[] = [];
+      expect(readResult(much, { onProblem: (p) => seen.push(p) }).descriptors).toEqual([]);
+      expect(seen).not.toEqual([]);
+    }
   });
 });

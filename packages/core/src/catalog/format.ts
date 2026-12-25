@@ -43,6 +43,7 @@ function decimals(value: number, least: number): number {
 /** Deterministic number formatting (fixed locale for hydration safety). */
 export function formatNumber(value: number, unit?: string, compact = false): string {
   // Two units are how a database keeps a figure, not how it is read: 0.9 for 90%, and cents for dollars.
+  if (unit === "plain") return minus(String(value));
   if (unit === "ratio") return formatNumber(value * 100, "%", compact);
   // Once: a unit cannot ask to be divided again.
   if (unit?.endsWith("/100")) return formatNumber(value / 100, unit.replace(/(\/100)+$/, ""), compact);
@@ -76,12 +77,12 @@ export function formatDate(value: unknown, year = true): string | undefined {
 /** Items of a list in one cell before the rest are counted. */
 const MAX_LISTED = 12;
 /** Lists in lists before the rest is "…". An object may hold itself. */
-const MAX_NESTED = 6;
+const MAX_NESTED = 12;
 
 export function formatCell(value: unknown, unit?: string, depth = 0): string {
   if (value === null || value === undefined) return "—";
   // No date for a moment past what a date can hold.
-  if (typeof value === "number") return unit === "epoch" ? formatCell(new Date(value * (value > 1e11 ? 1 : 1000)).toJSON()) : formatNumber(value, unit);
+  if (typeof value === "number") return unit === "epoch" ? formatCell(new Date(value * (value > 1e11 ? 1 : 1000)).toJSON()) : depth && !unit && value >= 0 && Number.isInteger(value) ? String(value) : formatNumber(value, unit);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string") {
     // A month on its own ("2026-03") could as well be a number someone gave an order. A time is said as it was written,
@@ -91,7 +92,7 @@ export function formatCell(value: unknown, unit?: string, depth = 0): string {
     return !date ? value : clock ? `${date}, ${clock.replace(/(?<=:..)(:00)?(\.0+)?$/, "")}${zone && " UTC" + zone.replace("Z", "")}` : date;
   }
   if (depth > MAX_NESTED) return "…";
-  if (!Array.isArray(value)) return Object.entries(value).map(([k, v]) => `${humanize(k)}: ${formatField(k, v, undefined, undefined, depth + 1)}`).join(", ");
+  if (!Array.isArray(value)) return !Object.keys(value).length ? "None" : Object.entries(value).map(([k, v]) => `${humanize(k)}: ${formatField(k, v, undefined, undefined, depth + 1)}`).join(", ");
   const rest = value.length - MAX_LISTED;
   return value.length ? value.slice(0, MAX_LISTED).map((v) => formatCell(v, unit, depth + 1)).join(value.some((v) => v && typeof v === "object") ? "; " : ", ") + (rest > 0 ? ` and ${rest} more` : "") : "None";
 }

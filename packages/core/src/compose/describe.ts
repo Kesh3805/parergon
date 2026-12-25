@@ -43,8 +43,14 @@ const FIGURES = /^(metrics|stats|statistics|summary)$/i;
 const PAGING = set("page perpage pagesize offset startat maxresults cursor nextcursor hasmore");
 /** How many there are. Beside all of them, it says nothing their rows do not. */
 const COUNT = set("count total totalcount totalresults resultcount numresults");
+/** Says that there is more than what is shown, which a reader must know: 4 rows of 47 are not the invoices. */
+const goesOn = (name: string, v: unknown, shown: number) => {
+  if (v !== true && !(typeof v === "number" && v > 1)) return false;
+  const word = wordsOf(name).join("");
+  return (v === true && /^has(more|next(page)?)$/.test(word)) || (typeof v === "number" && ((/^(pagecount|totalpages|pages|numpages)$/.test(word) && v > 1) || ((COUNT.has(word) || /^(itemcount|totalitems|totalrecords|recordcount)$/.test(word)) && shown > 0 && v > shown)));
+};
 /** An object that only says where in a list this result is. */
-const isPaging = (name: string, v: unknown) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")) || (/^meta$/i.test(name) && Object.keys(v).every((k) => PAGING.has(wordsOf(k).join("")) || COUNT.has(wordsOf(k).join("")))));
+const isPaging = (name: string, v: unknown, shown: number) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")) || (/^meta$/i.test(name) && Object.keys(v).every((k) => PAGING.has(wordsOf(k).join("")) || COUNT.has(wordsOf(k).join(""))))) && !Object.entries(v).some(([k, x]) => goesOn(k, x, shown));
 const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
@@ -82,12 +88,23 @@ const YEARS = set("year yr yob born built founded established vintage");
 const yearIn = (name: string, v: unknown) => (wordsOf(name).some((w) => YEARS.has(w)) || /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(name)) && whole(v, 1000, 2100);
 /** Codes that are written in digits. "900,031" is no supplier. */
 const CODED = set("no nr num mrn barcode ean upc gtin isbn pin lot batch serial ref account iban lat lng lon latitude longitude");
-/** A number that must not get a comma. One between 1500 and 2100 may be a year under any name, and an amount only loses its comma. */
-const plain = (name: string, v: unknown) => typeof v === "number" && (names(name) || yearIn(name, v) || whole(v, 1500, 2100) || CODED.has(wordsOf(name).at(-1) ?? ""));
-/** How a number that has no unit is written, when every value says so. */
+/** Words for how much or how many. A plural is one too: "visitors", "loyalty members". */
+const AMOUNTS = set("total sum count qty quantity sent received delivered opened clicked sold used remaining left available stock inventory capacity size length height width depth area weight volume distance speed population attendance turnover actual variance forecast target goal score average avg mean median min max peak latency duration elapsed area usage traffic reach balance value worth salary pay payroll wage rent income debt loan volume mileage read limit quota pressure altitude elevation high low open close");
+const amount = (name: string) => wordsOf(name).some((w) => AMOUNTS.has(w) || MONEY.has(w) || COUNTED.has(w) || VAGUE.has(w) || /[^sui]s$/.test(w));
+/**
+ * A whole number that nothing says is an amount: 5060 under "port". A comma in one that is not is wrong, and an
+ * amount without its comma is only a little harder to read, so it is written as it came.
+ */
+const unsure = (name: string, v: unknown) => whole(v, 0, Infinity) && !amount(name);
+/** How a number that has no unit is written, when every value says so. A name is read once, however many rows there are. */
 const writtenAs = (name: string, values: readonly unknown[]): [string, FieldNote][] => {
-  const all = (test: typeof moment) => values.every((v) => v == null || test(name, v));
-  return values.some((v) => typeof v === "number") ? (all(moment) ? [[name, { unit: "epoch" }]] : !isNameField(name) && all(plain) ? [[name, { unit: "plain" }]] : []) : [];
+  const figures = values.filter((v): v is number => typeof v === "number");
+  if (!figures.length || values.some((v) => v != null && typeof v !== "number")) return [];
+  if (figures.every((v) => v >= 1.2e9) && figures.every((v) => moment(name, v))) return [[name, { unit: "epoch" }]];
+  if (isNameField(name)) return [];
+  // One between 1500 and 2100 may be a year under any name, and an amount only loses its comma.
+  const code = names(name) || CODED.has(wordsOf(name).at(-1) ?? "") || figures.every((v) => whole(v, 1500, 2100)) || (figures.every((v) => whole(v, 1000, 2100)) && yearIn(name, figures[0]));
+  return code || (figures.some((v) => v >= 1000) && figures.every((v) => whole(v, 0, Infinity)) && !amount(name)) ? [[name, { unit: "plain" }]] : [];
 };
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
@@ -255,6 +272,8 @@ const NAMED = set("customer account department employee manager user first last 
 
 /** A field's name in words, with a short form spelled out when it has one reading: "cust_nm" is "Customer name". One word for one word. */
 function speak(name: string): string {
+  // "CH-1" is somebody's own code for a thing.
+  if (/^[A-Z]+[-_.]?\d[\w.-]*$/.test(name)) return name;
   const parts = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s._-]+/);
   let before = "";
   return humanize(
@@ -602,8 +621,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   else if (totalled) noBars("holds-its-total");
   else if (!key) noBars("nothing-names-a-row");
   else if (rows.length > MAX_BAR_CATEGORIES) noBars("too-many-rows");
+  // A repair with a customer, a bike and a day it is due is looked up, not compared by what it costs.
+  const described = said.filter((f) => f !== key && !names(f.name) && !isCurrencyField(f.name) && (f.type === "string" || f.type === "date" || f.type === "boolean") && !rows.some((r) => numeric(r[f.name]))).length;
   // Bars of one measure, over rows compared on several or described in sentences, pick out what nobody asked about.
-  const more = numbers.filter((f) => !group.fields.includes(f.name)).length > 1 || texts.some((f) => rows.some((r) => String(r[f.name]).length > LONG));
+  const more = numbers.filter((f) => !group.fields.includes(f.name)).length > 1 || described > 2 || texts.some((f) => rows.some((r) => String(r[f.name]).length > LONG));
   if (more && !totalled && !whole?.table && key && rows.length <= MAX_BAR_CATEGORIES) {
     noBars("rows-say-more");
     return [table({ measures: [], fields: every() })];
@@ -676,14 +697,15 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
     // Rows that will be shown are counted by looking at them.
     const sizes = new Set(entries.map(([, v]) => (Array.isArray(v) && isPlainObject(v[0]) && Object.entries(v[0]).some(([name, x]) => typeof x !== "object" && !names(name)) ? v.length : -1)));
+    const most = Math.max(...sizes);
     const plain = (v: unknown) => v === null || typeof v !== "object" || isPlainList(v);
-    const nested = entries.filter(([k, v]) => !plain(v) && !isPaging(k, v));
+    const nested = entries.filter(([k, v]) => !plain(v) && !isPaging(k, v, most));
     const word = (k: string) => wordsOf(k).join("");
     const paged = entries.some(([k]) => PAGING.has(word(k)));
     // A request that worked goes without saying. One that failed does not. And a page may be "/home".
-    const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (COUNT.has(word(k)) && sizes.has(v as number) && !(word(k) === "total" && entries.some(([n]) => word(n) === "currency"))) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
+    const fetched = ([k, v]: [string, unknown]) => !goesOn(k, v, most) && ((/^(ok|success)$/.test(word(k)) && v === true) || (COUNT.has(word(k)) && sizes.has(v as number) && !(word(k) === "total" && entries.some(([n]) => word(n) === "currency"))) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k)) || word(k).endsWith("cursor")) || (word(k) === "limit" && paged));
     // A currency that cannot be used is still a fact about the amount beside it.
-    const facts = entries.filter((e) => e[1] !== null && plain(e[1]) && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !(entries.some(([, v]) => typeof v === "object" && v !== null) && fetched(e)));
+    const facts = entries.filter((e) => e[1] !== null && plain(e[1]) && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !((/^(pagination|paging|page_?info|meta)$/i.test(tokens.at(-1) ?? "") || entries.some(([, v]) => typeof v === "object" && v !== null)) && fetched(e)));
     const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
     const lists = facts.filter(([, v]) => typeof v === "object");
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
@@ -700,7 +722,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       for (const [k] of numbers) {
         const fix = at(k) || undefined;
         const guess = unknown(k) ? undefined : unitOf(k, currency, quotes);
-        const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : guess) : (fix.unit ?? undefined);
+        const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : (guess ?? ((value[k] as number) >= 1000 && !unknown(k) && unsure(k, value[k]) ? "plain" : undefined))) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
@@ -728,7 +750,8 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const signs = facts.some(([k, v]) => currency !== undefined && unitFor(k, v)?.startsWith(currency)) && facts.every(isSigned);
       const again = signs ? Object.keys(value).filter((k) => isCurrencyField(k) && isCode(value[k]) && at(k) === undefined) : [];
       const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined && unitOf(k, currency, quotes) === undefined ? writtenAs(k, [v]) : []));
-      const fields = merged({ ...fixed, ...Object.fromEntries([...about, ...again.map((k): [string, false] => [k, false])]) }, moments);
+      const passed = /^(pagination|paging|page_?info|meta)$/i.test(own ?? "") ? entries.filter(fetched) : [];
+      const fields = merged({ ...fixed, ...Object.fromEntries([...passed.map(([k]): [string, false] => [k, false]), ...about, ...again.map((k): [string, false] => [k, false])]) }, moments);
       out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: Object.keys(fields ?? {}).length ? fields : undefined, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);
@@ -737,6 +760,24 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
   for (const path of Object.keys(fixes)) if (!used.has(path)) onProblem?.({ path, reason: "nothing-there" });
   return out.slice(0, MAX_DESCRIPTORS);
 }
+
+/** What a result with nothing to describe is drawn as. More text than this is not read in a cell. */
+const MAX_WHOLE = 2_000;
+
+/**
+ * A result that is one value ("Done", an empty list, a list of anything) has no name to go under, and drew nothing.
+ * Nothing on the screen looks like a fault, so it goes under "result" and is shown as it is.
+ */
+export function named(data: unknown): { result: JsonValue } | undefined {
+  if (data === undefined || typeof data === "number" || describeData(data).length) return undefined;
+  try {
+    return JSON.stringify(data).length > MAX_WHOLE ? undefined : { result: data as JsonValue };
+  } catch {
+    return undefined;
+  }
+}
+export const WHOLE: DataDescriptor = { path: "", kind: "record", label: "Result", fields: { result: { label: "Returned" } } };
+const isWhole = (v: unknown) => isPlainObject(v) && Object.keys(v).join() === "result" && named(v["result"]) !== undefined;
 
 /** What each tool returns, with paths from its own output. "auto" works them out from the output, and fixes correct what it works out. */
 export type ToolDescriptions = Readonly<Record<string, readonly DataDescriptor[] | Fixes | "auto">>;
@@ -756,7 +797,7 @@ export function toolDescriptors(message: { readonly parts?: readonly Part[]; rea
     const said = tools[part.toolName]!;
     const at = part.dataPath;
     const output = resolvePointer(message.data, at);
-    const list = Array.isArray(said) ? (said as readonly DataDescriptor[]) : describeData(output.state === "present" ? output.value : undefined, said === "auto" ? {} : (said as Fixes), (problem) => onProblem?.(problem, part.toolName));
+    const list = Array.isArray(said) ? (said as readonly DataDescriptor[]) : output.state === "present" && isWhole(output.value) ? [WHOLE] : describeData(output.state === "present" ? output.value : undefined, said === "auto" ? {} : (said as Fixes), (problem) => onProblem?.(problem, part.toolName));
     // Without a label or a path of its own, a part would be named after the end of its path here: the call's id.
     const labels = list.map((d) => d.label ?? (d.path.split("/").at(-1) || humanize(part.toolName)));
     const nth = 1 + Math.max(0, ...labels.map((l) => used.get(l) ?? 0));
