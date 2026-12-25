@@ -403,9 +403,13 @@ main > :is(.lanes, .hall, .cut, .yours) {
 }
 
 .ends {
+  --bar-end: 28px;
+  --bar-in: 9px;
   height: 232px;
-  padding: 22px 26px;
+  /* The bar's own room makes up the rest on that side. */
+  padding: 22px 10px 22px 26px;
   overflow: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   border-radius: 28px;
   background: var(--paper);
@@ -498,6 +502,8 @@ main > .hall {
 }
 
 .piece pre {
+  --bar-end: 28px;
+  --bar-in: 8px;
   position: absolute;
   inset: 0;
   margin: 0;

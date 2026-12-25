@@ -192,32 +192,33 @@
   border-radius: 4px;
 }
 
-/* One quiet scrollbar everywhere: a round thumb, no arrows, no track. Windows draws its own otherwise. */
-.prg-message ::-webkit-scrollbar {
+/* One quiet scrollbar everywhere: a round thumb, no arrows, no track. Windows draws its own otherwise, and also where
+   scrollbar-width or scrollbar-color is set, so those are only for browsers that know nothing else. */
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
-.prg-message ::-webkit-scrollbar-button,
-.prg-message ::-webkit-scrollbar-corner {
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar-button,
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar-corner {
   display: none;
   background: none;
 }
-.prg-message ::-webkit-scrollbar-track {
-  margin: 4px 12px;
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar-track {
+  margin: 12px;
   background: none;
 }
-.prg-message ::-webkit-scrollbar-thumb {
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar-thumb {
   min-height: 48px;
   border: 4px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--prg-text) 20%, transparent) padding-box;
+  background: var(--prg-bar, color-mix(in srgb, var(--prg-text) 20%, transparent)) padding-box;
 }
-.prg-message ::-webkit-scrollbar-thumb:hover {
+:is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table)::-webkit-scrollbar-thumb:hover {
   border-width: 3px;
   background-color: color-mix(in srgb, var(--prg-text) 42%, transparent);
 }
 @supports not selector(::-webkit-scrollbar) {
-  .prg-message * {
+  :is(.prg-message *, .prg-dgrid *, .prg-ws *, .prg-ws-drawer *, .prg-viz-table) {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--prg-text) 24%, transparent) transparent;
   }
@@ -2115,7 +2116,6 @@ svg:has(.prg-bar) .prg-cursor {
   .prg-field select::picker(select) {
     min-width: anchor-size(width);
     max-height: min(320px, 60vh);
-    scrollbar-width: thin;
     margin-block: 6px;
     padding: 5px;
     border: 0;

@@ -6,6 +6,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- Scrollbars inside answers, grids and the workspace are one quiet thumb that stays out of round corners. On Windows some had the system's arrows.
 - A grid's columns are as wide as what is in them, an edge fades where there are more, and a short table is no taller than its rows. A selection is kept when the rows are sorted or filtered.
 - Short field names are spelled out when Parergon reads the data: `cust_nm` is "Customer name" and `due_dt` is "Due date". A short form with more than one reading stays as it is, and two columns never end up with one name.
 - Lists, headings, links and dividers in an answer keep their looks beside a page reset such as Tailwind's. [How to use Tailwind 4 and 3](https://parergon.ostriumlabs.org/docs/theming/).

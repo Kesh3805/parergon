@@ -165,7 +165,6 @@
   max-height: 320px;
   overflow: auto;
   border-radius: 12px;
-  scrollbar-width: thin;
 }
 .prg-viz-table table {
   width: 100%;
