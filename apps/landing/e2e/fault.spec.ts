@@ -62,11 +62,11 @@ test("what is left out is named, with what would bring it in", () => {
     if (!("left" in read)) throw new Error(read.why);
     return read.left;
   };
-  expect(left({ issues: [{ key: "A-1", fields: { summary: "Fix", tags: ["a"] } }] })).toEqual([{ path: "/issues/*/fields/tags", why: "a list inside a row, so no single value to show" }]);
-  expect(left({ rows: [{ a: { b: { c: { d: { e: { f: 1 } }, g: 2 } } } }] })).toEqual([{ path: "/rows/*/a/b/c/d/e", why: "nested further in than a column can show" }]);
+  expect(left({ issues: [{ key: "A-1", fields: { summary: "Fix", tags: ["a"] } }] }), "a list in a cell is shown").toEqual([]);
+  expect(left({ rows: [{ a: { b: { c: { d: { e: { f: 1 } }, g: 2 } } } }] }), "an object in a cell is shown").toEqual([]);
   expect(left({ prices: [[1767225600000, 45.5]] })).toEqual([{ path: "/prices", why: "cells with no names. Say what they are:", fix: 'tidy(result, { "/prices": ["column 1", "column 2"] })' }]);
   expect(left({ orders: { edges: [{ cursor: "a", node: { total: 5 } }] } })).toEqual([]);
-  expect(left({ latitude: 5, hourly: { time: ["a", "b"], temp: [4, 6] } })).toEqual([{ path: "/hourly", why: "time and temp are columns. Turn them into rows first:", fix: "hourly.time.map((time, i) => ({ time, temp: hourly.temp[i] }))" }]);
+  expect(left({ latitude: 5, hourly: { time: ["a", "b"], temp: [4, 6] } }), "two lists are two facts").toEqual([]);
   expect(left(Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`p${i}`, { name: "x", size: i }])))[0]).toMatchObject({ path: "/p12 and /p13" });
   expect(left({ total: 5 })).toEqual([]);
 });

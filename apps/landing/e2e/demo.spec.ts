@@ -311,7 +311,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.slow();
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.goto("/");
-    for (const text of ['{"a": 1,}', '{"hourly":{"time":["a","b"],"temp":[4,6]}}', "[]"]) {
+    for (const text of ['{"a": 1,}', '{}', "[]"]) {
       await page.locator("#json").fill(text);
       await expect(page.locator("#found")).toContainText(/comma|yet|empty/);
       expect(await axe(page, ".own"), text).toEqual([]);

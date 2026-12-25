@@ -373,7 +373,7 @@ function LeftOut({ left, onShow }: { readonly left: Reading["left"]; readonly on
       {left.slice(0, MOST_LEFT).map(({ path, why, fix }, i) => (
         <li key={i} data-left>
           <code title={path}>{path}</code>
-          <b>not shown</b>
+          <b>{why.startsWith("cells") ? "no names" : "not shown"}</b>
           <span>
             {why} {fix ? <code>{fix}</code> : null}
           </span>

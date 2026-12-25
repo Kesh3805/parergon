@@ -148,7 +148,7 @@ const inCode = (path: string) => {
 };
 
 /** Nothing is dropped in silence: each part the engine passed over, the reason, and what would bring it in. */
-function leftOut(data: unknown, says: readonly DataDescriptor[]): Left[] {
+function leftOut(data: unknown, says: readonly DataDescriptor[], isDrawn: (path: string, name: string) => boolean): Left[] {
   const out: Left[] = [];
   const cut: string[] = [];
   const drawn = new Set(says.map((d) => d.path));
@@ -164,7 +164,7 @@ function leftOut(data: unknown, says: readonly DataDescriptor[]): Left[] {
       if (depth > DEEPEST) return add("too far in to read");
       if (full && !drawn.has(path)) return void cut.push(path);
       const some = value.slice(0, 50);
-      const inner = [...new Set(some.flatMap((row) => Object.keys(row).filter((k) => typeof row[k] === "object" && row[k] !== null)))];
+      const inner = [...new Set(some.flatMap((row) => Object.keys(row).filter((k) => typeof row[k] === "object" && row[k] !== null)))].filter((k) => !isDrawn(path, k));
       const objects = inner.filter((k) => plain(k) && some.every((row) => row[k] == null || isObject(row[k])));
       const rows = inCode(path);
       const fix = objects.length === 0 ? undefined : drawn.has(path) ? `${rows}.map((row) => ({ ...row, ...row.${objects[0]!} }))` : `${rows}.map((row) => row.${objects[0]!})`;
@@ -176,7 +176,7 @@ function leftOut(data: unknown, says: readonly DataDescriptor[]): Left[] {
     // Columns, as weather and analytics services send them: lists of the same length side by side.
     const lists = entries.filter(([, v]) => Array.isArray(v) && v.length > 1 && !v.some((x) => typeof x === "object" && x !== null));
     const columns = lists.length > 1 && lists.every(([, v]) => (v as unknown[]).length === (lists[0]![1] as unknown[]).length) ? lists.map(([k]) => k) : [];
-    if (columns.length) {
+    if (columns.some((k) => !isDrawn(path, k))) {
       const from = path ? inCode(path) : "data";
       const [first, ...others] = columns.filter(plain);
       add(`${said(columns)} are columns. Turn them into rows first:`, others.length ? `${from}.${first}.map((${first}, i) => ({ ${first}, ${others.slice(0, 2).map((k) => `${k}: ${from}.${k}[i]`).join(", ")} }))` : undefined);
@@ -229,7 +229,15 @@ export function readText(typed: string, fixes: Fixes = {}): Reading | Refused {
   const says = describeData(data, fixes, (p) => problems.push(p));
   // What the engine would say by itself, for the boxes a reader corrects.
   const guesses = describeData(data);
-  const left = leftOut(data, says).filter((l) => fixes[l.path] !== false);
+  const { surface, manifest, diagnostics } = compose({ messageId: "own", data, descriptors: says });
+  const nodes = Object.values(surface?.nodes ?? {});
+  // What is on the screen, by the place it is read from: no rule here can know it better.
+  const drawnAt = new Set(nodes.flatMap(({ props }) => {
+    const from = ((props["data"] ?? props["rows"]) as { path?: string } | undefined)?.path;
+    return from === undefined ? [] : (((props["fields"] ?? props["columns"]) as { key: string }[] | undefined) ?? []).map((c) => `${from} ${c.key}`);
+  }));
+  const isDrawn = (path: string, name: string) => drawnAt.has(`${path} ${name}`);
+  const left = leftOut(data, says, isDrawn).filter((l) => fixes[l.path] !== false);
   const at = (path: string) => path.split("/").slice(1).reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k.replace(/~1/g, "/").replace(/~0/g, "~")], data);
   for (const { path, reason } of issues) {
     // One that is still whole in its rows has a line already.
@@ -237,11 +245,9 @@ export function readText(typed: string, fixes: Fixes = {}): Reading | Refused {
     const rows = at(list!);
     const gone = (reason === "too-deep" || reason === "a-list") && Array.isArray(rows) && !rows.some((r) => Object.hasOwn(r as object, field.split("/")[0]!));
     const why = gone ? (reason === "a-list" ? "a list inside a row, so no single value to show" : "nested further in than a column can show") : UNOPENED[reason];
-    if (why) left.push({ path, why });
+    if (why && !isDrawn(list!, field.replaceAll("/", "."))) left.push({ path, why });
   }
-  const { surface, manifest, diagnostics } = compose({ messageId: "own", data, descriptors: says });
   for (const { code, pointer } of diagnostics) if (code === "data.invalid" && manifest.entries.some((e) => e.path === pointer && e.status === "invalid")) left.unshift({ path: pointer || EVERYTHING, why: TOO_BIG, fix: undefined });
-  const nodes = Object.values(surface?.nodes ?? {});
   const offered = new Set<string>();
   const fieldsOf = (e: ManifestEntry): Field[] => {
     if (offered.has(e.path)) return [];
