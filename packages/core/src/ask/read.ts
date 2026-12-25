@@ -186,6 +186,22 @@ function timesIn(tokens: Token[], today: string | undefined, sheet: Sheet): { sp
 }
 
 /** Dates the question names, where the data has more than one to choose from. */
+/** Months said with no year, as "2026-11": the last one there was. Only where the data has that month in more than one year. */
+export function monthsIn(question: string, sheet: Sheet, today: string | undefined): readonly { readonly said: string; readonly month: string }[] {
+  const time = sheet.columns.find((c) => c.role === "time");
+  // Another year is in what was said, so which one is meant is not for us to say.
+  if (!time || !today || /\b(?:19|20)\d\d\b|'\d\d\b|\b(?:year|years|ago)\b/i.test(question)) return [];
+  const dates = sheet.rows.flatMap((r) => { const w = whenOf(r[time.key]); return w ? [w] : []; });
+  const first = dates.map((d) => d.from).sort()[0];
+  const said = question.matchAll(/\b(?:in|since|for|during|from|to|of|and|vs|until|through|than|with)\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi);
+  return [...said].flatMap(([, word]) => {
+    const nr = MONTHS.findIndex((m) => m.startsWith(word!.slice(0, 3).toLowerCase())) + 1;
+    const year = Number(today.slice(0, 4)) - (nr > Number(today.slice(5, 7)) ? 1 : 0);
+    const month = `${year}-${String(nr).padStart(2, "0")}`;
+    return first && first.slice(0, 7) <= `${year - 1}${month.slice(4)}` ? [{ said: word!, month }] : [];
+  });
+}
+
 export function whensIn(question: string, sheet: Sheet, today?: string): readonly string[] {
   const time = sheet.columns.find((c) => c.role === "time");
   if (!time || new Set(sheet.rows.map((r) => String(r[time.key]).slice(0, 7))).size < 2) return [];
@@ -193,19 +209,27 @@ export function whensIn(question: string, sheet: Sheet, today?: string): readonl
 }
 
 /** What is left of a question once names, numbers and everyday words are taken away, and which way it says a figure went. */
-export function gistOf(question: string, sheet: Sheet, options: MentionOptions = {}): { readonly rest: readonly string[]; readonly figures: readonly { readonly said: string; readonly field: string }[]; readonly went?: "up" | "down" } {
+export function gistOf(question: string, sheet: Sheet, options: MentionOptions = {}): { readonly rest: readonly string[]; /** Those that say what kind of thing: "overdue" in "overdue orders". */ readonly kinds: readonly string[]; readonly figures: readonly { readonly said: string; readonly field: string }[]; readonly went?: "up" | "down" } {
   const tokens = tokensOf(question);
   timesIn(tokens, options.today, sheet);
   const named = new Set(valuesIn(tokens, sheet, options.aliases).flatMap((h) => Array.from({ length: h.length }, (_, k) => h.at + k)));
   const own = new Set([...sheet.nouns, ...stems(sheet.label)]);
-  const rest = tokens.filter((t, i) => !t.used && !named.has(i) && t.number === undefined && !understood(t.stem) && !EMPTY.has(t.stem) && !stems(t.text).every((w) => own.has(w) || EMPTY.has(w))).map((t) => t.text);
+  const left = tokens.map((t, i) => !t.used && !named.has(i) && t.number === undefined && !understood(t.stem) && !EMPTY.has(t.stem) && !stems(t.text).every((w) => own.has(w) || EMPTY.has(w)));
+  const rest = tokens.filter((_, i) => left[i]).map((t) => t.text);
+  const things = new Set([...own, ...sheet.columns.flatMap((c) => (c.role === "name" || c.role === "id" ? c.stems : []))]);
+  const isThing = (t: Token | undefined) => !!t && (/^ones?$/i.test(t.text) || stems(t.text).some((w) => things.has(w)));
+  const kinds = tokens.flatMap((t, i) => {
+    let at = i + 1;
+    while (left[at] && !isThing(tokens[at])) at++;
+    return left[i] && !isThing(t) && isThing(tokens[at]) ? [t.text] : [];
+  });
   const said = new Map(tokens.flatMap((t) => stems(t.text).map((w) => [w, t.text] as const)));
   const figures = sheet.columns.flatMap((c) => {
     const words = c.stems.filter((w) => !EMPTY.has(w));
     return c.role === "measure" && words.length && words.every((w) => said.has(w) && !own.has(w)) ? [{ said: words.map((w) => said.get(w)!).join(" "), field: c.key }] : [];
   });
   const [up, down] = [UP, DOWN].map((l) => tokens.some((t) => l.has(t.stem) || l.has(t.text.toLowerCase())));
-  return { rest, figures, ...(up !== down ? { went: up ? ("up" as const) : ("down" as const) } : {}) };
+  return { rest, kinds, figures, ...(up !== down ? { went: up ? ("up" as const) : ("down" as const) } : {}) };
 }
 
 export interface Mention {

@@ -169,12 +169,13 @@ function lengthIn(key: string): string | undefined {
 const degreesIn = (key: string): string | undefined => /^(?:.*_)?(?:temp|temperature|high|low|min|max|feels?_like|dew_?point)(?:_[a-z]+)?_(c|f)$/i.exec(key)?.[1]?.toUpperCase().replace(/^/, "\u00b0");
 
 /** What the app says of a field. One inside others, "last_month.parcels", is what is said of each: "parcels" its unit and how it adds up, "last_month" what it is about. */
-function saidOf(key: string, measures: Measures): Measures[string] | undefined {
+function saidOf(key: string, measures: Measures, keys: readonly string[]): Measures[string] | undefined {
   const own = (k: string) => (Object.hasOwn(measures, k) ? measures[k] : undefined);
   const whole = own(key);
   const path = key.split(".");
   if (whole || path.length < 2) return whole;
-  const last = own(path.at(-1)!);
+  // A field that has just that name is the one it was said of.
+  const last = keys.includes(path.at(-1)!) ? undefined : own(path.at(-1)!);
   const about = [last, ...path.slice(0, -1).map(own)].flatMap((m) => m?.about ?? []).join(" ");
   // Its label is not taken: two months would go by the same one.
   const { label: _, about: __, ...rest } = last ?? {};
@@ -187,7 +188,7 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
   const held = codes ? [...new Set(rows.map((r) => r[codes]).filter((v): v is string => typeof v === "string"))] : [];
   const columns = keys.map((key): Column => {
     const note = descriptor.fields?.[key] || undefined;
-    const said = saidOf(key, measures);
+    const said = saidOf(key, measures, keys);
     const there = rows.map((r) => r[key]).filter((v) => !absent(v));
     const some = there.filter((v) => !absent(v, true));
     const values = some.length ? some : there;
@@ -227,7 +228,7 @@ const DEALS = new Set("order invoice booking cart basket shipment purchase trans
 /** "order: 1001" in a list of orders, or in one with no name: a number each row has of its own. "orders: 12" is how many. */
 function numbered(columns: Column[], rows: readonly Row[], list: string, given: Measures): Column[] {
   return columns.map((c) => {
-    if (c.role !== "measure" || c.unit || saidOf(c.key, given) || c.key.length < 3 || /s$/i.test(c.key) || rows.length < 2 || c.stems.some((w) => MONEY.has(w))) return c;
+    if (c.role !== "measure" || c.unit || saidOf(c.key, given, columns.map((x) => x.key)) || c.key.length < 3 || /s$/i.test(c.key) || rows.length < 2 || c.stems.some((w) => MONEY.has(w))) return c;
     const own = NAMELESS.test(list) ? /^(order|invoice|ticket|booking|shipment|case|issue)$/i.test(c.key) : stems(list).at(-1) === c.stems.join(" ");
     return own && new Set(rows.map((r) => r[c.key])).size === rows.length && rows.every((r) => Number.isInteger(r[c.key]) && (r[c.key] as number) >= 0) ? { ...c, role: "id" as const } : c;
   });

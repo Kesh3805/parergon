@@ -38,6 +38,8 @@ export interface Found {
   readonly nameless?: number;
   /** Left out of an order by percent, as they started at nothing or below it. */
   readonly baseless?: readonly string[];
+  /** Not among the first that were asked for, though they have the same figure as the last of those. */
+  readonly tied?: readonly string[];
   /** Stretches of time that the data covers a part of: a month that has only begun is no month to compare with. */
   readonly short?: readonly Short[];
   /** How many there were before the first few were taken. */
@@ -473,16 +475,19 @@ export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, gro
   const baseless = ask.rankBy === "percent" && (ask.top !== undefined || ask.having) ? items.filter((i) => i.value !== null && measured(i) === null).map((i) => String(i.name)) : [];
   if (ask.want === "rank" || ask.want === "change") if (ask.top !== undefined || ask.having) items = items.filter((i) => measured(i) !== null);
   const of = items.length;
+  // A place that several share goes to all of them, or it is said that others have the same.
+  const last = ask.top !== undefined ? items[ask.top - 1] : undefined;
+  const tied = last && last.value !== null && !mixed ? items.slice(ask.top).filter((i) => measured(i) === measured(last)).map((i) => String(i.name)) : [];
   if (ask.top !== undefined) items = items.slice(0, ask.top);
   const list = items.map(({ n: _, ...i }): Item => i);
   const rest = sums ? { value: changing ? (unsure.length ? null : diff(low?.value ?? null, top!.value)) : total, ...(changing ? { before: unsure.length ? null : (low?.value ?? null), after: total } : {}) } : {};
   if (ask.tally === "average") {
     const known = items.flatMap((i) => (i.value === null ? [] : [i.value]));
-    return { ok: true, value: known.length && known.length === of && !unknown.size && !mixed ? clean(sumOf(known) / of) : null, items: list, unknown: [...unknown], rows, of, ...(nameless ? { nameless } : {}), ...unplaced, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+    return { ok: true, value: known.length && known.length === of && !unknown.size && !mixed ? clean(sumOf(known) / of) : null, items: list, unknown: [...unknown], rows, of, ...(nameless ? { nameless } : {}), ...unplaced, ...(timed ? parted(items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; })) : {}), ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
   }
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items: list, unknown: [...unknown], rows, of };
   const stretches = changing ? ends : ask.want === "trend" && timed ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
-  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
 /** A stretch of time under the name data would give it. */

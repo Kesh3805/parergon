@@ -8,13 +8,13 @@ import type { NormalizedMessageInput } from "../stream/message.js";
 import type { Ask, Stop } from "./ask.js";
 import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem, type Checked } from "./check.js";
 import { drawAnswer } from "./draw.js";
-import type { MentionOptions } from "./read.js";
+import { isNot, type MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
 import { run, type Found, type Result } from "./run.js";
 import { sheetsOf, type Measures, type Sheet, type Sheets } from "./sheet.js";
-import { otherOf, sayChoice } from "./beside.js";
+import { otherOf, sayChoice, whole } from "./beside.js";
 import { sayMeant } from "./say.js";
-import type { Terms } from "./terms.js";
+import { termsIn, type Terms } from "./terms.js";
 import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
 
 export interface TalkOptions extends MentionOptions, ReadOptions {
@@ -68,6 +68,16 @@ export const stopIn = (v: unknown): Stop | undefined => {
   return undefined;
 };
 
+/** The model stopped at a word whose meanings are defined. It can go on: the person gets a button for each, or has picked one. */
+export function goOn(stop: Stop, question: string, sheets: readonly Sheet[]): string | undefined {
+  if (stop.stop !== "ambiguous") return undefined;
+  for (const { terms = [] } of sheets) {
+    const word = termsIn(question, terms, isNot).said.find((s) => s.term.readings);
+    if (word) return `${JSON.stringify(word.term.name)} is a defined word with more than one meaning, and that is no reason to stop: the person chooses between them. Write the whole object with ${JSON.stringify(word.term.readings![0])}.`;
+  }
+  return undefined;
+}
+
 /** A word with more than one meaning: the person is asked, and each meaning is a press away. */
 export const choiceOf = (c: Checked & { readonly ok: false }): readonly [Stop, readonly Step[]] | undefined => {
   const p = c.problems.find((x) => x.code === "choose");
@@ -84,7 +94,7 @@ export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, fou
   return { id, question, ok: true, ask, found, sheet, ...(notes.length ? { notes } : {}), parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: [drawn.text, ...sayMeant(ask, sheet), ...notes].join(" ") }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
 }
 /** What each meaning comes to, over rows that are here. */
-export const weigh = (next: readonly Step[], sheets: Sheets): string => sayChoice(next.flatMap((s) => { const sheet = s.reading === undefined ? undefined : sheets.sheets.find((x) => x.path === s.ask.over); return sheet ? [{ name: s.reading!, ask: s.ask, found: run(s.ask, sheet) }] : []; }));
+export const weigh = (next: readonly Step[], sheets: Sheets): string => sayChoice(next.flatMap((s) => { const sheet = s.reading === undefined ? undefined : sheets.sheets.find((x) => x.path === s.ask.over); return sheet ? [{ name: s.reading!, ask: s.ask, found: run(whole(s.ask), sheet) }] : []; }));
 /** One ask answered on its own, with no conversation round it. */
 export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets, notes?: readonly string[]): Turn {
   const read = readAsk(ask, sheets);
@@ -117,8 +127,8 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
       return () => void listeners.delete(listener);
     },
     follow(text, ask) {
-      const before = turns.at(-1);
-      const reading = before && !before.ok ? before.next?.find((s) => JSON.stringify(s.ask) === JSON.stringify(ask))?.reading : undefined;
+      // Whichever choice it was pressed on: the buttons of one stay after another was pressed.
+      const reading = turns.flatMap((t) => (t.ok ? [] : (t.next ?? []))).find((s) => s.reading !== undefined && JSON.stringify(s.ask) === JSON.stringify(ask))?.reading;
       if (reading) picked.unshift(reading);
       return add((id) => followAsk(id, text, ask, sheets));
     },
@@ -133,6 +143,11 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
       for (let n = 0; n <= (options.tries ?? 1); n++) {
         const said = parse(await options.say({ rules: ASK_RULES, prompt }));
         const stop = stopIn(said);
+        const on = stop && n < (options.tries ?? 1) ? goOn(stop, question, sheets.sheets) : undefined;
+        if (on) {
+          prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${on}\nAnswer again.`;
+          continue;
+        }
         if (stop) return held(question, stop);
         const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), picked, ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
         const meant = checked.ok ? JSON.stringify(checked.ask) : "";

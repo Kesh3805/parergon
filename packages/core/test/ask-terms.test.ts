@@ -136,6 +136,23 @@ describe("words a team has defined", () => {
   });
 });
 
+describe("a model that stops at a defined word", () => {
+  const stopped = { stop: "ambiguous", about: "sales", readings: ["net sales", "gross sales"] };
+  const whole = { want: "rank", figure: "net sales", by: "market", order: "desc" };
+  it("is told to go on, so there is something to press", async () => {
+    const t = await talk(stopped, whole).ask("Sales by market?");
+    expect(!t.ok && t.next?.map((s) => s.text)).toEqual(["Net sales", "Gross sales", "Show both"]);
+    const desk = createDesk({ questions: ["Sales by market?"], today, terms });
+    desk.shows("orders")({ toolCallId: "c1", input: {}, output: ORDERS });
+    expect(words(desk.tool.execute(stopped) as DeskAnswer)).toContain("Write the whole object with \"net sales\"");
+    // Once. If it stops again, the person is told.
+    expect(words(desk.tool.execute(stopped) as DeskAnswer)).toContain("more than one way");
+  });
+  it("may stop at any other word", async () => {
+    expect(words(await talk({ stop: "ambiguous", about: "best", readings: ["a", "b"] }).ask("The best market?"))).toContain("best");
+  });
+});
+
 describe("a doubt that is left", () => {
   it("is told to the person when the model stands by what it wrote", async () => {
     const same = { want: "value", figure: "net sales" };

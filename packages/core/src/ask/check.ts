@@ -6,17 +6,17 @@
  * been said, and a thing left out must have been asked to be. An ask can be sound and still answer something else.
  */
 import { formatNumber, humanize } from "../catalog/format.js";
-import { besideOf, otherOf } from "./beside.js";
+import { besideOf, canStand, otherOf } from "./beside.js";
 import { stems } from "./words.js";
 import { editAsk, isEdit } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { Ask, Beside, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
-import { gistOf, isNot, mentions, whensIn, type MentionOptions } from "./read.js";
+import { gistOf, isNot, mentions, monthsIn, whensIn, type MentionOptions } from "./read.js";
 import { partsOf, unlike, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 import { rowsIn } from "./say.js";
 import type { Step } from "./steps.js";
-import { termsIn, withTerms } from "./terms.js";
+import { isElsewhen, termsIn, withTerms } from "./terms.js";
 
 export type AskProblem =
   | { readonly code: "shape"; readonly at: string }
@@ -91,7 +91,7 @@ function withBeside(ask: Ask, said: unknown, sheet: Sheet, problems: AskProblem[
     const beside = known && besideOf(ask, known.name, sheet.terms);
     return beside ? { ...ask, beside } : ask;
   }
-  const other = otherOf({ ...ask, beside: said as Beside });
+  const other = canStand(ask) ? otherOf({ ...ask, beside: said as Beside }) : undefined;
   const read = other && clean(other as unknown as Readonly<Record<string, unknown>>, sheet, [], () => {}, true);
   if (!read) return ask;
   const where = (read.where ?? []).filter((c) => c.term === name);
@@ -121,7 +121,8 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   if (choose) {
     const next = choose.readings.flatMap((r): Step[] => {
       const one = as(r, choose.readings);
-      return one.ok ? [{ text: r[0]!.toUpperCase() + r.slice(1), ask: one.ask, reading: r }] : [];
+      // "Active customers" says nothing of October, and is not there to pick.
+      return one.ok && !isElsewhen(one.ask, read.sheet.terms!.find((t) => t.name === r)!) ? [{ text: r[0]!.toUpperCase() + r.slice(1), ask: one.ask, reading: r }] : [];
     });
     const both = next.length === 2 ? besideOf(next[0]!.ask, next[1]!.reading!, read.sheet.terms!) : undefined;
     if (both) next.push({ text: "Show both", ask: { ...next[0]!.ask, beside: both } });
@@ -137,7 +138,7 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   // A count of everything goes by its own name, and not by that of what was asked for.
   const { called: _, ...every } = read.ask;
   const count = formatNumber(read.sheet.held ?? read.sheet.rows.length);
-  const step = { text: every.terms?.length ? "Count them without it" : `Count all ${count} ${rowsIn(every, read.sheet)}`, ask: every };
+  const step = { text: every.terms?.length || every.by || every.where?.length || every.how !== "count" ? `Go on without ${(unused ?? []).map((w) => `\u201c${w}\u201d`).join(" and ")}` : `Count all ${count} ${rowsIn(every, read.sheet)}`, ask: every };
   return { ...read, doubts: all.map((d) => d.ask), notes: all.flatMap((d) => d.note ?? []), ...(unused ? { unused: [{ stop: "unused" as const, said: unused }, [step]] as const } : {}) };
 }
 
@@ -156,10 +157,7 @@ function defined(ask: Ask, sheet: Sheet, question: string, options: CheckOptions
   const names = own.flatMap((a) => (a.where ?? []).flatMap((c) => (c.term ? [] : [...(c.is ?? []), ...(c.not ?? [])].filter((v) => typeof v === "string"))));
   const { said, bare } = termsIn(question, terms, isNot, names);
   // Active in the last 30 days, and in October: together they are nobody, and that is no answer about October.
-  for (const a of own) for (const t of terms) if (t.now.length && (a.figure === t.name || a.terms?.includes(t.name))) {
-    const dated = a.want === "change" && [a.from, a.to].some((e) => e && "span" in e);
-    if (dated || (a.by !== undefined && t.now.includes(a.by)) || (a.where ?? []).some((c) => !c.term && typeof c.field === "string" && t.now.includes(c.field))) problems.push({ code: "now", said: t.name });
-  }
+  for (const a of own) for (const t of terms) if ((a.figure === t.name || a.terms?.includes(t.name)) && isElsewhen(a, t)) problems.push({ code: "now", said: t.name });
   const used = own.flatMap((a) => [...(a.figure ? [a.figure] : []), ...(a.terms ?? []), ...(a.beside ? [a.beside.name] : [])]);
   const doubts: Doubt[] = [];
   let choose: { said: string; readings: readonly string[] } | undefined;
@@ -353,7 +351,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
     ...(rankBy ? { rankBy } : {}),
     // The largest first, unless it was said otherwise: nobody reads a list of figures to find it.
     ...(order || top !== undefined || meant === "rank" || (want === "change" && by && !alone) ? { order: order ?? "desc" } : {}),
-    ...(top !== undefined && !alone ? { top } : {}),
+    ...(top !== undefined && !alone && !average ? { top } : {}),
     ...(average ? { tally: "average" as const } : v["tally"] === true && by ? { tally: true } : {}),
     ...(show?.length ? { show } : {}),
     ...(among ? { among } : {}),
@@ -402,15 +400,27 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const chosen = [ask.from, ask.to].find((e) => e && "span" in e);
   if (chosen && "span" in chosen && !chosen.on && dates.length > 1) doubts.push({ ask: `Each row has ${dates.length} dates: ${dates.map((c) => c.key).join(", ")}. This compares by "${dates[0]!.key}". For another, add "on": that field to "from" and "to". ${again}`, note: `Compared by ${dates[0]!.label.toLowerCase()}.` });
 
+  // "In November" is the last one there was, unless the talk is of another year.
+  const spansOf = (a: Ask | undefined): string[] => (a ? [...(a.where ?? []).flatMap((c) => (c.during ? [c.during] : [])), ...[a.from, a.to].flatMap((e) => (e && "span" in e ? [e.span] : []))].flatMap((s) => [s.from.slice(0, 7), s.to.slice(0, 7)]) : []);
+  const asked = spansOf(ask);
+  const talked = new Set(spansOf(options.last).map((m) => m.slice(0, 4)));
+  for (const { said: word, month } of monthsIn(question, sheet, options.today)) {
+    const other = asked.find((m) => m.slice(5) === month.slice(5) && m !== month && !talked.has(m.slice(0, 4)));
+    if (other && !asked.includes(month)) doubts.push({ ask: `"${word}" with no year is the last one there was, ${month}, and this asks for ${other}. Put that right, unless another year was meant. ${again}` });
+  }
+
   // "Never bought B" is about all the rows of a customer. A condition sees one row at a time.
   const whole = /\b(never|always|none of|not once|(?:where|whose|that|who|which|have|has|had) (?:every|all|only)|every (?:single )?\p{L}+ (?:has|have|had|is|are|was|were|met|passed|failed|exceeded|beat|did)|at least one)\b/iu.exec(question)?.[1];
   if (whole && conditions.length) doubts.push({ ask: `The question says "${whole}". "where" looks at one row at a time: it finds customers with a row that is not B, and not customers with no row that is B. If that is not what was asked, and nothing else here can say it, answer {"stop":"missing","what":...}. ${again}`, note: `This looks at one row at a time, and \u201c${whole}\u201d may ask for more than that.` });
 
-  const { rest, figures, went } = gistOf(question, sheet, options);
+  const { rest, kinds, figures, went } = gistOf(question, sheet, options);
   const fieldsOf = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : partsOf(f).slice(1).flatMap((x) => fieldsOf(x as Figure)));
   const used = (a: Ask): string[] => [...fieldsOf(a.of), ...(a.by ? [a.by] : []), ...(a.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[a.from, a.to].flatMap((e) => (e && "key" in e ? [e.key] : [])), ...(a.among ? used(a.among) : [])];
   const fields = used(ask);
-  if (ask.how === "count" && ask.want === "value" && !conditions.length && !ask.having?.length && rest.length) doubts.push({ ask: `This counts every row, and the question also says ${rest.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, unused: rest });
+  // "Overdue orders" are some of them. "Orders placed" may be all of them, so that is only remarked on.
+  const every = (ask.how === "count" || ask.how === "distinct") && ask.want !== "rows" && conditions.every((c) => c.during || c.outside) && !ask.having?.length && !ask.among;
+  const counted = kinds.length ? kinds : ask.how === "count" && ask.want === "value" && !ask.by && !conditions.length ? rest : [];
+  if (every && counted.length) doubts.push({ ask: `This counts every row, and the question also says ${counted.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, ...(kinds.length ? { unused: kinds } : { note: `All of them are counted: ${counted.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` }) });
   const words = new Set(fields.flatMap((f) => sheet.columns.find((c) => c.key === f)?.stems ?? []));
   const missed = figures.find((f) => !fields.includes(f.field) && !(sheet.columns.find((c) => c.key === f.field)?.stems ?? []).every((w) => words.has(w)));
   if (missed && ask.want !== "rows") doubts.push({ ask: `The question says "${missed.said}", which is the field "${missed.field}", and nothing here uses it. ${again}`, note: `\u201c${missed.said}\u201d in the question changed nothing.` });

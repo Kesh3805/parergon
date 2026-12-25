@@ -7,7 +7,7 @@
 import { formatPoint } from "../catalog/format.js";
 import type { ComponentNode, Surface } from "../protocol/types.js";
 import type { Ask } from "./ask.js";
-import { otherOf, sayBeside } from "./beside.js";
+import { alike as onOneScale, otherOf, sayBeside } from "./beside.js";
 import { run, type Found, type Result } from "./run.js";
 import { figureLabel, fitted, labelIn, lower, sayAnswer, sayTime, sized, title } from "./say.js";
 import { figure, type Sheet } from "./sheet.js";
@@ -58,10 +58,12 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", 
   const second = otherOf(ask);
   // Two meanings are told apart from the first word on.
   if (second && other && ask.by && all.length) text = `By ${ask.beside!.instead}, ${text.replace(/^(Of what|Nothing|No) /, (m) => m.toLowerCase())}`;
-  if (second && other) text += ` ${sayBeside(ask, found, other)}`;
+  // Those asked for, and whoever comes first by the other meaning.
+  const every = second && top !== undefined ? (sheet.held === undefined ? run(whole, sheet) : untopped) : found;
+  if (second && other) text += ` ${sayBeside(ask, every?.ok ? every : found, other)}`;
   if (second && other?.ok && !found.mixed && !other.mixed) {
     const names = [ask.beside!.instead, ask.beside!.name].map((n) => n[0]!.toUpperCase() + n.slice(1));
-    const alike = found.unit === other.unit;
+    const alike = onOneScale(ask, found, other);
     const two = alike ? sized(found.unit, [...all, ...(other.items ?? [])].map((i) => i.value).concat(ask.by ? [] : [found.value ?? null, other.value ?? null])) : undefined;
     const sizes = [two ?? size, two ?? sized(other.unit, other.items?.length ? other.items.map((i) => i.value) : [other.value])];
     const put = (n: number | null | undefined, i: 0 | 1) => (n === null || n === undefined ? null : fitted(n, sizes[i]!, i ? second : ask));
@@ -70,8 +72,6 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", 
       data["other"] = put(other.value, 1);
       return done(add("Grid", { columns: 2 }, [add("Kpi", { label: names[0], value: { path: "/value" }, unit: sizes[0]!.unit }), add("Kpi", { label: names[1], value: { path: "/other" }, unit: sizes[1]!.unit })]));
     }
-    // Those asked for, and whoever comes first by the other meaning.
-    const every = top === undefined ? found : sheet.held === undefined ? run(whole, sheet) : untopped;
     const lead = other.items?.filter((i) => i.value !== null).reduce<number | undefined>((m, i) => (m === undefined ? i.value! : (ask.order === "asc" ? Math.min : Math.max)(m, i.value!)), undefined);
     const extra = (other.items ?? []).filter((i) => i.value !== null && i.value === lead && !all.some((x) => x.name === i.name)).slice(0, 3);
     const rows = [...all, ...extra.map((i) => (every?.ok ? every.items?.find((x) => x.name === i.name) : undefined) ?? { ...i, value: null })];

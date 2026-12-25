@@ -420,7 +420,7 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
     async weigh(next) {
       const each = next.filter((s) => s.reading !== undefined);
       const found = await Promise.all(each.map((s) => work(s.ask)));
-      return sayChoice(each.map((s, i) => ({ name: s.reading!, ask: s.ask, found: found[i]![0] })));
+      return sayChoice(each.map((s, i) => ({ name: s.reading!, ask: s.ask, found: found[i]![1] ?? found[i]![0] })));
     },
     async answer(question, said, notes = []) {
       const read = checkAsk(said, sheets);

@@ -630,6 +630,8 @@ describe("the average one of several", () => {
     expect(found(SESSIONS, ask).value).toBe(356);
     const t = over.follow("Average per station?", { over: "/sessions", ...ask } as never);
     expect(said(t)).toBe("Average kwh per station is 356 kWh. That is 1,068 kWh over 3 stations.");
+    const named = createTalk(SESSIONS, { terms: { energy: { of: "kwh" } } }).follow("", { over: "/sessions", ...ask, figure: "energy" } as never);
+    expect(said(named)).toBe("Average energy per station is 356 kWh. That is 1,068 kWh over 3 stations. Energy: kwh.");
     expect(cards(t)).toContain("Kpi");
     expect(t.ok && t.next.map((s) => s.text)).toContain("By station");
     expect(found(SESSIONS, { want: "value", how: "count", by: "station", tally: "average" }).value).toBeCloseTo(5 / 3);
@@ -668,5 +670,23 @@ describe("what an app says of a field inside others", () => {
   it("gives no two fields the same name", () => {
     const labels = sheets.sheets[0]!.columns.map((c) => c.label);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+describe("a month with no year", () => {
+  const TWO = { orders: [["2025-11-04", 10], ["2025-12-03", 30], ["2026-10-02", 20], ["2026-11-05", 40]].map(([placed_at, paid], i) => ({ id: i, placed_at, paid, market: i % 2 ? "East" : "West" })) };
+  const during = (y: number) => ({ want: "value", of: "paid", how: "sum", where: [{ field: "placed_at", during: { from: `${y}-11-01`, to: `${y}-11-30` } }] });
+  const doubts = (question: string, y: number, today = "2026-12-01") => { const c = checkAsk(during(y), sheetsOf(TWO), question, { today }); return c.ok ? c.doubts.filter((d) => d.includes("no year")).length : -1; };
+  it("is the last one there was, and another is asked about once", () => {
+    expect([doubts("Paid in November?", 2025), doubts("Paid in November?", 2026)]).toEqual([1, 0]);
+    // Before November is over there is one that has begun.
+    expect(doubts("Paid in November?", 2025, "2026-11-10")).toBe(1);
+    expect(doubts("Paid in November?", 2025, "2026-10-10")).toBe(0);
+  });
+  it("is left alone when a year was said, or is what the talk is about", () => {
+    expect([doubts("Paid in November 2025?", 2025), doubts("Paid in November last year?", 2025), doubts("Paid in Nov '25?", 2025)]).toEqual([0, 0, 0]);
+    const last = checkAsk({ ...during(2025), where: [{ field: "placed_at", during: { from: "2025-12-01", to: "2025-12-31" } }] }, sheetsOf(TWO));
+    const c = checkAsk(during(2025), sheetsOf(TWO), "And in November?", { today: "2026-12-01", ...(last.ok ? { last: last.ask } : {}) });
+    expect(c.ok && c.doubts).toEqual([]);
   });
 });

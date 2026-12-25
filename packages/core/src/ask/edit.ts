@@ -46,6 +46,8 @@ export function editAsk(last: Ask, said: unknown): unknown {
   if (change["want"] === undefined && gone.has("by") && !next["by"] && last.want !== "change" && last.want !== "rows") next["want"] = "value";
   // Another way to put a figure together is not still called what the last one was.
   if ((change["of"] !== undefined || change["how"] !== undefined) && change["called"] === undefined) delete next["called"];
+  // An average is one figure, and a list of them is something else.
+  if (change["want"] === "rank" && last.tally === "average" && change["tally"] === undefined) delete next["tally"];
   for (const [k, wants] of Object.entries(ONLY_FOR)) if (change[k] === undefined && !wants.includes(String(next["want"]))) delete next[k];
   return next;
 }

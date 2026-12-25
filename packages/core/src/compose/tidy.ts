@@ -237,11 +237,15 @@ function fromColumns(value: Row, tokens: readonly string[], report: Report): { d
 
   let headers: unknown[];
   let cells: unknown[][];
+  let indexed: readonly unknown[] | undefined;
   let below: (column: string) => string[];
   if (header !== undefined && rows.every(Array.isArray)) {
     headers = (value[header] as unknown[]).map((h) => (isPlainObject(h) ? own(h, "name") : h));
     cells = rows as unknown[][];
     below = (column) => [column];
+    // What pandas calls the rows by, unless it only counts them.
+    const index = own(value, "index");
+    if (Array.isArray(index) && index.length === rows.length && index.every(isScalar) && index.some((v, i) => v !== i) && !headers.includes("index")) indexed = index;
   } else if (Array.isArray(fields) && rows.every((r) => only(r, "f") && Array.isArray(r["f"]) && r["f"].every((c) => only(c, "v")))) {
     headers = fields.map((f) => (isPlainObject(f) ? own(f, "name") : undefined));
     cells = (rows as { f: { v: unknown }[] }[]).map((r) => r.f.map((c) => c.v));
@@ -255,11 +259,12 @@ function fromColumns(value: Row, tokens: readonly string[], report: Report): { d
   if (tooLarge(cells.length, names.length)) return void report([...tokens, key], "too-large");
   if (cells.some((row) => row.length !== names.length)) return void report([...tokens, key], "uneven-rows");
 
-  const named = cells.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]])));
+  const named = cells.map((row, r) => Object.fromEntries([...(indexed ? [["index", indexed[r]] as const] : []), ...names.map((name, i) => [name, row[i]] as const)]));
   // A cell may hold an object, as a field of a row may.
   const flat = open(named, [...tokens, key], report);
   const entries = Object.entries(value).flatMap(([k, v]): [string, unknown][] => {
     if (k === key) return [[k, flat ? flat.rows : named]];
+    if (indexed && k === "index") return [];
     if (k !== list) return [[k, v]];
     if (header !== undefined) return [];
     const rest = Object.entries(v as Row).filter(([key]) => key !== "fields");
@@ -271,6 +276,7 @@ function fromColumns(value: Row, tokens: readonly string[], report: Report): { d
     origin: (row, lifted) => {
       const path = [...tokens, key, String(row)];
       const rest = flat ? flat.before(row, lifted) : lifted;
+      if (indexed && rest[0] === "index") return at([...tokens, "index", String(row)]);
       return at(rest.length ? [...path, ...below(String(names.indexOf(rest[0]!))), ...rest.slice(1)] : path);
     },
   };
@@ -329,7 +335,9 @@ export function tidy(result: unknown, columns: ColumnNames = {}): Tidied {
       return dated.rows;
     }
     const before = issues.length;
-    const table = fromColumns(value, tokens, report);
+    // Names the app gave for the cells come before those beside them.
+    const given = CELLS.some((k) => Object.hasOwn(columns, formatPointer([...tokens, k])));
+    const table = given ? undefined : fromColumns(value, tokens, report);
     // Rows that were refused have had their reason.
     const told = table !== undefined || issues.length > before;
     if (table) lists.set(formatPointer([...tokens, table.key]), table.origin);

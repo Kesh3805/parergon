@@ -13,7 +13,7 @@ import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
 import type { Source } from "./sql.js";
 import type { Part, Step } from "./steps.js";
-import { choiceOf, followAsk, heldTurn, stopIn, weigh, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
+import { choiceOf, followAsk, goOn, heldTurn, stopIn, weigh, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
 
 export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
   /** What the person has asked in this conversation, the newest last. An ask is held against it. */
@@ -117,6 +117,11 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
 
   const answer = (said: unknown): DeskAnswer | Promise<DeskAnswer> => {
     const stop = stopIn(said);
+    const on = stop && !doubted.has("go on") ? goOn(stop, question, [...shown.values()].flatMap((s) => s.sheets.sheets)) : undefined;
+    if (on) {
+      doubted.add("go on");
+      return { ok: false, question, problems: [on] };
+    }
     if (stop) {
       const turn = heldTurn("answer-1", question, stop);
       return { ok: false, question, message: turn.message, text: textOf(turn.message) };
@@ -138,7 +143,7 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     if (choice) return at.source ? at.source.weigh(choice[1]).then((more) => leave(choice, more)) : leave(choice, weigh(choice[1], at.sheets));
     if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
     const meant = JSON.stringify(checked.ask);
-    if (checked.doubts.length && !doubted.has(meant) && doubted.size < MOST_DOUBTS) {
+    if (checked.doubts.length && !doubted.has(meant) && [...doubted].filter((d) => d !== "go on").length < MOST_DOUBTS) {
       doubted.add(meant);
       return { ok: false, question, problems: checked.doubts };
     }

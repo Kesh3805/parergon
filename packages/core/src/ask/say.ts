@@ -96,7 +96,7 @@ export const sayWhere = (ask: Ask, sheet: Sheet): string => [...new Set((ask.whe
 export function sayMeant(ask: Ask, sheet: Sheet): string[] {
   const rows = (t: string) => (ask.where ?? []).filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return c.during || c.outside ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
   const say = (name: string, parts: readonly string[]) => `${name[0]!.toUpperCase()}${name.slice(1)}: ${parts.filter(Boolean).join(", ")}.`;
-  const { figure, terms, called: _, by: __, grain: ___, where: ____, beside: _____, of, ...rest } = ask;
+  const { figure, terms, called: _, by: __, grain: ___, where: ____, beside: _____, tally: ______, of, ...rest } = ask;
   const plain = { ...rest, ...(figure && of !== undefined ? { of } : {}) };
   const { beside } = ask;
   const other = beside ? sayMeant({ ...plain, how: beside.how, ...(beside.of === undefined ? {} : { of: beside.of }), where: beside.where ?? [], ...(figure === beside.instead ? { figure: beside.name } : { terms: [beside.name] }) } as Ask, sheet) : [];
@@ -114,7 +114,7 @@ export function title(ask: Ask, sheet: Sheet): string {
   const label = labelIn(ask, sheet);
   const rows = rowsIn(ask, sheet);
   const over = typeof ask.of === "object" && "over" in ask.of;
-  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : `${HOW[ask.how]} ${lower(label)}`;
+  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : `${HOW[ask.how]} ${lower(label)}`;
   const said = (e: End) => ("key" in e ? lower(sayEnd(e, sheet)) : sayEnd(e, sheet));
   const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
   const each = ask.tally ? undefined : (ask.grain ?? (by && lower(by.label)));
@@ -152,11 +152,12 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   }).join("");
   const per = typeof ask.of === "string" && !counting && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? sheet.columns.find((c) => c.key === ask.of)?.once : undefined;
   const once = per ? ` ${figureLabel(ask.of, sheet)} stands on each row of ${an(lower(figureLabel(per, sheet).replace(/ (id|no|number|code|ref)$/i, "")))}, and is counted once for each.` : "";
-  const nameless = found.nameless ? ` ${found.nameless === 1 ? "One row has" : `${formatNumber(found.nameless)} rows have`} no ${lower(figureLabel(ask.by, sheet))}${found.value != null && ask.how === "sum" && !ask.having?.length ? ", and that is in the total only" : ""}.` : "";
+  const nameless = found.nameless ? ` ${found.nameless === 1 ? "One row has" : `${formatNumber(found.nameless)} rows have`} no ${lower(figureLabel(ask.by, sheet))}${found.value != null && ask.how === "sum" && !ask.having?.length ? (ask.tally === "average" ? ", and that is not in this" : ", and that is in the total only") : ""}.` : "";
   const unplaced = found.unplaced ? ` ${found.unplaced.rows === 1 ? "One row that is counted has" : `${formatNumber(found.unplaced.rows)} rows that are counted have`} no ${lower(figureLabel(found.unplaced.field, sheet))}.` : "";
   const baseless = found.baseless ? ` ${listed(found.baseless.map((n) => formatPoint(n)))} started at nothing or below, so no percentage can be given.` : "";
   const scope0 = sheet.scope?.length ? ` The data was looked up for ${listed(sheet.scope.map((x) => `${lower(x.label)} ${x.value}`), 6)}, and holds nothing else.` : "";
-  const end = (s: string) => `${s}${cut}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
+  const tiedWith = found.tied ? ` ${listed(found.tied.map((n) => formatPoint(n)))} ${found.tied.length === 1 ? "has" : "have"} the same.` : "";
+  const end = (s: string) => `${s}${tiedWith}${cut}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
   /** With a figure missing, the highest is only the highest of those there are. */
   const of = found.unknown.length ? "Of what is known, " : "";
   const moved = (v: number) => (v > 0 ? "up" : v < 0 ? "down" : "unchanged");
@@ -165,8 +166,9 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const percent = (i: { before?: number | null; value?: number | null }) => (isPart(i) ? ` (${i.value! > 0 ? "+" : ""}${formatNumber(Math.round((i.value! / i.before!) * 1000) / 10, "%")})` : "");
 
   if (ask.tally === "average") {
-    const name = one(lower(figureLabel(ask.by, sheet)));
-    return end(found.value === null || found.value === undefined ? `${what}${scope} is not known.` : `${what}${scope} is ${say(found.value)}. ${items.length === 1 ? `There is one ${name}` : `That is ${say(known.reduce((sum, i) => sum + i.value!, 0))} over ${formatNumber(items.length)} ${plural(name)}`}.`);
+    const name = ask.grain ?? one(lower(figureLabel(ask.by, sheet)));
+    const some = ask.having?.length ? `, counting only those with ${ask.having.map((h) => sayHaving(h, found.unit, rows)).join(" and ")}` : "";
+    return end(found.value === null || found.value === undefined ? `${what}${scope} is not known.` : `${what}${scope} is ${say(found.value)}${some}. ${items.length === 1 ? `There is one ${name}` : `That is ${say(known.reduce((sum, i) => sum + i.value!, 0))} over ${formatNumber(items.length)} ${plural(name)}`}.`);
   }
   if (ask.tally) return end(found.value === null || found.value === undefined ? `${what}${scope} cannot be counted.` : `${found.value === 0 ? "None" : formatNumber(found.value)}${found.value && ask.having?.length ? ` ${ask.having.map((h) => sayHaving(h, found.unit, rows)).join(" and ").replace(/^(over|under|at)/, `${found.value === 1 ? "is" : "are"} $1`)}` : ""}${found.value && known.length ? `: ${listed(known.map(nameOf), 6)}` : ""}.`);
   if (ask.want === "rows") return end(found.of === 0 ? `No ${rows}${scope}.` : found.of === sheet.rows.length ? `${formatNumber(found.of)} ${found.of === 1 ? one(rows) : rows}${scope}.` : `${formatNumber(found.of)} of ${formatNumber(sheet.rows.length)} ${rows}${scope}.`);

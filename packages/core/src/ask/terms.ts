@@ -3,6 +3,7 @@
  * that picks another gives a sound answer to a different question. So a word that is defined is used by its name, what
  * it stands for is put in here, and a question that has it is not answered without it.
  */
+import type { Ask } from "./ask.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { Condition, Figure, How } from "./ask.js";
 import type { Column } from "./sheet.js";
@@ -58,15 +59,26 @@ export function termsOf(terms: Terms, columns: readonly Column[], today: string 
   });
 }
 
+/** A word about the days up to today, in an ask about other days: together they are nobody. Rows may still be put by date. */
+export function isElsewhen(ask: Ask, t: Known): boolean {
+  if (!t.now.length) return false;
+  if (ask.want === "change" && [ask.from, ask.to].some((e) => e && "span" in e)) return true;
+  return (t.figure && ask.by !== undefined && t.now.includes(ask.by)) || (ask.where ?? []).some((c) => !c.term && typeof c.field === "string" && t.now.includes(c.field));
+}
+
 /** The words of a question that are defined, the longest first, and the question without them. */
 export function termsIn(question: string, terms: readonly Known[], not: (word: string) => boolean, /** Names the ask keeps rows by. "Sales" can be a team. */ held: readonly string[] = []): { readonly said: readonly { readonly term: Known; readonly not: boolean }[]; readonly bare: string } {
   const words = [...question.matchAll(/[\p{L}\p{N}%'\u2019]+/gu)].map((m) => ({ at: m.index, end: m.index + m[0].length, stem: stem(m[0]), used: false }));
   const said: { term: Known; not: boolean }[] = [];
-  const names = terms.flatMap((term) => [term.name, ...term.also].map((n) => ({ term, stems: stems(n) }))).filter((n) => n.stems.length && !held.some((v) => stems(v).join(" ") === n.stems.join(" "))).sort((a, b) => b.stems.length - a.stems.length);
+  const names = terms.flatMap((term) => [term.name, ...term.also].map((n) => ({ term, stems: stems(n) }))).filter((n) => n.stems.length).sort((a, b) => b.stems.length - a.stems.length);
   for (const { term, stems: name } of names) {
+    // One of them is the team's name: the one that is written as it, or else the last. Any other is the word.
+    const value = held.find((v) => stems(v).join(" ") === name.join(" "));
+    const all = value === undefined ? [] : words.flatMap((_, i) => { const run = words.slice(i, i + name.length); return run.length === name.length && run.every((w, k) => !w.used && w.stem === name[k]) ? [{ i, text: question.slice(run[0]!.at, run.at(-1)!.end) }] : []; });
+    const kept = (all.filter((x) => x.text === value).at(-1) ?? all.at(-1))?.i;
     for (let i = 0; i + name.length <= words.length; i++) {
       const run = words.slice(i, i + name.length);
-      if (run.some((w, k) => w.used || w.stem !== name[k])) continue;
+      if (i === kept || run.some((w, k) => w.used || w.stem !== name[k])) continue;
       for (const w of run) w.used = true;
       const before = [words[i - 1], words[i - 2]].map((w) => w && question.slice(w.at, w.end).toLowerCase());
       if (!said.some((s) => s.term === term)) said.push({ term, not: !!before[0] && (not(before[0]) || (/^(the|for|from|any|all)$/.test(before[0]) && !!before[1] && not(before[1]))) });
