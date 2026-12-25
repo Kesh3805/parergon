@@ -10,9 +10,9 @@ import { besideOf, canStand, otherOf } from "./beside.js";
 import { stems } from "./words.js";
 import { editAsk, isEdit } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
-import { fieldsOf, metOf, type Ask, type Beside, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop, type Want } from "./ask.js";
+import { fieldsOf, metOf, TODAY, type Ask, type Beside, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop, type Want } from "./ask.js";
 import { gistOf, isNot, mentions, monthsIn, whensIn, type MentionOptions } from "./read.js";
-import { unlike, whenOf, worked } from "./run.js";
+import { nameAt, unlike, whenOf, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 import { figureLabel, lower, rowsIn, unitOf } from "./say.js";
 import { MOST_LINES, namesOf } from "./split.js";
@@ -46,7 +46,7 @@ export type AskProblem =
   /** The question names it, and the ask does not have it. */
   | { readonly code: "left-out"; readonly said: string; /** For several names of one field, over time: the field to draw a line for each of. */ readonly split?: string }
   /** The ask has a figure the question does not. */
-  | { readonly code: "added"; readonly figure: number }
+  | { readonly code: "added"; readonly figure: number; /** What the lengths that were said come to in that field. */ readonly lengths?: readonly number[]; readonly unit?: string }
   | { readonly code: "turned"; readonly said: string }
   /** The question has a defined word, and the ask does not use it. */
   | { readonly code: "term"; readonly said: string; readonly figure: boolean }
@@ -61,6 +61,7 @@ export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sh
 
 const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "rows"];
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
+const FINER: Readonly<Partial<Record<string, "month" | "day">>> = { year: "month", quarter: "month", month: "day", week: "day" };
 const GRAINS = ["day", "week", "month", "quarter", "year", "weekday"];
 /** What a length of time is divided by to say it in a longer unit. */
 const LONGER: Readonly<Record<string, readonly number[]>> = { ms: [1000, 60_000, 3_600_000], s: [60, 3600, 86_400], min: [60, 1440] };
@@ -121,6 +122,9 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
     const part = PART.test(called) && !isPart(read.ask, read.sheet);
     if (loose || other || part) read = { ...read, ask: plain };
   }
+  // "How many ratings" are the rows that have one, as COUNT(rating) is.
+  const held = question !== undefined && read.ask.how === "count" && read.ask.want !== "rows" ? read.sheet.columns.find((c) => c.key === read.ask.of && c.role === "measure") : undefined;
+  if (held && !read.ask.where?.some((c) => c.field === held.key) && held.stems.some((w) => stems(question!).includes(w) && !read.sheet.nouns.includes(w))) read = { ...read, ask: { ...read.ask, where: [...(read.ask.where ?? []), { field: held.key, not: [null] }] } };
   const problems: AskProblem[] = [];
   // Two dates divided, or euros less hours: sent back, and not told to the person as if they had asked for it.
   for (const f of [read.ask.of, ...(read.ask.where ?? []).map((c) => c.field)]) if (f !== undefined && typeof f !== "string") { const made = worked(f, read.sheet); if ("stop" in made) problems.push({ code: "no-figure", why: made }); }
@@ -231,6 +235,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   /** How much larger the field's own unit makes a figure than the one the ask was written in: 60 for minutes of a field in seconds. */
   let scale = 1;
   const calc = (x: unknown, at: string, depth = 0): Figure | undefined => {
+    if (x === TODAY && depth && sheet.today) return x;
     if (typeof x === "string") return field(x, at) ? x : undefined;
     if (isPlainObject(x) && Object.keys(x).length === 1 && Array.isArray(x["met"])) {
       const met = depth || at !== "of" ? [] : conditionsOf(x["met"], "of.met");
@@ -313,15 +318,23 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   // A part of the rows is their average, whatever word was used for it.
   const how = (isPlainObject(v["of"]) && "met" in v["of"] && !["median", "min", "max", "distinct"].includes(v["how"] as string) ? "avg" : v["how"] ?? "sum") as How;
   if (!HOWS.includes(how)) bad("how");
-  const of = v["of"] == null ? undefined : calc(v["of"], "of");
+  let of = v["of"] == null ? undefined : calc(v["of"], "of");
   const ofScale = scale;
   if (v["of"] == null && how !== "count" && want !== "rows" && want !== "change") bad("of");
   // Different markets for each market are always one.
   const by = v["by"] == null || (how === "distinct" && v["of"] === v["by"] && v["tally"] !== true) ? undefined : field(v["by"], "by") ? v["by"] : undefined;
   if (!by && (want === "rank" || want === "share" || want === "trend") && v["by"] == null) want === "share" ? problems.push({ code: "parts" }) : bad("by");
-  const grain = v["grain"] == null ? undefined : GRAINS.includes(v["grain"] as string) ? (v["grain"] as Ask["grain"]) : (bad("grain"), undefined);
+  let grain = v["grain"] == null ? undefined : GRAINS.includes(v["grain"] as string) ? (v["grain"] as Ask["grain"]) : (bad("grain"), undefined);
 
-  const where = conditionsOf(v["where"], "where");
+  let where = conditionsOf(v["where"], "where");
+  // Kept to those that were cancelled, all of them were cancelled. The condition belongs to the part.
+  const sure = (m: Condition, w: Condition) => m.field === w.field && typeof m.field === "string" && (JSON.stringify(m) === JSON.stringify(w) || (!!w.during && m.not?.length === 1 && m.not[0] === null));
+  const inner = metOf(of);
+  if (inner.length && inner.every((m) => where.some((w) => sure(m, w)))) {
+    const moved = where.filter((w) => inner.some((m) => sure(m, w)));
+    of = { met: moved };
+    where = where.filter((w) => !moved.includes(w));
+  }
   const having = (v["having"] == null ? [] : list(v["having"])).flatMap((h, i): Having[] => {
     const at = `having.${i}`;
     if (!isPlainObject(h) || !["value", "change", "percent", "count", "before"].includes(h["on"] as string)) return bad(at), [];
@@ -348,6 +361,10 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   if (from && to && "on" in from && "on" in to && from.on !== to.on) bad("to.on");
   if (grain && by && sheet.columns.find((c) => c.key === by)?.role !== "time" && sheet.columns.some((c) => c.role === "time") && !sheet.rows.some((r) => whenOf(r[by]))) problems.push({ code: "grain", by, date: sheet.columns.find((c) => c.role === "time")!.key, grain });
   if (grain === "weekday" && want === "trend") bad("want");
+  // Within October a figure for each month is one figure, and goes nowhere.
+  const stretch = want === "trend" ? where.find((c) => c.field === by && c.during)?.during : undefined;
+  const timeline = sheet.columns.find((c) => c.key === by);
+  while (stretch && timeline && grain && FINER[grain] && nameAt({ grain }, timeline, stretch.from) === nameAt({ grain }, timeline, stretch.to)) grain = FINER[grain];
   // From the web to the app is no way through time.
   const along = want === "trend" ? sheet.columns.find((c) => c.key === by) : undefined;
   if (along && along.role !== "time" && !sheet.rows.some((r) => whenOf(r[along.key]) || (typeof r[along.key] === "string" && monthOf(r[along.key] as string)))) bad("trend");
@@ -419,6 +436,12 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   };
 }
 
+const LENGTHS: Readonly<Record<string, number>> = { second: 1, sec: 1, minute: 60, min: 60, hour: 3600, hr: 3600, day: 86_400, week: 604_800 };
+const HELD_IN: Readonly<Record<string, number>> = { ms: 0.001, s: 1, min: 60, h: 3600, hours: 3600, days: 86_400 };
+/** Lengths of time that are said, in seconds: "an hour", "half a day", "2 weeks". */
+const lengthsIn = (text: string): number[] =>
+  [...text.matchAll(/\b(half an?|an?|one|\d+(?:\.\d+)?)[\s-]+(second|sec|minute|min|hour|hr|day|week)s?\b/gi)].map(([, n, unit]) => (/^half/i.test(n!) ? 0.5 : /^(an?|one)$/i.test(n!) ? 1 : Number(n)) * LENGTHS[unit!.toLowerCase()]!);
+
 /** Fields of which one value alone is kept, so there is nothing to tell apart. */
 const oneOf = (ask: Ask): string[] => (ask.where ?? []).flatMap((c) => (typeof c.field === "string" && c.is?.length === 1 ? [c.field] : []));
 const PART = /\b(percent(age)?|proportion|fraction|share)\b|%/i;
@@ -449,11 +472,14 @@ function faithful(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   if (/\b(un-?weighted|equal(ly)? weight(ed)?|(simple|plain) (average|mean)|(average|mean) of (the |each )?(\p{L}+ )?(rates?|ratios?|percentages?))\b/iu.test(question) && typeof ask.of === "object" && "over" in ask.of) problems.push({ code: "weighted" });
   // What stands in the answer on the page was said, or pressed.
   const spoken = [...said.numbers, ...(options.earlier ?? []).flatMap((q) => mentions(q, sheet, options).numbers), ...(options.last ? [options.last.top ?? 1, ...[...(options.last.where ?? []), ...(options.last.having ?? [])].flatMap((c) => LIMITS.flatMap((k) => (c[k] === undefined ? [] : [c[k]!])))] : [])];
-  const limits = (c: Condition | Having, unit: string | undefined) => LIMITS.flatMap((k) => (c[k] === undefined ? [] : [[c[k]!, timesOf(unit)] as const]));
+  // "More than an hour" is 60 on a field in minutes, and nothing else is.
+  const lengths = [question, ...(options.earlier ?? [])].flatMap(lengthsIn);
+  const inIt = (unit: string | undefined) => (unit && HELD_IN[unit] ? lengths.map((l) => Number((l / HELD_IN[unit]!).toPrecision(12))) : []);
+  const limits = (c: Condition | Having, unit: string | undefined) => LIMITS.flatMap((k) => (c[k] === undefined || inIt(unit).includes(Math.abs(c[k]!)) ? [] : [[c[k]!, timesOf(unit), unit] as const]));
   const limitsOf = (a: Ask | undefined) => (a?.having ?? []).flatMap((h) => limits(h, h.on === "count" || h.on === "percent" ? "%" : a!.how === "count" || a!.how === "distinct" ? "%" : unitOf(a!.of, sheet)));
   const numbers = [...conditions.flatMap((c) => limits(c, unitOf(c.field, sheet))), ...limitsOf(ask), ...limitsOf(ask.among)];
   // Nothing is no figure: "any refund" is more than 0. Cents of dollars, and a share of a percentage, are the figure said.
-  for (const [n, times] of numbers) if (n !== 0 && !spoken.some((x) => times.some((k) => Math.abs(Math.abs(n) - Math.abs(x) * k) < 1e-9 * Math.max(1, Math.abs(n))))) problems.push({ code: "added", figure: n });
+  for (const [n, times, unit] of numbers) if (n !== 0 && !spoken.some((x) => times.some((k) => Math.abs(Math.abs(n) - Math.abs(x) * k) < 1e-9 * Math.max(1, Math.abs(n))))) problems.push({ code: "added", figure: n, ...(inIt(unit).length ? { lengths: [...new Set(inIt(unit))], unit: unit! } : {}) });
   for (const top of [ask.top, ask.among?.top]) if (top !== undefined && top !== 1 && !spoken.includes(top)) problems.push({ code: "added", figure: top });
   const placed = ask.from !== undefined || ask.grain !== undefined || sheet.columns.some((c) => c.role === "time" && (ask.by === c.key || conditions.some((x) => x.field === c.key)));
   if (!placed) for (const when of whensIn(question, sheet, options.today)) problems.push({ code: "left-out", said: when });
@@ -500,6 +526,13 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
 
   // "Which day of the week" is one of seven, and not one of the year's.
   if (ask.by && sheet.columns.some((c) => c.key === ask.by && c.role === "time") && ask.grain !== "weekday" && /\b(days? of the week|weekdays?)\b/i.test(question)) doubts.push({ ask: `The question asks for a day of the week. Write "grain": "weekday" with "by": ${JSON.stringify(ask.by)}. ${again}` });
+
+  // "Monthly revenue by plan" is what "monthly_usd" holds, and no walk through the months.
+  const monthly = ask.want === "trend" && ask.grain === "month" && /\bmonthly\b/i.test(question) && !/\b(over time|trend|(per|by|each|every) month|month (by|over) month|develop|history|since|last|past)\b/i.test(question) ? fieldsOf(ask.of).find((f) => /month/i.test(f)) : undefined;
+  if (monthly) doubts.push({ ask: `"Monthly" is part of what ${JSON.stringify(monthly)} holds, and the question asks for nothing over time. Write ${ask.split ? `"want": "rank", "by": ${JSON.stringify(ask.split)}` : '"want": "value"'}, without "grain" and "split". ${again}` });
+  // "Per seat" is for one seat, and not for each number of seats.
+  const per = ask.of === undefined ? undefined : sheet.columns.find((c) => c.key === ask.by && c.role === "measure");
+  if (per && [...question.matchAll(/\bper (\p{L}+)/giu)].some((m) => stems(m[1]!).some((w) => per.stems.includes(w)))) doubts.push({ ask: `This gives a figure for each number of ${JSON.stringify(per.key)}. For one of them on average, write "want": "value" and "of": {"over": [${JSON.stringify(ask.of)}, ${JSON.stringify(per.key)}]}, without "by". ${again}` });
 
   // "What is the most expensive laptop?" is answered by a laptop, and "the highest price" by a price.
   const single = sheet.columns.find((c) => c.role === "id") ?? sheet.columns.find((c) => c.role === "name" && !c.more && new Set(sheet.rows.map((r) => r[c.key])).size === sheet.rows.length);
@@ -624,7 +657,7 @@ export function sayProblem(p: AskProblem): string {
     case "no-field": return `There is no field "${p.field}". The fields are ${p.fields.map((f) => `"${f}"`).join(", ")}.`;
     case "no-value": return `"${p.field}" never holds ${JSON.stringify(p.value)}. It holds ${p.values.map((x) => JSON.stringify(x)).join(", ")}.`;
     case "left-out": return `The question says "${p.said}", which the data has, and the ask does nothing with it.${p.split ? ` For a line for each that is named, add "split": ${JSON.stringify(p.split)}, and keep those that are named in "where".` : ""}`;
-    case "added": return `Nothing in the question says ${p.figure}.`;
+    case "added": return `Nothing in the question says ${p.figure}.${p.lengths ? ` The length it says is ${p.lengths.join(" or ")} in that field, which is in ${p.unit}.` : ""}`;
     case "term": return `"${p.said}" is a defined word. Put ${JSON.stringify(p.said)} in ${p.figure ? '"figure", and leave out "of", "how" and "called"' : `"terms", and leave out conditions that say the same. For the percentage of rows that are one, "of": {"met": [{"term": ${JSON.stringify(p.said)}}]}`}.`;
     case "no-term": return !p.terms.length ? `No words are defined here. Leave out "figure" and "terms", and write what is meant.` : `${JSON.stringify(p.said)} is not a defined word. These are: ${p.terms.map((t) => JSON.stringify(t)).join(", ")}.`;
     case "lacks": return `"${p.said}" is defined by ${p.fields.map((f) => `"${f}"`).join(" and ")}, which this data does not have, and no other field stands for it. Answer {"stop":"missing","what":${JSON.stringify(`what "${p.said}" is made of`)}}, or look up data that has it.`;
@@ -637,7 +670,7 @@ export function sayProblem(p: AskProblem): string {
 /** Why there is no figure, for a person to read. */
 export function sayStop(s: Stop): string {
   switch (s.stop) {
-    case "ambiguous": return `\u201c${s.about}\u201d can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
+    case "ambiguous": return `${s.about === "The question" ? s.about : `\u201c${s.about}\u201d`} can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
     case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
     case "too-many": return `There are more than ${s.most.toLocaleString("en-US")} of these (${s.field}), which is too many to compare. Narrow it down first.`;
     case "unused": return `I could not tell what ${s.said.map((w) => `\u201c${w}\u201d`).join(" and ")} means in this data, so there is no count of those.`;

@@ -82,7 +82,8 @@ These catch mistakes. They do not prove that a question was read as it was meant
 - **The question can be read in two ways.** It gives the readings and picks none.
 - **A word that says which rows to count means nothing here.** "How many overdue orders?" over rows with nothing about overdue is not answered with all of them. One button counts them all, under their own name.
 - **A row has no figure.** In a total, the row is named and the total is said to be unknown. An average, a median, a highest or a lowest is of the rows that have one, and the answer says how many do not. It is never taken as 0.
-- **A month is not over.** It is said on its own, and not compared as if it were whole. Pass `today` for this.
+- **A row has no date.** A customer who never cancelled is not in "cancelled this year". The answer says how many rows have no date.
+- **A month is not over.** It is said on its own, and not compared as if it were whole. Pass `today` for this. "How old" and "how long has it been open" need it as well.
 
 ## Rows that stay in your database
 
@@ -137,7 +138,7 @@ What to know before you use it:
 - **Nothing a model or a browser writes becomes SQL.** Tables and columns are the ones you declare, and every value is a parameter. What you write in `sql` and `from` goes in as it is.
 - **Use a connection that can only read, with a time limit.** A question may be about every row of the table.
 - **Totals can tell on people.** Somebody who may see the average pay of a team, and of the team without one person, knows what that person earns. If that matters, give `openTable` a view that is already grouped.
-- **It refuses** lists of single rows, medians, lengths of time, a question inside a question, how many different ones there were in a week or a quarter, and comparing more than 5,000 groups. It says so in a sentence.
+- **It refuses** lists of single rows, medians, a question inside a question, how many different ones there were in a week or a quarter, and comparing more than 5,000 groups. It says so in a sentence.
 - **It is no metrics layer.** One table or view at a time, and [your own words](#your-own-words) are made of its columns. If your team keeps its definitions in dbt or Cube, open a view made from those.
 
 We compare its answers with those of the rows themselves on random questions over random tables: 100,000 the last time we ran it at length, three quarters of them on SQLite, and all agreed. Every test run does some more.
@@ -157,7 +158,7 @@ const turn = await talk.ask("Which market sold the most last month?");
 
 ## What it costs
 
-`@parergon/react/ask` adds about 43 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
+`@parergon/react/ask` adds about 45 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
 
 ## What it cannot do
 

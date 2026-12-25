@@ -430,6 +430,61 @@ describe("everyday questions about other things than orders", () => {
     expect(c.ok && c.doubts.join()).toContain('"by": "ticket", "order": "desc", "top": 1');
     expect(check("What is the highest price?", { want: "value", how: "max", of: "price" })).toMatchObject({ ok: true, doubts: [] });
   });
+  it("what has no day has not come yet, and is in no month", async () => {
+    const source = await open();
+    const during = { from: "2026-10-01", to: "2026-10-31" };
+    for (const [ask, said] of [
+      [{ want: "value", how: "count", where: [{ field: "closed_on", during }] }, "1 ticket (Oct 2026). 2 others have no closed on, and are not in this."],
+      [{ want: "value", of: { met: [{ field: "closed_on", during }] } }, "Share of tickets where closed on is in Oct 2026: 25%."],
+      // Kept to those that were closed then, all of them would be.
+      [{ want: "value", of: { met: [{ field: "closed_on", not: [null] }] }, where: [{ field: "closed_on", during }] }, "Share of tickets where closed on is in Oct 2026: 25%."],
+    ] as const) {
+      expect(words(answer(ask))).toBe(said);
+      const b = await source.answer("", { over: "/tickets", ...ask });
+      expect("text" in b && b.text).toBe(said);
+    }
+  });
+  it("how long it took, and how long it has been open, over rows and over a database", async () => {
+    const source = await open();
+    const age = { minus: ["today", "opened_on"] };
+    for (const [ask, said] of [
+      [{ want: "value", how: "avg", of: { minus: ["closed_on", "opened_on"] } }, "Average closed on less opened on: 15 days. 2 of the 4 tickets have no figure, and are not in this."],
+      [{ want: "value", how: "avg", of: age, where: [{ field: "closed_on", is: [null] }] }, "Average time since opened on (no closed on): 39.5 days."],
+      [{ want: "value", how: "count", where: [{ field: "closed_on", is: [null] }, { field: age, above: 30 * 86_400 }] }, "1 ticket (no closed on, time since opened on over 30 days)."],
+    ] as const) {
+      expect(words(answer(ask))).toBe(said);
+      const b = await source.answer("", { over: "/tickets", ...ask });
+      expect("text" in b && b.text).toBe(said);
+    }
+    const q = "Which tickets have been open for more than a month, or 30 days?";
+    expect(checkAsk({ over: "/tickets", want: "rows", where: [{ field: age, above: 2_592_000 }] }, sheetsOf({ tickets: rows }, { today }), q, { today }).ok).toBe(true);
+    // Nobody said what day it is.
+    expect(checkAsk({ over: "/tickets", want: "rows", where: [{ field: age, above: 2_592_000 }] }, sheetsOf({ tickets: rows }), q).ok).toBe(false);
+  });
+  it("an hour is 60 on a field in minutes", () => {
+    const measures = { minutes: { unit: "min" } };
+    const at = (q: string, above: number) => checkAsk({ over: "/tickets", want: "value", how: "count", where: [{ field: "minutes", above }] }, sheetsOf({ tickets: rows }, { measures }), q, { today });
+    expect(at("How many tickets took more than an hour?", 60).ok).toBe(true);
+    expect(at("How many tickets took more than half an hour?", 30).ok).toBe(true);
+    const c = at("How many tickets took more than an hour?", 45);
+    expect(!c.ok && c.problems.map(sayProblem).join()).toContain("The length it says is 60 in that field, which is in min.");
+  });
+  it("how many ratings are the rows that have one", () => {
+    const c = check("How many ratings are there?", { want: "value", how: "count", of: "rating" });
+    expect(c.ok && c.ask.where).toEqual([{ field: "rating", not: [null] }]);
+  });
+  it("one month over time goes by its days", () => {
+    const c = check("Show October over time", { want: "trend", how: "count", by: "opened_on", grain: "month", where: [{ field: "opened_on", during: { from: "2026-10-01", to: "2026-10-31" } }] });
+    expect(c.ok && c.ask.grain).toBe("day");
+  });
+  it("monthly may be part of a name, and per seat is for one seat", () => {
+    const plans = [{ id: 1, since: "2026-01-02", plan: "A", seats: 2, monthly_usd: 10 }, { id: 2, since: "2026-02-02", plan: "B", seats: 5, monthly_usd: 40 }];
+    const doubts = (q: string, ask: object) => { const c = checkAsk({ over: "/plans", ...ask }, sheetsOf({ plans }), q, { today }); return c.ok ? c.doubts.join() : "refused"; };
+    const trend = { want: "trend", how: "sum", of: "monthly_usd", by: "since", grain: "month", split: "plan" };
+    expect(doubts("Monthly revenue by plan", trend)).toContain('"want": "rank", "by": "plan"');
+    expect(doubts("Monthly revenue by plan over time", trend)).toBe("");
+    expect(doubts("Revenue per seat", { want: "rank", how: "sum", of: "monthly_usd", by: "seats" })).toContain('{"over": ["monthly_usd", "seats"]}');
+  });
   it("a share with nothing to share out is told how to ask for a percentage", () => {
     const c = check("What share of A's tickets took under 15 minutes?", { want: "share", how: "count", where: [{ field: "team", is: ["A"] }, { field: "minutes", atMost: 15 }] });
     expect(!c.ok && c.problems.map(sayProblem).join()).toContain('"of": {"met": [the conditions that make a row count]}');

@@ -598,7 +598,7 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 
 **Names are compared as text without the room round them**, as they are in rows. An index on a plain name column is then not used for a condition on it. Conditions on days and `only` do use theirs. The right answer comes first.
 
-**Not covered.** Single rows, medians, lengths of time, a question inside a question, and other databases. What someone can work out from the difference between two totals is for the app to prevent, and the docs say so.
+**Not covered.** Single rows, medians, lengths of time (added later: ADR-063), a question inside a question, and other databases. What someone can work out from the difference between two totals is for the app to prevent, and the docs say so.
 
 ## ADR-061 — An app's own words mean what it says · Accepted (26 Dec 2026)
 
@@ -650,6 +650,10 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 **Decision.**
 
 - **An average is of the rows that have a figure.** One row without a rating made "average rating" unknown, the most common fault in 29 questions about tickets, customers and equipment. An average, a median, a highest and a lowest now leave such rows out and say how many: "120 of the 161 tickets have no rating, and are not in this." A total still is not known when a part of it is missing, as a total that is short is wrong and an average of what there is has a plain meaning.
+- **What has no date is in no stretch of time.** A customer who never cancelled made "how many cancelled this year" unknown, and was left out of "what percentage cancelled this year". Such a row does not match, and the answer says how many there are.
+- **Lengths of time work over a database, and count until today.** `{"minus": ["closed_on", "opened_on"]}` was refused there. `{"minus": ["today", "opened_on"]}` is how old something is, to the day. A time without a zone is read as it is written: it used to take the zone of the machine.
+- **"An hour" is 60 on a field in minutes.** No digit stood in the question, so the limit was taken for an invented one and refused.
+- **Stock counted twice in a day is not twice the stock.** Over a database the check for this compared days. It compares the moment, as rows do.
 - **The share of one thing is of everything there is.** "What share comes from the app" was kept to the app's rows, and came to 100%. A condition on the field that is shared out now says whose share is shown.
 - **A stretch that has only begun does not quietly win.** The worst month was the one that was a day old. It is still named, with how far it goes, and so is the lowest that counts in full.
 - **A quarter with no year is the last one there was**, as a month is.

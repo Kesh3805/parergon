@@ -204,6 +204,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each
   }).join("");
   const per = typeof ask.of === "string" && !counting && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? sheet.columns.find((c) => c.key === ask.of)?.once : undefined;
   const once = per ? ` ${figureLabel(ask.of, sheet)} stands on each row of ${an(lower(figureLabel(per, sheet).replace(/ (id|no|number|code|ref)$/i, "")))}, and is counted once for each.` : "";
+  const undated = found.undated ? ` ${formatNumber(found.undated.rows)} ${found.undated.rows === 1 ? "other has" : "others have"} no ${found.undated.field ? lower(figureLabel(found.undated.field, sheet)) : "date"}, and ${found.undated.rows === 1 ? "is" : "are"} not in this.` : "";
   const nameless = found.nameless ? ` ${found.nameless === 1 ? "One row has" : `${formatNumber(found.nameless)} rows have`} no ${lower(figureLabel(ask.by, sheet))}${found.value != null && ask.how === "sum" && !ask.having?.length ? (ask.tally === "average" ? ", and that is not in this" : ", and that is in the total only") : ""}.` : "";
   const unplaced = found.unplaced ? ` ${found.unplaced.rows === 1 ? "One row that is counted has" : `${formatNumber(found.unplaced.rows)} rows that are counted have`} no ${lower(figureLabel(found.unplaced.field, sheet))}.` : "";
   const baseless = found.baseless ? ` ${listed(found.baseless.map((n) => formatPoint(n)))} started at nothing or below, so no percentage can be given.` : "";
@@ -211,7 +212,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each
   const tiedWith = found.tied ? ` ${listed(found.tied.map((n) => formatPoint(n)))} ${found.tied.length === 1 ? "has" : "have"} the same.` : "";
   const own = [...new Set(fieldsOf(ask.of))];
   const less = found.without ? ` ${formatNumber(found.without.rows)} of the ${formatNumber(found.without.of)} ${rows} ${found.without.rows === 1 ? "has" : "have"} no ${own.length === 1 ? lower(figureLabel(own[0], sheet)) : "figure"}, and ${found.without.rows === 1 ? "is" : "are"} not in this.` : "";
-  const endAfter = (cut: string) => (s: string) => `${s}${tiedWith}${cut}${less}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
+  const endAfter = (cut: string) => (s: string) => `${s}${tiedWith}${cut}${less}${gaps}${once}${undated}${unplaced}${nameless}${baseless}${partial}${scope0}`;
   const end = endAfter(cut);
   /** With a figure missing, the highest is only the highest of those there are. */
   const of = found.unknown.length ? "Of what is known, " : "";

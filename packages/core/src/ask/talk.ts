@@ -65,7 +65,7 @@ const parse = (v: unknown): unknown => {
 export const stopIn = (v: unknown): Stop | undefined => {
   const s = v as { stop?: unknown; what?: unknown; about?: unknown; readings?: unknown } | undefined;
   if (s?.stop === "missing") return { stop: "missing", what: typeof s.what === "string" ? s.what.replace(/\s*\([^)]*\)\s*$/, "").replace(/\.$/, "") : "what was asked" };
-  if (s?.stop === "ambiguous") return { stop: "ambiguous", about: typeof s.about === "string" ? s.about : "The question", readings: Array.isArray(s.readings) ? s.readings.filter((x): x is string => typeof x === "string") : [] };
+  if (s?.stop === "ambiguous") return { stop: "ambiguous", about: [s.about].flat().filter((x) => typeof x === "string").join(", ") || "The question", readings: Array.isArray(s.readings) ? s.readings.filter((x): x is string => typeof x === "string") : [] };
   return undefined;
 };
 

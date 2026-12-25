@@ -30,6 +30,8 @@ export type Calc = { readonly minus: readonly [Figure, Figure] } | { readonly pl
 /** The conditions of a figure that says which part of the rows meets them. */
 export const metOf = (f: Figure | undefined): readonly Condition[] => (typeof f === "object" && "met" in f ? f.met : []);
 /** Every field a figure is made of. */
+/** The day it is, where a date is subtracted: how old, how long open. A field of that name comes first. */
+export const TODAY = "today";
 export const fieldsOf = (f: Figure | undefined): string[] =>
   f === undefined ? [] : typeof f === "string" ? [f] : "met" in f ? f.met.flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]) : (Object.values(f)[0] as readonly [Figure, Figure]).flatMap(fieldsOf);
 

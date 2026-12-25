@@ -7,7 +7,7 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
 
 { "over": path of the list, exactly as given,
   "want": "value" one figure | "rank" a figure for each thing | "change" two ends compared | "share" parts of a total | "trend" a figure for each date | "rows" the rows themselves,
-  "of": the field with the figure, or one worked out from two: {"minus":[a,b]}, {"plus":[a,b]}, {"times":[a,b]}, {"over":[a,b]}. a and b are fields, or another of these. Two time fields can be subtracted: a length of time. {"met":[conditions, as in "where"]} is the percentage of the rows that meet them, as in "what percentage of orders came late": "where" then says of which rows, and "by" gives a percentage for each. Leave out to count rows,
+  "of": the field with the figure, or one worked out from two: {"minus":[a,b]}, {"plus":[a,b]}, {"times":[a,b]}, {"over":[a,b]}. a and b are fields, or another of these. Two time fields can be subtracted: a length of time, in seconds. "today" stands there for the day it is, as in how old something is or how long it has been open: {"minus":["today","opened_on"]}. {"met":[conditions, as in "where"]} is the percentage of the rows that meet them, as in "what percentage of orders came late": "where" then says of which rows, and "by" gives a percentage for each. Leave out to count rows,
   "called": a short name for the figure in the words of the question, such as "downtime", "net sales", "open tickets". No numbers, no dates, no names of things,
   "how": "sum" | "avg" | "median" | "min" | "max" | "count" rows | "distinct" different values of "of",
   "by": field: one figure for each of its values. Needed for rank, share and trend,

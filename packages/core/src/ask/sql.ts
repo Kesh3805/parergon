@@ -6,10 +6,10 @@
  * value is a parameter. Who may see which rows is the app's to say, in `only`, with each question.
  */
 import { humanize } from "../catalog/format.js";
-import { fieldsOf, metOf, type Ask, type Condition, type End, type Figure, type Stop } from "./ask.js";
+import { fieldsOf, metOf, TODAY, type Ask, type Condition, type End, type Figure, type Stop } from "./ask.js";
 import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
-import { isShareOf, nameAt, ONE_OF, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
+import { datedBy, isShareOf, nameAt, ONE_OF, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
 import { otherOf, sayChoice } from "./beside.js";
 import type { Step } from "./steps.js";
@@ -144,6 +144,8 @@ function writer(table: Table, dialect: Dialect, only: Only | "all") {
   /** Worked-out figures keep fifteen digits, as they do in rows: 0.1 + 0.2 is 0.3, and not above it. */
   const clean = (p: Piece): Piece => (pg ? sql`((${p})::float8)::numeric` : sql`CAST(printf('%.15g', ${p}) AS REAL)`);
   const day = (key: string): Piece => (pg ? sql`to_char(${place(key)}, 'YYYY-MM-DD')` : sql`substr(${place(key)}, 1, 10)`);
+  /** With its clock: stock counted in the morning and again at night is not twice the stock. */
+  const moment = (key: string): Piece => (pg ? sql`(${place(key)})::text` : place(key));
   // Half-open, so a day with a clock is in it to its last second.
   const during = (key: string, { from, to }: Span): Piece => {
     const at = place(key);
@@ -151,21 +153,31 @@ function writer(table: Table, dialect: Dialect, only: Only | "all") {
     const parts = [...(from > "0001-01-01" ? [sql`${at} >= ${from}${end}`] : []), ...(to < "9999-12-31" ? [sql`${at} < ${addDays(to, 1)}${end}`] : [])];
     return parts.length ? sql`(${join(parts, " AND ")})` : sql`(${at} IS NOT NULL)`;
   };
+  const dated = (f: Figure): boolean => typeof f === "string" && (own(table, f)?.is === "date" || (f === TODAY && !own(table, f)));
+  /** Seconds from one time to another. From a day to a moment is not known to the hour, and until today is to the day. */
+  const length = (a: string, b: string, today: string | undefined): Piece => {
+    const now = [a, b].some((f) => f === TODAY && !own(table, f));
+    const at = (f: string): Piece => (f === TODAY && !own(table, f) ? (pg ? sql`${today ?? null}::date` : sql`${today ?? null}`) : now ? (pg ? sql`${place(f)}::date` : sql`substr(${place(f)}, 1, 10)`) : place(f));
+    const [x, y] = [at(a), at(b)];
+    if (pg) return now ? sql`((${x} - ${y}) * 86400)::numeric` : sql`(CASE WHEN (pg_typeof(${x}) = 'date'::regtype) = (pg_typeof(${y}) = 'date'::regtype) THEN (EXTRACT(EPOCH FROM ${x}) - EXTRACT(EPOCH FROM ${y}))::numeric END)`;
+    return sql`(CASE WHEN (length(${x}) > 10) = (length(${y}) > 10) THEN ROUND((julianday(${x}) - julianday(${y})) * 86400.0, 3) END)`;
+  };
   /** A figure of one row. Nothing when a part of it is not there, or it would be divided by nothing. */
-  const figure = (of: Figure, sheet: Pick<Sheet, "columns">): Piece => {
+  const figure = (of: Figure, sheet: Pick<Sheet, "columns" | "today">): Piece => {
     if (typeof of === "string") return number(place(of));
     if ("met" in of) {
-      const all = sql`(${join(of.met.map((c) => meets(c, sheet)), " AND ")})`;
+      const all = sql`(${join(of.met.map((c) => (c.during ? sql`(${place(c.field as string)} IS NOT NULL AND ${meets(c, sheet)})` : meets(c, sheet))), " AND ")})`;
       return sql`(CASE WHEN ${all} THEN 1 WHEN NOT ${all} THEN 0 END)`;
     }
     const [op, [a, b]] = Object.entries(of)[0] as [string, [Figure, Figure]];
+    if (op === "minus" && [a, b].every((f) => dated(f))) return length(a as string, b as string, sheet.today);
     const [x, y] = [figure(a, sheet), figure(b, sheet)];
     const share = (f: Figure) => typeof f === "string" && sheet.columns.find((c) => c.key === f)?.unit === "%";
     const made = op === "over" ? sql`(${raw(pg ? "" : "1.0 * ")}${x} / NULLIF(${y}, 0))` : op === "times" ? sql`(${x} * ${y}${raw(share(a) ? " * 0.01" : "")}${raw(share(b) ? " * 0.01" : "")})` : sql`(${x} ${raw(op === "minus" ? "-" : "+")} ${y})`;
     return pg ? clean(made) : sql`(CASE WHEN ${made} IS NOT NULL THEN ${clean(made)} END)`;
   };
   /** Whether a row meets it. Null when the row does not hold what it needs. */
-  const meets = (c: Condition, sheet: Pick<Sheet, "columns">): Piece => {
+  const meets = (c: Condition, sheet: Pick<Sheet, "columns" | "today">): Piece => {
     const key = c.field as string;
     if (c.is || c.not) {
       const all = (c.is ?? c.not)!;
@@ -205,7 +217,7 @@ function writer(table: Table, dialect: Dialect, only: Only | "all") {
     });
     return sql`FROM (SELECT ${columns.length ? join(columns, ", ") : raw("1 AS prg_1")} FROM ${allowed.length ? sql`(SELECT * FROM ${whole} WHERE ${join(allowed, " AND ")})` : whole} t) t`;
   };
-  return { pg, place, day, during, figure, meets, rows, write: (p: Piece) => written(p, dialect) };
+  return { pg, place, day, moment, during, figure, meets, rows, write: (p: Piece) => written(p, dialect) };
 }
 
 const ROLE = { name: "name", id: "id", figure: "measure", date: "time", flag: "flag", currency: "unit" } as const;
@@ -238,14 +250,13 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
   const calcs = [ask.of, ...[...metOf(ask.of), ...(ask.where ?? [])].map((c) => c.field)].filter((f): f is Exclude<Figure, string> => f !== undefined && typeof f !== "string");
   let made: Column | undefined;
   for (const f of calcs) {
-    if (!metOf(f).length && fieldsOf(f).some((k) => own(table, k)?.is === "date")) return refuse("a length of time");
     const x = worked(f, sheet);
     if ("stop" in x) return x;
     if (f === ask.of) made = x.sheet.columns.at(-1)!;
   }
   const column = (key: string | undefined) => sheet.columns.find((c) => c.key === key);
   const asked = [...fieldsOf(ask.of), ask.by, ...(ask.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[ask.from, ask.to].flatMap((e) => (e ? ("key" in e ? [e.key] : e.on ? [e.on] : []) : []))];
-  for (const key of asked) if (key !== undefined && !own(table, key)) return { stop: "missing", what: key };
+  for (const key of asked) if (key !== undefined && key !== TODAY && !own(table, key)) return { stop: "missing", what: key };
 
   const odd = unlike(ask, sheet);
   if (odd) return odd;
@@ -272,8 +283,9 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
   const every = conditions.length ? join(conditions, " AND ") : YES;
   // Said once more where an index can use it: these leave out only rows that surely do not match.
   const early = kept.flatMap((c) => (typeof c.field !== "string" ? [] : c.is && !c.is.includes(null) ? [w.meets(c, sheet)] : c.during ? [sql`(${w.during(c.field, c.during)} OR ${w.place(c.field)} IS NULL)`] : []));
-  const used = [...new Set([...asked, time?.key, codes?.key, ...(measure && own(table, measure.key) ? [measure.key] : [])])].filter((k): k is string => k !== undefined);
+  const used = [...new Set([...asked.filter((k) => k !== TODAY || own(table, TODAY)), time?.key, codes?.key, ...(measure && own(table, measure.key) ? [measure.key] : [])])].filter((k): k is string => k !== undefined);
   const left = (ask.where ?? []).find((c) => c.not && !c.not.includes(null));
+  const dated = datedBy(ask.where);
   const level = ask.how === "sum" && measure?.adds === "level" && !!time;
   const sides = ends.map((e, i): readonly (readonly [string, Piece])[] => {
     const inIt = e && "span" in e ? sql`prg_m AND ${w.during(time!.key, e.span)}` : raw("prg_m");
@@ -285,13 +297,14 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
       [`n${i}`, sql`COUNT(${when(raw("1"))})`],
       ...of.map((p, x) => [`v${i}${x}`, sql`${raw(put)}${when(p)})`] as const),
       ...(figures.length ? [[`k${i}`, sql`COUNT(${when(ratio ? sql`${figures[0]!} + ${figures[1]!}` : figures[0]!)})`] as const] : []),
-      ...(level ? [[`a${i}`, sql`MIN(${when(w.day(time!.key))})`] as const, [`z${i}`, sql`MAX(${when(w.day(time!.key))})`] as const, [`d${i}`, sql`COUNT(${when(w.day(time!.key))})`] as const] : []),
+      ...(level ? [[`a${i}`, sql`MIN(${when(w.moment(time!.key))})`] as const, [`z${i}`, sql`MAX(${when(w.moment(time!.key))})`] as const, [`d${i}`, sql`COUNT(${when(w.moment(time!.key))})`] as const] : []),
     ];
   });
   const money = codes && measure && !counting && !metOf(ask.of).length;
   const shown = [
     ...sides.flat(),
     ["u", sql`COUNT(CASE WHEN prg_m IS NULL THEN 1 END)`] as const,
+    ...(dated.length ? [["y", sql`COUNT(CASE WHEN prg_m IS NULL AND (${join(dated.map((k) => sql`${w.place(k)} IS NULL`), " OR ")}) THEN 1 END)`] as const] : []),
     ...(left ? [["o", sql`COUNT(CASE WHEN prg_m AND ${w.place(left.field as string)} IS NULL THEN 1 END)`] as const] : []),
     ...(money ? [["ca", sql`MIN(CASE WHEN prg_m THEN ${w.place(codes.key)} END)`] as const, ["cz", sql`MAX(CASE WHEN prg_m THEN ${w.place(codes.key)} END)`] as const] : []),
   ];
@@ -361,7 +374,9 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
       const at = groups.get(String(name));
       if (at) at.rows.push(line); else groups.set(String(name), { name, rows: [line] });
     }
-    const unsure = numeric(total["u"]);
+    // What has no day is in no stretch of time.
+    const undated = numeric(total["y"]);
+    const unsure = numeric(total["u"]) - undated;
     const missing = numeric(total["o"]);
     const limit = (ask.where ?? []).find((c) => c.during && c.field === time?.key)?.during;
     const r = settle(taken, {
@@ -370,6 +385,7 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
       unsure: unsure ? [`${unsure.toLocaleString("en-US")} ${unsure === 1 ? "row" : "rows"}`] : [],
       rows: [], nameless, mixed, measure, ratio: !!ratio, timed: daily && by!.key === time?.key,
       short: (spans) => (time && (ask.how === "sum" || ask.how === "count" || ask.want === "trend") ? shortOf(days, sheet.today, spans, limit) : []),
+      ...(undated ? { undated: { ...(dated.length === 1 ? { field: dated[0]! } : {}), rows: undated } } : {}),
       ...(missing ? { unplaced: { field: left!.field as string, rows: missing } } : {}),
       ...(unit ? { unit } : {}),
       least: figureIn(lines[0]?.["least"]),

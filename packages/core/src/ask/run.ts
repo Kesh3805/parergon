@@ -2,7 +2,7 @@
  * Works out an ask over a sheet. The order is fixed: rows that match, then groups, then figures, then conditions on
  * figures, then order, then the first few. What is not known is never taken as 0, and is named.
  */
-import { metOf, type Ask, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop } from "./ask.js";
+import { metOf, TODAY, type Ask, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop } from "./ask.js";
 import { figure, isAbsent as absent, isAbsent, type Column, type Row, type Sheet } from "./sheet.js";
 import { around, daysIn, fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
@@ -34,6 +34,8 @@ export interface Found {
   readonly mixed?: true;
   /** Rows that do not say whether they are what was left out, and are counted: "not Spain", and no country. */
   readonly unplaced?: { readonly field: string; readonly rows: number };
+  /** Rows with no date where a stretch of time was asked for: not in it, and not counted. */
+  readonly undated?: { readonly field?: string; readonly rows: number };
   /** Rows that hold nothing to group them by, and are in none of the items. */
   readonly nameless?: number;
   /** Left out of an order by percent, as they started at nothing or below it. */
@@ -85,6 +87,8 @@ function meets(row: Row, c: Condition & { readonly field: string }, measured: bo
   if (c.is) return isAbsent(v) ? c.is.some(isAbsent) : c.is.some((x) => same(v, x));
   if (c.not) return isAbsent(v) ? !c.not.some(isAbsent) : !c.not.some((x) => same(v, x));
   if (c.during ?? c.outside) {
+    // What has no day has not come yet, and is in no stretch of time.
+    if (c.during && isAbsent(v)) return false;
     const at = whenOf(v);
     if (at) return c.during ? inside(at, c.during) : !inside(at, c.outside!);
     // A month with no year is that month, when the span is one.
@@ -161,10 +165,15 @@ const partsOf = (of: Exclude<Calc, { readonly met: unknown }>): readonly [Op, Fi
   return [op, a, b];
 };
 
+const NOW: Column = { key: TODAY, label: "Today", stems: [], role: "time" };
 /** A sheet with the worked-out figure as one more column, or why the two do not go together. */
 export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; parts: readonly [string, string] } | Stop {
   let sheet = from;
   const keyOf = (f: Figure): string | Stop => {
+    if (f === TODAY && sheet.today && !sheet.columns.some((c) => c.key === TODAY)) {
+      const day = sheet.today;
+      sheet = { ...sheet, rows: sheet.rows.map((r) => ({ ...r, [TODAY]: day })), columns: [...sheet.columns, NOW] };
+    }
     if (typeof f === "string") return f;
     const made = worked(f, sheet);
     if ("stop" in made) return made;
@@ -209,19 +218,26 @@ export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; part
   const scale = op === "times" ? (a.unit === "%" ? 0.01 : 1) * (b.unit === "%" ? 0.01 : 1) : 1;
   const unit = dates ? "s" : op === "minus" || op === "plus" ? said : op === "times" ? (share(a) ? b.unit : share(b) ? a.unit : (a.unit ?? b.unit)) : alike ? "ratio" : b.unit === undefined ? a.unit : undefined;
   const clock = (v: unknown) => typeof v === "number" || (typeof v === "string" && /\d[T ]\d\d:/.test(v));
-  const seconds = (v: unknown) => (typeof v === "number" ? (v > 1e11 ? v / 1000 : v) : typeof v !== "string" ? undefined : clock(v) ? Date.parse(v) / 1000 : ((d) => (d?.grain === "day" ? Date.parse(d.from) / 1000 : undefined))(timeOf(v)));
+  // A time that says no zone is read as it is written, and not in the zone of whoever runs this.
+  const seconds = (v: unknown) => (typeof v === "number" ? (v > 1e11 ? v / 1000 : v) : typeof v !== "string" ? undefined : clock(v) ? Date.parse(/^\d{4}-\d\d-\d\d[T ][\d:.]+$/.test(v) ? `${v.replace(" ", "T")}Z` : v) / 1000 : ((d) => (d?.grain === "day" ? Date.parse(d.from) / 1000 : undefined))(timeOf(v)));
+  // Until today is to the day, whatever clock the other one has.
+  const now = a === NOW || b === NOW;
+  const dayOf = (v: unknown) => { const s = seconds(typeof v === "string" && /^\d{4}-\d\d-\d\d[T ]/.test(v) ? v.slice(0, 10) : v); return s === undefined ? undefined : Math.floor(s / 86_400) * 86_400; };
   const rows = sheet.rows.map((r) => {
     // From a day to a day is a number of days. From a day to a moment is not known to the hour.
-    const [m, n] = dates ? (clock(r[x]) === clock(r[y]) ? [seconds(r[x]), seconds(r[y])] : [undefined, undefined]) : [figure(r[x]), figure(r[y])];
+    const [m, n] = dates && now ? [dayOf(r[x]), dayOf(r[y])] : dates ? (clock(r[x]) === clock(r[y]) ? [seconds(r[x]), seconds(r[y])] : [undefined, undefined]) : [figure(r[x]), figure(r[y])];
     const v = m === undefined || n === undefined || Number.isNaN(m) || Number.isNaN(n) ? null : op === "minus" ? m - n : op === "plus" ? m + n : op === "times" ? m * n * scale : n === 0 ? null : m / n;
     return { ...r, [key]: v === null ? null : clean(v) };
   });
   // An order's total less a line's own figure is a figure of neither.
   if (op !== "over" && a.once !== b.once) return { stop: "no-sum", field: (a.once ? a : b).key, why: "repeated", per: (a.once ?? b.once)! };
   const adds = op === "over" ? "rate" : op === "times" ? "sum" : a.adds === "rate" && b.adds === "rate" ? "rate" : a.adds === "level" || b.adds === "level" ? "level" : "sum";
-  const label = op === "over" ? `${a.label} per ${b.label.toLowerCase()}` : op === "times" ? `${a.label} \u00d7 ${b.label.toLowerCase()}` : op === "minus" ? `${a.label} less ${b.label.toLowerCase()}` : `${a.label} and ${b.label.toLowerCase()}`;
+  const label = op === "over" ? `${a.label} per ${b.label.toLowerCase()}` : op === "times" ? `${a.label} \u00d7 ${b.label.toLowerCase()}` : op === "minus" && now ? (x === TODAY ? `Time since ${b.label.toLowerCase()}` : `Time until ${a.label.toLowerCase()}`) : op === "minus" ? `${a.label} less ${b.label.toLowerCase()}` : `${a.label} and ${b.label.toLowerCase()}`;
   return { key, parts: [x, y], sheet: { ...sheet, rows, columns: [...sheet.columns, { key, label, stems: [], role: "measure", adds, ...(a.once && a.once === b.once ? { once: a.once } : {}), ...(unit ? { unit } : {}) }] } };
 }
+
+/** The dates that rows are kept by. */
+export const datedBy = (where: readonly Condition[] | undefined): string[] => [...new Set((where ?? []).flatMap((c) => (c.during && typeof c.field === "string" ? [c.field] : [])))];
 
 /** "The share of the app" is of everything there is. Kept to its own rows, it would be all of them. */
 export const isShareOf = (ask: { readonly want: Ask["want"]; readonly by?: string }, c: Condition): boolean => ask.want === "share" && ask.by !== undefined && c.field === ask.by && !!c.is;
@@ -269,18 +285,22 @@ export function run(asked: Ask, from: Sheet): Result {
   const odd = unlike(ask, sheet);
   if (odd) return no(odd);
   const unsure: number[] = [];
+  let undatedRows = 0;
+  const dated = datedBy(ask.where);
   const measures = new Set(sheet.columns.filter((c) => c.role === "measure" || c.role === "time").map((c) => c.key));
   let picked = sheet.rows.flatMap((row, i) => {
     if (kin && !kin.has(i)) return [];
-    let sure = true;
+    let [sure, undated] = [true, false];
     for (const c of ask.where ?? []) {
       // Those that were found first are what there is, and not a part of it.
       if (isShareOf(ask, c) && asked.where?.some((w) => w.is === c.is)) continue;
+      if (c.during && absent(row[c.field], measures.has(c.field))) { undated = true; continue; }
       const m = meets(row, c, measures.has(c.field));
       if (m === false) return [];
       if (m === undefined) sure = false;
     }
     if (ask.only && ask.by && !ask.only.some((x) => same(row[ask.by!], x))) return [];
+    if (undated) { undatedRows++; return []; }
     if (!sure) {
       unsure.push(i);
       return [];
@@ -288,7 +308,7 @@ export function run(asked: Ask, from: Sheet): Result {
     return [i];
   });
   const out = (ask.where ?? []).flatMap((c) => { const n = c.not && !c.not.some((x) => isAbsent(x)) ? picked.filter((i) => absent(sheet.rows[i]![c.field], measures.has(c.field))).length : 0; return n ? [{ field: c.field, rows: n }] : []; })[0];
-  const unplaced = out ? { unplaced: out } : {};
+  const unplaced = { ...(out ? { unplaced: out } : {}), ...(undatedRows ? { undated: { ...(dated.length === 1 ? { field: dated[0]! } : {}), rows: undatedRows } } : {}) };
   const place = (i: number) => sheet.at[i]!;
   const unknown = new Set(unsure.map((i) => callOf(sheet, i)));
 
@@ -363,7 +383,7 @@ export function run(asked: Ask, from: Sheet): Result {
     const of = picked.length;
     if (ask.top !== undefined) picked = picked.slice(0, ask.top);
     const items = picked.map((i): Item => ({ name: (c ? sheet.rows[i]![c.key] : sheet.at[i]! + 1) as Item["name"], value: ask.of ? (figure(sheet.rows[i]![ask.of]) ?? null) : null, rows: [place(i)] }));
-    return { ok: true, items, unknown: [...unknown], rows: picked.map(place), of, ...(shared ? { unit: shared } : {}) };
+    return { ok: true, items, unknown: [...unknown], rows: picked.map(place), of, ...unplaced, ...(shared ? { unit: shared } : {}) };
   }
 
   const changing = ask.want === "change" && ask.from && ask.to;
@@ -440,6 +460,7 @@ export interface Sums {
   readonly short: (spans: readonly { readonly name: Item["name"]; readonly span: Span }[]) => readonly Short[];
   readonly nameless: number;
   readonly unplaced?: { readonly field: string; readonly rows: number };
+  readonly undated?: Found["undated"];
   readonly mixed: boolean;
   readonly unit?: string;
   readonly measure: Column | undefined;
@@ -454,9 +475,9 @@ export interface Sums {
 }
 
 /** From the figures of the groups to the answer: conditions on figures, shares, order, the first few. */
-export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsure, rows, short, nameless, unplaced: out, mixed, unit: shared, measure, ratio, timed, least, bare }: Sums): Result {
+export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsure, rows, short, nameless, unplaced: out, undated, mixed, unit: shared, measure, ratio, timed, least, bare }: Sums): Result {
   const unknown = new Set(unsure);
-  const unplaced = out ? { unplaced: out } : {};
+  const unplaced = { ...(out ? { unplaced: out } : {}), ...(undated ? { undated } : {}) };
   const changing = ask.want === "change" && ask.from && ask.to;
   const ends = [ask.from, ask.to].flatMap((e) => (e && "span" in e ? [{ name: e.said, span: e.span }] : []));
   const sides = [whole, early].flatMap((s) => (s && !("stop" in s) ? [s] : []));
