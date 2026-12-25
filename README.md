@@ -13,6 +13,7 @@
   <a href="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml"><img src="https://github.com/Kesh3805/parergon/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-7c1023" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/react-18%20%7C%2019-15181a" alt="React 18 and 19">
+  <img src="https://img.shields.io/badge/angular-22.2%2B-15181a" alt="Angular 22.2 or newer">
   <img src="https://img.shields.io/badge/npm-not%20published%20yet-lightgrey" alt="Not on npm yet">
 </p>
 
@@ -23,7 +24,7 @@
   <a href="https://parergon.ostriumlabs.org/docs/status/">Status</a>
 </p>
 
-Interactive answers like ChatGPT's, inside your own app, with your own components. Parergon is an open-source React SDK that draws charts, tables, cards and forms while the answer streams. Bring your own model, data and design. It works with React 18 and 19, and an Angular renderer is started. It is early, and not on npm yet.
+Interactive answers like ChatGPT's, inside your own app, with your own components. Parergon is an open-source SDK for React and Angular that draws charts, tables, cards and forms while the answer streams. Bring your own model, data and design. It works with React 18 and 19, and with Angular 22.2 or newer. It is early, and not on npm yet.
 
 ## Try it
 
@@ -31,12 +32,12 @@ Interactive answers like ChatGPT's, inside your own app, with your own component
 
 ## Who it is for
 
-React developers whose AI app gets structured results back, such as rows from a database or the output of a tool, and has to show them well. If your answers are mostly prose, a Markdown component is enough.
+React and Angular developers whose AI app gets structured results back, such as rows from a database or the output of a tool, and has to show them well. If your answers are mostly prose, a Markdown component is enough.
 
 ## How it works
 
 - The model sends a small plan in JSON, and never code. The engine checks it and draws it.
-- With no plan at all, fixed rules pick the layout from the shape of your data: a trend becomes a line, a few parts become a donut, dates out of order become a table.
+- With no plan at all, fixed rules pick the layout from the shape of your data: a trend becomes a line, a few parts become a donut, rows inside rows become a table with headings. A value that is not shown is reported.
 - A follow-up is a patch to the same answer. Your app applies it with `store.revise`, and what the reader changed is kept.
 - A KPI, a table or a chart may only point at data your app supplied. If a model types a number into one, that plan is refused, and the reader still gets the text.
 
@@ -55,6 +56,24 @@ export const Answer = () => (
   </ParergonProvider>
 );
 ```
+
+The same answer in Angular:
+
+```ts
+import { Component } from "@angular/core";
+import { ParergonMessage } from "@parergon/angular";
+
+@Component({
+  selector: "app-answer",
+  imports: [ParergonMessage],
+  template: `<parergon-message message="Revenue is **still rising**." [data]="{ total: 1482000 }" [descriptors]="total" />`,
+})
+export class Answer {
+  readonly total = [{ path: "/total", kind: "metric", label: "Revenue", unit: "USD" }] as const;
+}
+```
+
+Its styles go in `angular.json`. [Everything about Angular](https://parergon.ostriumlabs.org/docs/angular/).
 
 ## What it does
 
@@ -91,6 +110,8 @@ It does not call a model, host anything, or check what a model writes in plain s
 | **Charts** | SVG charts of our own. Line, bar and donut charts each open as a table |
 | **Adapters** | AI SDK `UIMessage` (`fromUIMessage`) and a subset of A2UI 1.0 (`createA2UISession`) |
 | **Actions** | Host actions with optional confirmation, registered by name |
+| **Your own components** | Swap one of ours for yours, or [draw every answer with your components only](https://parergon.ostriumlabs.org/docs/your-design-system/), in React and in Angular |
+| **A large grid, larger charts and a workspace** | Imports of their own: a grid that keeps the reader's selection and place while its data changes, charts in SVG or Canvas, and pins in a drawer |
 | **Themes** | Four brands (Gallery, Harbor, Ember, Graphite), light and dark, `checkBrand` for contrast, and `--prg-*` tokens |
 | **Motion** | Figures settle in, lines draw, bars rise, only changed digits roll. A figure never counts up through numbers that are not real. Off with `motion="none"` or reduced motion |
 | **Small** | The first JavaScript load is under 45 KB compressed, without React, and every change is checked against that. Styles add about 14 KB, and Markdown loads with the first text |
@@ -103,7 +124,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 | `packages/react` (`@parergon/react`) | Provider, message renderer, per-node error boundaries, the 39 built-in components, extras, business cards, agent cards, lazy Markdown, SVG charts, host actions, brands and motion |
 | `packages/angular` (`@parergon/angular`) | The same answers in [Angular 22.2 or newer](https://parergon.ostriumlabs.org/docs/angular/): every component and card, streaming, actions, server rendering, and your own components in place of ours |
 | `packages/cards` (`@parergon/cards`) | The extra, business and agent cards for renderers other than React, bundled from React's source. `@parergon/angular` brings it along |
-| `packages/markdown` (`@parergon/markdown`) | The Markdown parser and sanitizer both renderers use |
+| `packages/markdown` (`@parergon/markdown`) | The Markdown parser and sanitizer that both React and Angular use |
 | `packages/trials` | Not for apps. It makes other layouts of one answer, shows that each says the same, and holds [a trial](docs/trials-protocol.md) of which people read best. No one has taken part yet |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
 | `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused |
@@ -120,7 +141,7 @@ pnpm install
 pnpm build
 ```
 
-Then edit one of the apps in `apps/`, or depend on `@parergon/core` and `@parergon/react` from this workspace in an app of your own.
+Then edit one of the apps in `apps/`, or depend on `@parergon/react` or `@parergon/angular` from this workspace in an app of your own.
 
 ## Quick start
 
@@ -144,6 +165,8 @@ No description yet? `describeData(result)` from `@parergon/react/describe` works
 Pass `onDiagnostic` while you develop: anything the engine refuses is reported there with a code and a reason. Where a plan was refused, readers see "Part of this answer could not be shown."
 
 ## Examples
+
+These are in React. The [Angular page](https://parergon.ostriumlabs.org/docs/angular/) has the same in Angular.
 
 ### Stream a planned answer
 
@@ -242,7 +265,7 @@ The default theme inherits the host's font. To brand it, pass a brand; set colou
 
 ```tsx
 import { ParergonProvider, type Brand } from "@parergon/react";
-import { checkBrand } from "@parergon/react/brand";
+import { brands, checkBrand } from "@parergon/react/brand";
 const acme: Brand = { ...brands.harbor, name: "Acme", light: { ...brands.harbor.light, accent: "#7a1fa2" } };
 checkBrand(acme); // [] when, for hex colours, every text pair is 4.5:1 and every control border 3:1
 <ParergonProvider brand={acme}>…</ParergonProvider>;
@@ -252,9 +275,9 @@ Sizes and spacing can also be set with `--prg-*` properties on `.prg-message`.
 
 ## Status
 
-Parergon is early. It works today with React 18 and 19 (including server rendering), streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
+Parergon is early. It works today with React 18 and 19 and Angular 22.2 or newer, server rendering included. It streams with lost, repeated and out of order events, and covers automatic mode, planned answers, actions and custom components.
 
-Not there yet: it is not on npm, breaking changes will happen, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
+Not there yet: it is not on npm, breaking changes will happen, number formats are US English, and models still get some questions wrong. [What was asked, and how each model did](docs/prompt-trial.md). It has not yet been tested with a screen reader by a person, or in a real product outside the project, and the Angular package has not been used outside it at all. The [status page](https://parergon.ostriumlabs.org/docs/status/) keeps the full list.
 
 ## Develop
 
@@ -262,6 +285,10 @@ Not there yet: it is not on npm, breaking changes will happen, number formats ar
 pnpm install
 pnpm verify                 # build + typecheck + tests + React 18 smoke + size budget
 pnpm e2e                    # Playwright against production builds of the Studio, the showcase and the docs
+pnpm consumer               # the packages as they will be published, in new React apps
+pnpm consumer:next          # the same in a new Next.js app
+pnpm consumer:angular       # the same in new Angular apps, the oldest and the newest supported
+pnpm angular:look           # every component and card in React and in Angular, compared element by element
 node scripts/pictures.mjs   # What looks different from the last commit, in every state of every component
 pnpm -C apps/studio dev     # Studio on http://localhost:5178
 pnpm -C apps/docs dev       # docs on http://localhost:5182
