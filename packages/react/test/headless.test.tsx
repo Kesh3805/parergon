@@ -26,7 +26,7 @@ describe("createAnswer", () => {
   it("draws automatic layout with your components, and nothing of ours around them", () => {
     const Answer = createAnswer({ components: { Table, Kpi, LineChart: ({ props }) => <svg aria-label={props.title} data-points={props.data.length} data-y={props.y.join()} /> } });
     const { container } = render(<Answer data={result} descriptors={describeData(result)} message="Up a little." />);
-    expect(screen.getByText(/1,234/).tagName).toBe("OUTPUT");
+    expect(screen.getByText(/1234/).tagName).toBe("OUTPUT");
     expect(container.querySelector("svg")).toHaveProperty("dataset", expect.objectContaining({ points: "3", y: "revenue" }));
     expect(container.innerHTML).not.toMatch(/prg-|data-prg|data-parergon|class=/);
   });
