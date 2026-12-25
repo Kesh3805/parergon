@@ -48,16 +48,17 @@ it("a control drawn late keeps its element, and so its focus, when the answer ne
   expect(document.activeElement).toBe(slider);
 });
 
-async function chart(type: string, props: object, rows: readonly object[]) {
+async function chartUi(type: string, props: object, rows: readonly object[]) {
   const { ParergonMessage, ParergonProvider } = await import("../src/index.js");
   const surface = { id: "s", revision: 0, rootId: "root", nodes: { root: { id: "root", type, props: { title: "Sales", data: { path: "/rows" }, ...props } } } };
   const message = { id: "m", status: "complete", data: { rows }, parts: [{ type: "surface", id: "s", surface }] };
-  return render(
+  return (
     <ParergonProvider>
       <ParergonMessage message={message as never} mode="planned" />
-    </ParergonProvider>,
-  ).container;
+    </ParergonProvider>
+  );
 }
+const chart = async (...of: Parameters<typeof chartUi>) => render(await chartUi(...of)).container;
 
 it("a chart has its marks, its reading and its figures from the first draw, and only its axes come later", async () => {
   const container = await chart("LineChart", { x: "month", y: ["revenue"] }, [1, 2, 3].map((n) => ({ month: `2026-0${n}`, revenue: n * 100 })));
@@ -81,4 +82,27 @@ it("a chart whose axes cannot be loaded is still a chart", async () => {
   expect(container.querySelectorAll(".prg-bar")).toHaveLength(2);
   expect(container.querySelector(".prg-axes")).toBeNull();
   vi.doUnmock("../src/catalog/dynamic-parts.js");
+});
+
+it("a page that takes over a server's chart keeps the axes it was sent", async () => {
+  const args = ["BarChart", { x: "who", y: ["n"] }, [{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]] as const;
+  await (await import("../src/catalog/later.js")).loadDynamicParts();
+  const sent = renderToString(await chartUi(...args));
+  expect(sent).toContain("prg-axes");
+  // The reader's copy has not loaded them yet.
+  vi.resetModules();
+  const container = document.body.appendChild(document.createElement("div"));
+  container.innerHTML = sent;
+  const axes = container.querySelector(".prg-axes");
+  const wrong: unknown[] = [];
+  const said = vi.spyOn(console, "error").mockImplementation((...e) => void wrong.push(e));
+  const { hydrateRoot } = await import("react-dom/client");
+  const ui = await chartUi(...args);
+  const root = await act(async () => hydrateRoot(container, ui, { onRecoverableError: (e) => void wrong.push(e) }));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(container.querySelector(".prg-axes")).toBe(axes);
+  expect(wrong).toEqual([]);
+  said.mockRestore();
+  await act(async () => root.unmount());
+  container.remove();
 });

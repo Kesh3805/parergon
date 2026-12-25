@@ -377,10 +377,10 @@ function DonutChart({ props, state }: P<{ title: string; data: unknown; label: s
     const counts = new Set(labels.map((l) => l.count));
     // Round numbers stay put as the range grows. Where hardly any position is round, this says nothing.
     const every = labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger) ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((n) => {
-      const hits = [...counts].filter((c) => c! % n === 0).length;
+      const hits = [...counts].filter((c) => (c as number) % n === 0).length;
       return hits > 2 && hits <= Math.min(room, MAX_COUNTED);
     }) : undefined;
-    const shown = every ? labels.filter((l) => l.count! % every === 0) : labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
+    const shown = every ? labels.filter((l) => (l.count as number) % every === 0) : labels.filter((_, i) => (labels.length - 1 - i) % step === 0);
     return (
       <g className="prg-axes" aria-hidden="true">
         {ticks.map((t, i) => s.bare && t !== 0 ? null : (

@@ -73,3 +73,21 @@ test("a table, a chart or facts alone fill a column of an app, and are held narr
   expect(found.narrow).toBeGreaterThan(0);
   expect(found.broad).toBeGreaterThan(0);
 });
+
+test("a chart's axes are drawn as soon as they are loaded, not held back", async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, watch) => {
+      if (!document.querySelector(".prg-axes")) return;
+      watch.disconnect();
+      (window as never as { axes: number }).axes = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const waits: number[] = [];
+  for (const id of ["stock", "weekend", "stock"]) {
+    await page.goto(`/after.html?q=${id}`);
+    await expect(page.locator(".prg-axes").first()).toBeAttached();
+    waits.push(await page.evaluate(() => (window as never as { axes: number }).axes - (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).find((r) => r.name.includes("dynamic-parts"))!.responseEnd));
+  }
+  // React holds back what waits in a Suspense boundary for 300 ms and more. The best of three, as the computer may be busy.
+  expect(Math.min(...waits)).toBeLessThan(250);
+});
