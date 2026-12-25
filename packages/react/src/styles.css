@@ -826,13 +826,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* On its own, a table or a chart is as wide as it can be read, not as wide as the page. */
-.prg-surface > .prg-node > :is(.prg-scroll, .prg-chart, .prg-keyvalue, .prg-card, .prg-checklist, .prg-timeline) {
-  max-width: 60rem;
+/* On its own, a table or a chart is as wide as it can be read, not as wide as the page. Where that would stop it only a little short of what is around it, it fills the width. */
+@container prg (min-width: 1120px) {
+  .prg-surface > .prg-node > :is(.prg-scroll, .prg-chart, .prg-keyvalue, .prg-card, .prg-checklist, .prg-timeline) {
+    max-width: 60rem;
+  }
 }
 /* A name and a figure or two stay within reach of each other. */
-.prg-surface > .prg-node > :is(.prg-keyvalue, .prg-scroll:not(:has(td[data-long], th:nth-child(4)))) {
-  max-width: 40rem;
+@container prg (min-width: 800px) {
+  .prg-surface > .prg-node > :is(.prg-keyvalue, .prg-scroll:not(:has(td[data-long], th:nth-child(4)))) {
+    max-width: 40rem;
+  }
 }
 /* A chart needs room to be read: charts sit side by side only when each still has a chart's width. */
 @container prg (max-width: 639px) {

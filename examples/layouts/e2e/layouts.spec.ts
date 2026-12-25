@@ -43,3 +43,33 @@ test("the page shows both answers at each width and theme, with no sideways scro
   }
   expect(errors).toEqual([]);
 });
+
+test("a table, a chart or facts alone fill a column of an app, and are held narrower only on a wide page", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  const found = { narrow: 0, broad: 0 };
+  for (const q of questions) {
+    await page.goto(`/after.html?q=${q.id}`);
+    await expect(page.locator(".prg-surface"), q.id).toBeVisible();
+    const alone = page.locator(".prg-surface > .prg-node > :is(.prg-scroll, .prg-chart, .prg-keyvalue, .prg-card, .prg-checklist, .prg-timeline)");
+    if ((await alone.count()) === 0) continue;
+    const widthIn = async (width: number) => {
+      await page.locator("#root").evaluate((root, w) => (root.style.width = `${w}px`), width);
+      return page.evaluate(() => {
+        const surface = document.querySelector(".prg-surface")!;
+        return { its: surface.querySelector(":scope > .prg-node > *")!.getBoundingClientRect().width, room: surface.getBoundingClientRect().width };
+      });
+    };
+    for (const width of [664, 692, 780]) {
+      const { its, room } = await widthIn(width);
+      expect(room - its, `${q.id} at ${width}`).toBeLessThanOrEqual(1);
+    }
+    const { its, room } = await widthIn(1000);
+    const narrow = its < 700;
+    found[narrow ? "narrow" : "broad"]++;
+    if (narrow) expect(its, q.id).toBe(640);
+    else expect(room - its, q.id).toBeLessThanOrEqual(1);
+    expect((await widthIn(1300)).its, q.id).toBe(narrow ? 640 : 960);
+  }
+  expect(found.narrow).toBeGreaterThan(0);
+  expect(found.broad).toBeGreaterThan(0);
+});

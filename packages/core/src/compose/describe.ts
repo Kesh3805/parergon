@@ -51,7 +51,10 @@ const VAGUE = set("total paid spent");
 /** Makes a figure out of money that is not money: "percent of sales". */
 const RATIO = set("pct percent percentage ratio rate share count number units");
 const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
-const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh" };
+const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
+const SIZES = set("kb mb gb tb");
+/** Counts of things that come with an amount: not amounts themselves, so nothing about them needs a currency. */
+const COUNTED = set("items count quantity qty units number nights days hours minutes guests people seats orders users customers visits sessions population");
 /** The order things come in. Counting up by one, it is not an amount of anything. */
 const ORDINAL = set("step position pos rank order no nr number index seq sequence stage stop place");
 /** A cell with more than this is read, not looked up. */
@@ -133,11 +136,19 @@ function isMoney(name: string, quotes = NO_QUOTES): boolean {
   return MONEY.has(words.at(-1)!) || words.every((w) => MONEY.has(w) || VAGUE.has(w));
 }
 
+/** The unit a name ends in. What an amount is for is not its unit: "price per gb". And "revenue gb" and "users gb" may be Great Britain's. */
+function suffixOf(name: string): string | undefined {
+  const words = wordsOf(name);
+  const last = words.at(-1) ?? "";
+  return !Object.hasOwn(SUFFIXES, last) || words.includes("per") || (SIZES.has(last) && (has(name, MONEY) || has(name, COUNTED))) ? undefined : SUFFIXES[last];
+}
+
 function unitOf(name: string, currency: string | undefined, quotes?: ReadonlySet<string>): string | undefined {
   const last = wordsOf(name).at(-1) ?? "";
   if (CODES.has(last)) return last.toUpperCase();
   if (last === "cents") return currency && `${currency}/100`;
-  if (Object.hasOwn(SUFFIXES, last)) return SUFFIXES[last];
+  const suffix = suffixOf(name);
+  if (suffix) return suffix;
   return currency !== undefined && isMoney(name, quotes) ? currency : undefined;
 }
 
@@ -244,7 +255,7 @@ function speak(name: string): string {
 function labelFor(name: string, unit: string | undefined, said = speak(name)): string {
   const words = wordsOf(name);
   const last = words.at(-1) ?? "";
-  return unit !== undefined && words.length > 1 && (CODES.has(last) || last === "cents" || Object.hasOwn(SUFFIXES, last)) ? said.slice(0, said.lastIndexOf(" ")) : said;
+  return unit !== undefined && words.length > 1 && (CODES.has(last) || last === "cents" || suffixOf(name)) ? said.slice(0, said.lastIndexOf(" ")) : said;
 }
 
 /** Says too little by itself: a "name" or a "status" is always something's. */
@@ -495,9 +506,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   }
 
   /** What to say about each figure of a table that no chart has said the units of. */
-  const every = (): DataDescriptor["fields"] => {
-    const units = groups.flatMap((g) => g.fields.map((f): [string, FieldNote] => [f, defined({ ...(spoken([f], g.unit)?.[f] || undefined), unit: g.unit })])).filter(([, note]) => Object.keys(note as object).length);
-    return units.length ? { ...about, ...Object.fromEntries(units) } : about;
+  const every = (drawn?: (typeof groups)[number]): DataDescriptor["fields"] => {
+    const rest = drawn ? spoken(drawn.fields, drawn.unit) : about;
+    const units = groups.filter((g) => g !== drawn).flatMap((g) => g.fields.map((f): [string, FieldNote] => [f, defined({ ...(spoken([f], g.unit)?.[f] || undefined), unit: g.unit })])).filter(([, note]) => Object.keys(note as object).length);
+    return units.length ? { ...rest, ...Object.fromEntries(units) } : rest;
   };
 
   const noLine = (because: Reason["because"]) => fixing.why(tokens, "line", because);
@@ -552,7 +564,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     table({
       unit: group.unit,
       measures: group.fields,
-      fields: spoken(group.fields, group.unit),
+      fields: every(group),
       ...(whole?.label === undefined && own === undefined && numbers.length === 1 && key ? { label: `${labelOf(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
       ...(totalled || whole?.table ? { key: undefined, dimensions: [] } : {}),
     }),
@@ -643,8 +655,26 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
-      const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label, ...(fixed?.[k] || undefined) }]);
-      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: short.length ? { ...fixed, ...Object.fromEntries(short) } : fixed, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
+      const short = called(facts.map(([k]) => k));
+      const unitFor = (k: string, v: unknown): string | undefined => {
+        const fix = at(k) || undefined;
+        if (typeof v !== "number" || names(k) || epoch(k, v)) return undefined;
+        if (fix?.unit !== undefined) return fix.unit ?? undefined;
+        const u = money.includes(k) ? currency : unitOf(k, currency, quotes);
+        return (u === currency && !money.includes(k)) || unclear(u, [v]) ? undefined : u;
+      };
+      const about = facts.flatMap(([k, v]): [string, FieldNote | false][] => {
+        const u = unitFor(k, v);
+        const label = labelFor(k, u, short.get(k));
+        const note = defined({ label: short.has(k) || label !== labelFor(k, undefined) ? label : undefined, unit: money.includes(k) ? undefined : u, ...(fixed?.[k] || undefined) });
+        return Object.keys(note).length ? [[k, note]] : [];
+      });
+      // As in rows: a currency is not said again where every amount carries it as a sign. An amount without one, or one kept as text, still needs it said.
+      const isSigned = ([k, v]: [string, unknown]) => (typeof v === "number" ? names(k) || epoch(k, v) || COUNTED.has(wordsOf(k).at(-1) ?? "") || unitFor(k, v) !== undefined : !(numeric(v) && isMoney(k)));
+      const signs = facts.some(([k, v]) => currency !== undefined && unitFor(k, v)?.startsWith(currency)) && facts.every(isSigned);
+      const again = signs ? Object.keys(value).filter((k) => isCurrencyField(k) && isCode(value[k]) && at(k) === undefined) : [];
+      const fields = { ...fixed, ...Object.fromEntries([...about, ...again.map((k): [string, false] => [k, false])]) };
+      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: Object.keys(fields).length ? fields : undefined, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);
   };

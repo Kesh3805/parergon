@@ -69,8 +69,8 @@ export const formatPoint = (value: unknown): string => formatDate(value) ?? form
 export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 /** A number that is a name, such as an id: never grouped by thousands, and never drawn as an amount. */
 export const isNameField = (key: string): boolean => /((^|[._-])i?id|[a-z0-9]I[dD])$/.test(key) || /(number|code|zip|phone|sku|founded|_account)$/i.test(key) || isYearField(key);
-/** A field's value as a table or a list of facts shows it. */
-export const formatField = (key: string, value: unknown, unit?: string, name = !unit && isNameField(key)): string => (name ? formatLabel(value) : formatCell(value, unit));
+/** A field's value as a table or a list of facts shows it. Under a name that says month, "2026-03" is one. */
+export const formatField = (key: string, value: unknown, unit?: string, name = !unit && isNameField(key)): string => (/(^|[^a-z])month$|Month$/.test(key) && formatDate(value)) || (name ? formatLabel(value) : formatCell(value, unit));
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */
 export function stateOf(node: FrameNode, propPointer: string): ValueState {
