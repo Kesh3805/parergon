@@ -1,4 +1,6 @@
-A person asks "Which market sold the most last month?" and then "leave out the app". The rows are in your database, there may be thousands, and the answer should be right.
+A person asks "Which market sold the most last month?" and then "leave out the app". The rows are in your database, and there may be thousands.
+
+Parergon turns a question about your data into an answer your users can look into, change and work out again, without asking the model once more.
 
 Here is how the work is shared:
 
@@ -32,6 +34,8 @@ There is nothing here for any one question. [The example app](https://github.com
 ```
 
 A condition takes the place of the one on the same field. Asking for a part to go and pressing it away give the same answer. If your reader changed the answer by pressing, the next question is about what they see now.
+
+A change can still lose the thread: "bring the bakery back in" that also lets go of the month, "those same three" that finds another three, "just those over 500" that looks at single rows. The model is asked once about each of these, and may stand by what it wrote.
 
 ## Your own words
 
@@ -159,6 +163,12 @@ const turn = await talk.ask("Which market sold the most last month?");
 ## What it costs
 
 `@parergon/react/ask` adds about 45 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
+
+## When you do not need this
+
+A strong model that is given a small result answers well by itself. On 288 closed questions over results of 4 to 40 rows it made no mistake, and with Parergon in between it got fewer right. A small model that writes SQL also got more right than the same model with Parergon, and more wrong. [All the figures are here](https://github.com/Kesh3805/parergon/tree/main/tests/ask-exam).
+
+So use this for what those do not give you: an answer the reader can change by pressing, that shows what it left out and stands on rows the model was never sent. If a sentence is enough, let the model write it.
 
 ## What it cannot do
 

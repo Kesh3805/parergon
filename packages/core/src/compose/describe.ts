@@ -68,7 +68,7 @@ const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl m
 const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
 const SIZES = set("kb mb gb tb");
 /** Counts of things that come with an amount: not amounts themselves, so nothing about them needs a currency. */
-const COUNTED = set("items count quantity qty units number nights days hours minutes guests people seats orders users customers visits sessions population");
+const COUNTED = set("items count quantity qty units number nights days hours minutes guests people seats orders users customers visits sessions population clicks impressions views leads tickets downloads calls messages parcels");
 /** The order things come in. Counting up by one, it is not an amount of anything. */
 const ORDINAL = set("step position pos rank order no nr number index seq sequence stage stop place");
 /** A cell with more than this is read, not looked up. */
@@ -84,6 +84,8 @@ const DONE = set("done completed complete checked finished");
 
 const wordsOf = (name: string): string[] => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const has = (name: string, words: ReadonlySet<string>) => wordsOf(name).some((w) => words.has(w));
+/** By its name it is a number of things, and no money. */
+export const countsThings = (name: string): boolean => has(name, COUNTED);
 const names = (key: string) => isNameField(key) || /(status|cursor|attempt)$|^(lat|lon|lng|latitude|longitude)$|^cost_?center$/i.test(key);
 /** A moment as a count of seconds, or of milliseconds between 2014 and 2036 under any name. Bars of these would compare nothing. */
 const epoch = (name: string, v: unknown): boolean => typeof v === "number" && v >= 1e9 && (moment(name, v) || has(name, EVENTS) || has(name, CLOCK) || (Number.isInteger(v) && v > 1.4e12 && v < 2.1e12));

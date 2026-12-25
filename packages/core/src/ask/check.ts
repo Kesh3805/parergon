@@ -8,7 +8,7 @@
 import { formatNumber, humanize } from "../catalog/format.js";
 import { besideOf, canStand, otherOf } from "./beside.js";
 import { stems } from "./words.js";
-import { editAsk, isEdit } from "./edit.js";
+import { editAsk, isEdit, lostThread, THOSE } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
 import { fieldsOf, metOf, TODAY, type Ask, type Beside, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop, type Want } from "./ask.js";
 import { gistOf, isNot, mentions, monthsIn, whensIn, type MentionOptions } from "./read.js";
@@ -145,6 +145,7 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   if (problems.length) return { ok: false, problems };
   // "Leave out the app" of a ranking is a ranking still.
   const turnedInto: Doubt[] = isEdit(value) && options.last && options.last.want !== "rows" && read.ask.want === "rows" && !/\b(list|rows?|records?|entries|each|every|individual|show|see|which|details?|items?|them|those|ones)\b/i.test(question) && !stems(question).some((w) => read.sheet.nouns.includes(w)) ? [{ ask: `The answer on the page is not a list of rows, and this makes it one. Write only what the question changes, without "want". If they ask to see the rows, send exactly the same again.` }] : [];
+  if (options.last) turnedInto.push(...lostThread(value, read.ask, options.last, question).map((ask) => ({ ask })));
   if (choose) {
     const next = choose.readings.flatMap((r): Step[] => {
       const one = as(r, choose.readings);
@@ -303,7 +304,8 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
       ...(outside ? { outside } : {}),
       ...(isPlainObject(than) && field(than["field"], `${at}.than`) ? { than: { field: than["field"], is: than["is"] === "less" || than["is"] === "same" ? than["is"] : "more" } } : {}),
     } as Condition;
-    if (Object.keys(out).length < 2) bad(at);
+    // "Is one of nothing" is a condition nobody finished, and would find no rows.
+    if (Object.keys(out).length < 2 || [c["is"], c["not"]].some((x) => Array.isArray(x) && !x.length)) bad(at);
     // One condition for each way of saying it: the engine takes the first of these it finds.
     const { field: name, ...rest } = out;
     const amounts = Object.fromEntries(LIMITS.flatMap((k) => (rest[k] === undefined ? [] : [[k, rest[k]]])));
@@ -494,7 +496,9 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const conditions = [...metOf(ask.of), ...(ask.where ?? []), ...(ask.among?.where ?? [])].filter((c) => !c.term);
   const again = "If the question means that, send exactly the same again.";
   const said = [question, ...(options.earlier ?? [])].flatMap((q) => mentions(q, sheet, options).values.flatMap((m) => m.is.map((v) => String(v.value).toLowerCase()))).concat((options.last?.where ?? []).flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])].map((v) => String(v).toLowerCase())));
-  const named = conditions.filter((c) => sheet.columns.some((x) => x.key === c.field && x.role === "name"));
+  // "Those same three" are named by the answer before, and not by anybody.
+  const listed = options.last?.want !== "rows" && THOSE.test(question) ? options.last?.by : undefined;
+  const named = conditions.filter((c) => c.field !== listed && sheet.columns.some((x) => x.key === c.field && x.role === "name"));
   const unsaid = [...new Set(named.flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])]).filter((v): v is string => typeof v === "string" && !said.includes(v.toLowerCase())))];
   if (unsaid.length) doubts.push({ ask: `Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${unsaid.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${unsaid.length > 1 ? "them" : "it"} out.` });
 
@@ -550,11 +554,14 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const used = (a: Ask): string[] => [...fieldsOf(a.of), ...(a.by ? [a.by] : []), ...(a.split ? [a.split] : []), ...(a.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[a.from, a.to].flatMap((e) => (e && "key" in e ? [e.key] : [])), ...(a.among ? used(a.among) : [])];
   const fields = used(ask);
   // "Overdue orders" are some of them. "Orders placed" may be all of them, so that is only remarked on.
-  const every = (ask.how === "count" || ask.how === "distinct") && ask.want !== "rows" && conditions.every((c) => c.during || c.outside) && !ask.having?.length && !ask.among;
+  // "In Poland" is said by its own word, and says nothing of "overdue". What a limit stands for is not known here.
+  const meant = mentions(question, sheet, options).values.flatMap((m) => m.is);
+  const told = (c: Condition) => { const all = [...(c.is ?? []), ...(c.not ?? [])]; return !c.term && all.length > 0 && LIMITS.every((k) => c[k] === undefined) && all.every((v) => meant.some((m) => m.field === c.field && String(m.value) === String(v))); };
+  const every = (ask.how === "count" || ask.how === "distinct") && ask.want !== "rows" && conditions.every((c) => c.during || c.outside || told(c)) && !ask.having?.length && !ask.among;
   // New ones are those that came in the time that was asked for.
   const isNew = (w: string) => /^new(ly)?$/i.test(w) && conditions.some((c) => c.during);
   const counted = (kinds.length ? kinds : ask.how === "count" && ask.want === "value" && !ask.by && !conditions.length ? rest : []).filter((w) => !isNew(w));
-  if (every && counted.length) doubts.push({ ask: `This counts every row, and the question also says ${counted.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, ...(kinds.length ? { unused: counted } : { note: `All of them are counted: ${counted.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` }) });
+  if (every && counted.length) doubts.push({ ask: `The question says ${counted.map((w) => JSON.stringify(w)).join(", ")}, and nothing here does. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, ...(kinds.length ? { unused: counted } : { note: `All of them are counted: ${counted.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` }) });
   const words = new Set(fields.flatMap((f) => sheet.columns.find((c) => c.key === f)?.stems ?? []));
   const missed = figures.find((f) => !fields.includes(f.field) && !(sheet.columns.find((c) => c.key === f.field)?.stems ?? []).every((w) => words.has(w)));
   if (missed && ask.want !== "rows") doubts.push({ ask: `The question says "${missed.said}", which is the field "${missed.field}", and nothing here uses it. ${again}`, note: `\u201c${missed.said}\u201d in the question changed nothing.` });

@@ -10,7 +10,7 @@ import { fieldsOf, metOf, TODAY, type Ask, type Condition, type End, type Figure
 import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
 import { datedBy, isShareOf, nameAt, ONE_OF, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
-import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
+import { addsUp, isPlain, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
 import { otherOf, sayChoice } from "./beside.js";
 import type { Step } from "./steps.js";
 import { heldTurn, turnOf } from "./talk.js";
@@ -264,7 +264,7 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
   if (ask.how !== "count" && ask.how !== "distinct" && measure?.role !== "measure") return { stop: "missing", what: "a figure for that" };
   const on = [ask.from, ask.to].flatMap((e) => (e && "span" in e && e.on ? [e.on] : []))[0];
   const time = column(on) ?? sheet.columns.find((c) => c.role === "time");
-  const codes = sheet.columns.find((c) => c.role === "unit");
+  const codes = !made && measure && isPlain(measure) ? undefined : sheet.columns.find((c) => c.role === "unit");
   const by = column(ask.by);
   const counting = ask.how === "count" || ask.how === "distinct";
   const ratio = typeof ask.of === "object" && "over" in ask.of && (ask.how === "sum" || ask.how === "avg") ? ask.of.over : undefined;

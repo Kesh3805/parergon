@@ -1,0 +1,481 @@
+[
+ {
+  "dataset": "freight",
+  "id": "freight-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "meters",
+  "id": "meters-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "dispatch",
+  "id": "dispatch-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "freight",
+  "id": "freight-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "WRONG",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "meters",
+  "id": "meters-movement",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "dispatch",
+  "id": "dispatch-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "chargers",
+  "id": "chargers-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "chargers",
+  "id": "chargers-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "covers",
+  "id": "covers-threshold",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "kitchens",
+  "id": "kitchens-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "covers",
+  "id": "covers-filters",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "kitchens",
+  "id": "kitchens-movement",
+  "turns": 4,
+  "res": [
+   "right",
+   "silent",
+   "silent",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "rooms",
+  "id": "rooms-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "rooms",
+  "id": "rooms-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "reservations",
+  "id": "reservations-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "reservations",
+  "id": "reservations-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "WRONG",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "releases",
+  "id": "releases-filters",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "releases",
+  "id": "releases-movement",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "runners",
+  "id": "runners-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "runners",
+  "id": "runners-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "visits",
+  "id": "visits-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "visits",
+  "id": "visits-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "intake",
+  "id": "intake-filters",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "intake",
+  "id": "intake-movement",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "claims",
+  "id": "claims-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "notices",
+  "id": "notices-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "notices",
+  "id": "notices-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "WRONG",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "claims",
+  "id": "claims-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "media",
+  "id": "media-movement",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "media",
+  "id": "media-filters",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "WRONG"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "placements",
+  "id": "placements-filters",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "placements",
+  "id": "placements-scope",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "scrap",
+  "id": "scrap-threshold",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "leases",
+  "id": "leases-scope",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "maintenance",
+  "id": "maintenance-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "WRONG",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "gateway",
+  "id": "gateway-quarter",
+  "turns": 3,
+  "res": [
+   "right",
+   "WRONG",
+   "right"
+  ],
+  "all": false
+ },
+ {
+  "dataset": "rework",
+  "id": "rework-movement",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "inference",
+  "id": "inference-movement",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "training",
+  "id": "training-threshold",
+  "turns": 4,
+  "res": [
+   "right",
+   "right",
+   "right",
+   "right"
+  ],
+  "all": true
+ },
+ {
+  "dataset": "cycling",
+  "id": "cycling-movement",
+  "turns": 4,
+  "res": [
+   "silent",
+   "silent",
+   "silent",
+   "silent"
+  ],
+  "all": false
+ }
+]

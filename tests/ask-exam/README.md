@@ -81,8 +81,34 @@ Two calls of the arm by itself gave no JSON (`scrap`, `cycling`). Each was made 
 
 What was changed because of this is in ADR-062. The questions are used up: a score on them after those changes would show nothing, and is not given.
 
-## The large model and the conversations: not finished
+## The large model
 
-The account ran out of calls. The large model with Parergon got 16 of 24 datasets, by itself none, and no turn of any conversation reached a model. Those calls will be made with the same frozen build and added here. Calls that had an answer are not made again.
+Finished some hours later with the same frozen build, when the account had calls again. Only the 8 datasets that had never reached the model were asked of Parergon then, and all 24 of the model by itself.
 
-`hidden/` has the questions and the answers of the small model.
+| Arm | Right | Wrong | Silent | Held back rightly |
+|---|---|---|---|---|
+| By itself | **216** | **0** | 0 | 72 |
+| Parergon | 153 | 17 | 46 | 72 |
+
+Parergon less the model by itself: 63 fewer right (95% interval −101 to −33) and 17 more wrong (9 to 26).
+
+**A strong model that reads the whole result needs no help to answer.** These results have 4 to 40 rows. It made no mistake on any of them, and with Parergon between it and the rows it did worse. For results of this size, Parergon is no way to get more right answers.
+
+We did not believe a perfect score at first. The answers lay on the same disk, and the model had tools that could have read them. The session files of all 24 calls show that it used none. The questions were written by the version before it (`gpt-6.2-astra`), with answers worked out by a script, so what the two think is clear or unclear may be alike.
+
+## The conversations
+
+40 conversations of 3 to 5 turns, 159 turns, small model with Parergon.
+
+| | Right | Wrong | Silent |
+|---|---|---|---|
+| Turns | 93 | 25 | 41 |
+
+**11 of 40 were right from the first turn to the last.** No other arm was run on them, so this says nothing about how a model does without Parergon. 10 were lost at the first turn, on the data that was not read as it should be. Most of the others were lost later on:
+
+- "Bring Bakery back in" also took away the month that was asked for before.
+- "Those same three, what was each at in February?" found the three highest of February.
+- "Just those over 526.76" looked for single rows over it, and not for the figures on the page.
+- "And for the previous month?" gave the same answer once more, where the two months are two fields.
+
+`hidden/` has the questions and every answer.

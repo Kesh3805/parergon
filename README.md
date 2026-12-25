@@ -39,6 +39,7 @@ React and Angular developers whose AI app gets structured results back, such as 
 - The model sends a small plan in JSON, and never code. The engine checks it and draws it.
 - With no plan at all, fixed rules pick the layout from the shape of your data: a trend becomes a line, a few parts become a donut, rows inside rows become a table with headings. A value that is not shown is reported.
 - A follow-up is a patch to the same answer. Your app applies it with `store.revise`, and what the reader changed is kept.
+- [Ask your data](https://parergon.ostriumlabs.org/docs/ask/) turns a question about rows into an answer the reader can change by pressing: take a condition away, compare with the month before, and it is worked out again without asking the model.
 - A KPI, a table or a chart may only point at data your app supplied. If a model types a number into one, that plan is refused, and the reader still gets the text.
 
 A first answer, with no model at all:

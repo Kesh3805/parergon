@@ -245,7 +245,10 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each
       return tie.length > 1 ? `${listed(tie.map(nameOf))} ${verb}${those.length > tie.length ? " the most, each" : ""} by ${sayMove(by)}${those.length > tie.length ? "" : " each"}` : `${nameOf(tie[0]!)} ${verb}${those.length > 1 ? " the most," : ""} by ${sayMove(by)}${percent(tie[0]!)}`;
     };
     const parts = [most(1), most(-1)].filter(Boolean).map((x) => (x!.includes(" the most") ? `${of}${x}` : x));
-    if (!total && !parts.length) return end(items.length && !known.length ? "What changed is not known." : found.unknown.length ? "Nothing changed in what is known." : "Nothing changed.");
+    // No figure at one end is no change that can be worked out, and is not the same as none.
+    const [was, is] = [found.before, found.after];
+    if (!ask.by && found.value == null && (was == null) !== (is == null)) return end(`${what}${scope}: it is not known what changed. It was ${was != null ? `${say(was)} in ${sayEnd(ask.from!, sheet)}, and there is no figure for ${sayEnd(ask.to!, sheet)}` : `${say(is!)} in ${sayEnd(ask.to!, sheet)}, and there is no figure for ${sayEnd(ask.from!, sheet)}`}.`);
+    if (!total && !parts.length) return end((items.length || (!ask.by && found.value == null)) && !known.length ? "What changed is not known." : found.unknown.length ? "Nothing changed in what is known." : "Nothing changed.");
     return end(`${total}${parts.length ? `${total ? " " : ""}${parts.join(". ")}.` : ""}`);
   }
   if (!ask.by) return found.value === null || found.value === undefined ? end(`${what}${scope} is not known.`) : end(counting ? `${formatNumber(found.value)} ${((w: string) => (found.value === 1 ? one(w) : w))(ask.how === "count" ? rows : `${ask.figure ? "" : "different "}${plural(lower(labelIn(ask, sheet)))}`)}${scope}.` : `${what}${scope}: ${say(found.value)}.`);
@@ -274,7 +277,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each
   const whole = found.value !== null && found.value !== undefined && !ask.having?.length && ask.how === "sum" && items.length === found.of && items.length > 1 && !ask.where?.some((c) => isShareOf(ask, c)) ? ` All together: ${say(found.value)}.` : "";
   const unshared = ask.want === "share" && !found.unknown.length && items.length > 0 && items.every((i) => i.share == null) ? ` There are no shares: ${items.some((i) => i.value! < 0) || found.value !== 0 ? "some figures are below zero" : "the total is zero"}.` : "";
   const over = found.over && cut ? `${cut} Of those that count in full, ${formatPoint(found.over.name)} is ${least ? "lowest" : "highest"}, at ${say(found.over.value)}.` : "";
-  return (over ? endAfter(over) : end)(`${of && known.length > 1 && !(ask.want === "share" && first.share != null) ? of : ""}${tied && items.length === 1 ? (of && known.length > 1 ? "among others, " : "Among others, ") : ""}${lead}.${whole}${unshared}`);
+  return (over ? endAfter(over) : end)(`${of && (known.length > 1 || ask.top !== undefined) && !(ask.want === "share" && first.share != null) ? of : ""}${tied && items.length === 1 ? (of && known.length > 1 ? "among others, " : "Among others, ") : ""}${lead}.${whole}${unshared}`);
 }
 export const beforeOf = (span: Span): Span | undefined => {
   for (const g of ["day", "week", "month", "quarter", "year"] as const) {

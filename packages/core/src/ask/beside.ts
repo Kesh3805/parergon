@@ -64,6 +64,9 @@ export function sayBeside(ask: Ask, found: Found, other: Result): string {
   const [a, z] = [firsts(ask, found), firsts(oa, other)];
   if (!z.length) return `By ${b.name}, no figure is known.`;
   const at = other.items!.find((i) => formatPoint(i.name) === z[0])!.value!;
+  // Spain with no refund to its name may be first by both. Only what is known on both sides can be called another one.
+  const gone = [...new Set([...found.unknown, ...other.unknown])].map((u) => formatPoint(u));
+  if (gone.length) return `By ${b.name}, ${other.unknown.length ? "of what is known, " : ""}${listed(z)} ${isOrAre(z, ask)}, at ${value(other, oa, at)}. Whether that is ${same(a, z) ? "the same" : "another"} one by both cannot be said, as ${listed(gone)} ${gone.length > 1 ? "have" : "has"} no figure.`;
   return `By ${b.name}, ${other.unknown.length ? "of what is known, " : ""}${same(a, z) ? `${listed(z)} ${isOrAre(z, ask)} too` : `it is ${listed(z)} instead`}, at ${value(other, oa, at)}.`;
 }
 

@@ -3,7 +3,7 @@
  * figures, then order, then the first few. What is not known is never taken as 0, and is named.
  */
 import { metOf, TODAY, type Ask, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop } from "./ask.js";
-import { figure, isAbsent as absent, isAbsent, type Column, type Row, type Sheet } from "./sheet.js";
+import { figure, isAbsent as absent, isAbsent, isPlain, type Column, type Row, type Sheet } from "./sheet.js";
 import { around, daysIn, fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
 export interface Item {
@@ -317,7 +317,7 @@ export function run(asked: Ask, from: Sheet): Result {
   const time = (on && column(on)) || sheet.columns.find((c) => c.role === "time");
   const unit = measure?.unit;
   // A money figure in two currencies is two figures.
-  const codes = sheet.columns.find((c) => c.role === "unit");
+  const codes = typeof asked.of === "string" && measure && isPlain(measure) ? undefined : sheet.columns.find((c) => c.role === "unit");
   const adding = ask.how === "sum" || ask.how === "avg" || ask.how === "median" || ask.want === "rank" || ask.want === "share" || ask.want === "change" || ask.how === "max" || ask.how === "min";
   let shared = unit;
   /** One figure for each currency has no total. */

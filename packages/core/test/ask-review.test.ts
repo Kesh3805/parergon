@@ -1,7 +1,7 @@
 /** What a reader was told that was not so: found by a review of the two meanings and of the average, on 26 December 2026. */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { askPrompt, checkAsk, createDesk, createTalk, sayProblem, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
+import { askPrompt, checkAsk, createDesk, createTalk, nextSteps, sayProblem, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
 import { openTable } from "../src/ask/sql.js";
 import { tidy } from "../src/compose/tidy.js";
 
@@ -493,4 +493,81 @@ describe("everyday questions about other things than orders", () => {
     const c = check("Price per month by team", { want: "value", how: "sum", of: "price", by: "team", grain: "month" });
     expect(!c.ok && c.problems.map(sayProblem).join()).toContain('"want": "trend", "by": the date (such as "opened_on"), "grain": "month", "split": "team"');
   });
+});
+
+describe("what Astra traced on 26 December", () => {
+  it("a button that compares keeps the date that was asked about", () => {
+    const rows = [{ id: 1, placed: "2026-01-10", paid_on: "2026-02-10", paid: 100 }, { id: 2, placed: "2026-02-10", paid_on: "2026-03-10", paid: 10 }, { id: 3, placed: "2026-03-10", paid_on: "2026-03-12", paid: 20 }];
+    const talk = createTalk({ orders: rows }, { today: "2026-04-01" });
+    const t = talk.follow("How much was paid in March?", { over: "/orders", want: "value", how: "sum", of: "paid", where: [{ field: "paid_on", during: { from: "2026-03-01", to: "2026-03-31" } }] });
+    const [sheet] = sheetsOf({ orders: rows }).sheets;
+    const step = t.ok ? nextSteps(t.ask, sheet!).find((s) => s.text === "Compare with Feb 2026") : undefined;
+    expect(words(talk.follow("", step!.ask as object))).toMatch(/^Paid is down 70 \(\u221270%\), from 100 to 30\./);
+  });
+  it("a market that was found does not say what overdue is", () => {
+    const sheets = sheetsOf({ orders: [{ id: 1, market: "Poland", paid: 10 }, { id: 2, market: "Poland", paid: 30 }, { id: 3, market: "Spain", paid: 60 }] });
+    const ask = (where: object[]) => ({ over: "/orders", want: "value", how: "count", called: "overdue orders", where });
+    const c = checkAsk(ask([{ field: "market", is: ["Poland"] }]), sheets, "How many overdue orders in Poland?");
+    expect(c.ok && c.unused?.[0]).toMatchObject({ stop: "unused", said: ["overdue"] });
+    const big = checkAsk(ask([{ field: "market", is: ["Poland"] }, { field: "paid", above: 20 }]), sheets, "How many big orders over 20 in Poland?");
+    expect(big.ok && big.unused).toBeFalsy();
+  });
+  it("a change from something to nothing known is not no change", () => {
+    const talk = createTalk({ months: [{ date: "2026-01-01", sales: 100, refund: 10 }, { date: "2026-02-01", sales: 0, refund: 0 }] });
+    const span = (from: string, to: string) => ({ from, to });
+    expect(words(talk.follow("", { over: "/months", want: "change", how: "sum", of: { over: ["refund", "sales"] }, from: span("2026-01-01", "2026-01-31"), to: span("2026-02-01", "2026-02-28") }))).toMatch(/it is not known what changed\. It was 10% in Jan 2026, and there is no figure for Feb 2026\./);
+  });
+  it("another winner is not claimed when a figure is missing", () => {
+    const rows = [{ id: 1, market: "Poland", paid: 20, refund: 0 }, { id: 2, market: "Spain", paid: 10, refund: 0 }, { id: 3, market: "Spain", paid: 100, refund: null }];
+    const talk = createTalk({ orders: rows }, { terms: net });
+    const t = talk.follow("", { over: "/orders", want: "rank", figure: "net sales", by: "market", order: "desc", top: 1, beside: "gross sales" });
+    expect(words(t)).toContain("By net sales, of what is known, Poland is highest");
+    expect(words(t)).not.toContain("instead");
+    expect(words(t)).toContain("By gross sales, Spain is highest, at 110. Whether that is another one by both cannot be said, as Spain has no figure.");
+  });
+});
+
+describe("a question that leans on an answer keeps its thread", () => {
+  const sheets = sheetsOf({ sales: [
+    { counter: "Grill", day: "2026-02-03", portions: 7 }, { counter: "Wok", day: "2026-02-03", portions: 9 }, { counter: "Deli", day: "2026-02-03", portions: 11 },
+    { counter: "Grill", day: "2026-03-03", portions: 12 }, { counter: "Wok", day: "2026-03-03", portions: 6 }, { counter: "Deli", day: "2026-03-03", portions: 4 },
+  ] });
+  const march = { field: "day", during: { from: "2026-03-01", to: "2026-03-31" } } as const, feb = { field: "day", during: { from: "2026-02-01", to: "2026-02-28" } } as const;
+  const list: Ask = { over: "/sales", want: "rank", how: "sum", of: "portions", by: "counter", order: "desc", where: [march] };
+  const doubts = (q: string, said: object, last: Ask) => { const c = checkAsk(said, sheets, q, { last, earlier: ["Portions by counter in March"] }); if (!c.ok) throw new Error(JSON.stringify(c.problems)); return c.doubts.join(" "); };
+  const alone: Ask = { ...list, where: [march, { field: "counter", not: ["Wok"] }] };
+
+  it("what is dropped does not take along what is written in its place", () => {
+    const c = checkAsk({ keep: true, drop: ["where", "tally"], where: [feb], tally: true }, sheets, "How many counters in total in February?", { last: alone });
+    expect(c.ok && c.ask).toMatchObject({ where: [feb], tally: true });
+  });
+  it("bringing one thing back is not leaving out the month", () => {
+    expect(doubts("Bring Wok back in", { keep: true, drop: ["where"] }, alone)).toContain('had them on "day" and "counter"');
+    expect(doubts("Bring Wok back in", { keep: true, drop: ["counter"] }, alone)).toBe("");
+    expect(doubts("And for all time?", { keep: true, drop: ["where"] }, alone)).toBe("");
+  });
+  it("those two are the ones that were listed", () => {
+    const two: Ask = { ...list, top: 2 };
+    expect(doubts("Those same two, in February?", { keep: true, where: [feb] }, two)).toContain('"Those" are the things');
+    expect(doubts("Those same two, in February?", { keep: true, drop: ["top"], where: [feb] }, two)).toContain('"Those" are the things');
+    expect(doubts("Those same two, in February?", { keep: true, drop: ["top"], where: [feb, { field: "counter", is: ["Grill", "Wok"] }] }, two)).toBe("");
+    expect(doubts("And the top two in February?", { keep: true, where: [feb] }, two)).toBe("");
+    expect(doubts("Show them the other way round", { keep: true, order: "asc" }, two)).toBe("");
+  });
+  it("over 5 is about the figures on the page", () => {
+    expect(doubts("Just those over 5", { keep: true, where: [{ field: "portions", above: 5 }] }, list)).toContain('"having"');
+    expect(doubts("Just those over 5", { keep: true, having: [{ on: "value", above: 5 }] }, list)).toBe("");
+  });
+  it("the same answer again is asked about, and a condition on nothing is none", () => {
+    expect(doubts("And for the month before?", { keep: true }, (checkAsk(list, sheets, "Portions by counter in March") as { ask: Ask }).ask)).toContain("once more");
+    expect(checkAsk({ keep: true, where: [{ field: "counter", is: [] }] }, sheets, "Just those", { last: list })).toMatchObject({ ok: false, problems: [{ code: "shape" }] });
+  });
+});
+
+it("clicks add up whatever was paid for them", () => {
+  const rows = [{ site: "A", clicks: 10, currency: "EUR", net: 5 }, { site: "B", clicks: 20, currency: "USD", net: 6 }];
+  const get = (of: unknown) => createTalk({ ads: rows }).follow("", { over: "/ads", want: "value", how: "sum", of });
+  expect(words(get("clicks"))).toBe("Clicks: 30.");
+  expect(get("net").ok).toBe(false);
+  expect(get({ over: ["net", "clicks"] }).ok).toBe(false);
 });

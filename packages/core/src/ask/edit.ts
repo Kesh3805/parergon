@@ -35,11 +35,12 @@ export function editAsk(last: Ask, said: unknown): unknown {
   for (const [key, by] of [["where", "field"], ["having", "on"]] as const) {
     const given = list(change[key]);
     const mine = new Set(given.map((x) => nameOf(x, by)));
-    const kept = list(last[key]).filter((x) => !mine.has(nameOf(x, by)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
+    // What is dropped is what stood there, and not what is written in its place.
+    const kept = gone.has(key) ? [] : list(last[key]).filter((x) => !mine.has(nameOf(x, by)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
     const all = [...kept, ...given];
     if (all.length) next[key] = all; else delete next[key];
   }
-  for (const k of gone) if (k !== "over" && k !== "want") delete next[k];
+  for (const k of gone) if (!["over", "want", "where", "having"].includes(k) && change[k] === undefined) delete next[k];
   if (last.figure !== undefined && gone.has(last.figure)) for (const k of ["figure", "of", "how", "called"]) if (change[k] === undefined) delete next[k];
   // One figure for each thing, asked of what was one figure, is a list.
   if (change["want"] === undefined && change["by"] && last.want === "value") next["want"] = "rank";
@@ -50,4 +51,29 @@ export function editAsk(last: Ask, said: unknown): unknown {
   if (change["want"] === "rank" && last.tally === "average" && change["tally"] === undefined) delete next["tally"];
   for (const [k, wants] of Object.entries(ONLY_FOR)) if (change[k] === undefined && !wants.includes(String(next["want"]))) delete next[k];
   return next;
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Words for what the last answer listed. */
+export const THOSE = /\b(those|these|same|them|they|their)\b/i;
+const LIMITED = ["above", "below", "atLeast", "atMost"];
+
+/** Where an ask may have lost the thread of the answer before it: what to say to the model, which then writes it again or stands by it. */
+export function lostThread(said: unknown, ask: Ask, last: Ask, question: string): string[] {
+  const out: string[] = [];
+  const edit = isEdit(said) && isPlainObject(said) ? said : undefined;
+  const where = ask.where ?? [];
+  const fields = [...new Set((last.where ?? []).map((c) => JSON.stringify(c.field)))];
+  const keep = "If this is what is meant, send exactly the same again.";
+  if (edit && same({ ...ask, called: "" }, { ...last, called: "" })) out.push(`This is the answer on the page once more, and nothing in it is different. Write what the question changes. When two times are two fields, that is "of". ${keep}`);
+  // "Bring the bakery back in" says nothing about the month.
+  if (edit && list(edit["drop"]).includes("where") && fields.length > 1 && !/\b(all|every\w*|total|overall|whole|any|reset|over)\b/i.test(question)) out.push(`This takes away every condition, and the last answer had them on ${fields.join(" and ")}. "drop" can name just the field the question is about. ${keep}`);
+  if (last.by && last.want !== "rows") {
+    // The three highest of another month are another three.
+    if (last.top !== undefined && ask.by === last.by && ask.want !== "rows" && THOSE.test(question) && !where.some((c) => c.field === last.by && c.is) && !(same(ask.of, last.of) && same(ask.where, last.where) && ask.top === last.top)) out.push(`"Those" are the things the last answer listed, and this may find others. Name them: "where": [{"field": ${JSON.stringify(last.by)}, "is": [...]}], and drop "top". ${keep}`);
+    // "Just those over 500" is about the figures that are on the page.
+    const single = edit && last.of !== undefined && where.find((c) => same(c.field, last.of) && LIMITED.some((k) => k in c) && !last.where?.some((x) => same(x, c)));
+    if (single) out.push(`This looks at single rows. For the things on the page with a figure like that, leave the condition out and write "having": [{"on": "value", ...}] with the same limits. If single rows are meant, send exactly the same again.`);
+  }
+  return out;
 }

@@ -102,10 +102,13 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
     const at = ask.where?.findIndex((w) => w.during !== undefined || (w.field === time?.key && w.is?.length === 1)) ?? -1;
     const during = at >= 0 ? (ask.where![at]!.during ?? whenOf(ask.where![at]!.is![0])) : undefined;
     // The stretch before, or the last one the data has: month-ends are a month apart, and not a day.
-    const past = time ? sheet.rows.map((r) => whenOf(r[time.key])).filter((w) => w !== undefined && during !== undefined && w.to < during.from).map((w) => w!) : [];
+    // Paid in March against paid in February: by the date that was asked about, and not the first there is.
+    const about = during ? sheet.columns.find((c) => c.key === ask.where![at]!.field) : undefined;
+    const on = about && about.key !== time?.key ? { on: about.key } : {};
+    const past = about ? sheet.rows.map((r) => whenOf(r[about.key])).filter((w) => w !== undefined && during !== undefined && w.to < during.from).map((w) => w!) : [];
     const usual = during && beforeOf({ from: during.from, to: during.to });
     const early = usual && past.some((w) => (held || w.from >= usual.from) && (held ? w.from <= usual.to : w.to <= usual.to)) ? usual : !held && during?.from === during?.to ? past.sort((a, b) => b.from.localeCompare(a.from)).map(({ from, to }) => ({ from, to }))[0] : undefined;
-    if (during && early) offer(`Compare with ${sayTime(early)}`, { ...drop(plain, "where"), ...(ask.where!.length > 1 ? { where: ask.where!.filter((_, i) => i !== at) } : {}), want: "change", from: { span: early, said: sayTime(early) }, to: { span: { from: during.from, to: during.to }, said: sayTime(during) }, ...(ask.by ? { order: "desc" as const } : {}) });
+    if (during && early) offer(`Compare with ${sayTime(early)}`, { ...drop(plain, "where"), ...(ask.where!.length > 1 ? { where: ask.where!.filter((_, i) => i !== at) } : {}), want: "change", from: { span: early, said: sayTime(early), ...on }, to: { span: { from: during.from, to: during.to }, said: sayTime(during), ...on }, ...(ask.by ? { order: "desc" as const } : {}) });
     if (time && ask.by !== time.key && !during) offer("Over time", { ...drop(plain, "order"), want: "trend", by: time.key, ...(ask.want === "rank" && ask.by && few(ask.by) ? { split: ask.by } : {}), ...(manyDays(sheet, time.key) ? { grain: "month" as const } : {}) });
   }
   if (ask.by && ask.want === "rank" && !ask.top && now.ok && (now.items?.length ?? 0) > 5) offer("Highest 3", { ...ask, order: "desc", top: 3 });

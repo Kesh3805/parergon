@@ -1,0 +1,3392 @@
+{
+ "dispatch-01": {
+  "over": "",
+  "want": "value",
+  "of": "this_month.parcels",
+  "called": "parcels shipped",
+  "how": "sum"
+ },
+ "dispatch-02": {
+  "over": "",
+  "want": "rank",
+  "of": "this_month.parcels",
+  "called": "parcels shipped",
+  "how": "sum",
+  "by": "depot",
+  "order": "desc",
+  "top": 3
+ },
+ "dispatch-03": {
+  "over": "",
+  "want": "value",
+  "of": "this_month.parcels",
+  "called": "parcels shipped",
+  "how": "sum",
+  "where": [
+   {
+    "field": "depot",
+    "not": [
+     "Reno"
+    ]
+   }
+  ]
+ },
+ "dispatch-04": {
+  "over": "",
+  "want": "change",
+  "called": "parcels shipped",
+  "how": "sum",
+  "by": "depot",
+  "from": {
+   "key": "last_month.parcels"
+  },
+  "to": {
+   "key": "this_month.parcels"
+  }
+ },
+ "dispatch-05": {
+  "over": "",
+  "want": "rank",
+  "of": "this_month.parcels",
+  "called": "parcels shipped",
+  "how": "sum",
+  "by": "depot",
+  "having": [
+   {
+    "on": "value",
+    "above": 2075
+   }
+  ],
+  "tally": true
+ },
+ "dispatch-06": {
+  "over": "",
+  "want": "value",
+  "of": "last_month.parcels",
+  "called": "parcels shipped",
+  "how": "avg"
+ },
+ "dispatch-07": {
+  "over": "",
+  "want": "value",
+  "of": "last_month.parcels",
+  "called": "parcels shipped",
+  "how": "sum",
+  "where": [
+   {
+    "field": "depot",
+    "is": [
+     "Reno",
+     "Fresno"
+    ]
+   }
+  ]
+ },
+ "dispatch-08": {
+  "over": "",
+  "want": "rank",
+  "of": "this_month.late",
+  "called": "late parcels",
+  "how": "sum",
+  "by": "depot"
+ },
+ "dispatch-09": {
+  "over": "",
+  "want": "value",
+  "of": "this_month.late",
+  "called": "late parcels",
+  "how": "sum",
+  "where": [
+   {
+    "field": "depot",
+    "is": [
+     "Boise"
+    ]
+   }
+  ]
+ },
+ "dispatch-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The depot that shipped the most parcels",
+   "The depot with the fewest late parcels",
+   "The depot with the lowest proportion of late parcels"
+  ]
+ },
+ "dispatch-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in parcels shipped at Reno"
+ },
+ "dispatch-12": {
+  "stop": "missing",
+  "what": "A forecast of parcels shipped for April"
+ },
+ "freight-01": {
+  "over": "/lines/result/records",
+  "want": "value",
+  "of": "charge_cents",
+  "called": "freight spend in dollars",
+  "how": "sum",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "freight-02": {
+  "over": "/lines/result/records",
+  "want": "rank",
+  "of": "charge_cents",
+  "called": "freight spend in USD",
+  "how": "sum",
+  "by": "carrier",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "freight-03": {
+  "over": "/lines/result/records",
+  "want": "value",
+  "of": "charge_cents",
+  "called": "freight spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "carrier",
+    "not": [
+     "Cedar Express"
+    ]
+   }
+  ]
+ },
+ "freight-04": {
+  "over": "/lines/result/records",
+  "want": "change",
+  "of": "charge_cents",
+  "called": "drop in freight spend in USD",
+  "how": "sum",
+  "by": "carrier",
+  "from": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "to": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ],
+  "order": "desc",
+  "top": 1
+ },
+ "freight-05": {
+  "over": "/lines/result/records",
+  "want": "rank",
+  "of": "charge_cents",
+  "called": "freight spend in USD",
+  "how": "sum",
+  "by": "carrier",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 92383
+   }
+  ],
+  "tally": true
+ },
+ "freight-06": {
+  "over": "/lines/result/records",
+  "want": "value",
+  "of": "charge_cents",
+  "called": "average freight spend in USD per carrier",
+  "how": "avg",
+  "by": "carrier",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "freight-07": {
+  "over": "/lines/result/records",
+  "want": "value",
+  "of": "charge_cents",
+  "called": "freight spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "carrier",
+    "is": [
+     "Cedar Express",
+     "Mesa Freight"
+    ]
+   }
+  ]
+ },
+ "freight-08": {
+  "over": "/lines/result/records",
+  "want": "rank",
+  "of": "pallet_qty",
+  "called": "pallets moved",
+  "how": "sum",
+  "by": "carrier",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "freight-09": {
+  "over": "/lines/result/records",
+  "want": "value",
+  "of": "pallet_qty",
+  "called": "pallets moved",
+  "how": "sum",
+  "where": [
+   {
+    "field": "manifest_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "carrier",
+    "is": [
+     "Mesa Freight"
+    ]
+   }
+  ]
+ },
+ "freight-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The carrier with the lowest total freight spend",
+   "The carrier that moved the most pallets",
+   "The carrier with the lowest freight spend per pallet"
+  ]
+ },
+ "freight-11": {
+  "stop": "missing",
+  "what": "The causes of the change in freight spend at Cedar Express"
+ },
+ "freight-12": {
+  "stop": "missing",
+  "what": "A forecast of April freight spend in USD"
+ },
+ "meters-01": {
+  "over": "/rows",
+  "want": "value",
+  "of": "mar_reading.grid_kwh",
+  "called": "kWh pulled from the grid",
+  "how": "sum"
+ },
+ "meters-02": {
+  "over": "/rows",
+  "want": "rank",
+  "of": "mar_reading.grid_kwh",
+  "called": "kWh drawn from the grid",
+  "how": "sum",
+  "by": "building",
+  "order": "desc",
+  "top": 3
+ },
+ "meters-03": {
+  "over": "/rows",
+  "want": "value",
+  "of": "mar_reading.grid_kwh",
+  "called": "kWh drawn from the grid",
+  "how": "sum",
+  "where": [
+   {
+    "field": "building",
+    "not": [
+     "Workshop"
+    ]
+   }
+  ]
+ },
+ "meters-04": {
+  "over": "/rows",
+  "want": "change",
+  "called": "kWh drawn from the grid",
+  "how": "sum",
+  "by": "building",
+  "from": {
+   "key": "feb_reading.grid_kwh"
+  },
+  "to": {
+   "key": "mar_reading.grid_kwh"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "meters-05": {
+  "over": "/rows",
+  "want": "value",
+  "called": "buildings",
+  "how": "count",
+  "where": [
+   {
+    "field": "mar_reading.grid_kwh",
+    "above": 7280
+   }
+  ]
+ },
+ "meters-06": {
+  "over": "/rows",
+  "want": "value",
+  "of": "feb_reading.grid_kwh",
+  "called": "kWh drawn from the grid",
+  "how": "avg"
+ },
+ "meters-07": {
+  "over": "/rows",
+  "want": "value",
+  "of": "feb_reading.grid_kwh",
+  "called": "kWh drawn from the grid",
+  "how": "sum",
+  "where": [
+   {
+    "field": "building",
+    "is": [
+     "Workshop",
+     "Depot"
+    ]
+   }
+  ]
+ },
+ "meters-08": {
+  "over": "/rows",
+  "want": "rank",
+  "of": "mar_reading.export_kwh",
+  "called": "kWh exported",
+  "how": "sum",
+  "by": "building"
+ },
+ "meters-09": {
+  "over": "/rows",
+  "want": "value",
+  "of": "mar_reading.export_kwh",
+  "called": "kWh exported",
+  "how": "sum",
+  "where": [
+   {
+    "field": "building",
+    "is": [
+     "Workshop"
+    ]
+   }
+  ]
+ },
+ "meters-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The building that drew the least electricity from the grid",
+   "The building that exported the most electricity",
+   "The building with the lowest net electricity drawn from the grid"
+  ]
+ },
+ "meters-11": {
+  "stop": "missing",
+  "what": "The cause of the change in grid electricity drawn at Workshop from February to March"
+ },
+ "meters-12": {
+  "stop": "missing",
+  "what": "A forecast of April electricity drawn from the grid"
+ },
+ "chargers-01": {
+  "over": "/sessions_by_shift/features",
+  "want": "value",
+  "of": "attributes.delivered_kwh",
+  "called": "energy delivered",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "chargers-02": {
+  "over": "/sessions_by_shift/features",
+  "want": "rank",
+  "of": "attributes.delivered_kwh",
+  "called": "kWh delivered",
+  "how": "sum",
+  "by": "attributes.station",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "chargers-03": {
+  "over": "/sessions_by_shift/features",
+  "want": "value",
+  "of": "attributes.delivered_kwh",
+  "called": "kWh delivered",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "attributes.station",
+    "not": [
+     "Wharf"
+    ]
+   }
+  ]
+ },
+ "chargers-04": {
+  "over": "/sessions_by_shift/features",
+  "want": "change",
+  "of": "attributes.delivered_kwh",
+  "called": "kWh delivered",
+  "how": "sum",
+  "by": "attributes.station",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  }
+ },
+ "chargers-05": {
+  "over": "/sessions_by_shift/features",
+  "want": "rank",
+  "of": "attributes.delivered_kwh",
+  "called": "kWh delivered",
+  "how": "sum",
+  "by": "attributes.station",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 462
+   }
+  ],
+  "tally": true
+ },
+ "chargers-06": {
+  "stop": "ambiguous",
+  "about": "February average per station",
+  "readings": [
+   "The average of the stations' February kWh totals",
+   "The average kWh delivered per shift for each station in February"
+  ]
+ },
+ "chargers-07": {
+  "over": "/sessions_by_shift/features",
+  "want": "value",
+  "of": "attributes.delivered_kwh",
+  "called": "kWh delivered",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "attributes.station",
+    "is": [
+     "Wharf",
+     "North Gate"
+    ]
+   }
+  ]
+ },
+ "chargers-08": {
+  "over": "/sessions_by_shift/features",
+  "want": "rank",
+  "of": "attributes.sessions",
+  "called": "charging sessions",
+  "how": "sum",
+  "by": "attributes.station",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "chargers-09": {
+  "over": "/sessions_by_shift/features",
+  "want": "value",
+  "of": "attributes.sessions",
+  "called": "charging sessions",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.ended_at",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "attributes.station",
+    "is": [
+     "South Deck"
+    ]
+   }
+  ]
+ },
+ "chargers-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The station that delivered the most kWh in March",
+   "The station with the most charging sessions in March",
+   "The station with the highest kWh delivered per charging session in March"
+  ]
+ },
+ "chargers-11": {
+  "stop": "missing",
+  "what": "The cause of the change in kWh delivered at Wharf from February to March"
+ },
+ "chargers-12": {
+  "stop": "missing",
+  "what": "A forecast of total kWh delivered for April"
+ },
+ "covers-01": {
+  "stop": "missing",
+  "what": "March diners served data"
+ },
+ "covers-02": {
+  "stop": "missing",
+  "what": "Restaurant names and March diners served data"
+ },
+ "covers-03": {
+  "stop": "missing",
+  "what": "March diners served by restaurant"
+ },
+ "covers-04": {
+  "stop": "missing",
+  "what": "February and March diners served by restaurant"
+ },
+ "covers-05": {
+  "stop": "missing",
+  "what": "March diners served by restaurant"
+ },
+ "covers-06": {
+  "stop": "missing",
+  "what": "February diners served by restaurant"
+ },
+ "covers-07": {
+  "stop": "missing",
+  "what": "February diners served for Juniper and Red Kite"
+ },
+ "covers-08": {
+  "stop": "missing",
+  "what": "March walk-in diners by restaurant"
+ },
+ "covers-09": {
+  "stop": "missing",
+  "what": "March walk-in diners for Salt House"
+ },
+ "covers-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Most diners served in March",
+   "Largest increase in diners served from February to March",
+   "Largest percentage increase in diners served from February to March"
+  ]
+ },
+ "covers-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in diners served at Juniper"
+ },
+ "covers-12": {
+  "stop": "missing",
+  "what": "Forecast of April diners served"
+ },
+ "kitchens-01": {
+  "over": "/waste_log/response/data",
+  "want": "value",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "kitchens-02": {
+  "over": "/waste_log/response/data",
+  "want": "rank",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "by": "counter",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "kitchens-03": {
+  "over": "/waste_log/response/data",
+  "want": "value",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "counter",
+    "not": [
+     "Bakery"
+    ]
+   }
+  ]
+ },
+ "kitchens-04": {
+  "over": "/waste_log/response/data",
+  "want": "change",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "by": "counter",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "kitchens-05": {
+  "over": "/waste_log/response/data",
+  "want": "rank",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "by": "counter",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 1051
+   }
+  ],
+  "tally": true
+ },
+ "kitchens-06": {
+  "over": "/waste_log/response/data",
+  "want": "value",
+  "of": "waste_g",
+  "called": "average grams of food discarded per counter",
+  "how": "avg",
+  "by": "counter",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "kitchens-07": {
+  "over": "/waste_log/response/data",
+  "want": "value",
+  "of": "waste_g",
+  "called": "grams of food discarded",
+  "how": "sum",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "counter",
+    "is": [
+     "Bakery",
+     "Cold Bar"
+    ]
+   }
+  ]
+ },
+ "kitchens-08": {
+  "over": "/waste_log/response/data",
+  "want": "rank",
+  "of": "portions",
+  "called": "portions prepared",
+  "how": "sum",
+  "by": "counter",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "kitchens-09": {
+  "over": "/waste_log/response/data",
+  "want": "value",
+  "of": "portions",
+  "called": "portions prepared",
+  "how": "sum",
+  "where": [
+   {
+    "field": "prep_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "counter",
+    "is": [
+     "Deli"
+    ]
+   }
+  ]
+ },
+ "kitchens-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The counter with the least food discarded",
+   "The counter with the most portions prepared",
+   "The counter with the least food discarded per portion prepared"
+  ]
+ },
+ "kitchens-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in food discarded at Bakery between February and March"
+ },
+ "kitchens-12": {
+  "stop": "missing",
+  "what": "A forecast of total grams of food discarded in April"
+ },
+ "rooms-01": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "mar_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "sum"
+ },
+ "rooms-02": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "mar_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "sum",
+  "by": "hotel",
+  "order": "desc",
+  "top": 3
+ },
+ "rooms-03": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "mar_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "hotel",
+    "not": [
+     "Hotel Vale"
+    ]
+   }
+  ]
+ },
+ "rooms-04": {
+  "over": "/result/records",
+  "want": "change",
+  "called": "occupied rooms at month end",
+  "how": "sum",
+  "by": "hotel",
+  "from": {
+   "key": "feb_close.occupied"
+  },
+  "to": {
+   "key": "mar_close.occupied"
+  }
+ },
+ "rooms-05": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "mar_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "sum",
+  "by": "hotel",
+  "having": [
+   {
+    "on": "value",
+    "above": 113
+   }
+  ],
+  "tally": true
+ },
+ "rooms-06": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "feb_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "avg"
+ },
+ "rooms-07": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "feb_close.occupied",
+  "called": "occupied rooms at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "hotel",
+    "is": [
+     "Hotel Vale",
+     "Meridian"
+    ]
+   }
+  ]
+ },
+ "rooms-08": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "mar_close.ooo",
+  "called": "out-of-order rooms at month end",
+  "how": "sum",
+  "by": "hotel"
+ },
+ "rooms-09": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "mar_close.ooo",
+  "called": "out-of-order rooms at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "hotel",
+    "is": [
+     "Meridian"
+    ]
+   }
+  ]
+ },
+ "rooms-10": {
+  "stop": "ambiguous",
+  "about": "performed best in March",
+  "readings": [
+   "The hotel with the most occupied rooms at month end",
+   "The hotel with the fewest out-of-order rooms at month end",
+   "The hotel with the greatest increase in occupied rooms since February"
+  ]
+ },
+ "rooms-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in occupied rooms at Hotel Vale between February and March"
+ },
+ "rooms-12": {
+  "stop": "missing",
+  "what": "Room identifiers or overlap between the closing balances needed to count unique occupied rooms across both months"
+ },
+ "reservations-01": {
+  "over": "/channel_activity",
+  "want": "value",
+  "of": "room_nights",
+  "called": "room nights booked",
+  "how": "sum",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "reservations-02": {
+  "over": "/channel_activity",
+  "want": "rank",
+  "of": "room_nights",
+  "called": "room nights booked",
+  "how": "sum",
+  "by": "source",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "reservations-03": {
+  "over": "/channel_activity",
+  "want": "value",
+  "of": "room_nights",
+  "called": "room nights booked",
+  "how": "sum",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "source",
+    "not": [
+     "Tripline"
+    ]
+   }
+  ]
+ },
+ "reservations-04": {
+  "over": "/channel_activity",
+  "want": "change",
+  "of": "room_nights",
+  "called": "drop in room nights booked",
+  "how": "sum",
+  "by": "source",
+  "from": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "to": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ],
+  "order": "desc",
+  "top": 1
+ },
+ "reservations-05": {
+  "over": "/channel_activity",
+  "want": "rank",
+  "of": "room_nights",
+  "called": "room nights booked",
+  "how": "sum",
+  "by": "source",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 137
+   }
+  ],
+  "tally": true
+ },
+ "reservations-06": {
+  "over": "/channel_activity",
+  "want": "rank",
+  "of": "room_nights",
+  "called": "room nights booked per booking channel",
+  "how": "sum",
+  "by": "source",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "reservations-07": {
+  "over": "/channel_activity",
+  "want": "value",
+  "of": "room_nights",
+  "called": "room nights booked",
+  "how": "sum",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "source",
+    "is": [
+     "Tripline",
+     "Bedbank"
+    ]
+   }
+  ]
+ },
+ "reservations-08": {
+  "over": "/channel_activity",
+  "want": "rank",
+  "of": "new_bookings",
+  "called": "reservations made",
+  "how": "sum",
+  "by": "source",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "reservations-09": {
+  "over": "/channel_activity",
+  "want": "value",
+  "of": "new_bookings",
+  "called": "reservations made",
+  "how": "sum",
+  "where": [
+   {
+    "field": "booking_day",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "source",
+    "is": [
+     "Tripline"
+    ]
+   }
+  ]
+ },
+ "reservations-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The booking channel with the most room nights booked in March",
+   "The booking channel with the most reservations made in March"
+  ]
+ },
+ "reservations-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in room nights booked at Tripline from February to March"
+ },
+ "reservations-12": {
+  "stop": "missing",
+  "what": "A forecast of room nights booked for the full month of April"
+ },
+ "releases-01": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.current.prod_pushes",
+  "called": "production deployments",
+  "how": "sum"
+ },
+ "releases-02": {
+  "over": "/features",
+  "want": "rank",
+  "of": "attributes.current.prod_pushes",
+  "called": "production deployments",
+  "how": "sum",
+  "by": "attributes.service",
+  "order": "desc",
+  "top": 3
+ },
+ "releases-03": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.current.prod_pushes",
+  "called": "production deployments",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.service",
+    "not": [
+     "Identity"
+    ]
+   }
+  ]
+ },
+ "releases-04": {
+  "over": "/features",
+  "want": "change",
+  "called": "production deployments",
+  "how": "sum",
+  "by": "attributes.service",
+  "from": {
+   "key": "attributes.previous.prod_pushes"
+  },
+  "to": {
+   "key": "attributes.current.prod_pushes"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "releases-05": {
+  "over": "/features",
+  "want": "rank",
+  "of": "attributes.current.prod_pushes",
+  "called": "production deployments",
+  "how": "sum",
+  "by": "attributes.service",
+  "having": [
+   {
+    "on": "value",
+    "above": 94
+   }
+  ],
+  "tally": true
+ },
+ "releases-06": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.previous.prod_pushes",
+  "called": "production deployments per service",
+  "how": "avg"
+ },
+ "releases-07": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.previous.prod_pushes",
+  "called": "production deployments",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.service",
+    "is": [
+     "Identity",
+     "Gateway"
+    ]
+   }
+  ]
+ },
+ "releases-08": {
+  "over": "/features",
+  "want": "share",
+  "of": "attributes.current.rollbacks",
+  "called": "rollbacks",
+  "how": "sum",
+  "by": "attributes.service"
+ },
+ "releases-09": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.current.rollbacks",
+  "called": "rollbacks",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.service",
+    "is": [
+     "Search"
+    ]
+   }
+  ]
+ },
+ "releases-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Most production deployments",
+   "Fewest rollbacks",
+   "Lowest rollback rate"
+  ]
+ },
+ "releases-11": {
+  "stop": "missing",
+  "what": "The cause of the change in production deployments at Identity"
+ },
+ "releases-12": {
+  "stop": "missing",
+  "what": "A forecast of April production deployments"
+ },
+ "runners-01": {
+  "over": "/usage/rows",
+  "want": "value",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "runners-02": {
+  "over": "/usage/rows",
+  "want": "rank",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "by": "pool",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "runners-03": {
+  "over": "/usage/rows",
+  "want": "value",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "pool",
+    "not": [
+     "Linux XL"
+    ]
+   }
+  ]
+ },
+ "runners-04": {
+  "over": "/usage/rows",
+  "want": "change",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "by": "pool",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  }
+ },
+ "runners-05": {
+  "over": "/usage/rows",
+  "want": "rank",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "by": "pool",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 664
+   }
+  ],
+  "tally": true
+ },
+ "runners-06": {
+  "over": "/usage/rows",
+  "want": "value",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "avg",
+  "by": "pool",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "runners-07": {
+  "over": "/usage/rows",
+  "want": "value",
+  "of": "billed_min",
+  "called": "billable runner minutes",
+  "how": "sum",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "pool",
+    "is": [
+     "Linux XL",
+     "macOS Arm"
+    ]
+   }
+  ]
+ },
+ "runners-08": {
+  "over": "/usage/rows",
+  "want": "rank",
+  "of": "failed_jobs",
+  "called": "failed jobs",
+  "how": "sum",
+  "by": "pool",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "runners-09": {
+  "over": "/usage/rows",
+  "want": "value",
+  "of": "failed_jobs",
+  "called": "failed jobs",
+  "how": "sum",
+  "where": [
+   {
+    "field": "utc_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "pool",
+    "is": [
+     "GPU"
+    ]
+   }
+  ]
+ },
+ "runners-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The runner pool with the most billable runner minutes",
+   "The runner pool with the fewest failed jobs"
+  ]
+ },
+ "runners-11": {
+  "stop": "missing",
+  "what": "The cause of the change in billable runner minutes at Linux XL"
+ },
+ "runners-12": {
+  "stop": "missing",
+  "what": "A forecast of April billable runner minutes"
+ },
+ "visits-01": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "2025-03.kept",
+  "called": "appointments attended",
+  "how": "sum"
+ },
+ "visits-02": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": "2025-03.kept",
+  "called": "completed visits",
+  "how": "sum",
+  "by": "clinic",
+  "order": "desc",
+  "top": 3
+ },
+ "visits-03": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "2025-03.kept",
+  "called": "completed visits",
+  "how": "sum",
+  "where": [
+   {
+    "field": "clinic",
+    "not": [
+     "Hillcrest"
+    ]
+   }
+  ]
+ },
+ "visits-04": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": {
+   "minus": [
+    "2025-02.kept",
+    "2025-03.kept"
+   ]
+  },
+  "called": "drop in completed visits",
+  "how": "sum",
+  "by": "clinic",
+  "order": "desc",
+  "top": 1
+ },
+ "visits-05": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": "2025-03.kept",
+  "called": "completed visits",
+  "how": "sum",
+  "by": "clinic",
+  "having": [
+   {
+    "on": "value",
+    "above": 844
+   }
+  ],
+  "tally": true
+ },
+ "visits-06": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "2025-02.kept",
+  "called": "completed visits",
+  "how": "avg"
+ },
+ "visits-07": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "2025-02.kept",
+  "called": "completed visits",
+  "how": "sum",
+  "where": [
+   {
+    "field": "clinic",
+    "is": [
+     "Hillcrest",
+     "West End"
+    ]
+   }
+  ]
+ },
+ "visits-08": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": "2025-03.missed",
+  "called": "missed appointments",
+  "how": "sum",
+  "by": "clinic"
+ },
+ "visits-09": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "2025-03.missed",
+  "called": "missed appointments",
+  "how": "sum",
+  "where": [
+   {
+    "field": "clinic",
+    "is": [
+     "Canal"
+    ]
+   }
+  ]
+ },
+ "visits-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Most completed visits",
+   "Fewest missed appointments",
+   "Highest proportion of appointments attended"
+  ]
+ },
+ "visits-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in completed visits at Hillcrest"
+ },
+ "visits-12": {
+  "stop": "missing",
+  "what": "A forecast of April completed visits"
+ },
+ "intake-01": {
+  "stop": "missing",
+  "what": "March referral counts for intake"
+ },
+ "intake-02": {
+  "stop": "missing",
+  "what": "March referrals received by specialty"
+ },
+ "intake-03": {
+  "stop": "missing",
+  "what": "March referrals received by specialty"
+ },
+ "intake-04": {
+  "stop": "missing",
+  "what": "February and March referrals received by specialty"
+ },
+ "intake-05": {
+  "stop": "missing",
+  "what": "March referrals received by specialty"
+ },
+ "intake-06": {
+  "stop": "missing",
+  "what": "February referrals received by specialty"
+ },
+ "intake-07": {
+  "stop": "missing",
+  "what": "February referrals received for Dermatology and Cardiology"
+ },
+ "intake-08": {
+  "stop": "missing",
+  "what": "March urgent referrals by specialty"
+ },
+ "intake-09": {
+  "stop": "missing",
+  "what": "March urgent referrals for Cardiology"
+ },
+ "intake-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Highest referrals received in March",
+   "Highest urgent referrals in March",
+   "Largest increase in referrals received from February to March"
+  ]
+ },
+ "intake-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in referrals received at Dermatology"
+ },
+ "intake-12": {
+  "stop": "missing",
+  "what": "A forecast of April referrals received"
+ },
+ "claims-01": {
+  "over": "",
+  "want": "value",
+  "of": "report_month.paid_cents",
+  "called": "claim payouts in dollars",
+  "how": "sum"
+ },
+ "claims-02": {
+  "over": "",
+  "want": "rank",
+  "of": "report_month.paid_cents",
+  "called": "claim payouts in USD",
+  "how": "sum",
+  "by": "desk",
+  "order": "desc",
+  "top": 3
+ },
+ "claims-03": {
+  "over": "",
+  "want": "value",
+  "of": "report_month.paid_cents",
+  "called": "claim payouts in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "desk",
+    "not": [
+     "Marine"
+    ]
+   }
+  ]
+ },
+ "claims-04": {
+  "over": "",
+  "want": "change",
+  "called": "claim payouts in USD",
+  "how": "sum",
+  "by": "desk",
+  "from": {
+   "key": "prior_month.paid_cents"
+  },
+  "to": {
+   "key": "report_month.paid_cents"
+  }
+ },
+ "claims-05": {
+  "over": "",
+  "want": "rank",
+  "of": "report_month.paid_cents",
+  "called": "claim payouts in USD",
+  "how": "sum",
+  "by": "desk",
+  "having": [
+   {
+    "on": "value",
+    "above": 7222915
+   }
+  ],
+  "tally": true
+ },
+ "claims-06": {
+  "over": "",
+  "want": "value",
+  "of": "prior_month.paid_cents",
+  "called": "claim payouts in USD per claims desk",
+  "how": "avg"
+ },
+ "claims-07": {
+  "over": "",
+  "want": "value",
+  "of": "prior_month.paid_cents",
+  "called": "claim payouts in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "desk",
+    "is": [
+     "Marine",
+     "Liability"
+    ]
+   }
+  ]
+ },
+ "claims-08": {
+  "over": "",
+  "want": "rank",
+  "of": "report_month.closed",
+  "called": "claims closed",
+  "how": "sum",
+  "by": "desk"
+ },
+ "claims-09": {
+  "over": "",
+  "want": "value",
+  "of": "report_month.closed",
+  "called": "claims closed",
+  "how": "sum",
+  "where": [
+   {
+    "field": "desk",
+    "is": [
+     "Marine"
+    ]
+   }
+  ]
+ },
+ "claims-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The claims desk that closed the most claims",
+   "The claims desk with the highest claim payouts",
+   "The claims desk with the lowest claim payouts"
+  ]
+ },
+ "claims-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in claim payouts at Marine"
+ },
+ "claims-12": {
+  "stop": "missing",
+  "what": "A forecast of April claim payouts in USD"
+ },
+ "notices-01": {
+  "over": "/daily_counts/result/records",
+  "want": "value",
+  "of": "reported",
+  "called": "new claims",
+  "how": "sum",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   }
+  ]
+ },
+ "notices-02": {
+  "over": "/daily_counts/result/records",
+  "want": "rank",
+  "of": "reported",
+  "called": "new claims reported",
+  "how": "sum",
+  "by": "line",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "notices-03": {
+  "over": "/daily_counts/result/records",
+  "want": "value",
+  "of": "reported",
+  "called": "new claims reported",
+  "how": "sum",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   },
+   {
+    "field": "line",
+    "not": [
+     "Commercial"
+    ]
+   }
+  ]
+ },
+ "notices-04": {
+  "over": "/daily_counts/result/records",
+  "want": "change",
+  "of": "reported",
+  "called": "drop in new claims reported",
+  "how": "sum",
+  "by": "line",
+  "on": "filed_on",
+  "from": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "to": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "order": "desc",
+  "top": 1
+ },
+ "notices-05": {
+  "over": "/daily_counts/result/records",
+  "want": "rank",
+  "of": "reported",
+  "called": "new claims reported",
+  "how": "sum",
+  "by": "line",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 92
+   }
+  ],
+  "tally": true
+ },
+ "notices-06": {
+  "over": "/daily_counts/result/records",
+  "want": "value",
+  "of": "reported",
+  "called": "average new claims reported per insurance line",
+  "how": "avg",
+  "by": "line",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-02"
+    ]
+   }
+  ]
+ },
+ "notices-07": {
+  "over": "/daily_counts/result/records",
+  "want": "trend",
+  "of": "reported",
+  "called": "new claims",
+  "how": "sum",
+  "by": "report_month",
+  "grain": "month",
+  "order": "asc"
+ },
+ "notices-08": {
+  "over": "/daily_counts/result/records",
+  "want": "share",
+  "of": "reopened",
+  "called": "claims reopened",
+  "how": "sum",
+  "by": "line",
+  "where": [
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   }
+  ]
+ },
+ "notices-09": {
+  "over": "/daily_counts/result/records",
+  "want": "value",
+  "of": "reopened",
+  "called": "claims reopened",
+  "how": "sum",
+  "where": [
+   {
+    "field": "line",
+    "is": [
+     "Pet"
+    ]
+   },
+   {
+    "field": "report_month",
+    "is": [
+     "2025-03"
+    ]
+   }
+  ]
+ },
+ "notices-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Most new claims reported",
+   "Fewest new claims reported",
+   "Fewest claims reopened",
+   "Largest decrease in new claims reported since February"
+  ]
+ },
+ "notices-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in new claims reported at Commercial"
+ },
+ "notices-12": {
+  "stop": "missing",
+  "what": "A forecast of new claims reported for April"
+ },
+ "media-01": {
+  "over": "/rows",
+  "want": "value",
+  "of": "march.cost_cents",
+  "called": "ad spend in dollars",
+  "how": "sum"
+ },
+ "media-02": {
+  "over": "/rows",
+  "want": "rank",
+  "of": "march.cost_cents",
+  "called": "ad spend in USD",
+  "how": "sum",
+  "by": "campaign",
+  "order": "desc",
+  "top": 3
+ },
+ "media-03": {
+  "over": "/rows",
+  "want": "value",
+  "of": "march.cost_cents",
+  "called": "ad spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "campaign",
+    "not": [
+     "Spring Trial"
+    ]
+   }
+  ]
+ },
+ "media-04": {
+  "over": "/rows",
+  "want": "change",
+  "called": "ad spend in USD",
+  "how": "sum",
+  "by": "campaign",
+  "from": {
+   "key": "february.cost_cents"
+  },
+  "to": {
+   "key": "march.cost_cents"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "media-05": {
+  "over": "/rows",
+  "want": "rank",
+  "of": "march.cost_cents",
+  "called": "ad spend in USD",
+  "how": "sum",
+  "by": "campaign",
+  "having": [
+   {
+    "on": "value",
+    "above": 84466
+   }
+  ],
+  "tally": true
+ },
+ "media-06": {
+  "over": "/rows",
+  "want": "value",
+  "of": "february.cost_cents",
+  "called": "ad spend in USD",
+  "how": "avg"
+ },
+ "media-07": {
+  "over": "/rows",
+  "want": "value",
+  "of": "february.cost_cents",
+  "called": "ad spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "campaign",
+    "is": [
+     "Spring Trial",
+     "Brand Search"
+    ]
+   }
+  ]
+ },
+ "media-08": {
+  "over": "/rows",
+  "want": "rank",
+  "of": "march.leads",
+  "called": "leads attributed",
+  "how": "sum",
+  "by": "campaign"
+ },
+ "media-09": {
+  "over": "/rows",
+  "want": "value",
+  "of": "march.leads",
+  "called": "leads attributed",
+  "how": "sum",
+  "where": [
+   {
+    "field": "campaign",
+    "is": [
+     "Referral"
+    ]
+   }
+  ]
+ },
+ "media-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The campaign with the most leads attributed",
+   "The campaign with the lowest ad spend per lead"
+  ]
+ },
+ "media-11": {
+  "stop": "missing",
+  "what": "The reason for the change in ad spend at Spring Trial"
+ },
+ "media-12": {
+  "stop": "missing",
+  "what": "A forecast of April ad spend in USD"
+ },
+ "placements-01": {
+  "over": "/delivery/features",
+  "want": "value",
+  "of": "attributes.clicks",
+  "called": "clicks",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "placements-02": {
+  "over": "/delivery/features",
+  "want": "rank",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "sum",
+  "by": "attributes.publisher",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "placements-03": {
+  "over": "/delivery/features",
+  "want": "value",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "attributes.publisher",
+    "not": [
+     "Runner Weekly"
+    ]
+   }
+  ]
+ },
+ "placements-04": {
+  "over": "/delivery/features",
+  "want": "change",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "sum",
+  "by": "attributes.publisher",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  }
+ },
+ "placements-05": {
+  "over": "/delivery/features",
+  "want": "rank",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "sum",
+  "by": "attributes.publisher",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 698
+   }
+  ],
+  "tally": true
+ },
+ "placements-06": {
+  "over": "/delivery/features",
+  "want": "value",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "avg",
+  "by": "attributes.publisher",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "placements-07": {
+  "over": "/delivery/features",
+  "want": "value",
+  "of": "attributes.clicks",
+  "called": "ad clicks",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "attributes.publisher",
+    "is": [
+     "Runner Weekly",
+     "Design Wire"
+    ]
+   }
+  ]
+ },
+ "placements-08": {
+  "over": "/delivery/features",
+  "want": "rank",
+  "of": "attributes.impressions",
+  "called": "impressions",
+  "how": "sum",
+  "by": "attributes.publisher",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "placements-09": {
+  "over": "/delivery/features",
+  "want": "value",
+  "of": "attributes.impressions",
+  "called": "impressions",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.served_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "attributes.publisher",
+    "is": [
+     "City Post"
+    ]
+   }
+  ]
+ },
+ "placements-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The publisher with the most ad clicks",
+   "The publisher with the most impressions",
+   "The publisher with the highest click-through rate"
+  ]
+ },
+ "placements-11": {
+  "stop": "missing",
+  "what": "Information explaining why ad clicks changed at Runner Weekly"
+ },
+ "placements-12": {
+  "stop": "missing",
+  "what": "Exchange rates to convert EUR invoices to USD"
+ },
+ "scrap-01": {
+  "stop": "missing",
+  "what": "March inspection rejection data"
+ },
+ "scrap-02": {
+  "stop": "missing",
+  "what": "March parts rejected by line"
+ },
+ "scrap-03": {
+  "stop": "missing",
+  "what": "March parts rejected by line"
+ },
+ "scrap-04": {
+  "stop": "missing",
+  "what": "February and March parts rejected by line"
+ },
+ "scrap-05": {
+  "stop": "missing",
+  "what": "March parts rejected by line"
+ },
+ "scrap-06": {
+  "stop": "missing",
+  "what": "February parts rejected by line"
+ },
+ "scrap-07": {
+  "stop": "missing",
+  "what": "February parts rejected by line"
+ },
+ "scrap-08": {
+  "stop": "missing",
+  "what": "March parts inspected by line"
+ },
+ "scrap-09": {
+  "stop": "missing",
+  "what": "March parts inspected by line"
+ },
+ "scrap-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Fewest parts rejected",
+   "Lowest rejection rate",
+   "Most parts inspected"
+  ]
+ },
+ "scrap-11": {
+  "stop": "missing",
+  "what": "Causes of the change in parts rejected"
+ },
+ "scrap-12": {
+  "stop": "missing",
+  "what": "April end-of-month forecast for parts rejected"
+ },
+ "rework-01": {
+  "over": "/repair_log/response/data",
+  "want": "value",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "rework-02": {
+  "over": "/repair_log/response/data",
+  "want": "rank",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "by": "cell",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "rework-03": {
+  "over": "/repair_log/response/data",
+  "want": "value",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "cell",
+    "not": [
+     "Drill"
+    ]
+   }
+  ]
+ },
+ "rework-04": {
+  "over": "/repair_log/response/data",
+  "want": "change",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "by": "cell",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "rework-05": {
+  "over": "/repair_log/response/data",
+  "want": "rank",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "by": "cell",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 210
+   }
+  ],
+  "tally": true
+ },
+ "rework-06": {
+  "over": "/repair_log/response/data",
+  "want": "value",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework per work cell",
+  "how": "avg",
+  "by": "cell",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "rework-07": {
+  "over": "/repair_log/response/data",
+  "want": "value",
+  "of": "repair_minutes",
+  "called": "minutes spent on rework",
+  "how": "sum",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "cell",
+    "is": [
+     "Drill",
+     "Deburr"
+    ]
+   }
+  ]
+ },
+ "rework-08": {
+  "over": "/repair_log/response/data",
+  "want": "rank",
+  "of": "repairs_done",
+  "called": "repairs completed",
+  "how": "sum",
+  "by": "cell",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "rework-09": {
+  "over": "/repair_log/response/data",
+  "want": "value",
+  "of": "repairs_done",
+  "called": "repairs completed",
+  "how": "sum",
+  "where": [
+   {
+    "field": "shift_date",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "cell",
+    "is": [
+     "Drill"
+    ]
+   }
+  ]
+ },
+ "rework-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The work cell with the fewest minutes spent on rework",
+   "The work cell with the most repairs completed",
+   "The work cell with the fewest minutes spent per completed repair"
+  ]
+ },
+ "rework-11": {
+  "stop": "missing",
+  "what": "The cause of the change in minutes spent on rework at Drill"
+ },
+ "rework-12": {
+  "stop": "missing",
+  "what": "A forecast of the April total for minutes spent on rework"
+ },
+ "leases-01": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "asof_mar31.active_leases",
+  "called": "active leases at month end",
+  "how": "sum"
+ },
+ "leases-02": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "asof_mar31.active_leases",
+  "called": "active leases at month end",
+  "how": "sum",
+  "by": "district",
+  "order": "desc",
+  "top": 3
+ },
+ "leases-03": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "asof_mar31.active_leases",
+  "called": "active leases at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "district",
+    "not": [
+     "East Ridge"
+    ]
+   }
+  ]
+ },
+ "leases-04": {
+  "over": "/result/records",
+  "want": "change",
+  "called": "active leases at month end",
+  "how": "sum",
+  "by": "district",
+  "from": {
+   "key": "asof_feb28.active_leases"
+  },
+  "to": {
+   "key": "asof_mar31.active_leases"
+  }
+ },
+ "leases-05": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "asof_mar31.active_leases",
+  "called": "active leases at month end",
+  "how": "sum",
+  "by": "district",
+  "having": [
+   {
+    "on": "value",
+    "above": 332
+   }
+  ],
+  "tally": true
+ },
+ "leases-06": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "asof_feb28.active_leases",
+  "called": "active leases at month end",
+  "how": "avg"
+ },
+ "leases-07": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "asof_feb28.active_leases",
+  "called": "active leases at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "district",
+    "is": [
+     "East Ridge",
+     "Northbank"
+    ]
+   }
+  ]
+ },
+ "leases-08": {
+  "over": "/result/records",
+  "want": "rank",
+  "of": "asof_mar31.vacant",
+  "called": "vacant units at month end",
+  "how": "sum",
+  "by": "district"
+ },
+ "leases-09": {
+  "over": "/result/records",
+  "want": "value",
+  "of": "asof_mar31.vacant",
+  "called": "vacant units at month end",
+  "how": "sum",
+  "where": [
+   {
+    "field": "district",
+    "is": [
+     "Quayside"
+    ]
+   }
+  ]
+ },
+ "leases-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The district with the most active leases at March month end",
+   "The district with the fewest vacant units at March month end",
+   "The district with the largest increase in active leases from February to March"
+  ]
+ },
+ "leases-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in active leases at East Ridge from February to March"
+ },
+ "leases-12": {
+  "stop": "missing",
+  "what": "Individual lease identifiers or the overlap between the two closing balances needed to count unique leases across both months"
+ },
+ "maintenance-01": {
+  "over": "/payments",
+  "want": "value",
+  "of": "invoice_cents",
+  "called": "repair spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "maintenance-02": {
+  "over": "/payments",
+  "want": "rank",
+  "of": "invoice_cents",
+  "called": "repair spend in USD",
+  "how": "sum",
+  "by": "portfolio",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "maintenance-03": {
+  "over": "/payments",
+  "want": "value",
+  "of": "invoice_cents",
+  "called": "repair spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "portfolio",
+    "not": [
+     "Willow"
+    ]
+   }
+  ]
+ },
+ "maintenance-04": {
+  "over": "/payments",
+  "want": "change",
+  "of": "invoice_cents",
+  "called": "drop in repair spend in USD",
+  "how": "sum",
+  "by": "portfolio",
+  "from": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  },
+  "to": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ],
+  "order": "desc",
+  "top": 1
+ },
+ "maintenance-05": {
+  "over": "/payments",
+  "want": "rank",
+  "of": "invoice_cents",
+  "called": "repair spend in USD",
+  "how": "sum",
+  "by": "portfolio",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 52676
+   }
+  ],
+  "tally": true
+ },
+ "maintenance-06": {
+  "over": "/payments",
+  "want": "value",
+  "of": "invoice_cents",
+  "called": "average repair spend in USD per portfolio",
+  "how": "avg",
+  "by": "portfolio",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   }
+  ]
+ },
+ "maintenance-07": {
+  "over": "/payments",
+  "want": "value",
+  "of": "invoice_cents",
+  "called": "repair spend in USD",
+  "how": "sum",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "portfolio",
+    "is": [
+     "Willow",
+     "Beacon"
+    ]
+   }
+  ]
+ },
+ "maintenance-08": {
+  "over": "/payments",
+  "want": "rank",
+  "of": "work_orders",
+  "called": "work orders closed",
+  "how": "sum",
+  "by": "portfolio",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "maintenance-09": {
+  "over": "/payments",
+  "want": "value",
+  "of": "work_orders",
+  "called": "work orders closed",
+  "how": "sum",
+  "where": [
+   {
+    "field": "paid_on",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "portfolio",
+    "is": [
+     "Orchard"
+    ]
+   }
+  ]
+ },
+ "maintenance-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Lowest total repair spend",
+   "Most work orders closed",
+   "Lowest repair spend per work order closed"
+  ]
+ },
+ "maintenance-11": {
+  "stop": "missing",
+  "what": "Reasons for the change in repair spend at Willow"
+ },
+ "maintenance-12": {
+  "stop": "missing",
+  "what": "A forecast of total April repair spend in USD"
+ },
+ "inference-01": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.m03.output_tokens",
+  "called": "output tokens",
+  "how": "sum"
+ },
+ "inference-02": {
+  "over": "/features",
+  "want": "rank",
+  "of": "attributes.m03.output_tokens",
+  "called": "output tokens",
+  "how": "sum",
+  "by": "attributes.model",
+  "order": "desc",
+  "top": 3
+ },
+ "inference-03": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.m03.output_tokens",
+  "called": "output tokens",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.model",
+    "not": [
+     "Finch"
+    ]
+   }
+  ]
+ },
+ "inference-04": {
+  "over": "/features",
+  "want": "change",
+  "called": "output tokens",
+  "how": "sum",
+  "by": "attributes.model",
+  "from": {
+   "key": "attributes.m02.output_tokens"
+  },
+  "to": {
+   "key": "attributes.m03.output_tokens"
+  },
+  "having": [
+   {
+    "on": "change",
+    "above": 0
+   }
+  ]
+ },
+ "inference-05": {
+  "over": "/features",
+  "want": "rank",
+  "of": "attributes.m03.output_tokens",
+  "called": "output tokens",
+  "how": "sum",
+  "by": "attributes.model",
+  "having": [
+   {
+    "on": "value",
+    "above": 1025060
+   }
+  ],
+  "tally": true
+ },
+ "inference-06": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.m02.output_tokens",
+  "called": "output tokens per model",
+  "how": "avg"
+ },
+ "inference-07": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.m02.output_tokens",
+  "called": "output tokens",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.model",
+    "is": [
+     "Finch",
+     "Aster"
+    ]
+   }
+  ]
+ },
+ "inference-08": {
+  "over": "/features",
+  "want": "rank",
+  "of": "attributes.m03.requests",
+  "called": "requests served",
+  "how": "sum",
+  "by": "attributes.model"
+ },
+ "inference-09": {
+  "over": "/features",
+  "want": "value",
+  "of": "attributes.m03.requests",
+  "called": "requests served",
+  "how": "sum",
+  "where": [
+   {
+    "field": "attributes.model",
+    "is": [
+     "Vireo"
+    ]
+   }
+  ]
+ },
+ "inference-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "Generated the most output tokens",
+   "Served the most requests",
+   "Generated the most output tokens per request"
+  ]
+ },
+ "inference-11": {
+  "stop": "missing",
+  "what": "The cause of the change in output tokens at Finch from February to March"
+ },
+ "inference-12": {
+  "stop": "missing",
+  "what": "A forecast of the April total for output tokens"
+ },
+ "gateway-01": {
+  "over": "/request_buckets/rows",
+  "want": "value",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "gateway-02": {
+  "over": "/request_buckets/rows",
+  "want": "rank",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "by": "team",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "order": "desc",
+  "top": 3
+ },
+ "gateway-03": {
+  "over": "/request_buckets/rows",
+  "want": "value",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "team",
+    "not": [
+     "Search"
+    ]
+   }
+  ]
+ },
+ "gateway-04": {
+  "over": "/request_buckets/rows",
+  "want": "change",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "by": "team",
+  "from": {
+   "from": "2025-02-01",
+   "to": "2025-02-28"
+  },
+  "to": {
+   "from": "2025-03-01",
+   "to": "2025-03-31"
+  }
+ },
+ "gateway-05": {
+  "over": "/request_buckets/rows",
+  "want": "rank",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "by": "team",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ],
+  "having": [
+   {
+    "on": "value",
+    "above": 37557
+   }
+  ],
+  "tally": true
+ },
+ "gateway-06": {
+  "stop": "ambiguous",
+  "about": "February average per team",
+  "readings": [
+   "The average of the teams' February input token totals",
+   "The average input tokens per reporting bucket for each team in February"
+  ]
+ },
+ "gateway-07": {
+  "over": "/request_buckets/rows",
+  "want": "value",
+  "of": "input_tokens",
+  "called": "input tokens",
+  "how": "sum",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-02-01",
+     "to": "2025-02-28"
+    }
+   },
+   {
+    "field": "team",
+    "is": [
+     "Search",
+     "Insights"
+    ]
+   }
+  ]
+ },
+ "gateway-08": {
+  "over": "/request_buckets/rows",
+  "want": "rank",
+  "of": "timeouts",
+  "called": "timed-out requests",
+  "how": "sum",
+  "by": "team",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   }
+  ]
+ },
+ "gateway-09": {
+  "over": "/request_buckets/rows",
+  "want": "value",
+  "of": "timeouts",
+  "called": "timed-out requests",
+  "how": "sum",
+  "where": [
+   {
+    "field": "bucket_start",
+    "during": {
+     "from": "2025-03-01",
+     "to": "2025-03-31"
+    }
+   },
+   {
+    "field": "team",
+    "is": [
+     "Insights"
+    ]
+   }
+  ]
+ },
+ "gateway-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The team with the most input tokens in March",
+   "The team with the fewest timed-out requests in March"
+  ]
+ },
+ "gateway-11": {
+  "stop": "missing",
+  "what": "The cause of the change in input tokens at Search from February to March"
+ },
+ "gateway-12": {
+  "stop": "missing",
+  "what": "A forecast of the full April input token total"
+ },
+ "training-01": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "Mar 2025.distance_km",
+  "called": "kilometres logged",
+  "how": "sum"
+ },
+ "training-02": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": "Mar 2025.distance_km",
+  "called": "kilometres logged",
+  "how": "sum",
+  "by": "squad",
+  "order": "desc",
+  "top": 3
+ },
+ "training-03": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "Mar 2025.distance_km",
+  "called": "kilometres logged",
+  "how": "sum",
+  "where": [
+   {
+    "field": "squad",
+    "not": [
+     "Trail"
+    ]
+   }
+  ]
+ },
+ "training-04": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": {
+   "minus": [
+    "Feb 2025.distance_km",
+    "Mar 2025.distance_km"
+   ]
+  },
+  "called": "drop in kilometres logged",
+  "how": "sum",
+  "by": "squad",
+  "order": "desc",
+  "top": 1
+ },
+ "training-05": {
+  "over": "/response/data",
+  "want": "value",
+  "called": "squads",
+  "how": "count",
+  "where": [
+   {
+    "field": "Mar 2025.distance_km",
+    "above": 955
+   }
+  ]
+ },
+ "training-06": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "Feb 2025.distance_km",
+  "called": "kilometres logged per squad",
+  "how": "avg"
+ },
+ "training-07": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "Feb 2025.distance_km",
+  "called": "kilometres logged",
+  "how": "sum",
+  "where": [
+   {
+    "field": "squad",
+    "is": [
+     "Trail",
+     "Masters"
+    ]
+   }
+  ]
+ },
+ "training-08": {
+  "over": "/response/data",
+  "want": "rank",
+  "of": "Mar 2025.workouts",
+  "called": "workouts completed",
+  "how": "sum",
+  "by": "squad"
+ },
+ "training-09": {
+  "over": "/response/data",
+  "want": "value",
+  "of": "Mar 2025.workouts",
+  "called": "workouts completed",
+  "how": "sum",
+  "where": [
+   {
+    "field": "squad",
+    "is": [
+     "Trail"
+    ]
+   }
+  ]
+ },
+ "training-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The squad that logged the most kilometres in March",
+   "The squad that completed the most workouts in March"
+  ]
+ },
+ "training-11": {
+  "stop": "missing",
+  "what": "The reasons for the change in kilometres logged at Trail from February to March"
+ },
+ "training-12": {
+  "stop": "missing",
+  "what": "A forecast of total kilometres logged in April"
+ },
+ "cycling-01": {
+  "stop": "missing",
+  "what": "The list of clubs and March rider-minutes logged"
+ },
+ "cycling-02": {
+  "stop": "missing",
+  "what": "The list of clubs and March rider-minutes logged"
+ },
+ "cycling-03": {
+  "stop": "missing",
+  "what": "The list of clubs and March rider-minutes logged"
+ },
+ "cycling-04": {
+  "stop": "missing",
+  "what": "The list of clubs and February and March rider-minutes logged"
+ },
+ "cycling-05": {
+  "stop": "missing",
+  "what": "The list of clubs and March rider-minutes logged"
+ },
+ "cycling-06": {
+  "stop": "missing",
+  "what": "The list of clubs and February rider-minutes logged"
+ },
+ "cycling-07": {
+  "stop": "missing",
+  "what": "The list of clubs and February rider-minutes logged"
+ },
+ "cycling-08": {
+  "stop": "missing",
+  "what": "The list of clubs and March ride completions"
+ },
+ "cycling-09": {
+  "stop": "missing",
+  "what": "The list of clubs and March ride completions"
+ },
+ "cycling-10": {
+  "stop": "ambiguous",
+  "about": "performed best",
+  "readings": [
+   "The club with the most rider-minutes logged in March",
+   "The club with the most ride completions in March"
+  ]
+ },
+ "cycling-11": {
+  "stop": "missing",
+  "what": "The cause of the change in rider-minutes logged at Road Crew"
+ },
+ "cycling-12": {
+  "stop": "missing",
+  "what": "A forecast of April rider-minutes logged"
+ }
+}

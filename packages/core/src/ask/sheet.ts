@@ -10,6 +10,7 @@ import { resolvePointer } from "../bindings/resolve.js";
 import { humanize, isNameField } from "../catalog/format.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { DataDescriptor } from "../compose/types.js";
+import { countsThings } from "../compose/describe.js";
 import { readResult, type ReadOptions } from "../compose/read.js";
 import { termsOf, type Known, type Terms } from "./terms.js";
 import { stems } from "./words.js";
@@ -86,6 +87,8 @@ const LEVEL = set("balanc stock inventory headcount onhand hand available outsta
 const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
 const MINOR = set("cent minor penny paisa pence");
 const MONEY = set("revenu sale cost amount subtotal spend profit incom expens fee tax budget balanc refund mrr arr gmv pric pay bill charg salary payroll total valu payment rent gross net wag bonu payout premium");
+/** Whether a field is no money by its unit or its name, and so adds up whatever currency its row is in. Any other is taken to be. */
+export const isPlain = (c: Pick<Column, "key" | "unit" | "stems">): boolean => (c.unit !== undefined && !/^[A-Z]{3}$|\/100$/.test(c.unit)) || (c.unit === undefined && countsThings(c.key) && !c.stems.some((w) => MONEY.has(w)));
 const UNITS: Readonly<Record<string, string>> = { ms: "ms", byte: "B", percent: "%", "%": "%", kg: "kg", km: "km", kwh: "kWh", mwh: "MWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
 const BEFORE = [["last"], ["previou"], ["prev"], ["prior"], ["befor"], ["old"], ["start"], ["open"], ["plan"], ["budget"], ["target"], ["baselin"], ["forecast"], ["py"], ["ly"]].map((w) => w[0]!);
 const AFTER = [["this"], ["current"], ["curr"], ["now"], ["after"], ["new"], ["latest"], ["end"], ["close"], ["clos"], ["actual"], ["today"], ["cy"], ["ty"]].map((w) => w[0]!);
