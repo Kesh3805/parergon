@@ -14,7 +14,9 @@ interface Late {
   addEventListener(type: "abort", then: () => void, options: { readonly once: true }): void;
 }
 /** The platform's own type wherever the app has one, so it can go straight to `fetch`. */
-type Abort = typeof globalThis extends { AbortSignal: { prototype: infer T } } ? T : Late;
+type Page = typeof globalThis;
+// As an app's own types have it, so it can be given to `fetch`. A Worker's types name it only there.
+type Abort = Page extends { AbortSignal: { prototype: infer T } } ? T : Page extends { fetch(at: string, init?: infer I): unknown } ? (NonNullable<I> extends { signal?: infer T } ? NonNullable<T> : Late) : Late;
 
 export const READER = `You read an answer before it reaches the person who asked. You did not write it. It is a plan for a page: the app fills in every figure later, so you see pointers and pipes where the reader will see numbers. A pipe's steps run in order, and its result is correct.
 
