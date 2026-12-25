@@ -114,8 +114,9 @@ test("a reset such as Tailwind's leaves lists, headings and links in an answer a
   const style = (selector: string, name: "listStyleType" | "paddingLeft" | "fontSize") => page.locator(selector).first().evaluate((el, n) => getComputedStyle(el)[n], name);
   await page.goto("components/markdown/");
   await page.addStyleTag({ content: reset });
-  expect(await style(".prg-markdown ul", "listStyleType")).toBe("disc");
-  expect(await style(".prg-markdown ul", "paddingLeft")).toBe("40px");
+  // The working example may be taking the place of the drawn one just now.
+  await expect.poll(() => style(".prg-markdown ul", "listStyleType")).toBe("disc");
+  await expect.poll(() => style(".prg-markdown ul", "paddingLeft")).toBe("40px");
   await page.goto("components/heading/");
   await page.addStyleTag({ content: reset });
   expect(await style(".prg-heading", "fontSize")).not.toBe(await style(".prg-message", "fontSize"));
