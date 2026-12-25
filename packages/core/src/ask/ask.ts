@@ -89,4 +89,4 @@ export type Stop =
   /** The data does not hold it. */
   | { readonly stop: "missing"; readonly what: string }
   /** The sum would make no sense. */
-  | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" };
+  | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" | "parts" };

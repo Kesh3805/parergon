@@ -301,6 +301,6 @@ export function sayStop(s: Stop): string {
   switch (s.stop) {
     case "ambiguous": return `\u201c${s.about}\u201d can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
     case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
-    case "no-sum": return s.why === "rate" ? `${s.field} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${s.field} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${s.field} is in more than one currency.` : `${s.field} puts together figures in different units.`;
+    case "no-sum": return s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${s.field} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${s.field} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${s.field} is in more than one currency.` : `${s.field} puts together figures in different units.`;
   }
 }

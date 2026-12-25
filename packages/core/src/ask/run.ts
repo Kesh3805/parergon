@@ -340,12 +340,16 @@ export function run(asked: Ask, from: Sheet): Result {
   const sums = top && !mixed && ask.how !== "avg" && ask.how !== "median" && ask.how !== "min" && ask.how !== "max";
   if (ask.want === "share") {
     if ("stop" in whole) return no(whole);
-    items = items.map((i) => ({ ...i, share: i.value === null || !total ? null : clean(i.value / total) }));
+    // An average, a highest or a rate is a part of nothing.
+    if (measure && ((ask.how !== "sum" && ask.how !== "count") || ratio || measure.adds === "rate")) return no({ stop: "no-sum", field: measure.key, why: ask.how === "sum" || ask.how === "count" ? "rate" : "parts" });
+    // Of 100 with a loss of 50 in it, 150 is no share.
+    const parts = items.every((i) => i.value === null || i.value >= 0);
+    items = items.map((i) => ({ ...i, share: i.value === null || !total || !parts ? null : clean(i.value / total) }));
   }
-  const measured = (i: Item): number | null => (ask.rankBy === "percent" ? (i.value === null || !i.before ? null : clean(i.value / Math.abs(i.before))) : i.value);
+  const measured = (i: Item): number | null => (ask.rankBy === "percent" ? (i.value === null || !((i.before ?? 0) > 0) ? null : clean(i.value / i.before!)) : i.value);
   for (const h of ask.having ?? []) {
     items = items.filter((i) => {
-      const n = h.on === "percent" ? (i.value === null || !i.before ? null : (i.value / Math.abs(i.before)) * 100) : h.on === "before" ? (i.before ?? null) : h.on === "count" ? i.rows.length : i.value;
+      const n = h.on === "percent" ? (i.value === null || !((i.before ?? 0) > 0) ? null : (i.value / i.before!) * 100) : h.on === "before" ? (i.before ?? null) : h.on === "count" ? i.rows.length : i.value;
       return n !== null && holds(n, h);
     });
   }

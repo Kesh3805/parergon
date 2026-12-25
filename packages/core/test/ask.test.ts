@@ -146,7 +146,7 @@ describe("a conversation", () => {
     const share = talk.follow("Split it", { want: "share", how: "sum", of: "this_month", by: "service" });
     const rows = talk.follow("Show me", { want: "rows" });
     expect([total, why, share, rows].map(cards)).toEqual([["Kpi"], ["Table", "BarChart", "Card"], ["DonutChart"], ["Table"]]);
-    expect(said(why)).toBe("The total is up $50 (+4.5%), from $1,110 to $1,160. Storage rose the most, by $60 (+30%). Network fell the most, by $30 (−33.3%).");
+    expect(said(why)).toBe("The total is up $50 (+4.5%), from $1,110 to $1,160. Storage rose the most, by $60 (+30%). Network fell by $30 (−33.3%).");
     for (const t of talk.turns) valid(t);
   });
   it("goes only where there is an answer", () => {
@@ -382,4 +382,31 @@ it("reads a limit in the unit the ask was written in", () => {
   expect(turn.found.items?.map((i) => i.name)).toEqual(["A"]);
   // Minutes less seconds is neither.
   expect(checkAsk({ over: "/outages", want: "value", how: "sum", of: { minus: [{ over: ["duration_seconds", 60] }, "duration_seconds"] } }, sheetsOf(data)).ok).toBe(false);
+});
+
+describe("a sentence claims no more than its figures do", () => {
+  const says = (rows: object[], ask: object) => {
+    const t = createTalk({ rows } as never).follow("", { over: "/rows", how: "sum", of: "paid", ...ask });
+    return t.message.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+  };
+  const two = (...of: [string, number | null, number | null][]) => of.map(([team, before, paid]) => ({ team, before, paid }));
+  const moved = { want: "change", by: "team", from: { key: "before" }, to: { key: "paid" } };
+  it("about what changed", () => {
+    expect(says(two(["A", 1, null], ["B", null, 2]), moved)).toContain("What changed is not known.");
+    expect(says(two(["A", 1, 1], ["B", null, 2]), moved)).toContain("Nothing changed in what is known.");
+    expect(says(two(["A", 0, 5], ["B", 1, 6], ["C", 2, 3]), moved)).toContain("A and B rose the most, each by 5.");
+    expect(says(two(["A", -10, 30], ["B", 1, 1]), moved)).toContain("A rose by 40.");
+  });
+  it("about parts of a whole", () => {
+    expect(says(two(["A", 0, 10], ["B", 0, 20]), { want: "share", by: "team", how: "avg" })).toContain("Only a total can be shared out");
+    expect(says(two(["A", 0, 100], ["B", 0, -50]), { want: "share", by: "team" })).not.toContain("%");
+  });
+  it("about how it went, and about what was counted", () => {
+    const at = (...paid: number[]) => paid.map((p, i) => ({ day: `2026-0${i + 1}-10`, paid: p }));
+    const trend = { want: "trend", by: "day", grain: "month" };
+    expect(says(at(5, 5, 5), trend)).toContain("5 each time");
+    expect(says(at(9, 3, 9), trend)).toContain("The lowest was 3, in Feb 2026.");
+    const span = (m: number) => ({ from: `2026-0${m}-01`, to: `2026-0${m}-28` });
+    expect(says([...at(1, 1), { day: "2026-02-11", paid: 1 }], { want: "change", how: "count", from: span(1), to: span(2) })).toContain("Number of rows is up 1 (+100%), from 1 to 2.");
+  });
 });

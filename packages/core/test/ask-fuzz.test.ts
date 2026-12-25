@@ -93,6 +93,18 @@ function check(turn: Turn, given: Ask, rows: readonly Row[], seed: string) {
     const [a, b] = [ask.from, ask.to].map((e) => plainly(ask, during(e).filter((x) => of.includes(x))));
     return a === undefined || b === undefined ? undefined : b - a;
   };
+  // What the sentence claims is true of the figures under it.
+  const text = turn.message.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+  const values = (found.items ?? []).flatMap((i) => (i.value === null ? [] : [i.value]));
+  const named = (claim: RegExp) => { const said = claim.exec(text)?.[1]; return said === undefined ? undefined : (found.items ?? []).filter((i) => i.value !== null && said.includes(String(i.name))).map((i) => i.value!); };
+  if (ask.want === "change" && ask.by) {
+    const most = named(/(?:^|\. )([^.]*?) rose the most/); const least = named(/(?:^|\. )([^.]*?) fell the most/);
+    if (most?.length) expect(Math.max(...most), at).toBe(Math.max(...values));
+    if (least?.length) expect(Math.min(...least), at).toBe(Math.min(...values));
+    if (/Nothing changed/.test(text)) expect(values.length > 0 && values.every((v) => v === 0), `${at} ${text}`).toBe(true);
+    if (!/^What changed is not known/.test(text) && !found.unknown.length && values.some((v) => v !== 0)) expect(text, at).toMatch(/rose|fell/);
+  }
+  if (ask.want === "share") for (const i of found.items ?? []) if (i.share !== null && i.share !== undefined) expect(i.share >= 0 && i.share <= 1 + 1e-9, at).toBe(true);
   if (ask.want === "rows") return void expect(found.rows.length, at).toBe(kept.length);
   if (!ask.by && found.value !== undefined && found.value !== null) {
     expect(unsure, at).toBe(false);

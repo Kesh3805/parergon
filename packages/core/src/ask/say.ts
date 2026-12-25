@@ -3,7 +3,7 @@ import { formatNumber, formatPoint, humanize } from "../catalog/format.js";
 import type { Ask, Condition, End, Figure, Having } from "./ask.js";
 import { labelOf, whenOf, worked, type Found, type Item } from "./run.js";
 import type { Column, Sheet } from "./sheet.js";
-import { around, daysIn, shift, type Span } from "./time.js";
+import { around, shift, type Span } from "./time.js";
 
 /** A label as it stands inside a sentence. Letters that stand for words keep their size: "MRR". */
 export const lower = (label: string): string => (/^\p{Lu}(?!\p{Lu})/u.test(label) ? label[0]!.toLowerCase() + label.slice(1) : label);
@@ -131,17 +131,26 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   }).join("");
   const end = (s: string) => `${s}${cut}${gaps}${partial}`;
   const moved = (v: number) => (v > 0 ? "up" : v < 0 ? "down" : "unchanged");
-  const percent = (i: { before?: number | null; value?: number | null }) => (i.before && i.value ? ` (${i.value > 0 ? "+" : ""}${formatNumber(Math.round((i.value / Math.abs(i.before)) * 1000) / 10, "%")})` : "");
+  // A percentage of a loss, or a fall of more than all of it, says nothing.
+  const isPart = (i: { before?: number | null; value?: number | null }) => !!i.value && !!i.before && i.before > 0 && i.before + i.value >= 0;
+  const percent = (i: { before?: number | null; value?: number | null }) => (isPart(i) ? ` (${i.value! > 0 ? "+" : ""}${formatNumber(Math.round((i.value! / i.before!) * 1000) / 10, "%")})` : "");
 
   if (ask.tally) return end(found.value === null || found.value === undefined ? `${what}${scope} cannot be counted.` : `${found.value === 0 ? "None" : formatNumber(found.value)}${found.value && known.length ? `: ${listed(known.map(nameOf), 6)}` : ""}.`);
   if (ask.want === "rows") return end(found.of === 0 ? `No ${rows}${scope}.` : `${formatNumber(found.of)} of ${formatNumber(sheet.rows.length)} ${rows}${scope}.`);
   if (ask.by && !items.length) return end(`Nothing${scope || " in the data"} ${ask.having?.length ? "is " + ask.having.map((h) => sayHaving(h, found.unit, rows)).join(" and ") : "matches"}.`);
   if (ask.want === "change" && !found.mixed) {
-    const total = found.value === null || found.value === undefined || ask.having?.length ? "" : `${ask.of && typeof ask.of === "string" && !("key" in (ask.from ?? {})) ? labelIn(ask, sheet) : "The total"}${scope} is ${found.value === 0 ? "unchanged" : `${moved(found.value)} ${say(Math.abs(found.value))}${percent(found)}`}, from ${say(found.before!)} to ${say(found.after!)}.`;
-    const up = known.filter((i) => i.value! > 0).sort((a, b) => b.value! - a.value!)[0];
-    const down = known.filter((i) => i.value! < 0).sort((a, b) => a.value! - b.value!)[0];
-    const parts = [up && `${nameOf(up)} rose the most, by ${say(up.value!)}${percent(up)}`, down && `${nameOf(down)} fell the most, by ${say(Math.abs(down.value!))}${percent(down)}`].filter(Boolean);
-    return end(`${total}${parts.length ? `${total ? " " : ""}${parts.join(". ")}.` : ""}` || "Nothing changed.");
+    const total = found.value === null || found.value === undefined || ask.having?.length ? "" : `${counting || (ask.how !== "sum" && !("key" in (ask.from ?? {}))) ? title({ ...ask, want: "value", by: undefined, grain: undefined } as unknown as Ask, sheet) : ask.of && typeof ask.of === "string" && !("key" in (ask.from ?? {})) ? labelIn(ask, sheet) : ask.how === "sum" ? "The total" : `The ${HOW[ask.how].toLowerCase()}`}${scope} is ${found.value === 0 ? "unchanged" : `${moved(found.value)} ${say(Math.abs(found.value))}${percent(found)}`}, from ${say(found.before!)} to ${say(found.after!)}.`;
+    const most = (way: 1 | -1): string | undefined => {
+      const those = known.filter((i) => i.value! * way > 0);
+      const by = Math.max(...those.map((i) => i.value! * way));
+      const tie = those.filter((i) => i.value! * way === by);
+      if (!tie.length) return undefined;
+      const verb = way > 0 ? "rose" : "fell";
+      return tie.length > 1 ? `${listed(tie.map(nameOf))} ${verb}${those.length > tie.length ? " the most, each" : ""} by ${say(by)}${those.length > tie.length ? "" : " each"}` : `${nameOf(tie[0]!)} ${verb}${those.length > 1 ? " the most," : ""} by ${say(by)}${percent(tie[0]!)}`;
+    };
+    const parts = [most(1), most(-1)].filter(Boolean);
+    if (!total && !parts.length) return end(items.length && !known.length ? "What changed is not known." : found.unknown.length ? "Nothing changed in what is known." : "Nothing changed.");
+    return end(`${total}${parts.length ? `${total ? " " : ""}${parts.join(". ")}.` : ""}`);
   }
   if (!ask.by) return found.value === null || found.value === undefined ? end(`${what}${scope} is not known.`) : end(counting ? `${formatNumber(found.value)} ${((w: string) => (found.value === 1 ? one(w) : w))(ask.how === "count" ? rows : plural(lower(labelIn(ask, sheet))))}${scope}.` : `${what}${scope}: ${say(found.value)}.`);
   if (ask.want === "trend") {
@@ -150,8 +159,13 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
     const over = whole.length > 1 ? whole : known;
     const [a, b] = [over[0], over.at(-1)];
     if (!a || !b || a === b) return end(a ? `${what}: ${say(a.value!)} ${when(a)}.` : `${what} is not known.`);
-    const high = over.reduce((m, i) => (i.value! > m.value! ? i : m));
-    return end(`${what}${scope} went from ${say(a.value!)} ${when(a)} to ${say(b.value!)} ${when(b)}.${high !== b && high !== a ? ` The highest was ${say(high.value!)}, ${when(high)}.` : ""}`);
+    const high = Math.max(...over.map((i) => i.value!));
+    const at = over.filter((i) => i.value === high);
+    const low = over.reduce((m, i) => (i.value! < m.value! ? i : m));
+    const flat = a.value === b.value;
+    const same = flat && over.every((i) => i.value === a.value);
+    if (same) return end(`${what}${scope} was ${say(a.value!)} each time, from ${nameOf(a)} to ${nameOf(b)}.`);
+    return end(`${what}${scope} ${flat ? `was ${say(a.value!)} both ${when(a)} and ${when(b)}` : `went from ${say(a.value!)} ${when(a)} to ${say(b.value!)} ${when(b)}`}.${high !== b.value && high !== a.value ? ` The highest was ${say(high)}, ${when(at[0]!)}${at.length > 1 ? ` and ${at.length - 1} more` : ""}.` : ""}${flat && high === a.value ? ` The lowest was ${say(low.value!)}, ${when(low)}.` : ""}`);
   }
   if (found.mixed) return end(`${what}${scope}: ${known.map((i) => formatNumber(i.value!, /^[A-Z]{3}$/.test(String(i.name)) ? String(i.name) : undefined)).join(", ")}. They are in different currencies, so they are not added up.`);
   const [first, second] = ask.order ? known : [...known].sort((a, b) => b.value! - a.value!);
@@ -159,7 +173,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const least = ask.order === "asc";
   const tie = known.filter((i) => i.value === first.value);
   const tied = tie.length > 1;
-  const lead = ask.want === "share" ? `${nameOf(first)} is ${first.share === null || first.share === undefined ? say(first.value!) : `${formatNumber(Math.round(first.share * 1000) / 10, "%")} of the total`}` : items.length === 1 ? (ask.top === 1 && ask.order ? `${nameOf(first)} is ${least ? "lowest" : "highest"}, at ${say(first.value!)}` : `${nameOf(first)}: ${say(first.value!)}`) : tied ? (tie.length === items.length && tie.length === found.of ? `${tie.length === 2 ? "Both" : `All ${tie.length}`} are the same, at ${say(first.value!)}` : `${listed(tie.map(nameOf))} are ${least ? "lowest" : "highest"}, each at ${say(first.value!)}`) : `${nameOf(first)} is ${least ? "lowest" : "highest"} at ${say(first.value!)}${second ? `, then ${nameOf(second)} at ${say(second.value!)}` : ""}`;
+  const lead = ask.want === "share" && first.share != null && !tied ? `${nameOf(first)} is ${formatNumber(Math.round(first.share * 1000) / 10, "%")} of the total` : items.length === 1 ? (ask.top === 1 && ask.order ? `${nameOf(first)} is ${least ? "lowest" : "highest"}, at ${say(first.value!)}` : `${nameOf(first)}: ${say(first.value!)}`) : tied ? (tie.length === items.length && tie.length === found.of ? `${tie.length === 2 ? "Both" : `All ${tie.length}`} are the same, at ${say(first.value!)}` : `${listed(tie.map(nameOf))} are ${least ? "lowest" : "highest"}, each at ${say(first.value!)}`) : `${nameOf(first)} is ${least ? "lowest" : "highest"} at ${say(first.value!)}${second ? `, then ${nameOf(second)} at ${say(second.value!)}` : ""}`;
   const whole = found.value !== null && found.value !== undefined && !ask.having?.length && ask.how === "sum" && items.length === found.of && items.length > 1 ? ` All together: ${say(found.value)}.` : "";
   return end(`${tied && items.length === 1 ? "Among others, " : ""}${lead}.${whole}`);
 }
@@ -168,5 +182,5 @@ export const beforeOf = (span: Span): Span | undefined => {
     const a = around(g, span.from);
     if (a.from === span.from && a.to === span.to) return shift(g, span, -1);
   }
-  return daysIn(span) > 0 ? undefined : undefined;
+  return undefined;
 };

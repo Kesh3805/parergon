@@ -84,6 +84,8 @@ const PAIRS: Readonly<Record<string, readonly string[]>> = {
   befor: ["after"], old: ["new"], start: ["end"], open: ["close", "clos"], plan: ["actual"], budget: ["actual"], target: ["actual"], baselin: ["current", "actual"], forecast: ["actual"], py: ["cy", ""], ly: ["ty", ""],
 };
 const PERIOD_WORDS = set("month week quarter year day period night");
+/** Keys that say only that there is a list. */
+const NAMELESS = /^(rows?|data|items|results?|records|list|values|entries|output|response)$/i;
 const TOTAL = /^(((grand|sub)[ -]?)?totals?|overall|all|sum)$/i;
 /** Names a total may have and a thing may have too: only a total when its figures are what the others come to. */
 const MAYBE = /^(all|total|overall|global|worldwide|combined|everything|company|sitewide)\b|\b(total|combined|overall)$/i;
@@ -237,7 +239,7 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
       const holder = at.tokens.length ? resolvePointer(data, d.path.slice(0, d.path.lastIndexOf("/"))) : undefined;
       const beside = holder?.state === "present" && isPlainObject(holder.value) ? (holder.value as Row) : {};
       const partial = Object.entries(beside).some(([k, v]) => (v === true && /^has_?(more|next)/i.test(k)) || (typeof v === "number" && /^(total|total_?(count|results|items|records)|count)$/i.test(k) && v > all.length && v < 1e7));
-      sheets.push({ path: d.path, /* A list with no name has a label made from its fields, "Trips by city", which names no rows. */ label: (at.tokens.length ? d.label : undefined) ?? "Results", nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(options.today ? { today: options.today } : {}) });
+      sheets.push({ path: d.path, /* A list with no name has a label made from its fields, "Trips by city", which names no rows. */ label: (at.tokens.length && !NAMELESS.test(at.tokens.at(-1)!) ? d.label : undefined) ?? "Results", nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(options.today ? { today: options.today } : {}) });
     } else if (d.kind === "metric") {
       const key = at.tokens.at(-1) ?? "result";
       const [column] = columnsOf([{ [key]: value }], d, outer(at.tokens), options.measures ?? {});
