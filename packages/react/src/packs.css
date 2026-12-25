@@ -250,7 +250,7 @@
 .prg-o-stub {
   position: relative;
   margin: 4px calc(-1 * var(--prg-pad)) -20px;
-  padding: 18px var(--prg-pad) 20px;
+  padding: 16px var(--prg-pad) 20px;
 }
 .prg-o-stub:not(:has(*)) {
   display: none;
@@ -379,9 +379,9 @@
 }
 /* The amounts that were added: what the sum is made of. */
 .prg-o:has(.prg-receipt-check[open]) :is(.prg-receipt-lines li > bdi, .prg-receipt-more > :not(:first-child) bdi) {
-  margin: -2px -7px;
-  padding: 2px 7px;
-  border-radius: 7px;
+  margin: -2px -8px;
+  padding: 2px 8px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--prg-warning) 20%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -484,7 +484,7 @@
   inset-block: 19px -1px;
   inset-inline-start: 6px;
   width: 2px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--prg-hairline);
   content: "";
 }
@@ -512,7 +512,7 @@
   overflow-wrap: anywhere;
 }
 .prg-flight-way[data-long] .prg-flight-line {
-  padding-top: 5px;
+  padding-top: 6px;
 }
 .prg-flight-way p {
   display: grid;
@@ -535,7 +535,7 @@
   font-weight: 500;
 }
 .prg-flight-way sup {
-  margin-inline-start: 3px;
+  margin-inline-start: 4px;
   color: var(--prg-muted);
   font-size: 0.7em;
 }
@@ -557,7 +557,7 @@
   content: "";
   position: absolute;
   inset: 4px 14px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--prg-s1);
   clip-path: inset(0 100% 0 0);
 }
@@ -585,7 +585,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
-  padding: 14px 18px;
+  padding: 14px 16px;
   border-radius: calc(var(--prg-radius) - 4px);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
 }
@@ -645,7 +645,7 @@
 .prg-ledger-split {
   flex: 0 0 100%;
   height: 10px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: linear-gradient(to var(--prg-end), var(--prg-success) calc(100% * var(--prg-share) - 1px), var(--prg-surface) 0 calc(100% * var(--prg-share) + 1px), var(--prg-rule) 0);
 }
 .prg-ledger h4 {
@@ -662,7 +662,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 12px;
-  padding: 7px 0;
+  padding: 8px 0;
 }
 .prg-ledger li > i {
   display: grid;
@@ -703,10 +703,10 @@
 }
 .prg-budget > .prg-o-bar {
   height: 14px;
-  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
 }
 .prg-budget > .prg-o-bar i {
-  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
 }
 .prg-budget-rows {
   display: grid;
@@ -717,7 +717,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 5px 12px;
+  gap: 6px 12px;
 }
 .prg-budget-rows .prg-o-bar {
   flex: 1 0 100%;
@@ -740,7 +740,7 @@
 .prg-quote-now > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-weight: 500;
 }
 .prg-quote [data-way="up"],
@@ -765,7 +765,7 @@
 .prg-quote-day > span {
   position: relative;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
 }
 .prg-quote-day i,
@@ -837,7 +837,7 @@
 .prg-uptime-days i {
   flex: 1;
   min-width: 0;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .prg-uptime [data-level="full"] {
   background: var(--prg-success);
@@ -900,7 +900,7 @@
   flex-shrink: 0;
   width: 8px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .prg-uptime-key i:not(:first-child) {
   margin-inline-start: 8px;
@@ -1044,7 +1044,7 @@
 }
 .prg-menu-rows .prg-o-pill {
   min-height: 20px;
-  padding: 0 9px;
+  padding: 0 10px;
 }
 
 /* Vitals: the range is the middle of the band */
@@ -1073,14 +1073,14 @@
   position: relative;
   flex: 1 0 100%;
   height: 10px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--prg-track);
 }
 .prg-vitals-band::before {
   position: absolute;
   inset-block: 0;
   inset-inline: 25%;
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--prg-s1) 38%, var(--prg-surface));
   content: "";
 }
@@ -1148,12 +1148,12 @@
 }
 .prg-loan-set input::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: linear-gradient(to var(--prg-end), var(--prg-accent-fill) calc(100% * var(--prg-share)), var(--prg-track) 0);
 }
 .prg-loan-set input::-moz-range-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: linear-gradient(to var(--prg-end), var(--prg-accent-fill) calc(100% * var(--prg-share)), var(--prg-track) 0);
 }
 .prg-loan-set input::-webkit-slider-thumb {
@@ -1197,12 +1197,12 @@
 }
 .prg-quiz-at {
   display: flex;
-  gap: 5px;
+  gap: 6px;
 }
 .prg-quiz-at i {
   flex: 0 1 22px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
 }
 .prg-quiz-at i[data-now] {
@@ -1234,7 +1234,7 @@
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  padding: 10px 18px;
+  padding: 10px 16px;
   border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in srgb, var(--prg-text) 5%, transparent);
   text-align: start;
@@ -1329,12 +1329,12 @@
 /* Pipeline */
 .prg-pipeline-stages {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .prg-pipeline-stages li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 12px;
+  gap: 6px 12px;
 }
 .prg-pipeline-stages :is(.prg-o-bar, p) {
   grid-column: 1 / -1;
@@ -1525,7 +1525,7 @@
 .prg-rota-shift {
   display: block;
   min-width: 58px;
-  padding: 7px 8px;
+  padding: 8px 8px;
   border-radius: min(calc(var(--prg-radius) * 12 / 18), 12px);
   background: color-mix(in srgb, var(--prg-s1) 13%, var(--prg-surface));
   font-size: var(--prg-size-label);
@@ -1546,7 +1546,7 @@
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   overflow: hidden;
   border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
@@ -1582,10 +1582,10 @@
   min-width: 0;
 }
 .prg-design {
-  gap: 18px;
+  gap: 16px;
 }
 .prg-design > .prg-d-column {
-  gap: 18px;
+  gap: 16px;
 }
 /* A name and the line under it are one thing. */
 .prg-design .prg-d-column .prg-d-column:has(> .prg-d-title),
@@ -1656,7 +1656,7 @@
 }
 .prg-d-bar {
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 .prg-d-bar p {
   display: flex;

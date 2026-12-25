@@ -1,6 +1,6 @@
 /* The analytical workspace (ADR-041): a grid that shows a window of a large table. */
 .prg-dgrid {
-  padding: var(--prg-pad, 18px);
+  padding: var(--prg-pad, 16px);
   border-radius: var(--prg-radius, 22px);
   background: var(--prg-surface);
   box-shadow: var(--prg-raise);
@@ -305,7 +305,7 @@
   height: 8px;
   border: solid var(--prg-accent-fill-contrast, #fff);
   border-width: 0 2px 2px 0;
-  border-radius: 1px;
+  border-radius: 2px;
   content: "";
   opacity: 0;
   rotate: 45deg;
@@ -323,7 +323,7 @@
   height: 7px;
   border: solid currentcolor;
   border-width: 0 1.75px 1.75px 0;
-  border-radius: 1px;
+  border-radius: 2px;
   content: "";
   rotate: -45deg;
   transition: rotate 200ms var(--prg-ease), translate 200ms var(--prg-ease);

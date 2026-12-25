@@ -1,7 +1,7 @@
 /* Charts (ADR-040). The shell around any painter: title, view switch, legend, tooltip, table, note. */
 .prg-viz {
   margin: 0;
-  padding: var(--prg-pad, 18px);
+  padding: var(--prg-pad, 16px);
   border-radius: var(--prg-radius, 22px);
   background: var(--prg-surface);
   color: var(--prg-text);
@@ -83,7 +83,7 @@
 }
 .prg-viz-plot {
   position: relative;
-  border-radius: calc(var(--prg-radius, 22px) - var(--prg-pad, 18px) + 4px);
+  border-radius: calc(var(--prg-radius, 22px) - var(--prg-pad, 16px) + 4px);
   outline-offset: 4px;
   touch-action: pan-y;
 }
@@ -263,9 +263,9 @@
 }
 /* A phrase in the host's prose that points at a series. */
 .prg-viz-phrase {
-  padding: 1px 5px;
-  margin: 0 -1px;
-  border-radius: 7px;
+  padding: 2px 6px;
+  margin: 0 -2px;
+  border-radius: 8px;
   background: color-mix(in srgb, currentcolor 8%, transparent);
   color: inherit;
   cursor: default;

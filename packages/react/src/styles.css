@@ -586,7 +586,7 @@
   padding: var(--prg-pad) var(--prg-pad) var(--prg-space-2);
 }
 .prg-table th[scope="row"] {
-  padding-block: 9px;
+  padding-block: 10px;
   border-bottom-color: var(--prg-hairline);
   color: inherit;
   font-size: inherit;
@@ -609,7 +609,7 @@
 .prg-markdown th,
 .prg-markdown td {
   border-bottom: 1px solid var(--prg-hairline);
-  padding: 9px var(--prg-space-3);
+  padding: 10px var(--prg-space-3);
   text-align: start;
   white-space: nowrap;
 }
@@ -674,7 +674,7 @@
 }
 /* What several rows share is said once, over them. */
 .prg-table .prg-group th {
-  padding-block: 18px 7px;
+  padding-block: 16px 8px;
   color: var(--prg-text);
   font-size: var(--prg-size-0);
   font-weight: 600;
@@ -690,7 +690,7 @@
 /* The row that adds up the rest. */
 .prg-table tr[data-total] :is(th, td) {
   border-top: 1px solid var(--prg-border);
-  padding-top: 11px;
+  padding-top: 12px;
   font-weight: 600;
 }
 @media (hover: hover) {
@@ -917,7 +917,7 @@
   flex: none;
   place-items: center;
   min-height: var(--prg-inner);
-  padding: 0 15px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--prg-round);
   background: none;
@@ -1051,7 +1051,7 @@
 /* Where a refused part would have been: the place is kept, and left empty. */
 .prg-message .prg-omitted {
   margin: 0;
-  padding: 22px var(--prg-pad);
+  padding: 24px var(--prg-pad);
   border-radius: var(--prg-radius);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   box-shadow: inset 0 2px 8px rgb(0 0 0 / 8%);
@@ -1139,7 +1139,7 @@
 .prg-kpi-change {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-weight: 600;
 }
 .prg-kpi-change .prg-icon {
@@ -1486,7 +1486,7 @@ p.prg-value-state {
 @container prg (min-width: 480px) {
   .prg-card:has(> .prg-node > .prg-kpi):has(> .prg-node > .prg-chart) {
     --prg-pad: 24px;
-    padding: 22px var(--prg-pad) var(--prg-pad);
+    padding: 24px var(--prg-pad) var(--prg-pad);
   }
   .prg-card:has(> .prg-node > .prg-chart) > .prg-node > .prg-kpi > .prg-kpi-value {
     font-size: clamp(2.5rem, 8.4cqi, 3.25rem);
@@ -1774,7 +1774,7 @@ svg:has(.prg-bar) .prg-cursor {
   container: prg-chart / inline-size;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--prg-space-3) clamp(16px, 5cqi, 32px);
+  gap: var(--prg-space-3) clamp(16px, 5cqi, 28px);
   align-items: center;
   margin-top: var(--prg-space-3);
 }
@@ -1803,7 +1803,7 @@ svg:has(.prg-bar) .prg-cursor {
   flex-wrap: wrap;
   gap: 2px 8px;
   align-items: baseline;
-  padding: 7px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--prg-hairline);
 }
 .prg-parts li:first-child {
@@ -1863,7 +1863,7 @@ svg:has(.prg-bar) .prg-cursor {
   border-radius: var(--prg-control-radius);
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-height: var(--prg-target);
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
@@ -1919,7 +1919,7 @@ svg:has(.prg-bar) .prg-cursor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
-  gap: 7px var(--prg-space-3);
+  gap: 8px var(--prg-space-3);
   padding-bottom: 16px;
 }
 .prg-ranking li:last-child {
@@ -2038,8 +2038,8 @@ svg:has(.prg-bar) .prg-cursor {
   position: relative;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  gap: 1px 12px;
-  padding-bottom: 18px;
+  gap: 2px 12px;
+  padding-bottom: 16px;
 }
 .prg-steps li[data-status="active"] {
   --prg-step-color: var(--prg-accent-fill);
@@ -2085,7 +2085,7 @@ svg:has(.prg-bar) .prg-cursor {
   color: var(--prg-danger);
 }
 .prg-step-label {
-  padding-top: 1px;
+  padding-top: 2px;
   font-weight: 500;
 }
 .prg-steps li[data-status="active"] .prg-step-label {
@@ -2107,7 +2107,7 @@ svg:has(.prg-bar) .prg-cursor {
   bottom: 4px;
   inset-inline-start: 10px;
   width: 2px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--prg-track);
 }
 /* Side by side while each step has room for its words. */
@@ -2331,12 +2331,12 @@ svg:has(.prg-bar) .prg-cursor {
 }
 .prg-field input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
 }
 .prg-field input[type="range"]::-moz-range-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
 }
 .prg-field input[type="range"]::-webkit-slider-thumb {
@@ -2391,7 +2391,7 @@ svg:has(.prg-bar) .prg-cursor {
   width: 42px;
   height: 26px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--prg-text) 56%, var(--prg-surface));
 }
 .prg-field.prg-switch input[type="checkbox"]::before {
@@ -2488,7 +2488,7 @@ svg:has(.prg-bar) .prg-cursor {
   grid-template-columns: minmax(0, 1fr) 18px;
   align-content: start;
   gap: 2px 8px;
-  padding: 13px 14px 14px;
+  padding: 14px 14px 14px;
   border-radius: min(var(--prg-radius), 16px);
   /* The round mark is what says this can be picked, so the card around it stays quiet. */
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--prg-text) 8%, transparent);
@@ -2691,7 +2691,7 @@ svg:has(.prg-bar) .prg-cursor {
   color: var(--prg-muted);
 }
 .prg-action-status[data-status="success"] .prg-icon {
-  margin-inline-end: 5px;
+  margin-inline-end: 6px;
   color: var(--prg-success);
   vertical-align: -3px;
 }
@@ -2767,7 +2767,7 @@ svg:has(.prg-bar) .prg-cursor {
   position: relative;
   display: flex;
   gap: 10px;
-  padding: 5px 0;
+  padding: 6px 0;
 }
 .prg-checklist .prg-icon {
   width: 18px;
@@ -2832,10 +2832,10 @@ svg:has(.prg-bar) .prg-cursor {
 @container prg (max-width: 420px) {
   .prg-table :is(th, td):not(:first-child, :last-child),
   .prg-markdown :is(th, td):not(:first-child, :last-child) {
-    padding-inline: 5px;
+    padding-inline: 6px;
   }
   .prg-tablist [role="tab"] {
-    padding-inline: 11px;
+    padding-inline: 12px;
   }
 }
 @container prg (min-width: 560px) {

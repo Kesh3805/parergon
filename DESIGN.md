@@ -144,6 +144,8 @@ spacing:
   frame-padding: 34px      # 22px 18px at 720px and below
   frame-border: 10px       # 8px at 720px and below
   answer-scale: [4px, 8px, 12px, 16px, 24px]   # --prg-space-1 to --prg-space-6
+  card-sizes: [2px, 4px, 6px, 8px, 10px, 12px, 14px, 16px, 20px, 24px, 28px]   # nothing else inside answers and cards
+  card-corners: [2px, 4px, 6px, 8px, 10px, 12px, 14px, 16px, 22px, 999px]      # a size that fits a drawn shape is listed in packages/react/test/sizes.test.ts
 shadows:
   lifted: "0 1px 2px rgb(21 24 26 / 14%), 0 10px 22px -12px rgb(21 24 26 / 35%)"
   hung: "inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(0 0 0 / 12%), 0 34px 60px -32px rgb(124 16 35 / 50%)"

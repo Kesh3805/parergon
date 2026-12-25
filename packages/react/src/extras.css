@@ -2,7 +2,7 @@
 /* A total to take apart: the figure, then the bodies it is made of. */
 .prg-total {
   position: relative;
-  padding: 18px var(--prg-pad) 20px;
+  padding: 16px var(--prg-pad) 20px;
 }
 .prg-total-without {
   color: var(--prg-text);
@@ -240,7 +240,7 @@
 .prg-verdict {
   display: grid;
   gap: 10px;
-  padding: 18px var(--prg-pad);
+  padding: 16px var(--prg-pad);
   border-radius: var(--prg-radius);
   background: var(--prg-surface);
   box-shadow: var(--prg-raise);
@@ -254,7 +254,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  padding: 2px 13px;
+  padding: 2px 14px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--prg-s1) 16%, var(--prg-surface));
   font-size: var(--prg-size-0);
@@ -312,7 +312,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 14px;
-  padding: 10px 18px;
+  padding: 10px 16px;
   border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   font-size: var(--prg-size-0);
@@ -361,7 +361,7 @@
 .prg-x {
   --prg-track: color-mix(in srgb, var(--prg-text) 7%, transparent);
   min-width: 0;
-  padding: 18px var(--prg-pad) 20px;
+  padding: 16px var(--prg-pad) 20px;
   border-radius: var(--prg-radius);
   background: var(--prg-surface);
   box-shadow: var(--prg-raise);
@@ -537,7 +537,7 @@
 .prg-x-read .prg-x-tag {
   min-height: 0;
   margin-inline-start: 8px;
-  padding-block: 1px;
+  padding-block: 2px;
 }
 .prg-x-turn {
   display: inline-flex;
@@ -580,7 +580,7 @@
 /* A name, its figure, and a track under both. */
 .prg-x-rows {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .prg-x-rows > li {
   display: flex;
@@ -623,7 +623,7 @@
   min-width: 0;
   height: 30px;
   padding: 0;
-  border-radius: min(calc(var(--prg-radius) * 9 / 18), 9px);
+  border-radius: min(calc(var(--prg-radius) * 10 / 18), 10px);
   background: var(--prg-heat-ink);
 }
 .prg-heat button[data-empty],
@@ -685,7 +685,7 @@
 .prg-cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
 }
 .prg-cal-name {
   padding-bottom: 2px;
@@ -697,7 +697,7 @@
   min-width: 0;
   height: 44px;
   padding: 0;
-  border-radius: min(calc(var(--prg-radius) * 15 / 18), 15px);
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   /* Never so deep that the date on it is hard to read. */
   background: color-mix(in oklab, var(--prg-s1) calc(6% + 34% * var(--prg-share)), var(--prg-surface));
   font-size: var(--prg-size-label);
@@ -765,7 +765,7 @@
 .prg-funnel-steps {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(72px, 1fr) auto;
-  gap: 6px 18px;
+  gap: 6px 16px;
 }
 .prg-funnel-steps li {
   display: grid;
@@ -809,7 +809,7 @@
 .prg-shift-key span {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 .prg-shift-key span::before {
   flex: none;
@@ -841,7 +841,7 @@
 .prg-shift-track i {
   position: absolute;
   inset-block: 5px;
-  border-radius: 3px;
+  border-radius: 4px;
   content: "";
 }
 .prg-shift-track::before {
@@ -873,7 +873,7 @@
   font-size: var(--prg-size-1);
 }
 .prg-dots-said strong {
-  margin-inline-end: 3px;
+  margin-inline-end: 4px;
   color: var(--prg-text);
   font-size: clamp(1.875rem, 8cqi, 2.5rem);
   letter-spacing: -0.035em;
@@ -883,7 +883,7 @@
 .prg-dots-field {
   display: grid;
   grid-template-columns: repeat(10, 1fr) 4px repeat(10, 1fr);
-  gap: 7px;
+  gap: 8px;
   max-width: 620px;
 }
 .prg-dots-field::before {
@@ -912,7 +912,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 18px;
+  gap: 8px 16px;
   margin-top: 14px !important;
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
@@ -935,7 +935,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
-  gap: 7px 12px;
+  gap: 8px 12px;
   padding-bottom: 14px;
 }
 .prg-groups-rows > li:last-child {
@@ -995,7 +995,7 @@
 .prg-hist-bars i {
   width: 100%;
   height: max(3px, 100% * var(--prg-share));
-  border-radius: min(6px, 100cqi) min(6px, 100cqi) 1px 1px;
+  border-radius: min(6px, 100cqi) min(6px, 100cqi) 2px 2px;
   background: color-mix(in oklab, var(--prg-s1) 38%, var(--prg-surface));
   transform-origin: bottom;
 }
@@ -1167,7 +1167,7 @@
 .prg-x-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 16px;
   margin-top: 14px !important;
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
@@ -1195,7 +1195,7 @@
   display: grid;
   align-items: center;
   width: 100%;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 12px;
   background: none;
   text-align: start;
@@ -1243,7 +1243,7 @@
 .prg-box-track [data-part="reach"] {
   top: calc(50% - 1px);
   height: 2px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--prg-control-border);
 }
 .prg-box-track [data-part="half"] {
@@ -1301,14 +1301,14 @@
 .prg-tor-track i {
   inset-block: 3px;
   min-width: 3px;
-  border-start-end-radius: 7px;
-  border-end-end-radius: 7px;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
   background: var(--prg-s1);
 }
 .prg-tor-track i[data-less] {
   border-radius: 0;
-  border-start-start-radius: 7px;
-  border-end-start-radius: 7px;
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
   background: color-mix(in oklab, var(--prg-s1) 45%, var(--prg-surface));
 }
 /* The result today runs through every row. */
@@ -1342,14 +1342,14 @@
 /* Retention */
 .prg-keep {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .prg-keep-row {
   display: grid;
   grid-template-columns: minmax(5.5em, 10em) repeat(var(--prg-columns), minmax(0, 1fr));
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 /* On the words and not the row, whose columns are measured in its own letters. */
 :is(.prg-keep-ages, .prg-keep-all) > span {
@@ -1380,7 +1380,7 @@
   font-weight: 400;
 }
 .prg-keep-all {
-  margin-top: 5px;
+  margin-top: 6px;
   font-weight: 600;
 }
 .prg-keep button {
@@ -1405,14 +1405,14 @@
 .prg-pareto-rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 12px 18px;
+  gap: 12px 16px;
 }
 .prg-pareto-rows li {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: baseline;
-  row-gap: 5px;
+  row-gap: 6px;
 }
 .prg-pareto-name {
   font-weight: 500;
@@ -1454,7 +1454,7 @@
 /* Experiment */
 .prg-test-rows {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .prg-test-rows li {
   display: grid;
@@ -1488,7 +1488,7 @@
   --prg-tint: var(--prg-text);
   display: inline-block;
   margin-inline-start: 6px;
-  padding: 1px 10px;
+  padding: 2px 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--prg-tint) 9%, transparent);
   color: var(--prg-tint);
@@ -1502,7 +1502,7 @@
   grid-column: 1 / -1;
   height: 26px;
   margin-top: 6px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--prg-track);
 }
 :is(.prg-test-says, .prg-test-track)[data-says="better"] {
@@ -1523,7 +1523,7 @@
   inset-block: 8px;
   inset-inline-start: calc(100% * var(--prg-a));
   width: max(4px, calc(100% * (var(--prg-b) - var(--prg-a))));
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in oklab, var(--prg-tint) 42%, transparent);
 }
 .prg-test-track b {
@@ -1575,7 +1575,7 @@
   left: calc(100% * var(--prg-x) - 3px);
   width: 6px;
   height: calc(100% * max(var(--prg-in) - var(--prg-out), var(--prg-out) - var(--prg-in)));
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-s1);
 }
 .prg-even-plot[data-short] i[data-part="gap"] {
@@ -1660,7 +1660,7 @@
   position: absolute;
   inset: auto -7px 0;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
   content: "";
 }
@@ -1743,23 +1743,23 @@
 /* Mix */
 .prg-mix-bar {
   display: flex;
-  gap: 3px;
+  gap: 4px;
   height: 44px;
   margin-bottom: 10px;
 }
 .prg-mix-bar i {
   flex: calc(1000 * var(--prg-share)) 1 0;
   min-width: 6px;
-  border-radius: min(calc(var(--prg-radius) * 7 / 18), 7px);
+  border-radius: min(calc(var(--prg-radius) * 8 / 18), 8px);
   background: var(--prg-ink);
 }
 .prg-mix-bar i:first-child {
-  border-start-start-radius: 18px;
-  border-end-start-radius: 18px;
+  border-start-start-radius: 16px;
+  border-end-start-radius: 16px;
 }
 .prg-mix-bar i:last-child {
-  border-start-end-radius: 18px;
-  border-end-end-radius: 18px;
+  border-start-end-radius: 16px;
+  border-end-end-radius: 16px;
 }
 .prg-mix-bar[data-picked] i:not([data-on]) {
   opacity: 0.25;
@@ -1870,17 +1870,17 @@
   justify-self: end;
   width: calc(max(4px, 100% * var(--prg-a)) * min(1, 1000000 * var(--prg-a)));
   height: 14px;
-  border-radius: 5px;
-  border-start-start-radius: 7px;
-  border-end-start-radius: 7px;
+  border-radius: 6px;
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
   background: var(--prg-s1);
 }
 .prg-versus-bars i:last-child {
   justify-self: start;
   width: calc(max(4px, 100% * var(--prg-b)) * min(1, 1000000 * var(--prg-b)));
-  border-radius: 5px;
-  border-start-end-radius: 7px;
-  border-end-end-radius: 7px;
+  border-radius: 6px;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
 }
 
 /* Matrix */
@@ -1965,7 +1965,7 @@
   flex-direction: column;
   gap: 8px;
   max-width: 340px;
-  padding: 18px 20px 20px;
+  padding: 16px 20px 20px;
   border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, var(--prg-surface));
   scroll-snap-align: start;
@@ -2021,7 +2021,7 @@
   display: grid;
   gap: 2px;
   padding: 12px 14px;
-  border-radius: min(calc(var(--prg-radius) * 15 / 18), 15px);
+  border-radius: min(calc(var(--prg-radius) * 16 / 18), 16px);
   background: var(--prg-surface);
   box-shadow: var(--prg-raise);
 }
@@ -2071,7 +2071,7 @@
   display: inline-flex;
   align-items: center;
   align-self: center;
-  gap: 5px;
+  gap: 6px;
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
 }
@@ -2096,7 +2096,7 @@
 }
 .prg-schedule-free {
   grid-column: 2;
-  padding: 3px 18px;
+  padding: 4px 16px;
   color: var(--prg-muted);
   font-size: var(--prg-size-label);
 }
@@ -2118,7 +2118,7 @@
   align-content: flex-start;
   gap: 0 12px;
   min-height: calc(28px + 0.72px * var(--prg-long));
-  padding: 12px 18px;
+  padding: 12px 16px;
   border-radius: calc(var(--prg-radius) * 20 / 18);
   background: color-mix(in oklab, var(--prg-s1) 13%, var(--prg-surface));
 }
@@ -2160,7 +2160,7 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: calc(100% * var(--prg-a));
-  padding-inline-start: 7px;
+  padding-inline-start: 8px;
   border-inline-start: 1px solid var(--prg-hairline);
   color: var(--prg-muted);
   font-size: 0.75rem;
@@ -2205,7 +2205,7 @@
 
 /* Draft */
 .prg-draft-text {
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: calc(var(--prg-radius) * 22 / 18);
   background: color-mix(in srgb, var(--prg-text) 4%, transparent);
   font-size: var(--prg-size-1);
@@ -2263,7 +2263,7 @@
 }
 .prg-ask li button {
   min-height: 42px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   border-radius: calc(var(--prg-radius) * 21 / 18);
   background: color-mix(in srgb, var(--prg-s1) 12%, var(--prg-surface));
   text-align: start;
@@ -2284,7 +2284,7 @@
 .prg-flash-known {
   height: 6px;
   margin-bottom: 14px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-track);
   overflow: hidden;
 }
@@ -2292,7 +2292,7 @@
   display: block;
   width: calc(100% * var(--prg-share));
   height: 100%;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--prg-s1);
 }
 .prg-x .prg-flash-card {
@@ -2316,7 +2316,7 @@
   justify-content: center;
   gap: 12px;
   min-height: 190px;
-  padding: 30px 26px;
+  padding: 28px 24px;
   border-radius: calc(var(--prg-radius) * 28 / 18);
   background: color-mix(in srgb, var(--prg-s1) 11%, var(--prg-surface));
   backface-visibility: hidden;
@@ -2482,11 +2482,11 @@
     display: none;
   }
   .prg-cal {
-    gap: 3px;
+    gap: 4px;
   }
   .prg-cal button {
     height: 40px;
-    border-radius: min(calc(var(--prg-radius) * 13 / 18), 13px);
+    border-radius: min(calc(var(--prg-radius) * 14 / 18), 14px);
   }
   .prg-dots-field {
     grid-template-columns: repeat(10, 1fr);
@@ -2756,7 +2756,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   border-radius: 12px;
   background: none;
   text-align: start;
@@ -2773,8 +2773,8 @@
 }
 .prg-vary-name small {
   display: inline-block;
-  margin-inline-start: 7px;
-  padding: 0 7px;
+  margin-inline-start: 8px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--prg-track);
   color: var(--prg-muted);
@@ -2889,8 +2889,8 @@
   height: 16px;
 }
 .prg-vary-rows[data-above] .prg-vary-row {
-  row-gap: 5px;
-  padding-block: 7px;
+  row-gap: 6px;
+  padding-block: 8px;
 }
 .prg-vary-rows[data-above] .prg-vary-row .prg-vary-track::after {
   display: none;
@@ -2900,8 +2900,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .prg-vary-row {
-    row-gap: 5px;
-    padding-block: 7px;
+    row-gap: 6px;
+    padding-block: 8px;
   }
   .prg-vary-track {
     grid-area: 2 / 1 / auto / -1;

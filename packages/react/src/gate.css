@@ -1,6 +1,6 @@
 /* Styles for @parergon/react/gate. Import them after extras.css, packs.css and agents.css, whose shapes they use. */
 .prg-o.prg-gate {
-  gap: 18px;
+  gap: 16px;
 }
 /* Focus rests on the card when the button that had it is gone. It is a place and not a control, so it wears no ring. */
 .prg-gate:focus {
@@ -76,7 +76,7 @@
 }
 /* A long value keeps the rounding of a card and not of a pill. */
 .prg-gate .prg-a-diff :is(del, ins) {
-  border-radius: 13px;
+  border-radius: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

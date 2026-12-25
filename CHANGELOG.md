@@ -15,6 +15,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- Spacing inside answers and cards comes from eleven sizes, where there were more than forty, and corners from ten. Most cards are a few pixels taller or shorter. A test keeps it so.
 - Scrollbars inside answers, grids and the workspace are one quiet thumb that stays out of round corners. On Windows some had the system's arrows.
 - A grid's columns are as wide as what is in them, an edge fades where there are more, and a short table is no taller than its rows. A selection is kept when the rows are sorted or filtered.
 - **Every value in a result is shown, or reported** as `not-shown`. Lists of plain values, records inside rows and empty results used to be left out without a word. A random test over 2,000 shapes of result holds it.
