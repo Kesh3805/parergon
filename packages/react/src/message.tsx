@@ -8,6 +8,7 @@ import { DescriptorsContext } from "./sources.js";
 import { StreamingContext } from "./streaming.js";
 import { PlainText } from "./plain-text.js";
 import { SurfaceView } from "./surface.js";
+import { toolWords } from "./catalog/format.js";
 
 export type { ParergonMessageProps, ParergonMode };
 
@@ -114,7 +115,7 @@ function ToolStatus({ name, state, error }: { readonly name: string; readonly st
   if (state === "complete") return null;
   return (
     <div className="prg-tool" data-state={state} role="status">
-      {state === "pending" ? `Running ${name}…` : `${name} failed${error ? `: ${error}` : ""}`}
+      {toolWords(name, state === "error", error)}
     </div>
   );
 }

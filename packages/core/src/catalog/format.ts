@@ -33,6 +33,15 @@ export function humanize(name: string): string {
   return words.join(" ");
 }
 
+/** What a tool is doing, for a reader: "get_sales" is a name for a program. */
+export function toolWords(name: string, failed = false, error?: string): string {
+  // "mcp__crm__get_sales" is the sales of a server.
+  const all = humanize(name.split("__").at(-1) || name);
+  const [, search, what] = /^(?:get|fetch|list|load|read|query|find|retrieve|look ?up|(search))(?: for)? (.+)$/i.exec(all) ?? [];
+  if (!failed) return `${what ? `${search ? "Searching" : "Looking up"} ${what}` : all}\u2026`;
+  return `${what ? `Could not ${search ? "search" : "look up"} ${what}` : `${all} did not work`}${error ? `: ${error}` : ""}`;
+}
+
 /** Every decimal a figure came with: 0.9987 is not 1, and a rate of 1.27346 is not 1.27. Only one of twelve digits or more, as 14 / 3 has and a sum worked out here is rounded to, is cut. */
 function decimals(value: number, least: number): number {
   const [digits, power] = value.toExponential(14).split("e") as [string, string];

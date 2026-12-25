@@ -1,3 +1,4 @@
+import { toolWords } from "../src/catalog/format.js";
 import { describe, expect, it } from "vitest";
 import { formatCell, formatField, formatPoint } from "../src/catalog/format.js";
 
@@ -42,4 +43,11 @@ it("a month is written as a chart writes it, only under a name that says month",
   expect(formatField("month", null)).toBe("—");
   // As the name of its row.
   expect(formatField("month", "2026-12", undefined, true)).toBe("Dec 2026");
+});
+
+it("says what a tool is doing, and not what it is called in the code", () => {
+  expect(["get_sales", "listOrders", "searchDocs", "mcp__crm__fetch_open_deals", "send_invoice", "search_for_flights"].map((n) => toolWords(n))).toEqual(["Looking up sales…", "Looking up orders…", "Searching docs…", "Looking up open deals…", "Send invoice…", "Searching flights…"]);
+  expect(toolWords("get_sales", true, "The server is busy")).toBe("Could not look up sales: The server is busy");
+  expect(toolWords("send_invoice", true)).toBe("Send invoice did not work");
+  expect(toolWords("__")).toBe("__…");
 });

@@ -20,9 +20,9 @@ Asked how the second quarter was, the tool above gives a total and a line chart,
 
 ## What happens while it streams
 
-- **While a tool runs**, the reader sees its name and that it is working.
+- **While a tool runs**, the reader sees what it is doing, worked out from its name: `get_sales` is "Looking up sales…".
 - **When it is done**, its result is laid out. Text that comes after it streams below.
-- **When it fails**, the reader sees the text of the error, so keep addresses and keys out of it.
+- **When it fails**, the reader sees "Could not look up sales" and the text of the error, so keep addresses and keys out of it.
 - **If a tool is called twice**, both results are shown, and the second is numbered.
 
 ## Which results are shown

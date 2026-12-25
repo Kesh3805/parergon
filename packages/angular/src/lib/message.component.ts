@@ -1,6 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, forwardRef, inject, input, output, signal, untracked, type Signal } from "@angular/core";
 import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, placeSurface, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
 import { brandStyle, type Brand } from "@parergon/core/brand";
+import { toolWords } from "@parergon/core/catalog";
 import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
 import { Arrival } from "./arrival.js";
 import { defaultCatalog, registryFromCatalog, type Catalog } from "./catalog.js";
@@ -78,7 +79,7 @@ interface Shown {
           }
           @case ("tool") {
             @if (part.state !== "complete") {
-              <div class="prg-tool" [attr.data-state]="part.state" role="status">{{ part.state === "pending" ? "Running " + part.toolName + "…" : part.toolName + " failed" + (part.errorText ? ": " + part.errorText : "") }}</div>
+              <div class="prg-tool" [attr.data-state]="part.state" role="status">{{ toolWords(part.toolName, part.state === "error", part.errorText) }}</div>
             }
           }
           @case ("surface") {
@@ -97,6 +98,7 @@ interface Shown {
   `,
 })
 export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext {
+  protected readonly toolWords = toolWords;
   /** A finished message, or plain text. Ignored when `store` is given. */
   readonly message = input<unknown>();
   /** Your data, which bound props read. The model never supplies a figure. */
