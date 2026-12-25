@@ -102,8 +102,8 @@ export function figure(v: unknown): number | undefined {
   // "12,50" is twelve and a half in half the world, and is not read as 1250. "12,34,567" is how India writes it.
   return /^-?(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?\s*%?$/.test(s) ? Number(s.replace(/[,%\s]/g, "")) : undefined;
 }
-/** Nothing there. Where a figure or a date belongs, "pending" is nothing too; in a list of statuses it is a status. */
-const absent = (v: unknown, measured = false) => v === null || v === undefined || (typeof v === "string" && (/^(|n\/?a|null|none|-|–|—)$/i.test(v.trim()) || (measured && /^(unknown|pending|tbd)$/i.test(v.trim()))));
+/** Nothing there. Where a figure or a date belongs, "pending" and "NA" are nothing too; among statuses and regions they are a status and North America. */
+const absent = (v: unknown, measured = false) => v === null || v === undefined || (typeof v === "string" && (/^(|n\/a|null|none|-|–|—)$/i.test(v.trim()) || (measured && /^(na|unknown|pending|tbd)$/i.test(v.trim()))));
 export const isAbsent = absent;
 
 const currencyKey = (key: string) => /(^|_)(ccy|cur)$/i.test(key) || /^(iso)?currency(code)?$/.test(stems(key).join("")) || stems(key).at(-1) === "currency";

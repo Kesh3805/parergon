@@ -133,8 +133,9 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const per = typeof ask.of === "string" && !counting && ask.how !== "min" && ask.how !== "max" && ask.want !== "rows" ? sheet.columns.find((c) => c.key === ask.of)?.once : undefined;
   const once = per ? ` ${figureLabel(ask.of, sheet)} stands on each row of ${an(lower(figureLabel(per, sheet).replace(/ (id|no|number|code|ref)$/i, "")))}, and is counted once for each.` : "";
   const nameless = found.nameless ? ` ${found.nameless === 1 ? "One row has" : `${formatNumber(found.nameless)} rows have`} no ${lower(figureLabel(ask.by, sheet))}${found.value != null && ask.how === "sum" && !ask.having?.length ? ", and that is in the total only" : ""}.` : "";
+  const unplaced = found.unplaced ? ` ${found.unplaced.rows === 1 ? "One row that is counted has" : `${formatNumber(found.unplaced.rows)} rows that are counted have`} no ${lower(figureLabel(found.unplaced.field, sheet))}.` : "";
   const scope0 = sheet.scope?.length ? ` The data was looked up for ${listed(sheet.scope.map((x) => `${lower(x.label)} ${x.value}`), 6)}, and holds nothing else.` : "";
-  const end = (s: string) => `${s}${cut}${gaps}${once}${nameless}${partial}${scope0}`;
+  const end = (s: string) => `${s}${cut}${gaps}${once}${unplaced}${nameless}${partial}${scope0}`;
   /** With a figure missing, the highest is only the highest of those there are. */
   const of = found.unknown.length ? "Of what is known, " : "";
   const moved = (v: number) => (v > 0 ? "up" : v < 0 ? "down" : "unchanged");

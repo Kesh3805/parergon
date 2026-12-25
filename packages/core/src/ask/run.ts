@@ -32,6 +32,8 @@ export interface Found {
   readonly unit?: string;
   /** Each figure is in the currency its name says: they have no order, no total and no axis in common. */
   readonly mixed?: true;
+  /** Rows that do not say whether they are what was left out, and are counted: "not Spain", and no country. */
+  readonly unplaced?: { readonly field: string; readonly rows: number };
   /** Rows that hold nothing to group them by, and are in none of the items. */
   readonly nameless?: number;
   /** Stretches of time that the data covers a part of: a month that has only begun is no month to compare with. */
@@ -47,14 +49,24 @@ export interface Short {
 export type Result = Found | (Stop & { readonly ok: false });
 
 const no = (stop: Stop): Result => ({ ok: false, ...stop });
-/** Sums of decimals come out as people write them: 0.1 + 0.2 is 0.3. */
-const clean = (n: number) => Number(n.toPrecision(12));
+/** Decimals come out as people write them: 0.1 + 0.2 is 0.3. Fifteen digits are what a number holds, so none is lost. */
+const clean = (n: number) => Number(n.toPrecision(15));
+/** A sum that does not drift with the number of rows: what each step rounds off is added up as well. */
+const sumOf = (numbers: readonly number[]): number => {
+  let [sum, lost] = [0, 0];
+  for (const n of numbers) {
+    const next = sum + n;
+    lost += Math.abs(sum) >= Math.abs(n) ? sum - next + n : n - next + sum;
+    sum = next;
+  }
+  return sum + lost;
+};
 
 /** When a row is, by a column of dates. */
 export const whenOf = (v: unknown): (Span & { readonly grain: Grain }) | undefined => timeOf(v) ?? fromEpoch(v) ?? (/^(19|20)\d\d$/.test(String(v)) ? { from: `${v}-01-01`, to: `${v}-12-31`, grain: "year" } : undefined);
 const inside = (a: Span, b: Span) => a.from >= b.from && a.to <= b.to;
 /** "AX7" and "Ax7" may be two things, so a name is itself and no other. Which one was meant is settled when an ask is read. */
-const same = (a: unknown, b: unknown) => a === b || (a !== null && b !== null && a !== undefined && b !== undefined && String(a) === String(b));
+const same = (a: unknown, b: unknown) => a === b || (typeof a === "string" && typeof b === "string" && a.trim() === b.trim()) || (a !== null && b !== null && a !== undefined && b !== undefined && String(a) === String(b));
 
 /** Whether a row meets it: yes, no, or not known because the row does not say. */
 function meets(row: Row, c: Condition & { readonly field: string }, measured: boolean): boolean | undefined {
@@ -87,8 +99,8 @@ export function put(how: How, numbers: readonly number[]): number | null {
   const sorted = [...numbers].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
   switch (how) {
-    case "sum": return clean(numbers.reduce((a, b) => a + b, 0));
-    case "avg": return clean(numbers.reduce((a, b) => a + b, 0) / numbers.length);
+    case "sum": return clean(sumOf(numbers));
+    case "avg": return clean(sumOf(numbers) / numbers.length);
     case "median": return clean(sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2);
     case "min": return sorted[0]!;
     case "max": return sorted.at(-1)!;
@@ -238,6 +250,8 @@ export function run(asked: Ask, from: Sheet): Result {
     }
     return [i];
   });
+  const out = (ask.where ?? []).flatMap((c) => { const n = c.not && !c.not.some((x) => isAbsent(x)) ? picked.filter((i) => absent(sheet.rows[i]![c.field], measures.has(c.field))).length : 0; return n ? [{ field: c.field, rows: n }] : []; })[0];
+  const unplaced = out ? { unplaced: out } : {};
   const place = (i: number) => sheet.at[i]!;
   const unknown = new Set(unsure.map((i) => callOf(sheet, i)));
 
@@ -283,10 +297,10 @@ export function run(asked: Ask, from: Sheet): Result {
     const span = spans(end);
     const used = span ? rows.filter((i) => { const at = time && whenOf(sheet.rows[i]![time.key]); return at && inside(at, span); }) : [...rows];
     if (ask.how === "count") return { value: used.length, blank: [], rows: used };
-    if (ask.how === "distinct") return { value: new Set(used.map((i) => sheet.rows[i]![key!]).filter((v) => !isAbsent(v)).map(String)).size, blank: [], rows: used };
+    if (ask.how === "distinct") return { value: new Set(used.map((i) => sheet.rows[i]![key!]).filter((v) => !isAbsent(v)).map((v) => String(v).trim())).size, blank: [], rows: used };
     if (ratio) {
       const blank = used.filter((i) => ratio!.some((k) => figure(sheet.rows[i]![k]) === undefined));
-      const [a, b] = ratio.map((k) => used.reduce((n, i) => n + (figure(sheet.rows[i]![k]) ?? 0), 0)) as [number, number];
+      const [a, b] = ratio.map((k) => sumOf(used.map((i) => figure(sheet.rows[i]![k]) ?? 0))) as [number, number];
       return { value: blank.length || b === 0 ? null : clean(a / b), blank, rows: used };
     }
     const c = column(key)!;
@@ -327,8 +341,8 @@ export function run(asked: Ask, from: Sheet): Result {
     for (const i of [...whole.blank, ...(early?.blank ?? [])]) unknown.add(callOf(sheet, i));
     const known = !unsure.length;
     const rows = [...new Set([...whole.rows, ...(early?.rows ?? [])])].map(place);
-    if (early) return { ok: true, value: known ? diff(early.value, whole.value) : null, before: known ? early.value : null, after: known ? whole.value : null, unknown: [...unknown], rows, of: 1, ...parted(ends), ...(shared ? { unit: shared } : {}) };
-    return { ok: true, value: known ? whole.value : null, unknown: [...unknown], rows, of: 1, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+    if (early) return { ok: true, value: known ? diff(early.value, whole.value) : null, before: known ? early.value : null, after: known ? whole.value : null, unknown: [...unknown], rows, of: 1, ...unplaced, ...parted(ends), ...(shared ? { unit: shared } : {}) };
+    return { ok: true, value: known ? whole.value : null, unknown: [...unknown], rows, of: 1, ...unplaced, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
   }
 
   const groups = new Map<string, { name: Item["name"]; rows: number[] }>();
@@ -340,7 +354,7 @@ export function run(asked: Ask, from: Sheet): Result {
       nameless++;
       continue;
     }
-    let name = raw as Item["name"];
+    let name = (typeof raw === "string" ? raw.trim() : raw) as Item["name"];
     if (ask.grain && by.role === "time") {
       const at = whenOf(raw);
       if (at) name = labelOf(ask.grain, around(ask.grain, at.from));
@@ -393,7 +407,7 @@ export function run(asked: Ask, from: Sheet): Result {
   const rest = sums ? { value: changing ? (unsure.length ? null : diff(low?.value ?? null, top!.value)) : total, ...(changing ? { before: unsure.length ? null : (low?.value ?? null), after: total } : {}) } : {};
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items, unknown: [...unknown], rows: picked.map(place), of };
   const stretches = changing ? ends : ask.want === "trend" && by.key === time?.key ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
-  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...rest, items, unknown: [...unknown], rows: picked.map(place), of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...unplaced, ...rest, items, unknown: [...unknown], rows: picked.map(place), of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
 /** A stretch of time under the name data would give it. */

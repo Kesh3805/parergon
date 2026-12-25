@@ -425,6 +425,18 @@ describe("is not sure of what is wrong", () => {
     expect(ask([{ team: "A", paid: 5 }, { team: "B", paid: "pending" }], { want: "value", how: "sum", of: "paid" }).found?.value).toBeNull();
     expect(ask([{ team: "A", paid: 5 }, { team: "B", paid: "pending" }], { want: "value", how: "avg", of: "paid", where: [{ field: "paid", not: [null] }] }).found?.value).toBe(5);
   });
+  it("a region called NA, a space at an end, and a row that does not say", () => {
+    const rows = [{ n: 1, country: "NA", cost: 1 }, { n: 2, country: "US", cost: 2 }, { n: 3, country: " US ", cost: 3 }, { n: 4, country: null, cost: 4 }, { n: 5, country: "UK", cost: 5 }];
+    expect(ask(rows, { want: "rank", how: "sum", of: "cost", by: "country" }).found?.items?.map((i) => [i.name, i.value])).toEqual([["US", 5], ["UK", 5], ["NA", 1]]);
+    const left = ask(rows, { want: "value", how: "sum", of: "cost", where: [{ field: "country", not: ["UK"] }] });
+    expect(left.found?.value).toBe(10);
+    expect(left.text).toContain("One row that is counted has no country.");
+  });
+  it("two large sums that differ in the last cent", () => {
+    const rows = [{ team: "A", paid: 9876543210123.44 }, { team: "B", paid: 9876543210123.45 }, ...Array.from({ length: 10 }, () => ({ team: "C", paid: 0.1 }))];
+    const items = ask(rows, { want: "rank", how: "sum", of: "paid", by: "team" }).found?.items;
+    expect(items?.map((i) => [i.name, i.value])).toEqual([["B", 9876543210123.45], ["A", 9876543210123.44], ["C", 1]]);
+  });
   it("who rose the most, by how much of itself", () => {
     const text = ask([{ team: "Red", plan: 100, actual: 150 }, { team: "Blue", plan: 10, actual: 20 }], { want: "change", how: "sum", from: { key: "plan" }, to: { key: "actual" }, by: "team", rankBy: "percent" }).text;
     expect(text).toContain("Blue rose the most for its size, by 100%");
