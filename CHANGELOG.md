@@ -16,6 +16,10 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 - **Automatic mode lays out a whole answer** (ADR-057). The first paragraph of the text leads, then the figures, then the rest of the words. It used to be all the words last. Facts about the answer stand beside it on a wide screen, and two small tables share a row.
 - Rows compared on several measures, or holding sentences, are one table, without bars of one measure above it. Numbered steps are never drawn as bars. `reasons` says `rows-say-more`.
 - Tables wrap sentences where they used to run off the edge, set a last row called "Total" apart, and are only as wide as they need to be. A single figure is no longer as wide as the page.
+- A table, a chart or a list of facts on its own fills a column up to about 800px wide (1120px for a wide one). It used to stop a little short of what was around it.
+- `2026-12` under a name that says month is "Dec 2026" in tables and facts, as it is in a chart.
+- A unit at the end of a field's name is shown with the value in facts too, and in every column of a table: `storage_gb` is "Storage, 50 GB". `kb`, `mb`, `gb` and `tb` are new. `price_per_gb` stays money.
+- A record leaves out its currency where every amount in it carries the sign, as rows did.
 - A count that only says how many rows are shown is left out, and so is an "Evidence" heading over a single table.
 - `DonutChart` and `Sparkline` are fetched when first used, as `Ranking` is. Their place is held at its size. The names along the axes of a line or bar chart are fetched too: the marks, the reading and the data table are there from the start, and nothing moves.
 - `budgets.maxDepth` for `compose` is 6 by default, and was 4.

@@ -92,6 +92,44 @@ describe("one form for each part", () => {
     expect(describeData({ total: 1, edges: [{ cursor: "x", node: { a: 1 } }] }).map((d) => d.path)).toEqual(["/total"]);
   });
 
+  describe("a record says its units with its values", () => {
+    const facts = (data: unknown) => {
+      const node = Object.values(compose({ messageId: "m", data, descriptors: describeData(data) }).surface!.nodes).find((n) => n.type === "KeyValue")!;
+      return Object.fromEntries((node.props["fields"] as { key: string; label: string; unit?: string }[]).map((f) => [f.key, `${f.label}${f.unit ? `, ${f.unit}` : ""}`]));
+    };
+
+    it("sizes, and other units a name ends in", () => {
+      expect(facts({ plan: "Pro", storage_gb: 50, upload_kb: 3, sentMB: 9, archive_tb: 2, latency_ms: 20 })).toEqual({ plan: "Plan", storage_gb: "Storage, GB", upload_kb: "Upload, kB", sentMB: "Sent, MB", archive_tb: "Archive, TB", latency_ms: "Latency, ms" });
+      const plans = [{ plan: "A", storage_gb: 5, seats: 3 }, { plan: "B", storage_gb: 9, seats: 4 }];
+      expect(describeData(plans)[0]!.fields).toMatchObject({ storage_gb: { label: "Storage" } });
+    });
+
+    it("what an amount is for is not its unit, and a country is not a size", () => {
+      expect(facts({ plan: "Pro", price_per_gb: 0.25, currency: "USD" })).toEqual({ plan: "Plan", price_per_gb: "Price per gb, USD" });
+      expect(facts({ plan: "Pro", price_per_gb: 0.25, revenue_gb: 12.5, users_gb: 40 })).toEqual({ plan: "Plan", price_per_gb: "Price per gb", revenue_gb: "Revenue gb", users_gb: "Users gb" });
+      expect(JSON.stringify(describeData([{ plan: "A", price_per_gb: 0.5 }, { plan: "B", price_per_gb: 0.75 }]))).not.toContain('"GB"');
+    });
+
+    it("leaves out a currency that every amount carries as a sign", () => {
+      expect(facts({ shop: "Ada", total: 64.35, currency: "GBP" })).toEqual({ shop: "Shop", total: "Total, GBP" });
+      expect(facts({ shop: "Ada", total: 64.35, tax_cents: 510, items: 3, storage_gb: 5, currency: "GBP" })).not.toHaveProperty("currency");
+    });
+
+    it.each([
+      ["an amount nobody would know is one", { shop: "Ada", total: 64.35, deposit: 20, currency: "GBP" }],
+      ["an amount kept as text", { shop: "Ada", total: 64.35, tax: "5.10", currency: "GBP" }],
+      ["amounts that may be cents", { shop: "Ada", total: 6435, currency: "GBP" }],
+      ["no amount at all", { shop: "Ada", items: 3, currency: "GBP" }],
+      ["a currency that is no code", { shop: "Ada", total: 64.35, currency: "pounds" }],
+    ])("says the currency beside %s", (_, data) => expect(facts(data)).toHaveProperty("currency"));
+
+    it("says the currency when a correction takes the sign away, or asks for it", () => {
+      const data = { shop: "Ada", total: 64.35, currency: "GBP" };
+      expect(describeData(data, { "/total": { unit: null } })[0]!.fields ?? {}).not.toHaveProperty("currency");
+      expect(describeData(data, { "/currency": { label: "Paid in" } })[0]!.fields ?? {}).not.toHaveProperty("currency", false);
+    });
+  });
+
   describe("high, low, open and close beside a currency", () => {
     /** Every field that would be drawn with a sign, by any descriptor. */
     const signed = (data: unknown) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCell, formatPoint } from "../src/catalog/format.js";
+import { formatCell, formatField, formatPoint } from "../src/catalog/format.js";
 
 describe("a moment in a cell", () => {
   it.each([
@@ -31,4 +31,15 @@ describe("a moment in a cell", () => {
   it.each(["2026-02-31T10:00:00Z", "2026-13-01T10:00:00Z", "2026-12-20T10:75:00Z", "2026-12-20T10:00:00Z to noon", "2026-12-20T", "at 2026-12-20T10:00Z", "abcdefghijT10:00"])("%s is left as it is", (text) => {
     expect(formatCell(text)).toBe(text);
   });
+});
+
+it("a month is written as a chart writes it, only under a name that says month", () => {
+  for (const key of ["month", "billing_month", "startMonth", "order.month"]) expect(formatField(key, "2026-12")).toBe("Dec 2026");
+  for (const key of ["order", "code", "months", "monthly", "id"]) expect(formatField(key, "2026-12")).toBe("2026-12");
+  expect(formatField("month", "2026-13")).toBe("2026-13");
+  expect(formatField("month", "December")).toBe("December");
+  expect(formatField("month", 12)).toBe("12");
+  expect(formatField("month", null)).toBe("—");
+  // As the name of its row.
+  expect(formatField("month", "2026-12", undefined, true)).toBe("Dec 2026");
 });

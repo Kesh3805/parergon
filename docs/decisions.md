@@ -519,7 +519,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 - **One form for each part.** Rows compared on several measures, or holding sentences, are one table and no bars. `reasons` says `rows-say-more`. A place in an order, 1 to n, is not a measure. A count of the rows in view is not a figure.
 - **What rows share is said once.** Rows together under one day get a heading (`group` on a descriptor, `groupBy` on Table). It is found only where most rows share, each value has one run, and a number counts only under a name such as day or week.
 - **Words in a table wrap.** The table no longer runs off the edge to keep a sentence on one line. A last row called Total stands apart.
-- **Small things stay small.** One figure is not as wide as the page, and nor is a table of two columns.
+- **Small things stay small.** One figure is not as wide as the page, and nor is a table of two columns. A table or a list of facts is held narrower only where the gap it leaves looks meant, from about 800px (1120px for a wide one). In a narrower column it fills the width.
 
 **No new component types.** ADR-049 and ADR-053 hold. Grid gained `lead`, and Table gained `groupBy`. What would need a new type is written down in the research as a case, not built.
 

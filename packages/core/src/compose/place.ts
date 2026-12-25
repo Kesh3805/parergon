@@ -2,8 +2,8 @@
 import type { Message, Part, Surface } from "../protocol/types.js";
 import type { DataDescriptor } from "./types.js";
 
-/** A line that ends a paragraph with no blank line before it, as it opens a list, a quote, a table, code, a formula or a heading. */
-const OPENS = /^ {0,3}(?:(?:[-*+]|1[.)])\s+\S|[>|]|<[a-z/!]|#{1,6}(?:\s|$)|```|~~~|\$\$|\\\[)/i;
+/** A line that ends a paragraph with no blank line before it, as it opens a list, a quote, a table, code or a formula. A heading does too. */
+const OPENS = /^ {0,3}(?:(?:[-*+]|1[.)])\s+\S|[>|]|<[a-z/!]|```|~~~|\$\$|\\\[)/i;
 /** What more is not a paragraph when nothing is written yet: any other number, a mark alone, code by its indent, and a link's address. */
 const STARTS = /^(?: {4}|\t| {0,3}(?:(?:\d+[.)]|[-*+])(?:\s|$)|\[[^\]^][^\]]*\]:))/;
 const HEADING = /^ {0,3}(?:#{1,6}(?:\s|$)|([-*_])[ \t]*(?:\1[ \t]*){2,}$)/;
@@ -14,14 +14,17 @@ const DEFINITION = /^ {0,3}\[[^\]^][^\]]*\]:.*$/gm;
 
 /** `waiting`: there is no sentence yet, and one may still come. */
 function split(text: string, streaming: boolean): readonly [lead: string, rest: string, waiting?: boolean] {
-  const lines = text.split("\n").map((l) => l.trimEnd());
+  const raw = text.split("\n");
+  const lines = raw.map((l) => l.trimEnd());
   let said = "";
   let i = 0;
   for (; i < lines.length; i++) {
     const line = lines[i]!;
     const next = lines[i + 1] ?? "";
-    if (!line && !said) continue;
-    if (!line) break;
+    if (!line) {
+      if (said) break;
+      continue;
+    }
     const last = streaming && i === lines.length - 1;
     if (!said && HEADING.test(line)) continue;
     // A header row is known by the line under it.
@@ -42,11 +45,10 @@ function split(text: string, streaming: boolean): readonly [lead: string, rest: 
     }
     said = line;
     // A formula that opens inside a sentence is part of it, as far as it goes.
-    for (let open = line.split("$$").length % 2 === 0; open && i < lines.length - 1; ) open = (lines[++i]!.split("$$").length % 2 === 0) !== open;
+    while (said.split("$$").length % 2 === 0 && i < lines.length - 1) said += `\n${lines[++i]}`;
   }
   if (!said) return ["", text, streaming];
-  const raw = text.split("\n");
-  const rest = raw.slice(i).join("\n").replace(/^(?:[ \t\r]*\n)+/, "").trimEnd();
+  const rest = raw.slice(i).join("\n").replace(/^\s*\n/, "").trimEnd();
   if (!rest) return [text, ""];
   const links = rest.match(DEFINITION);
   return [raw.slice(0, i).join("\n").trimEnd() + (links ? `\n\n${links.join("\n")}` : ""), rest];

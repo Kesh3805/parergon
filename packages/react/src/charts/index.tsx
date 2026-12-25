@@ -277,7 +277,7 @@ type Scales = ReturnType<typeof scales>;
 export interface AxesProps {
   readonly ticks: readonly number[];
   readonly s: Scales;
-  readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[];
+  readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: unknown }[];
 }
 /**
  * The scale's lines and the names under the marks load on demand (dynamic-parts.tsx), and later.tsx puts them here.
@@ -386,7 +386,7 @@ export function LineChart({ props, state }: ComponentRenderProps<XYProps>) {
         const xs = rows.map((_, i) => s.left + inset + (i / (rows.length - 1)) * (s.right - s.left - inset * 2));
         const body = (
           <>
-            <axesKit.Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: short(r[props.x]), count: isValue(r[props.x]) ? (r[props.x] as number) : undefined }))} />
+            <axesKit.Axes ticks={ticks} s={s} labels={rows.map((r, i) => ({ x: xs[i]!, text: short(r[props.x]), count: r[props.x] }))} />
             {props.y.map((key, si) => {
               let d = "";
               let pen = false;
