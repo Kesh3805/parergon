@@ -1,5 +1,7 @@
 # @parergon/angular
 
+Not on npm yet.
+
 Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.
 
 It draws the whole built-in catalog of `@parergon/react` in the same markup, from the same definitions (`@parergon/core/catalog`) and the same stylesheet.
@@ -38,6 +40,6 @@ descriptors = describeData(result);
 
 Not here yet, and in `@parergon/react`: the cards of `extras` and `packs`, the agent cards, the experience layer and the model prompt. Server rendering has not been tried.
 
-Needs Angular 22. Docs: https://parergon.ostriumlabs.org/docs/angular/
+Needs Angular 22.2 or newer. Docs: https://parergon.ostriumlabs.org/docs/angular/
 
 Apache-2.0.

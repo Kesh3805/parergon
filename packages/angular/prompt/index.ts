@@ -1,0 +1,21 @@
+/** What to tell a model, and how to read what it says. The same as in React. */
+export {
+  answerWith,
+  checkPlan,
+  faultsIn,
+  objectionFor,
+  promptFor,
+  questionFor,
+  READER,
+  readPlan,
+  retryFor,
+  shapeOf,
+  type Answered,
+  type AnswerOptions,
+  type AnswerStep,
+  type CheckOptions,
+  type Plan,
+  type PromptOptions,
+  type QuestionOptions,
+  type Say,
+} from "@parergon/core/prompt";

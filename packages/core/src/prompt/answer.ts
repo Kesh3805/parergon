@@ -4,8 +4,17 @@
  * writer then changes the plan or stands by it. The reader can ask for a change and nothing more. It cannot pass a
  * plan the checks refuse, and when it fails or is late, the plan that passed is the answer.
  */
-import type { Surface } from "@parergon/core";
+import type { Surface } from "../index.js";
 import { readPlan, retryFor } from "./prompt.js";
+
+/** What is used of the platform's AbortSignal. Named here, because the core assumes no browser's types. */
+interface Late {
+  readonly aborted: boolean;
+  readonly reason: unknown;
+  addEventListener(type: "abort", then: () => void, options: { readonly once: true }): void;
+}
+/** The platform's own type wherever the app has one, so it can go straight to `fetch`. */
+type Abort = typeof globalThis extends { AbortSignal: { prototype: infer T } } ? T : Late;
 
 export const READER = `You read an answer before it reaches the person who asked. You did not write it. It is a plan for a page: the app fills in every figure later, so you see pointers and pipes where the reader will see numbers. A pipe's steps run in order, and its result is correct.
 
@@ -46,7 +55,7 @@ export function faultsIn(reply: string): string[] {
 export const objectionFor = (faults: readonly string[]): string => `That answer can be shown. A second reader, who may be mistaken, says:\n${faults.map((f) => `- ${f}`).join("\n")}\n\nIf they are right, send the whole JSON object again with this put right. If they are not, send the same object again, unchanged.`;
 
 /** Your model call. `turns` are yours and the model's by turns, yours first. Throw when there is no reply. */
-export type Say = (rules: string, turns: readonly string[], signal: AbortSignal) => Promise<string>;
+export type Say = (rules: string, turns: readonly string[], signal: Abort) => Promise<string>;
 
 export interface AnswerOptions {
   /** From `promptFor`. */
@@ -82,7 +91,7 @@ export type Answered = (
 
 /** Rejects when `say` does before there is an answer that passed. After that, no failure takes the answer away. */
 export async function answerWith(say: Say, { rules, question, check, reader = say, within = 45_000, surfaceId }: AnswerOptions): Promise<Answered> {
-  const signal = AbortSignal.timeout(within);
+  const signal = (globalThis as unknown as { readonly AbortSignal: { timeout(ms: number): Abort & Late } }).AbortSignal.timeout(within);
   const late = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true }));
   late.catch(() => {});
   const ask = (who: Say, told: string, turns: readonly string[]) => Promise.race([who(told, turns, signal), late]);

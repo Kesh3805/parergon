@@ -5,8 +5,8 @@
  *
  * It looks at values and repeats none, but for the currencies and dates the plan itself names.
  */
-import { isBinding, resolveProps, type ComponentNode, type DataAnnotations, type PipeOp, type Surface } from "@parergon/core";
-import { isCurrency } from "./catalog/format.js";
+import { isBinding, resolveProps, type ComponentNode, type DataAnnotations, type PipeOp, type Surface } from "../index.js";
+import { isCurrency } from "../catalog/format.js";
 
 type Row = Record<string, unknown>;
 const isRecord = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);

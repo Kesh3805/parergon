@@ -1,0 +1,61 @@
+{
+  "name": "@parergon/cards",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "Parergon's business, decision and agent cards for renderers other than React: the same cards, drawn from the same source.",
+  "license": "Apache-2.0",
+  "homepage": "https://parergon.ostriumlabs.org/docs/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kesh3805/parergon.git",
+    "directory": "packages/cards"
+  },
+  "bugs": "https://github.com/Kesh3805/parergon/issues",
+  "keywords": [
+    "ai",
+    "llm",
+    "generative-ui",
+    "cards",
+    "angular"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./extras": {
+      "types": "./dist/extras.d.ts",
+      "default": "./dist/extras.js"
+    },
+    "./packs": {
+      "types": "./dist/packs.d.ts",
+      "default": "./dist/packs.js"
+    },
+    "./agents": {
+      "types": "./dist/agents.d.ts",
+      "default": "./dist/agents.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@parergon/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@parergon/react": "workspace:*",
+    "preact": "11.3.0",
+    "preact-render-to-string": "^6.8.4",
+    "vite": "8.4.2"
+  }
+}

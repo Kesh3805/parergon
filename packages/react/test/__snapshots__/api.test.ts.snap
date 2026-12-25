@@ -20,6 +20,8 @@ exports[`@parergon/core/gate 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART
 
 exports[`@parergon/core/grid 1`] = `"askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
 
+exports[`@parergon/core/prompt 1`] = `"READER answerWith checkPlan faultsIn fits objectionFor promptFor questionFor readPlan retryFor shapeOf"`;
+
 exports[`@parergon/core/protocol 1`] = `"BLOCKED_KEYS DEFAULT_LIMITS DEFAULT_URL_PROTOCOLS PROTOCOL_VERSION checkJsonValue diag hasErrors hasOwn isActionRef isBinding isComponentNodeShape isPlainObject isStateRef isSurfaceShape isValidId parseEvent resolveLimits"`;
 
 exports[`@parergon/core/registry 1`] = `"RegistryError checkSchema createRegistry isBindableProp"`;

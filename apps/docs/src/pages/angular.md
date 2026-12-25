@@ -31,7 +31,7 @@ It has not been used in a real app outside this project, and server rendering ha
 npm install @parergon/angular @parergon/core
 ```
 
-It needs Angular 22. It is published in Angular's partial format, so your app's compiler finishes it. Built and tested with Angular 22.3.
+It needs Angular 22.2 or newer. It is published in Angular's partial format, so your app's compiler finishes it. Built and tested with Angular 22.3.
 
 ## A finished answer
 

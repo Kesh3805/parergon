@@ -13,8 +13,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(import.meta.dirname, "..");
-/** In the order they are published: each needs the ones before it. Angular waits until an Angular team tries it (ADR-056). */
-export const PACKAGES = ["core", "markdown", "react"];
+/** In the order they are published: each needs the ones before it. */
+export const PACKAGES = ["core", "markdown", "react", "cards", "angular"];
 const OURS = /(^|\/)(examples|samples)$/;
 const run = (command, cwd) => execSync(command, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const must = (ok, what) => {

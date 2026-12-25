@@ -54,6 +54,10 @@ export interface ActionHandle {
   readonly confirmText: Signal<string>;
   /** What will be sent, written out, when the words of the question were fixed before it was known. */
   readonly sends: Signal<string>;
+  /** The same, as it is. */
+  readonly asked: Signal<Payload>;
+  /** The app offers it. */
+  readonly available: Signal<boolean>;
   /** Pressing would do nothing: it is running, asking, or not available. */
   readonly blocked: Signal<boolean>;
   run(): void;
@@ -175,6 +179,8 @@ export class NodeActions {
       state,
       confirmText: computed(() => stored()?.attempt.confirmText ?? ""),
       sends: computed(() => stored()?.attempt.sends ?? ""),
+      asked: computed(() => (stored()?.attempt.sends ? stored()!.attempt.payload : undefined)),
+      available: computed(() => ref() !== undefined),
       blocked: computed(() => state() === UNAVAILABLE || state().status === "pending" || state().status === "confirming"),
       run: () => untracked(run),
       confirm: () =>

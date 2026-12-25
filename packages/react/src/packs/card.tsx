@@ -11,7 +11,7 @@ import { price } from "@parergon/core/catalog";
 import { useRef, type ReactNode } from "react";
 import { UNAVAILABLE } from "../actions.js";
 import { formatDate, stateOf, STATE_LABEL } from "../catalog/format.js";
-import { fits } from "../catalog/fits.js";
+import { fits } from "@parergon/core/prompt";
 import { ActionFeedback, busy } from "../catalog/action-feedback.js";
 import { actionRef, s } from "../catalog/schema.js";
 import { useParergon } from "../provider.js";

@@ -38,3 +38,9 @@ export async function partByReact(entry, name, props, provider = {}, within = (h
 
 /** A file of this repository's packages, as text. */
 export const sourceOf = async (path) => (await readFile(resolve(react, "..", path), "utf8")).replace(/\r\n/g, "\n");
+
+/** Every card beside the built-in catalog, as React has them. */
+export async function reactCards() {
+  const [{ defaultCatalog }, { extraCatalog }, { businessCatalog, designCatalog }, { agentCatalog }] = await Promise.all(["catalog/index.js", "extras.js", "packs/index.js", "agents/index.js"].map((p) => load(resolve(react, "dist", p))));
+  return { ...defaultCatalog, ...extraCatalog, ...businessCatalog, ...designCatalog, ...agentCatalog };
+}

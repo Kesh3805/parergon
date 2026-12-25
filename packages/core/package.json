@@ -93,6 +93,10 @@
       "types": "./dist/decide/index.d.ts",
       "default": "./dist/decide/index.js"
     },
+    "./prompt": {
+      "types": "./dist/prompt/index.d.ts",
+      "default": "./dist/prompt/index.js"
+    },
     "./gate": {
       "types": "./dist/gate/index.d.ts",
       "default": "./dist/gate/index.js"
