@@ -40,7 +40,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @parergon/react... run build
+      # All five packages are packed, whichever of them the app uses.
+      - run: pnpm --filter @parergon/react... --filter @parergon/angular... run build
       - run: pnpm consumer
       - run: pnpm consumer:next
 

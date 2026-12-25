@@ -35,12 +35,19 @@ const read = () =>
         }
         const b = el.getBoundingClientRect();
         const name = el.localName.startsWith("prg-") || el.localName.startsWith("parergon-") ? "div" : el.localName;
-        const n = (v) => Math.round(v * 2) / 2;
-        out.push({ el: `${name}.${[...el.classList].filter((c) => !c.startsWith("ng-")).join(".")}`, box: [n(b.x - from.x), n(b.y - from.y), n(b.width), n(b.height)].join(" "), look: [css.color, css.backgroundColor, css.fontSize, css.fontWeight, css.padding, css.borderRadius, css.boxShadow, css.gap, css.gridTemplateColumns, css.textAlign].join(" | ") });
+        out.push({ el: `${name}.${[...el.classList].filter((c) => !c.startsWith("ng-")).join(".")}`, box: [b.x - from.x, b.y - from.y, b.width, b.height].map((v) => Math.round(v * 100) / 100), look: [css.color, css.backgroundColor, css.fontSize, css.fontWeight, css.padding, css.borderRadius, css.boxShadow, css.gap, css.gridTemplateColumns, css.textAlign].join(" | ") });
       }
       return [section.dataset.name, out];
     }),
   );
+/** Within a tenth of a pixel. Rounded to halves, two places 0.02px apart could land on different sides of one. */
+let furthest = 0;
+const same = (a, b) => {
+  if (!b || a.el !== b.el || a.look !== b.look) return false;
+  const off = Math.max(...a.box.map((v, i) => Math.abs(v - b.box[i])));
+  if (off <= 0.1) furthest = Math.max(furthest, off);
+  return off <= 0.1;
+};
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 let different = 0;
 let compared = 0;
@@ -60,7 +67,7 @@ try {
       for (const [name, want] of Object.entries(seen.react)) {
         compared++;
         const got = seen.angular[name] ?? [];
-        const i = want.findIndex((w, k) => JSON.stringify(w) !== JSON.stringify(got[k]));
+        const i = want.findIndex((w, k) => !same(w, got[k]));
         if (i < 0 && got.length === want.length) continue;
         different++;
         console.log(`${width} ${theme}  ${name}\n    React    ${JSON.stringify(want[i] ?? want.length)}\n    Angular  ${JSON.stringify(got[i] ?? got.length)}`);
@@ -71,7 +78,7 @@ try {
       }
     }),
   );
-  console.log(`${compared} drawings compared, ${different} different.`);
+  console.log(`${compared} drawings compared, ${different} different. Those that match are at most ${furthest.toFixed(2)}px apart.`);
 } finally {
   await browser.close();
   server.close();

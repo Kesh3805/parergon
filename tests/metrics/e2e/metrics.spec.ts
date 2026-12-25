@@ -63,14 +63,19 @@ for (const throttle of [1, 4]) {
 
 test("responsiveness: a streamed part restyles itself, not the whole answer", async ({ page, browser, browserName }, info) => {
   test.skip(browserName !== "chromium", "the trace is Chromium's");
-  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline"] });
+  await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing"] });
   await page.evaluate(() => window.metrics.responsiveness(40, 100));
-  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { name: string; args: { elementCount?: number } }[] };
-  const restyled = traceEvents.filter((e) => e.name === "UpdateLayoutTree").map((e) => e.args.elementCount ?? 0);
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { name: string; ts: number; args: { elementCount?: number } }[] };
+  // Loading and updating are held to limits of their own: as it loads, the axes of every chart arrive at once.
+  const from = traceEvents.find((e) => e.name === "updates-start")!.ts;
+  const counts = (when: (ts: number) => boolean) => traceEvents.filter((e) => e.name === "UpdateLayoutTree" && when(e.ts)).map((e) => e.args.elementCount ?? 0);
+  const restyled = counts((ts) => ts >= from);
+  const loading = Math.max(...counts((ts) => ts < from));
   expect(restyled.length).toBeGreaterThan(40);
-  report(info, page, "restyle", { elementsAtOnce: Math.max(...restyled), elementsPerEvent: round(restyled.reduce((a, b) => a + b, 0) / 40) });
+  report(info, page, "restyle", { loadingAtOnce: loading, elementsAtOnce: Math.max(...restyled), elementsPerEvent: round(restyled.reduce((a, b) => a + b, 0) / 40) });
   // One selector that asks a whole message about its contents took this from 100 to 718, and paint from 46 ms to 110 on a slow machine.
-  expect(Math.max(...restyled)).toBeLessThan(200);
+  expect(Math.max(...restyled)).toBeLessThan(150);
+  expect(loading).toBeLessThan(300);
 });
 
 test("stability: input state, focus and DOM survive 100 appends, and the log replays exactly", async ({ page }, info) => {
@@ -191,7 +196,7 @@ const EXPECTED: Record<string, Partial<Shown>> = {
   "02-single-metric": { kpis: { "Monthly revenue": "$1,200,000" } },
   "03-multi-metrics": { kpis: { Revenue: "$1,200,000", Orders: "3,400", Churn: "2.1%" } },
   "04-trend": { tables: { "Revenue by month": { "Jan 2026": ["$10"], "Feb 2026": ["$12"], "Mar 2026": ["$11"], "Apr 2026": ["$15"] } } },
-  "05-single-row-series": { tables: { "Revenue by month": { "2026-01": ["$10"] } } }, // One row makes a table, where a lone month could be a code: it stays as typed.
+  "05-single-row-series": { tables: { "Revenue by month": { "Jan 2026": ["$10"] } } }, // One row makes a table. Its field is called month, so this is a month and not a code.
   "06-comparison": { tables: { "Revenue and cost by region": { North: ["$120", "$80"], South: ["$90", "$70"], East: ["$150", "$95"], West: ["$60", "$40"] } } },
   "07-breakdown-valid": { tables: { "Traffic share by channel": { Search: ["45%"], Social: ["25%"], Email: ["20%"], Direct: ["10%"] } } },
   "08-breakdown-invalid-negative": { tables: { "Profit by business unit": { A: ["$45"], B: ["-$5"], C: ["$20"] } } },

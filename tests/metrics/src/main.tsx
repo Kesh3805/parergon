@@ -82,6 +82,7 @@ const metrics = {
     show(<><ParergonMessage store={store} messageId={MESSAGE} mode="planned" /><CommitProbe store={store} /></>, countedCatalog);
     await sleep(1500);
     const samples: { kind: string; reducer: number; frame: number; commit: number; paint: number; renders: number; late: number }[] = [];
+    performance.mark("updates-start");
     const start = performance.now();
     for (const [i, event] of updates(count).entries()) {
       await sleep(Math.max(0, start + i * intervalMs - performance.now()));
