@@ -7,6 +7,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 ### Changed
 
 - **Every value in a result is shown, or reported** as `not-shown`. Lists of plain values, records inside rows and empty results used to be left out without a word. A random test over 2,000 shapes of result holds it.
+- `readResult` reads records kept under their ids, such as `{ "u1": {...}, "u2": {...}, "u3": {...} }`, as rows. A moment in seconds or milliseconds is written as a date, and a fix can ask for it with the unit `epoch`. A result can have 24 parts, and could have 12.
 - **Rows in different currencies keep their currency column.** It was dropped, which left amounts nobody could tell apart.
 - **Small numbers are no longer rounded into others.** `0.9987` was "1" and a fee of `0.0175` was "0.02". A price below a cent is shown too.
 - Dates and figures sent as separate lists, as weather services do, are read as rows by `readResult`. A whole number between 1000 and 2100 in a field such as `published_from` is a year, without a comma.

@@ -110,3 +110,26 @@ it("shows every value of any result, or says that it did not", () => {
     { numRuns: 2000 },
   );
 }, 30_000);
+
+describe("records under ids, and moments in seconds", () => {
+  const boats = { b17: { name: "Tern", length_m: 9 }, b20: { name: "Skua", length_m: 12, note: "in dock" }, b31: { name: "Gannet", length_m: 7 } };
+  it("reads records kept under ids as rows, and can say where each value was", () => {
+    const { data, sourceOf } = tidy({ harbour: "Leith", boats });
+    expect(data).toMatchObject({ boats: [{ id: "b17", name: "Tern" }, { id: "b20", note: "in dock" }, { id: "b31" }] });
+    expect(sourceOf("/boats/1/note")).toEqual({ path: "/boats/b20/note", from: "value" });
+    expect(sourceOf("/boats/1/id")).toEqual({ path: "/boats/b20", from: "key" });
+  });
+  it.each([
+    ["parts of one record", { user: { name: "Al" }, address: { city: "Rome" }, plan: { tier: "pro" } }],
+    ["one size in several units", { metres: { min: 3, max: 9 }, feet: { min: 9.8, max: 29.5 }, miles: { min: 0.001, max: 0.005 } }],
+  ])("leaves %s as it is", (_, size) => expect(tidy({ size }).data).toEqual({ size }));
+  it("writes a moment in seconds or milliseconds as a date, and a length of time as a number", () => {
+    const notes = (o: object) => readResult({ ref: "x", ...o }).descriptors[0]!.fields;
+    expect(notes({ renews_at: 1893456000 })).toEqual({ renews_at: { unit: "epoch" } });
+    expect(notes({ total_time: 1893456000 })).toBeUndefined();
+    expect(notes({ visits_per_day: 1893456000 })).toBeUndefined();
+    expect(formatCell(1893456000, "epoch")).toBe("Jan 1, 2030, 00:00 UTC");
+    expect(formatCell(1e300, "epoch")).toBe("—");
+    expect(formatCell(1893456000000, "epoch")).toBe("Jan 1, 2030, 00:00 UTC");
+  });
+});

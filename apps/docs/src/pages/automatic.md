@@ -18,7 +18,7 @@ What its rules do:
 - Rows to compare are drawn as bars, never as slices, because nothing proves they add up to a whole. For a donut, write the descriptor.
 - Rows that include their own total stay in a table. So do four or more rows whose first or last equals the sum of the others.
 
-A list of plain values under a name, such as `"tags": ["a", "b"]`, is one fact: "a, b". Past 12 items it says how many more there are. Records inside a row are written in its cell, with their names. `readResult` turns dates and figures kept as separate lists, such as `{ time: [...], temp: [...] }`, into rows. Anything too deep to draw is reported as `not-shown`, never dropped in silence. A part with more than 10,000 rows, or more than 20,000 characters in one value, is not drawn, and `onDiagnostic` says so.
+A list of plain values under a name, such as `"tags": ["a", "b"]`, is one fact: "a, b". Past 12 items it says how many more there are. Records inside a row are written in its cell, with their names. `readResult` turns dates and figures kept as separate lists, such as `{ time: [...], temp: [...] }`, into rows, and records kept under their ids too. Anything too deep to draw is reported as `not-shown`, never dropped in silence. A part with more than 10,000 rows, or more than 20,000 characters in one value, is not drawn, and `onDiagnostic` says so.
 
 It guesses from names, so check what it says. Its output is plain JSON: print it once, correct it, and keep that instead. [Try it with your own JSON](https://parergon.ostriumlabs.org/#own).
 

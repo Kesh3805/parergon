@@ -81,7 +81,8 @@ const MAX_NESTED = 6;
 
 export function formatCell(value: unknown, unit?: string, depth = 0): string {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "number") return formatNumber(value, unit);
+  // No date for a moment past what a date can hold.
+  if (typeof value === "number") return unit === "epoch" ? formatCell(new Date(value * (value > 1e11 ? 1 : 1000)).toJSON()) : formatNumber(value, unit);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string") {
     // A month on its own ("2026-03") could as well be a number someone gave an order. A time is said as it was written,

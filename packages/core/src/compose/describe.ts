@@ -22,7 +22,7 @@ type Row = Readonly<Record<string, unknown>>;
 type Grain = NonNullable<DataDescriptor["time"]>["grain"];
 
 const MAX_DEPTH = 4;
-const MAX_DESCRIPTORS = 12;
+const MAX_DESCRIPTORS = 24;
 const MAX_CHARTS = 3;
 const TOTAL = /^(((grand|sub)[ -]?)?totals?|overall|all( .+)?|global|worldwide)$/i;
 /** What marks a value as not measured yet. */
@@ -69,7 +69,10 @@ const wordsOf = (name: string): string[] => name.replace(/([a-z0-9])([A-Z])/g, "
 const has = (name: string, words: ReadonlySet<string>) => wordsOf(name).some((w) => words.has(w));
 const names = (key: string) => isNameField(key) || /(status|cursor|attempt)$|^(lat|lon|lng|latitude|longitude)$|^cost_?center$/i.test(key);
 /** A moment as a count of seconds, or of milliseconds between 2014 and 2036 under any name. Bars of these would compare nothing. */
-const epoch = (name: string, v: unknown) => typeof v === "number" && v >= 1e9 && (has(name, EVENTS) || has(name, CLOCK) || (Number.isInteger(v) && v > 1.4e12 && v < 2.1e12));
+const epoch = (name: string, v: unknown): boolean => typeof v === "number" && v >= 1e9 && (moment(name, v) || has(name, EVENTS) || has(name, CLOCK) || (Number.isInteger(v) && v > 1.4e12 && v < 2.1e12));
+const MOMENT = set("at time timestamp ts date start end created updated modified expires expiry attempt due since until");
+/** A moment sure enough to be written as a date: seconds or milliseconds between 2008 and 2039, under a name that ends as one. A length of time is not. */
+const moment = (name: string, v: unknown) => Number.isInteger(v) && MOMENT.has(wordsOf(name).at(-1) ?? "") && !/elapsed|duration|total|response|cpu|(up|down|run|wait)_?time/i.test(name) && [1, 1000].some((n) => (v as number) >= 1.2e9 * n && (v as number) < 2.2e9 * n);
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
 /** Capitals only. Payment services that write "usd" send cents under a plain name, and a hundred times too much is worse than no sign. */
@@ -360,6 +363,13 @@ interface Fixing {
   readonly problem: (tokens: readonly string[], reason: FixProblem["reason"], currency?: string) => void;
 }
 
+/** What is worked out about fields, under what a fix says of them. */
+function merged(fixed: DataDescriptor["fields"], ...found: readonly (readonly [string, FieldNote])[][]): DataDescriptor["fields"] {
+  const out: Record<string, FieldNote | false> = { ...fixed };
+  for (const [name, note] of found.flat()) if (out[name] !== false) out[name] = { ...note, ...(out[name] || undefined) };
+  return Object.keys(out).length ? out : fixed;
+}
+
 /** What to say about single fields, or nothing when there is nothing to say. A unit that `refuses` is reported and left out. */
 function notes(fields: readonly string[], fixOf: (name: string) => Fix | undefined, refuses: (name: string) => FixProblem["reason"] | undefined, report: (name: string, reason: FixProblem["reason"]) => void): DataDescriptor["fields"] {
   const said = fields.flatMap((name): [string, FieldNote][] => {
@@ -433,7 +443,8 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     (name) => (mixed ? "mixed-currencies" : all.find((f) => f.name === name)!.type !== "number" ? "not-a-number" : undefined),
     (name, reason) => fixing.problem([...tokens, "*", name], reason),
   );
-  const about = short.size ? { ...fixed, ...Object.fromEntries([...short].flatMap(([name, label]) => (fixed?.[name] === false ? [] : [[name, { label, ...fixed?.[name] }]]))) } : fixed;
+  const moments = fields.filter((f) => f.type === "number" && (fixOf(f.name) || undefined)?.unit === undefined && rows.every((r) => r[f.name] == null || moment(f.name, r[f.name]))).map((f): [string, FieldNote] => [f.name, { unit: "epoch" }]);
+  const about = merged(fixed, [...short].map(([name, label]) => [name, { label }]), moments);
 
   const distinct = (f: ManifestField) => !f.nullable && new Set(rows.map((r) => r[f.name])).size === rows.length;
   const text = (f: ManifestField) => f.type === "string" && !rows.some((r) => numeric(r[f.name]));
@@ -649,8 +660,9 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
-      const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label, ...(fixed?.[k] || undefined) }]);
-      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: short.length ? { ...fixed, ...Object.fromEntries(short) } : fixed, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
+      const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label }]);
+      const moments = facts.filter(([k, v]) => moment(k, v) && (at(k) || undefined)?.unit === undefined).map(([k]): [string, FieldNote] => [k, { unit: "epoch" }]);
+      out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: merged(fixed, short, moments), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);
   };

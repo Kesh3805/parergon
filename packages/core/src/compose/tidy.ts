@@ -156,6 +156,32 @@ function fromDates(value: Row, tokens: readonly string[], report: Report): { row
   };
 }
 
+/** The same thing measured in several units is one thing, and not rows to compare. */
+const MEASURED_IN = /^((kilo|centi|milli)?met(er|re)s?|km|cm|mm|m|miles?|mi|feet|foot|ft|inch(es)?|yards?|lunar|astronomical|metric|imperial|celsius|fahrenheit|kelvin|(kilo|milli)?grams?|kg|g|lbs?|pounds?|oz|ounces?|lit(er|re)s?|gallons?)([_-]?per[_-]?\w+)?$/i;
+
+/** Records kept under their ids, as rows that start with the id. Only when they say the same things: `{ user: ..., address: ... }` are parts of one record. */
+function fromIds(value: Row, tokens: readonly string[], report: Report): { rows: readonly Row[]; origin: Origin } | undefined {
+  const keys = Object.keys(value).filter((k) => !BLOCKED_KEYS.has(k));
+  const records = keys.map((k) => value[k]);
+  if (keys.length < 3 || keys.length < Object.keys(value).length || !records.every(isPlainObject) || keys.every((k) => MEASURED_IN.test(k))) return undefined;
+  const counts = new Map<string, number>();
+  for (const r of records) for (const k of Object.keys(r)) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const shared = [...counts.values()].filter((n) => n === keys.length).length;
+  if (!shared || shared * 2 < counts.size) return undefined;
+  const id = [keys.some((k) => /\d/.test(k)) ? "id" : "name", "id", "key"].find((k) => !counts.has(k));
+  if (!id) return void report(tokens, "collision");
+  const rows = keys.map((k): Row => ({ [id]: k, ...Object.fromEntries(Object.entries(value[k] as Row).filter(([f]) => !BLOCKED_KEYS.has(f))) }));
+  const flat = open(rows, tokens, report);
+  if (flat === null) return undefined;
+  return {
+    rows: flat?.rows ?? rows,
+    origin: (row, rest) => {
+      const was = flat ? flat.before(row, rest) : rest;
+      return was[0] === id ? at([...tokens, keys[row]!], "key") : at([...tokens, keys[row]!, ...was]);
+    },
+  };
+}
+
 /** A list for each column, as weather services send them. Only times beside numbers: two lists of words may have nothing to do with each other. */
 function fromLists(value: Row, tokens: readonly string[], report: Report): { rows: readonly Row[]; origin: Origin } | undefined {
   const lists = Object.entries(value);
@@ -250,7 +276,7 @@ export function tidy(result: unknown, columns: ColumnNames = {}): Tidied {
       return flat.rows;
     }
     if (!isPlainObject(value)) return value;
-    const dated = fromDates(value, tokens, report) ?? fromLists(value, tokens, report);
+    const dated = fromDates(value, tokens, report) ?? fromLists(value, tokens, report) ?? (tokens.length ? fromIds(value, tokens, report) : undefined);
     if (dated) {
       lists.set(formatPointer(tokens), dated.origin);
       return dated.rows;

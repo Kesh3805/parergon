@@ -244,7 +244,7 @@ describe("describeData", () => {
     fc.assert(
       fc.property(fc.jsonValue({ maxDepth: 5 }), (data) => {
         const says = describeData(data);
-        expect(says.length).toBeLessThanOrEqual(12);
+        expect(says.length).toBeLessThanOrEqual(24);
         for (const { path } of says) expect(resolvePointer(data, path).state).toBe("present");
         expect(compose({ messageId: "m", data, descriptors: says }).diagnostics.filter((d) => d.severity === "error")).toEqual([]);
       }),
