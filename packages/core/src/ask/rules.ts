@@ -47,7 +47,11 @@ export interface Earlier {
 export const FOLLOW_RULES = `What was asked before is below, the oldest first, each with the object that answered it. When the new question leans on the answer before it, write only what is different, with "keep": true. All you do not write stays as it was:
 - "make that ten": {"keep":true,"top":10}
 - "exclude marketing": {"keep":true,"where":[{"field":"team","not":["Marketing"]}]}. A condition takes the place of the one on the same field.
-- "bring it back": {"keep":true,"drop":["team"]}. "drop" names fields to stop narrowing by, or parts of the object such as "top", "by" or "having".
+- "bring it back": {"keep":true,"drop":["team"]}. Other conditions stay. "drop" names fields to stop narrowing by, or parts of the object such as "top", "by" or "having".
+- "just those over 500": {"keep":true,"having":[{"on":"value","above":500}]}. The figures on the page are meant, and "want" stays as it was.
+- "how many is that?": {"keep":true,"tally":true}
+- "what do those add up to?": {"keep":true,"drop":["by","having","top"],"where":[{"field":"team","is":[those that were listed]}]}
+- "and the month before?": {"keep":true,"where":[{"field":the date,"during":{"from":...,"to":...}}]}, or another "of" when each month is a field of its own. It is the same figure for another month, and no comparison.
 - "by region instead": {"keep":true,"by":"region"}
 - "compare with the month before": {"keep":true,"want":"change","from":...,"to":...}
 Drop also what the new question no longer means: "how many in total" drops what narrowed it. When the question has a new subject, or goes back to an answer before the last, write a whole object without "keep". Words that tell you what to do with an answer ("exclude", "only", "combined", "the other way round") are about the answer before, and not ambiguous. "Those same five" are the things listed then: name them in a condition.`;

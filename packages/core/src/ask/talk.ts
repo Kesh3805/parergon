@@ -16,6 +16,7 @@ import { otherOf, sayChoice, whole } from "./beside.js";
 import { sayMeant } from "./say.js";
 import { asksOf, type Line } from "./split.js";
 import { termsIn, type Terms } from "./terms.js";
+import { choicesOfAsk, type Choice } from "./choices.js";
 import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
 
 export interface TalkOptions extends MentionOptions, ReadOptions {
@@ -35,7 +36,7 @@ interface Common {
   readonly message: TurnMessage;
 }
 export type Turn =
-  | (Common & { readonly ok: true; readonly ask: Ask; readonly found: Found; readonly sheet: Sheet; /** What narrows it, each with the ask that leaves it out. */ readonly parts: readonly Part[]; /** Where to go next. Each has an answer. */ readonly next: readonly Step[]; /** What the question said and the answer does not hold to. It is in the message too. */ readonly notes?: readonly string[] })
+  | (Common & { readonly ok: true; readonly ask: Ask; readonly found: Found; readonly sheet: Sheet; /** What narrows it, each with the ask that leaves it out. */ readonly parts: readonly Part[]; /** What it is a figure of, by what and when, each with the others it could be. */ readonly choices: readonly Choice[]; /** Where to go next. Each has an answer. */ readonly next: readonly Step[]; /** What the question said and the answer does not hold to. It is in the message too. */ readonly notes?: readonly string[] })
   | (Common & { readonly ok: false; readonly stop: Stop | { readonly stop: "not-read"; readonly problems: readonly AskProblem[] }; /** For a word with more than one meaning: an answer for each. */ readonly next?: readonly Step[] });
 
 export interface Talk {
@@ -92,7 +93,8 @@ export function heldTurn(id: string, question: string, stop: (Turn & { ok: false
 export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result, notes: readonly string[] = [], /** By what stands beside it. */ other: Result | undefined = sheet.held === undefined && otherOf(ask) ? run(otherOf(ask)!, sheet) : undefined, lines: readonly Line[] | undefined = sheet.held === undefined && ask.split ? asksOf(ask, sheet).map((l) => ({ name: l.name, found: run(l.ask, sheet) })) : undefined): Turn {
   if (!found.ok) return heldTurn(id, question, found);
   const drawn = drawAnswer(ask, sheet, found, "answer", whole, other, lines);
-  return { id, question, ok: true, ask, found, sheet, ...(notes.length ? { notes } : {}), parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: [drawn.text, ...sayMeant(ask, sheet), ...notes].join(" ") }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
+  const choices = choicesOfAsk(ask, sheet);
+  return { id, question, ok: true, ask, found, sheet, ...(notes.length ? { notes } : {}), choices, parts: partsOfAsk(ask, sheet).filter((p) => !choices.some((c) => c.part === "when" && c.options[c.now]!.text === p.text)), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: [drawn.text, ...sayMeant(ask, sheet), ...notes].join(" ") }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
 }
 /** What each meaning comes to, over rows that are here. */
 export const weigh = (next: readonly Step[], sheets: Sheets): string => sayChoice(next.flatMap((s) => { const sheet = s.reading === undefined ? undefined : sheets.sheets.find((x) => x.path === s.ask.over); return sheet ? [{ name: s.reading!, ask: s.ask, found: run(whole(s.ask), sheet) }] : []; }));

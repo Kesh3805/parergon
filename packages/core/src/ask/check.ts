@@ -480,8 +480,11 @@ function faithful(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const limits = (c: Condition | Having, unit: string | undefined) => LIMITS.flatMap((k) => (c[k] === undefined || inIt(unit).includes(Math.abs(c[k]!)) ? [] : [[c[k]!, timesOf(unit), unit] as const]));
   const limitsOf = (a: Ask | undefined) => (a?.having ?? []).flatMap((h) => limits(h, h.on === "count" || h.on === "percent" ? "%" : a!.how === "count" || a!.how === "distinct" ? "%" : unitOf(a!.of, sheet)));
   const numbers = [...conditions.flatMap((c) => limits(c, unitOf(c.field, sheet))), ...limitsOf(ask), ...limitsOf(ask.among)];
+  /** What was said, in the unit of the field: there are no 526.76 cents. */
+  const inCents = (unit: string | undefined) => !!unit?.endsWith("/100");
+  const whole = (unit: string | undefined) => (inCents(unit) ? spoken.filter((x) => !Number.isInteger(x)).map((x) => Math.round(x * 100)) : [...new Set(inIt(unit))]);
   // Nothing is no figure: "any refund" is more than 0. Cents of dollars, and a share of a percentage, are the figure said.
-  for (const [n, times, unit] of numbers) if (n !== 0 && !spoken.some((x) => times.some((k) => Math.abs(Math.abs(n) - Math.abs(x) * k) < 1e-9 * Math.max(1, Math.abs(n))))) problems.push({ code: "added", figure: n, ...(inIt(unit).length ? { lengths: [...new Set(inIt(unit))], unit: unit! } : {}) });
+  for (const [n, times, unit] of numbers) if (n !== 0 && !spoken.some((x) => times.some((k) => !(k === 1 && inCents(unit) && !Number.isInteger(x)) && Math.abs(Math.abs(n) - Math.abs(x) * k) < 1e-9 * Math.max(1, Math.abs(n))))) problems.push({ code: "added", figure: n, ...(whole(unit).length ? { lengths: whole(unit), unit: unit! } : {}) });
   for (const top of [ask.top, ask.among?.top]) if (top !== undefined && top !== 1 && !spoken.includes(top)) problems.push({ code: "added", figure: top });
   const placed = ask.from !== undefined || ask.grain !== undefined || sheet.columns.some((c) => c.role === "time" && (ask.by === c.key || conditions.some((x) => x.field === c.key)));
   if (!placed) for (const when of whensIn(question, sheet, options.today)) problems.push({ code: "left-out", said: when });
@@ -501,6 +504,9 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const named = conditions.filter((c) => c.field !== listed && sheet.columns.some((x) => x.key === c.field && x.role === "name"));
   const unsaid = [...new Set(named.flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])]).filter((v): v is string => typeof v === "string" && !said.includes(v.toLowerCase())))];
   if (unsaid.length) doubts.push({ ask: `Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${unsaid.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${unsaid.length > 1 ? "them" : "it"} out.` });
+
+  const blank = (ask.where ?? []).find((c) => c.field === ask.of && c.is?.every((v) => v === null));
+  if (blank && ask.how !== "count" && ask.want !== "rows") doubts.push({ ask: `This keeps only rows in which ${JSON.stringify(blank.field)} is missing, so there is no figure. For another field, such as that of another month, write it in "of". ${again}` });
 
   const dates = sheet.columns.filter((c) => c.role === "time");
   const chosen = [ask.from, ask.to].find((e) => e && "span" in e);
@@ -636,7 +642,7 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   for (const [c, unit] of [...conditions.map((c) => [c, units(c.field)] as const), ...(ask.having ?? []).filter((h) => h.on !== "count" && h.on !== "percent").map((h) => [h, units(ask.of)] as const)]) {
     const n = LIMITS.map((k) => c[k]).find((x) => x !== undefined && x !== 0);
     if (n === undefined || !spoken.includes(n)) continue;
-    const [by, name] = unit === "s" && !/\bsec(ond)?s?\b/i.test(question) ? (/\bmin(ute)?s?\b/i.test(question) ? [60, "seconds"] : /\b(hours?|hrs?)\b/i.test(question) ? [3600, "seconds"] : []) : unit?.endsWith("/100") && /[$€£₹¥]|\b(dollars?|euros?|pounds?)\b/i.test(question) && !/\b(cents?|pence)\b/i.test(question) ? [100, "hundredths"] : [];
+    const [by, name] = unit === "s" && !/\bsec(ond)?s?\b/i.test(question) ? (/\bmin(ute)?s?\b/i.test(question) ? [60, "seconds"] : /\b(hours?|hrs?)\b/i.test(question) ? [3600, "seconds"] : []) : unit?.endsWith("/100") && !/\b(cents?|pence)\b/i.test(question) ? [100, "hundredths"] : [];
     if (by) doubts.push({ ask: `That field is in ${name}, so the ${n} of the question is ${n * by as number}. ${again}` });
   }
   return doubts;
@@ -660,11 +666,11 @@ export function sayProblem(p: AskProblem): string {
     case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
     case "cut": return `"where" keeps a stretch of time that leaves out ${p.said}, which is one of the two ends. "from" and "to" are enough.`;
     case "misnamed": return `"called" says "${p.said}", and the figure is "${p.field}" as it stands. Work it out from two fields, as in {"minus":["paid","refund"]}, or call it what it is.`;
-    case "shape": return p.at === "trend" ? `"trend" goes through time, and "by" is no date here. Put the date in "by", or want "rank" for one figure each.` : p.at === "of" ? `"of" is a field, or one of "minus", "plus", "times" and "over" with two of them, as in {"minus":["paid","refund"]}, or "met" with conditions.` : p.at ? `"${p.at}" is missing or not as the rules say.` : "That is not one JSON object.";
+    case "shape": return p.at === "trend" ? `"trend" goes through time, and "by" is no date here. Put the date in "by", or want "rank" for one figure each.` : p.at === "of" ? `"of" is a field, or one of "minus", "plus", "times" and "over" with two of them, as in {"minus":["paid","refund"]}, or "met" with conditions.` : p.at === "having" ? `"having" is about the figure of each thing, so it needs "by" and "want": "rank" or "change". In a change to an answer, leave "want" out.` : p.at ? `"${p.at}" is missing or not as the rules say.` : "That is not one JSON object.";
     case "no-field": return `There is no field "${p.field}". The fields are ${p.fields.map((f) => `"${f}"`).join(", ")}.`;
     case "no-value": return `"${p.field}" never holds ${JSON.stringify(p.value)}. It holds ${p.values.map((x) => JSON.stringify(x)).join(", ")}.`;
     case "left-out": return `The question says "${p.said}", which the data has, and the ask does nothing with it.${p.split ? ` For a line for each that is named, add "split": ${JSON.stringify(p.split)}, and keep those that are named in "where".` : ""}`;
-    case "added": return `Nothing in the question says ${p.figure}.${p.lengths ? ` The length it says is ${p.lengths.join(" or ")} in that field, which is in ${p.unit}.` : ""}`;
+    case "added": return `Nothing in the question says ${p.figure}.${p.lengths ? ` What it says is ${p.lengths.join(" or ")} in that field, which is in ${p.unit}.` : ""}`;
     case "term": return `"${p.said}" is a defined word. Put ${JSON.stringify(p.said)} in ${p.figure ? '"figure", and leave out "of", "how" and "called"' : `"terms", and leave out conditions that say the same. For the percentage of rows that are one, "of": {"met": [{"term": ${JSON.stringify(p.said)}}]}`}.`;
     case "no-term": return !p.terms.length ? `No words are defined here. Leave out "figure" and "terms", and write what is meant.` : `${JSON.stringify(p.said)} is not a defined word. These are: ${p.terms.map((t) => JSON.stringify(t)).join(", ")}.`;
     case "lacks": return `"${p.said}" is defined by ${p.fields.map((f) => `"${f}"`).join(" and ")}, which this data does not have, and no other field stands for it. Answer {"stop":"missing","what":${JSON.stringify(`what "${p.said}" is made of`)}}, or look up data that has it.`;

@@ -24,6 +24,14 @@ On the page, draw that tool's part with `AskAnswer`:
 
 There is nothing here for any one question. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs it over 4,000 orders with a real model, and [the same chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular) uses `<parergon-ask-answer>` from `@parergon/angular/ask`.
 
+## The sentence above an answer
+
+An answer starts with what it stands on: **Net sales**, **by market**, **Mar 2026**, **without App**. Each part is changed where it stands. The first three open a list of what else they could be: other figures, other groupings, other months. The last is taken away with a press. One press changes one thing, the rest stays, and no model is called.
+
+It is the same change as a typed one: "And February?" and picking February lead to the same answer. A figure or a grouping is offered only if it has an answer here. Over a database, or more than 5,000 rows, it is not tried first, so one may turn out to have none. Figures that are defined in `terms` are in the list by their own names if you give `AskAnswer` the same `options` as the desk.
+
+The lists are the browser's own `select`, so a phone opens its picker and a keyboard works as it does elsewhere. To draw them yourself, use `turn.choices`: each has a `label`, the `options`, and which one is shown `now`.
+
 ## The next question
 
 "Make that ten" and "leave out the app" change the answer on the page. The model writes only what is different, and the rest stays as it was:
@@ -162,7 +170,7 @@ const turn = await talk.ask("Which market sold the most last month?");
 
 ## What it costs
 
-`@parergon/react/ask` adds about 45 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
+`@parergon/react/ask` adds about 47 KB of compressed JavaScript to the page and is loaded only if you import it. `createDesk` runs on your server.
 
 ## When you do not need this
 

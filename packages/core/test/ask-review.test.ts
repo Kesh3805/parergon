@@ -356,7 +356,7 @@ describe("a part of the rows, and a line for each thing", () => {
     const rank = answer({ want: "rank", how: "sum", of: "amount", by: "market" });
     expect(rank.ok && rank.next.find((s) => s.text === "Over time")?.ask).toMatchObject({ want: "trend", split: "market" });
     const trend = answer({ want: "trend", how: "sum", of: "amount", ...days });
-    expect(trend.ok && trend.next.find((s) => s.text === "By channel")?.ask).toMatchObject({ want: "trend", split: "channel" });
+    expect(trend.ok && trend.next.find((s) => s.text === "A line for each channel")?.ask).toMatchObject({ want: "trend", split: "channel" });
   });
   it("compares, counts and names what was asked", () => {
     const orders = check("How many orders in Poland?", { want: "value", how: "count", by: "market", tally: true, where: [{ field: "market", is: ["Poland"] }] });
@@ -467,7 +467,7 @@ describe("everyday questions about other things than orders", () => {
     expect(at("How many tickets took more than an hour?", 60).ok).toBe(true);
     expect(at("How many tickets took more than half an hour?", 30).ok).toBe(true);
     const c = at("How many tickets took more than an hour?", 45);
-    expect(!c.ok && c.problems.map(sayProblem).join()).toContain("The length it says is 60 in that field, which is in min.");
+    expect(!c.ok && c.problems.map(sayProblem).join()).toContain("What it says is 60 in that field, which is in min.");
   });
   it("how many ratings are the rows that have one", () => {
     const c = check("How many ratings are there?", { want: "value", how: "count", of: "rating" });
@@ -553,6 +553,20 @@ describe("a question that leans on an answer keeps its thread", () => {
     expect(doubts("Those same two, in February?", { keep: true, drop: ["top"], where: [feb, { field: "counter", is: ["Grill", "Wok"] }] }, two)).toBe("");
     expect(doubts("And the top two in February?", { keep: true, where: [feb] }, two)).toBe("");
     expect(doubts("Show them the other way round", { keep: true, order: "asc" }, two)).toBe("");
+  });
+  it("back in is with the others", () => {
+    for (const where of [[{ field: "counter", is: ["Wok"] }], [feb]]) expect(doubts("Bring Wok back in", { keep: true, where }, alone)).toContain('"drop": ["counter"]');
+    expect(doubts("Bring Wok back in, February", { keep: true, drop: ["counter"], where: [feb] }, alone)).toBe("");
+  });
+  it("over 526.76 is not that many cents", () => {
+    const bills = sheetsOf({ currency: "USD", bills: [{ site: "A", invoice_cents: 68428 }, { site: "B", invoice_cents: 39386 }] });
+    const over = (q: string, above: number) => checkAsk({ over: "/bills", want: "rank", how: "sum", of: "invoice_cents", by: "site", having: [{ on: "value", above }] }, bills, q);
+    const c = over("Invoices by site, just those over 526.76", 526.76);
+    expect(c.ok ? "" : c.problems.map(sayProblem).join()).toContain("52676 in that field");
+    expect(over("Invoices by site, just those over 526.76", 52676)).toMatchObject({ ok: true, doubts: [] });
+    const whole = over("Invoices by site, just those over 500", 500);
+    expect(whole.ok && whole.doubts.join()).toContain("50000");
+    expect(over("Invoices by site, just those over 500 cents", 500)).toMatchObject({ ok: true, doubts: [] });
   });
   it("over 5 is about the figures on the page", () => {
     expect(doubts("Just those over 5", { keep: true, where: [{ field: "portions", above: 5 }] }, list)).toContain('"having"');

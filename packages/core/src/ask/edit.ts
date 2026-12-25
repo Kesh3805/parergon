@@ -68,6 +68,9 @@ export function lostThread(said: unknown, ask: Ask, last: Ask, question: string)
   if (edit && same({ ...ask, called: "" }, { ...last, called: "" })) out.push(`This is the answer on the page once more, and nothing in it is different. Write what the question changes. When two times are two fields, that is "of". ${keep}`);
   // "Bring the bakery back in" says nothing about the month.
   if (edit && list(edit["drop"]).includes("where") && fields.length > 1 && !/\b(all|every\w*|total|overall|whole|any|reset|over)\b/i.test(question)) out.push(`This takes away every condition, and the last answer had them on ${fields.join(" and ")}. "drop" can name just the field the question is about. ${keep}`);
+  // Back in is with the others, and not alone or still out.
+  const back = /\b(back|again|re-?add|includ\w*)\b/i.test(question) ? (last.where ?? []).find((c) => c.not?.some((v) => question.toLowerCase().includes(String(v).toLowerCase()))) : undefined;
+  if (back && where.some((c) => same(c.field, back.field) && (same(c.not, back.not) || c.is))) out.push(`The last answer left out ${JSON.stringify(back.not)}, and this ${where.some((c) => same(c.field, back.field) && c.is) ? "keeps nothing but what it names" : "still does"}. To have it back with the others, "drop": [${JSON.stringify(back.field)}] and no condition on it. ${keep}`);
   if (last.by && last.want !== "rows") {
     // The three highest of another month are another three.
     if (last.top !== undefined && ask.by === last.by && ask.want !== "rows" && THOSE.test(question) && !where.some((c) => c.field === last.by && c.is) && !(same(ask.of, last.of) && same(ask.where, last.where) && ask.top === last.top)) out.push(`"Those" are the things the last answer listed, and this may find others. Name them: "where": [{"field": ${JSON.stringify(last.by)}, "is": [...]}], and drop "top". ${keep}`);

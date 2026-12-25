@@ -12,6 +12,7 @@ import { isEdit } from "./edit.js";
 import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
 import type { Source } from "./sql.js";
+import type { Choice } from "./choices.js";
 import type { Part, Step } from "./steps.js";
 import { choiceOf, followAsk, goOn, heldTurn, stopIn, weigh, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
 
@@ -23,7 +24,7 @@ export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
 }
 /** What the tool gives back. It is data, so it travels in a message and can be kept. */
 export type DeskAnswer =
-  | { readonly ok: true; readonly question: string; readonly ask: Ask; /** The call whose result it was worked out from. */ readonly source: string; readonly message: TurnMessage; readonly text: string; /** The day it was asked, so it reads the same wherever it is drawn. */ readonly today?: string; /** What the lookup was called with: it says which rows were never here. */ readonly input?: unknown; /** What the person changed it to since, if your app keeps that. The model is told, and the answer opens on it. */ readonly now?: Ask; /** Worked out where the data is kept: what narrows it and where to go next. A press goes back there. */ readonly kept?: { readonly parts: readonly Part[]; readonly next: readonly Step[] }; /** What the question said and the answer does not hold to. */ readonly notes?: readonly string[] }
+  | { readonly ok: true; readonly question: string; readonly ask: Ask; /** The call whose result it was worked out from. */ readonly source: string; readonly message: TurnMessage; readonly text: string; /** The day it was asked, so it reads the same wherever it is drawn. */ readonly today?: string; /** What the lookup was called with: it says which rows were never here. */ readonly input?: unknown; /** What the person changed it to since, if your app keeps that. The model is told, and the answer opens on it. */ readonly now?: Ask; /** Worked out where the data is kept: what narrows it and where to go next. A press goes back there. */ readonly kept?: { readonly choices?: readonly Choice[]; readonly parts: readonly Part[]; readonly next: readonly Step[] }; /** What the question said and the answer does not hold to. */ readonly notes?: readonly string[] }
   | { readonly ok: false; readonly question: string; readonly message: TurnMessage; readonly text: string }
   /** A word that can mean more than one thing: `next` has an ask for each, and the person picks. */
   | { readonly ok: false; readonly question: string; readonly message: TurnMessage; readonly text: string; readonly next: readonly Step[]; readonly source: string; readonly today?: string; readonly input?: unknown; readonly now?: Ask; /** The rows are in a database, so a press goes back there. */ readonly held?: true }
@@ -223,7 +224,7 @@ export interface OpenAnswer {
   readonly back?: OpenAnswer;
 }
 /** What a renderer needs of an answer. */
-export type OpenTurn = { readonly question: string; readonly message: TurnMessage } & ({ readonly ok: true; readonly ask: Ask; readonly parts: readonly Part[]; readonly next: readonly Step[] } | { readonly ok: false; readonly next?: readonly Step[] });
+export type OpenTurn = { readonly question: string; readonly message: TurnMessage } & ({ readonly ok: true; readonly ask: Ask; readonly choices?: readonly Choice[]; readonly parts: readonly Part[]; readonly next: readonly Step[] } | { readonly ok: false; readonly next?: readonly Step[] });
 /** Asks where the data is kept, for an answer that was worked out there. Your server gives back what `source.answer` gave it. */
 export type LoadAnswer = (question: string, ask: Ask) => Promise<DeskAnswer>;
 /** The same for as long as it is the same answer, whatever it was changed to since. */
@@ -240,7 +241,7 @@ export function openAnswer(answer: DeskAnswer | Turn, data: unknown, options: Om
   }
   if (("kept" in answer && answer.kept) || ("held" in answer && answer.held)) {
     // Without a way back to the data there is nothing to press.
-    const shown = (a: DeskAnswer): OpenTurn => (a.ok ? { ok: true, question: a.question, message: a.message, ask: a.ask, parts: load ? (a.kept?.parts ?? []) : [], next: load ? (a.kept?.next ?? []) : [] } : { ok: false, question: a.question, message: "message" in a ? a.message : heldTurn("answer", a.question, { stop: "not-read", problems: [] }).message, ...("next" in a && load ? { next: a.next } : {}) });
+    const shown = (a: DeskAnswer): OpenTurn => (a.ok ? { ok: true, question: a.question, message: a.message, ask: a.ask, choices: load ? (a.kept?.choices ?? []) : [], parts: load ? (a.kept?.parts ?? []) : [], next: load ? (a.kept?.next ?? []) : [] } : { ok: false, question: a.question, message: "message" in a ? a.message : heldTurn("answer", a.question, { stop: "not-read", problems: [] }).message, ...("next" in a && load ? { next: a.next } : {}) });
     const from = (turn: OpenTurn, back?: OpenAnswer): OpenAnswer => {
       const open: OpenAnswer = { turn, ...(back ? { back } : {}), go: async (to) => (load ? from(shown(await load(answer.question, "without" in to ? to.without : to.ask)), open) : open) };
       return open;

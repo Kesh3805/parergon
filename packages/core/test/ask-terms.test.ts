@@ -230,7 +230,7 @@ describe("two meanings next to each other", () => {
     expect(t.parts.map((p) => p.text)).toEqual(["beside gross sales"]);
     const only = over.follow("", { ...t.ask, where: [{ field: "kind", is: ["Shop"] }] });
     expect(words(only)).toContain("By gross sales, North is highest too, at 100.");
-    const byKind = over.follow("", t.next.find((s) => s.text === "By kind")!.ask);
+    const byKind = over.follow("", t.choices.find((c) => c.part === "by")!.options.find((s) => s.text === "by kind")!.ask);
     expect(items(byKind)).toEqual([{ name: "Web", value: 1400, other: 1800 }, { name: "Shop", value: 100, other: 100 }]);
     const total = say({ want: "value", figure: "net sales", beside: "gross sales" });
     expect(words(total)).toContain("By gross sales, it is 1,900: 400 more.");

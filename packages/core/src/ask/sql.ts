@@ -452,7 +452,7 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
       const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0], lines) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
       const text = turn.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (!turn.ok) return { ok: false, question, message: turn.message, text };
-      return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { parts: turn.parts, next: turn.next } };
+      return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { choices: turn.choices, parts: turn.parts, next: turn.next } };
     },
   };
 }

@@ -25,6 +25,18 @@ test("an answer is changed where it stands, and changed back", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test("the figure, the grouping and the month are changed above the answer", async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole("button", { name: "Orders", exact: true }).click();
+  const [figure, by] = ["Figure", "Grouped by"].map((name) => reply(page).getByRole("combobox", { name }));
+  await by!.selectOption("by market");
+  await figure!.selectOption("Gross sales");
+  await reply(page).getByRole("combobox", { name: "Time" }).selectOption("Oct 2026");
+  await expect(reply(page).locator(".prg-markdown").first()).toContainText("Germany is highest");
+  await expect(reply(page).locator(".prg-ask-choice > span")).toHaveText(["Gross sales", "by market", "Oct 2026"]);
+  expect(errors).toEqual([]);
+});
+
 test("a word with two meanings says if it matters, and shows both", async ({ page }) => {
   const errors = await open(page);
   await page.getByRole("button", { name: "Orders", exact: true }).click();

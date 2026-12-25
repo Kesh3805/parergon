@@ -2207,14 +2207,14 @@ svg:has(.prg-bar) .prg-cursor {
 }
 /* The open list, where the browser lets a page draw it. Elsewhere the system's own list opens. */
 @supports (appearance: base-select) {
-  .prg-field select,
-  .prg-field select::picker(select) {
+  :is(.prg-field, .prg-ask-choice) select,
+  :is(.prg-field, .prg-ask-choice) select::picker(select) {
     appearance: base-select;
   }
-  .prg-field select::picker-icon {
+  :is(.prg-field, .prg-ask-choice) select::picker-icon {
     display: none;
   }
-  .prg-field select::picker(select) {
+  :is(.prg-field, .prg-ask-choice) select::picker(select) {
     min-width: anchor-size(width);
     max-height: min(320px, 60vh);
     margin-block: 6px;
@@ -2225,7 +2225,7 @@ svg:has(.prg-bar) .prg-cursor {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--prg-text) 10%, transparent), 0 4px 10px -2px rgb(0 0 0 / 10%), 0 18px 40px -12px rgb(0 0 0 / 28%);
     color: var(--prg-text);
   }
-  .prg-field select option {
+  :is(.prg-field, .prg-ask-choice) select option {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2235,17 +2235,17 @@ svg:has(.prg-bar) .prg-cursor {
     background: none;
     font-size: var(--prg-size-0);
   }
-  .prg-field select option:checked {
+  :is(.prg-field, .prg-ask-choice) select option:checked {
     font-weight: 600;
   }
-  .prg-field select option:hover {
+  :is(.prg-field, .prg-ask-choice) select option:hover {
     background: color-mix(in srgb, var(--prg-text) 7%, transparent);
   }
-  .prg-field select option:focus-visible {
+  :is(.prg-field, .prg-ask-choice) select option:focus-visible {
     outline: 2px solid var(--prg-focus);
     outline-offset: -2px;
   }
-  .prg-field select option::checkmark {
+  :is(.prg-field, .prg-ask-choice) select option::checkmark {
     content: "";
     order: 1;
     width: 12px;

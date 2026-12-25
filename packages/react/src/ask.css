@@ -8,7 +8,7 @@
 .prg-ask-parts { margin-block: 0 16px; }
 .prg-ask-next { margin-block-start: 16px; }
 
-.prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) {
+.prg-ask :is(.prg-ask-choice, .prg-ask-part, .prg-ask-step, .prg-ask-back) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -28,6 +28,12 @@
 .prg-ask button:is(.prg-ask-part, .prg-ask-step, .prg-ask-back):active { scale: 0.97; }
 .prg-ask button:is(.prg-ask-part, .prg-ask-step, .prg-ask-back):focus-visible { outline: 2px solid var(--prg-focus); outline-offset: 2px; }
 
+/* What it is a figure of, by what and when. The browser's own list lies over the words, unseen until it opens. Open, it looks as it does in a form. */
+.prg-ask .prg-ask-choice { position: relative; padding-inline-end: 12px; background: color-mix(in srgb, currentcolor 8%, transparent); font-weight: 600; }
+.prg-ask .prg-ask-choice:hover { background: color-mix(in srgb, currentcolor 13%, transparent); }
+.prg-ask .prg-ask-choice:has(select:focus-visible) { outline: 2px solid var(--prg-focus); outline-offset: 2px; }
+.prg-ask .prg-ask-choice > select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; opacity: 0; color: var(--prg-text); background: var(--prg-surface); font: inherit; font-weight: 400; cursor: pointer; }
+
 /* What narrowed the answer. It is of the answer, so it wears the accent; where one could go does not. */
 .prg-ask .prg-ask-part { padding-inline-end: 12px; background: color-mix(in srgb, var(--prg-accent) 12%, var(--prg-surface)); color: var(--prg-accent); font-weight: 600; }
 .prg-ask .prg-ask-part:hover { background: color-mix(in srgb, var(--prg-accent) 20%, var(--prg-surface)); }
@@ -35,7 +41,7 @@
 .prg-ask .prg-ask-step:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--prg-accent) 55%, transparent), 0 6px 14px -8px rgb(0 0 0 / 35%); }
 .prg-ask .prg-ask-back { padding-inline-start: 12px; opacity: 0.78; }
 .prg-ask .prg-ask-back:hover { background: color-mix(in srgb, currentcolor 8%, transparent); opacity: 1; }
-.prg-ask :is(.prg-ask-part, .prg-ask-back) svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.prg-ask :is(.prg-ask-choice, .prg-ask-part, .prg-ask-back) svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* While it is looked up elsewhere, the answer that stands steps back. A quick one is there before anything shows. */
 .prg-ask > .prg-message { transition: opacity 200ms var(--prg-ease); }
 .prg-ask[aria-busy="true"] > .prg-message { opacity: 0.5; transition-delay: 150ms; }
@@ -43,8 +49,8 @@
 [dir="rtl"] .prg-ask .prg-ask-back svg { scale: -1 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back), .prg-ask > .prg-message { transition: none; }
+  .prg-ask :is(.prg-ask-choice, .prg-ask-part, .prg-ask-step, .prg-ask-back), .prg-ask > .prg-message { transition: none; }
 }
 @media (forced-colors: active) {
-  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) { border: 1px solid ButtonText; }
+  .prg-ask :is(.prg-ask-choice, .prg-ask-part, .prg-ask-step, .prg-ask-back) { border: 1px solid ButtonText; }
 }

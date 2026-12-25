@@ -53,6 +53,8 @@ const manyDays = (sheet: Sheet, key: string): boolean => {
 const MOST_GROUPS = 30;
 /** A code each row has of its own says nothing as a group. */
 const isCode = (key: string): boolean => /(^|_)(id|sku|sha|hash|code|ref|reference|number|uuid|slug|url|email|phone)$/i.test(key);
+/** Fields that things can be put together by, a few to each. */
+export const groupsOf = (sheet: Sheet) => sheet.columns.filter((c) => { if (c.role !== "name" || c.more || isCode(c.key)) return false; const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
 /**
  * Places to go next. Each was tried: one that has no answer, or the same one, is not offered. Over a database none is
  * tried, as each would be a query for something nobody has asked, so one may turn out to have no answer.
@@ -80,7 +82,7 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
   if (ask.want === "rows") return [];
   if (now.ok && now.mixed) return [];
   const pairs = sheet.columns.filter((c) => c.period?.at === "before").flatMap((a) => sheet.columns.filter((b) => b.period?.at === "after" && b.figure === a.figure).map((b) => [a, b] as const));
-  const groups = sheet.columns.filter((c) => c.role === "name" && !c.more && !isCode(c.key) && c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1)).filter((c) => { const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
+  const groups = groupsOf(sheet).filter((c) => c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1));
   const plain = drop(ask, "top", "having", "tally", "rankBy", "split");
   const few = (field: string) => { const n = sheet.columns.some((c) => c.key === field && c.role === "name" && !c.more) ? namesOf(ask, field, sheet).length : 0; return n > 1 && n <= MOST_LINES; };
 
@@ -91,9 +93,9 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
 
   if (ask.tally === "average" && ask.by) offer(`By ${ask.grain ?? lower(figureLabel(ask.by, sheet))}`, ask.grain && ask.grain !== "weekday" ? { ...drop(plain, "order"), want: "trend" } : { ...plain, want: "rank", order: "desc" });
 
-  // From a figure to what it is made of, the widest grouping first.
   const wide = [...groups].sort((a, b) => new Set(sheet.rows.map((r) => r[a.key])).size - new Set(sheet.rows.map((r) => r[b.key])).size);
-  for (const g of wide.slice(0, 2)) offer(`${ask.split === g.key ? "In total, by" : "By"} ${lower(g.label)}`, ask.want === "trend" && g.key !== ask.split && few(g.key) ? { ...plain, split: g.key } : { ...plain, want: ask.want === "change" ? "change" : "rank", by: g.key, order: "desc" });
+  // Another grouping is chosen above the answer. A line for each is not another grouping.
+  if (ask.want === "trend") for (const g of wide.slice(0, 2)) if (g.key !== ask.split && few(g.key)) offer(`A line for each ${lower(g.label)}`, { ...plain, split: g.key });
   if (ask.want === "change" && ask.by) offer("Only what went up", { ...plain, having: [{ on: "change", above: 0 }], order: "desc" });
   if (ask.want === "rank" && ask.how === "sum" && !(typeof ask.of === "object" && "over" in ask.of) && !ask.top && !ask.having && now.ok && !now.unknown.length && now.value != null) offer("As shares of the total", { ...plain, want: "share" });
   if (ask.want !== "change") {

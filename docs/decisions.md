@@ -685,7 +685,24 @@ What it costs: `@parergon/react/ask` adds 45 KB compressed to a page, and the do
 - **The model is asked once** when a change leaves the answer as it was; drops every condition of several while the question does not say "all"; keeps "those" by finding a new top three; or puts "over 500" on single rows where the page shows sums. It may stand by what it wrote. None of these is changed for it, since each can be meant.
 - **Naming the things the last answer listed is no invention.** "Those same three" used to draw "nobody has said Grill".
 - **"Is one of nothing" is a condition nobody finished**, and goes back. It found no rows.
+- **There are no 526.76 cents.** "Just those over 526.76" on a field in hundredths was held to 526.76 of them, and every row passed. A figure with a fraction is only taken times a hundred there, and a whole one is asked about unless the question says cents.
+- **Back in is with the others**: the model is asked once when what was left out is still out, or is all that is left. So it is when only rows without the figure are kept.
 - **Clicks add up over two currencies.** Any figure beside a currency was taken for money. One whose name or unit says it is a number of things is not. All others still are, so that an unknown name is refused and not added up.
 - **A button that compares keeps the date that was asked about**, "overdue" is not explained by a market that was found, from 10% to an unknown figure is not "nothing changed", and another winner is not claimed while a figure is missing. A review by another model found these four, and its rows are the tests.
 
 **Not shown.** Whether this makes conversations better on questions nobody here has seen. The 40 are used up, and a score on them is no result.
+
+## ADR-065 — The sentence above an answer can be changed · Accepted (26 Dec 2026)
+**Context.** A strong model that reads a small result needs no help to answer it (`tests/ask-exam`). What it does not give is an answer that somebody can change without asking again. Until now a reader could take a condition away or press one of up to four suggestions. Changing the figure, the grouping or the month was there only when it happened to be suggested.
+
+**Decision.**
+
+- **Figure, grouping and time are lists above every answer.** Each way is a whole ask made by `editAsk`, the same function that applies a typed follow-up, so a press and a sentence cannot drift apart. The tests press through a report of four changes, work every figure out without the engine, and hold the last one to its typed twin.
+- **Only what has an answer is offered**, by trying it, up to 5,000 rows. Over a database none is tried. There, the tests hold every way to the answer the rows give.
+- **What one press cannot change is no list.** Ten days are no month, and stay a part to take away. A limit on net sales is no limit on gross sales, so with one there the figure has no list.
+- **The browser's own `select`** lies over the words. It brings the keyboard, a phone's picker and the screen reader with it. Where the browser lets a page draw the open list, ours is round.
+- **"By market" is no suggestion any more**, as it stands above the answer. A line for each market still is.
+
+What it costs: 1.9 KB compressed. The limit goes from 45 to 47 KB, on purpose and for this only.
+
+**Not shown.** That anybody finds it or is faster with it. That decides whether it stays the main idea.

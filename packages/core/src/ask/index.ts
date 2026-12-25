@@ -11,6 +11,7 @@ export { ASK_RULES, askPrompt, type Earlier } from "./rules.js";
 export { run, type Found, type Item, type Result } from "./run.js";
 export { sayAnswer } from "./say.js";
 export { sheetsOf, type Adds, type Column, type Fact, type Measures, type Role, type Sheet, type Sheets } from "./sheet.js";
+export type { Choice } from "./choices.js";
 export { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
 export { type Term, type Terms } from "./terms.js";
 export { createTalk, type Talk, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";

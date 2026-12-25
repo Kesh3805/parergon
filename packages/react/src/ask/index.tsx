@@ -3,7 +3,7 @@
  * An answer that can be changed where it stands: what narrowed it can be taken away, and one can go on from it. Neither
  * asks a model. The look is in `@parergon/react/ask.css`, after `styles.css`.
  */
-import { keyOf, openAnswer, type Ask, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
+import { keyOf, openAnswer, type Ask, type Choice, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
@@ -58,7 +58,8 @@ export function AskAnswer({ answer, data, load, options, onChange, className }: 
   const show = (next: OpenAnswer) => {
     asked.current++;
     setNow({ of: first, at: next, pressed: true });
-    ref.current?.focus({ preventScroll: true }); // The button pressed may be gone.
+    // The button pressed may be gone. A list that was chosen from stays, and so does the keyboard.
+    if (!(document.activeElement instanceof HTMLSelectElement && ref.current?.contains(document.activeElement))) ref.current?.focus({ preventScroll: true });
     if (next.turn.ok) onChange?.(next.turn.ask);
   };
   const go = (to: Part | Step) => {
@@ -73,8 +74,9 @@ export function AskAnswer({ answer, data, load, options, onChange, className }: 
   const words = message.parts[0];
   return (
     <div className={className ? `prg-message prg-ask ${className}` : "prg-message prg-ask"} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} ref={ref} tabIndex={-1} aria-busy={wait === "waiting" || undefined} role="group" aria-label={turn.question || "Answer"}>
-      {turn.ok && turn.parts.length ? (
+      {turn.ok && (turn.parts.length || turn.choices?.length) ? (
         <div className="prg-ask-parts" role="group" aria-label="How it was read">
+          {turn.choices?.map((c) => <Choose key={c.part} choice={c} go={go} />)}
           {turn.parts.map((p, i) => (
             <button key={`${i} ${p.text}`} type="button" className="prg-ask-part" aria-label={`Take away: ${p.text}`} onClick={() => go(p)}>
               {p.text}
@@ -102,5 +104,16 @@ export function AskAnswer({ answer, data, load, options, onChange, className }: 
     </div>
   );
 }
+
+/** The browser's own list, laid over the words, so that a phone, a keyboard and a screen reader have what they are used to. */
+const Choose = ({ choice: { label, options, now }, go }: { readonly choice: Choice; readonly go: (to: Step) => void }) => (
+  <span className="prg-ask-choice">
+    <span aria-hidden="true">{options[now]!.text}</span>
+    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.75L6 7.75l3-3" /></svg>
+    <select aria-label={label} value={now} onChange={(e) => go(options[Number(e.currentTarget.value)]!)}>
+      {options.map((o, i) => <option key={o.text} value={i}>{o.text}</option>)}
+    </select>
+  </span>
+);
 
 export * from "@parergon/core/ask";

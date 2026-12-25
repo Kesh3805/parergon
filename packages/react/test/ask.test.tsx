@@ -29,8 +29,14 @@ it("takes a part away, goes on from there, and comes back", () => {
   expect(document.activeElement).toBe(whole);
   expect(screen.getByRole("status").textContent).toContain("is highest");
 
-  fireEvent.click(within(screen.getByRole("group", { name: "Go on" })).getByRole("button", { name: "By channel" }));
-  expect(whole.textContent).toContain("Web");
+  // Chosen from the list, which stays where it is and keeps the keyboard.
+  const list = screen.getByRole<HTMLSelectElement>("combobox", { name: "Grouped by" });
+  expect(list.selectedOptions[0]!.text).toBe("by market");
+  list.focus();
+  fireEvent.change(list, { target: { value: [...list.options].find((o) => o.text === "by channel")!.value } });
+  expect(screen.getByRole("status").textContent).toContain("Web");
+  expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Grouped by" }).selectedOptions[0]!.text).toBe("by channel");
+  expect(document.activeElement).toBe(list);
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   // The first answer is said aloud too when someone comes back to it.
@@ -87,7 +93,7 @@ it("opens when its data comes later, and leaves a way back from a step with no a
   const rows = [{ account: "a", date: "2026-10-31", balance: 5 }, { account: "b", date: "2026-10-31", balance: 6 }, { account: "a", date: "2026-11-30", balance: 7 }, { account: "b", date: "2026-11-30", balance: 8 }];
   const desk = createDesk({ questions: ["Total balance on Nov 30, 2026?"] });
   desk.shows("bank")({ toolCallId: "c1", output: rows });
-  const answer = desk.tool.execute({ over: "/bank", want: "value", how: "sum", of: "balance", where: [{ field: "date", during: { from: "2026-11-30", to: "2026-11-30" } }] });
+  const answer = desk.tool.execute({ over: "/bank", want: "value", how: "sum", of: "balance", where: [{ field: "date", during: { from: "2026-11-20", to: "2026-11-30" } }] });
   const { rerender } = render(<AskAnswer answer={answer} data={undefined} />);
   rerender(<AskAnswer answer={answer} data={rows} />);
   const whole = screen.getByRole("group", { name: "Total balance on Nov 30, 2026?" });

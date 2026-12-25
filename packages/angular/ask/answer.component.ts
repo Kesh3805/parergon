@@ -11,8 +11,13 @@ import { keyOf, openAnswer, type Ask, type DeskAnswer, type LoadAnswer, type Ope
   host: { class: "prg-ask", style: "display: block", tabindex: "-1", role: "group", "[attr.aria-busy]": "wait() === 'waiting' || null", "[attr.aria-label]": "at()?.turn?.question || 'Answer'" },
   template: `
     @if (at(); as now) {
-      @if (now.turn.ok && now.turn.parts.length) {
+      @if (now.turn.ok && (now.turn.parts.length || now.turn.choices?.length)) {
         <div class="prg-ask-parts" role="group" aria-label="How it was read">
+          @for (c of now.turn.choices ?? []; track c.part) {
+            <span class="prg-ask-choice"><span aria-hidden="true">{{ c.options[c.now]!.text }}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.75L6 7.75l3-3" /></svg><select #list [attr.aria-label]="c.label" (change)="go(c.options[+list.value]!)">
+              @for (o of c.options; track o.text) { <option [value]="$index" [selected]="$index === c.now">{{ o.text }}</option> }
+            </select></span>
+          }
           @for (p of now.turn.parts; track $index + " " + p.text) {
             <button type="button" class="prg-ask-part" [attr.aria-label]="'Take away: ' + p.text" (click)="go(p)">{{ p.text }}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg></button>
           }
@@ -90,7 +95,9 @@ export class ParergonAskAnswer {
     this.wait.set(undefined);
     this.at.set(next);
     this.pressed.set(this.key());
-    this.host.nativeElement.focus({ preventScroll: true }); // The button pressed may be gone.
+    // The button pressed may be gone. A list that was chosen from stays, and so does the keyboard.
+    const { nativeElement: host } = this.host;
+    if (!(document.activeElement instanceof HTMLSelectElement && host.contains(document.activeElement))) host.focus({ preventScroll: true });
     // What was pressed stood under the answer, and a tall one starts out of sight.
     afterNextRender({ read: () => this.host.nativeElement.querySelector(".prg-markdown")?.scrollIntoView?.({ block: "nearest" }) }, { injector: this.injector });
     if (next.turn.ok) this.changed.emit(next.turn.ask);

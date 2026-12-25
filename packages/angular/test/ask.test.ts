@@ -34,7 +34,7 @@ afterEach(() => document.body.replaceChildren());
 it("draws and changes as React does", async () => {
   const { f, el } = await open(web);
   const react = await partByReact("ask/index.js", "AskAnswer", { answer: web, data: orders });
-  await inStep(react.host.firstElementChild!, el, () => f.whenStable(), [["click", ".prg-ask-part"], ["click", ".prg-ask-step"], ["click", ".prg-ask-back"], ["click", ".prg-ask-back"]]);
+  await inStep(react.host.firstElementChild!, el, () => f.whenStable(), [["click", ".prg-ask-part"], ["change", ".prg-ask-choice select", { value: "1" }], ["click", ".prg-ask-back"], ["change", ".prg-ask-choice select", { value: "0", nth: 1 }], ["click", ".prg-ask-back"], ["click", ".prg-ask-step"], ["click", ".prg-ask-back"], ["click", ".prg-ask-back"]]);
   expect(await violations(el)).toEqual([]);
   react.unmount();
 });
