@@ -39,7 +39,8 @@ try {
   const packages = release(join(work, "npm"));
   ours = await registry(work, packages);
   const npmrc = (app) => writeFileSync(join(app, ".npmrc"), `@parergon:registry=${ours.url}\n`);
-  const entries = packages.flatMap((p) => Object.keys(p.manifest.exports).map((path) => `${p.name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
+  // Angular's files are tried in Angular apps, by consumer-angular.mjs.
+  const entries = packages.filter((p) => !/angular|cards/.test(p.name)).flatMap((p) => Object.keys(p.manifest.exports).map((path) => `${p.name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
   check("no sample data goes out", !packages.some((p) => p.files.some((f) => /examples|samples/.test(f))));
   const modules = entries.filter((p) => !p.endsWith(".css"));
 

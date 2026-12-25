@@ -17,13 +17,11 @@ Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React
 
 A component this package does not know shows its words, never a blank, and the message's checks refuse it.
 
-What React has and this package does not:
+The cards of `extras`, `packs` and `agents` are here too, and so are `prompt`, `feed`, `experience` and `headless`. React has one thing this package does not: `KeepPlace`, which holds the page still while a conversation above it changes.
 
-- the cards of `extras` and `packs`
-- the agent cards and the experience layer
-- `@parergon/react/prompt`, which tells a model what it may use
+A test draws every one of those cards in both packages, from ordinary data and from awkward data, uses its controls, and compares the two. Another installs the package in new Angular apps, on 22.2.0 and on the newest version, builds them, draws the page on a server and lets a browser take it over.
 
-It has not been used in a real app outside this project, and server rendering has not been tried.
+It has not been used in a real app outside this project.
 
 ## Install
 
@@ -31,14 +29,21 @@ It has not been used in a real app outside this project, and server rendering ha
 npm install @parergon/angular @parergon/core
 ```
 
-It needs Angular 22.2 or newer. It is published in Angular's partial format, so your app's compiler finishes it. Built and tested with Angular 22.3.
+Add the styles in `angular.json`, beside your own:
+
+```json
+"styles": ["src/styles.css", "@parergon/angular/styles.css"]
+```
+
+It needs Angular 22.2 or newer. It is published in Angular's partial format, so your app's compiler finishes it. Tested on 22.2.0 and 22.3.4.
+
+Markdown brings one small CommonJS module, and Angular's builder warns about it. To say you know, add `"allowedCommonJsDependencies": ["extend"]` to the build options in `angular.json`.
 
 ## A finished answer
 
 ```ts
 import { Component } from "@angular/core";
 import { ParergonMessage } from "@parergon/angular";
-import "@parergon/angular/styles.css";
 
 @Component({
   selector: "app-answer",
@@ -114,6 +119,66 @@ const catalog = {
 
 `part()` holds the checked props, `state` for local state and `action(name)` for a registered action. `<prg-children [part]="part()" />` draws what is inside. With `requiresBinding`, a number the model typed is refused. If your component throws, the reader gets `fallbackText` and the rest of the answer stays.
 
+### In place of ours
+
+To draw a type Parergon already knows with your component, swap it. Its rules stay: the same props are checked, and its figures still come only from your data.
+
+```ts
+import { defaultCatalog, replaceComponents } from "@parergon/angular";
+
+const catalog = replaceComponents(defaultCatalog, { Kpi: MyMetric });
+```
+
+### Only yours
+
+```ts
+import { ownCatalog, type StandardProps } from "@parergon/angular/headless";
+
+@Component({ selector: "app-table", template: `<table mat-table [dataSource]="$any(part().props.rows ?? [])">…</table>` })
+class MyTable {
+  readonly part = input.required<PrgPart<StandardProps<"Table">>>();
+}
+
+provideParergon({ catalog: ownCatalog({ components: { Table: MyTable, Kpi: MyMetric } }) });
+```
+
+Only `Table` is needed. A figure or a chart you have not connected is said in your table with the same numbers, and a container draws what it holds and nothing round it. Leave `styles.css` out and nothing looks like ours. `Button`, `Form` and controls have to be connected before an answer may use them. Give `provideParergon` a `markdown` component to draw the words your way.
+
+## More cards
+
+```ts
+import { defaultCatalog } from "@parergon/angular";
+import { extraCatalog } from "@parergon/angular/extras";
+import { packs, suggest } from "@parergon/angular/packs";
+import { agentCatalog } from "@parergon/angular/agents";
+
+provideParergon({ catalog: { ...defaultCatalog, ...packs.shop.catalog } });
+```
+
+Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [business cards](/business-cards) and [agent cards](/agent-cards) React has, drawn from the same source by a small renderer that comes with them (Preact, 12 KB with what it needs). There is no React in them. An app that imports none of these entries ships none of it. Compressed, `extras` adds 67 KB, `agents` 48 KB, `packs` 92 KB with the extras in it, and all three 103 KB. Load them with a route if your first page does not need them.
+
+## Tell a model what it may use
+
+```ts
+import { promptFor } from "@parergon/angular/prompt";
+```
+
+It is the same code as [React's](/models-and-agents), and takes the same catalogs.
+
+## How it feels
+
+```html
+<parergon-experience profile="balanced" density="compact">
+  <parergon-message [message]="answer" [data]="figures" />
+</parergon-experience>
+```
+
+Profiles, recipes and nesting work as [in React](/experience). Its styles are in `experience.css`. In a component of yours, `injectMotion("artifact.hydrate")` is a signal that says whether to move, for how long and how. A reader who asks for less motion always gets it.
+
+## On a server
+
+Answers, cards and the grid are drawn on the server, with the text already formatted. The browser takes the page over without a flash. The cards above are drawn once more by the browser, in place.
+
 ## Controls
 
 A control writes one value of the answer's local state, under its `stateKey`. Anything bound to `{ "state": "…" }` with that key follows at once: a table's filter, a chart, a Calculation, another control. Nothing goes to your server. Choices made in an answer last as long as its message `id` does; a message with another `id` starts from its defaults.
@@ -182,8 +247,6 @@ An element of yours that holds a part outside any message (a gated action, for e
 ```ts
 import { ParergonGrid } from "@parergon/angular/grid";
 import { ParergonChart } from "@parergon/angular/viz";
-import "@parergon/angular/grid.css";
-import "@parergon/angular/viz.css";
 ```
 
 ```html
@@ -191,16 +254,12 @@ import "@parergon/angular/viz.css";
 <parergon-chart [spec]="spec" [data]="months" [onAsk]="ask" />
 ```
 
-They take the same fields and specs as [React's](/charts). `onAsk` is a function and not an event: with it there is a button to ask about a selection, and without it there is none. Put charts in an element with `prgVizGroup` to read them at the same point together.
+Their styles are `grid.css` and `viz.css`, added as above. They take the same fields and specs as [React's](/charts). `onAsk` is a function and not an event: with it there is a button to ask about a selection, and without it there is none. Put charts in an element with `prgVizGroup` to read them at the same point together.
 
 ## Gated actions
 
 ```ts
 import { PrgGatedAction, provideGates } from "@parergon/angular/gate";
-import "@parergon/angular/extras.css";
-import "@parergon/angular/packs.css";
-import "@parergon/angular/agents.css";
-import "@parergon/angular/gate.css";
 
 providers: [provideGates({ actions: { refund_order: { label: "Refund an order", prepare, execute } } })];
 ```
@@ -209,13 +268,12 @@ providers: [provideGates({ actions: { refund_order: { label: "Refund an order", 
 <div prgScope><prg-gated-action action="refund_order" [input]="orderId" /></div>
 ```
 
-The rules, and what your server must still check, are in [Gated actions](/gated-actions). To let an answer show one, spread `gateCatalog` into your `catalog`.
+Add `extras.css`, `packs.css`, `agents.css` and then `gate.css`, in that order. The rules, and what your server must still check, are in [Gated actions](/gated-actions). To let an answer show one, spread `gateCatalog` into your `catalog`.
 
 ## Runs and the workspace
 
 ```ts
 import { createRunStore, ParergonRun, ParergonWorkspace } from "@parergon/angular/runs";
-import "@parergon/angular/runs.css";
 
 run = createRunStore({ registry: standardRegistry });
 // on each event from your server:
@@ -228,4 +286,4 @@ this.run.push(event);
 </parergon-workspace>
 ```
 
-The events are the ones in [Runs and artifacts](/runs), and pins work as in [Workspace](/workspace). Pass `onPromote` to add a button that hands you an open artifact.
+Its styles are `runs.css`. The events are the ones in [Runs and artifacts](/runs), and pins work as in [Workspace](/workspace). Pass `onPromote` to add a button that hands you an open artifact.

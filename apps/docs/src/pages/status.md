@@ -28,7 +28,7 @@ Each optional part and example is an import of its own, so what you do not impor
 
 - **It is not on npm.** The package names may change before it is.
 - **Breaking changes will happen.** The version in the code is `0.1.0-alpha.0`: an alpha, and not released.
-- **Angular has less than React.** It draws the built-in catalog, but not the cards of `extras` and `packs`, the agent cards or the experience layer. [What it has today](/angular). There is no renderer for any other framework.
+- **Two frameworks.** React 18 and 19, and [Angular 22.2 or newer](/angular). Angular lacks only `KeepPlace`. There is no renderer for any other framework.
 - **US English number formats**, and English words such as "No value".
 - **Models still get some questions wrong.** The check stops the mistakes it knows. [How each model did on 24 fixed questions](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
 - **A title can still claim what the rows do not bear out.** A second reader looks for that and misses some: it let "Profit" through for revenue less refunds. Nothing checks words against figures for certain.

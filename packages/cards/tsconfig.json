@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "rootDir": "..", "jsx": "react-jsx", "lib": ["es2022", "dom", "dom.iterable"], "types": ["node"], "paths": { "@react/*": ["../react/src/*"] } },
+  "include": ["src"]
+}

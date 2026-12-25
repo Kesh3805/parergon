@@ -4,11 +4,16 @@ Not on npm yet.
 
 Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.
 
-It draws the whole built-in catalog of `@parergon/react` in the same markup, from the same definitions (`@parergon/core/catalog`) and the same stylesheet.
+It draws every component and card of `@parergon/react`, from the same definitions and with the same stylesheets.
+
+Add the styles in `angular.json`:
+
+```json
+"styles": ["src/styles.css", "@parergon/angular/styles.css"]
+```
 
 ```ts
 import { ParergonMessage } from "@parergon/angular";
-import "@parergon/angular/styles.css";
 ```
 
 ```html
@@ -37,8 +42,13 @@ descriptors = describeData(result);
 | `@parergon/angular/viz` | `<parergon-chart>`: larger charts in SVG or Canvas, with keys, a table and spans to ask about. Styles in `viz.css` |
 | `@parergon/angular/gate` | `<prg-gated-action>` and `provideGates`: the reader approves the exact plan your server prepared. Styles in `gate.css`, after `extras.css`, `packs.css` and `agents.css` |
 | `@parergon/angular/runs` | `<parergon-run>` and `<parergon-workspace>`: places held for charts before their data, pins and a drawer. Styles in `runs.css` |
+| `@parergon/angular/extras`, `/packs`, `/agents` | Cards for decisions, for businesses and for agents, as catalogs to spread into yours. Styles in `extras.css`, `packs.css` and `agents.css` |
+| `@parergon/angular/headless` | `ownCatalog`: answers drawn by your components only |
+| `@parergon/angular/prompt` | What to tell a model, and how to read what it says |
+| `@parergon/angular/feed` | An app's own events, folded into answers |
+| `@parergon/angular/experience` | `<parergon-experience>`: how it feels and moves. Styles in `experience.css` |
 
-Not here yet, and in `@parergon/react`: the cards of `extras` and `packs`, the agent cards, the experience layer and the model prompt. Server rendering has not been tried.
+It draws on a server too.
 
 Needs Angular 22.2 or newer. Docs: https://parergon.ostriumlabs.org/docs/angular/
 

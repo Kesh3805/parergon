@@ -498,7 +498,7 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Context.** Three developers who have never seen this repository will try a public alpha. Whatever is published can be relied on from that day, and most of what is here was built before anyone asked for it.
 
-**Decision.** Three packages go out: core, markdown and react. They carry one version, and each asks for that exact version of the others, so core can change under React without breaking an app. Angular stays in the repository until an Angular team wants to try it: it has no `createAnswer`, and publishing it would promise two renderers at once.
+**Decision.** Three packages go out: core, markdown and react. They carry one version, and each asks for that exact version of the others, so core can change under React without breaking an app. Angular stays in the repository until an Angular team wants to try it: it has no `createAnswer`, and publishing it would promise two renderers at once. (Changed by ADR-058.)
 
 **What is left out.** Entries that hold our own sample data. The manifests stay `private` here, so nothing is published by accident; `scripts/release.mjs` makes the files that are.
 
@@ -530,3 +530,21 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 **High, low, open and close.** A quote's high is money, and a count of open deals is not (ADR-054). These four are amounts only beside a price in the same object, or for a close that has a part of a unit and no other amount beside it. In every row the low must be lowest and the high highest, one of them must have a part of a unit, and nothing beside them may name weather. A quote in whole units gets no sign, which is the safe side.
 
 **Not covered.** Steps in automatic mode, prose woven between the parts of a mixed answer, and marking what changed after a follow-up. The rules read names in English. A sentence is taken to lead because it is first: a model that opens with "Sure, here you go" has that lead.
+
+## ADR-058 — Angular has what React has, and goes out with it · Accepted (25 Dec 2026)
+
+**Context.** The first people who will try the alpha work in Angular. ADR-056 kept Angular back until such a team existed, and ADR-053 froze more of it until someone asked. The owner has asked for them.
+
+**Decision.** Angular gets the extra, business and agent cards, the model prompt, the event feed, the experience layer and answers drawn by an app's own components. `@parergon/angular` and a new `@parergon/cards` join the first alpha, which is five packages at one version.
+
+**The cards are not written twice.** There are about sixty, some 6,000 lines. `@parergon/cards` bundles the React package's own source with Preact in place of React, and an Angular component draws them. A second copy by hand would have drifted, and each fix would have been made twice. It costs an app that uses them 12 KB for the renderer and its share, and Angular cannot reach inside one: an app that wants a card another way makes its own. The built-in catalog stays native Angular.
+
+**Shared with React.** The prompt, the motion rules and coordinator, and the rules for saying a chart as a table moved to core. React keeps its exports.
+
+**Angular 22.2 or newer.** `@boundary`, which keeps one failed component from taking the answer with it, first exists there. An Angular library also works only in apps of the version it was built with or newer. Angular 21 was considered and dropped: the teams asking are on 22.
+
+**Checked.** Every card in both packages from the Studio's samples, awkward ones included, with its controls used. New apps on 22.2.0 and 22.3.4, from the files that would be published: strict templates, server rendering, and a browser that takes the page over.
+
+**What that found.** Two quick presses could both approve and decline. The server sent Markdown with its asterisks showing. Both are fixed and tested.
+
+**Not built.** `KeepPlace`: it needs to see the page just before a change, and Angular offers no such moment.

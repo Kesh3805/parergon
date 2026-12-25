@@ -425,7 +425,7 @@ function Start() {
       intro={
         <>
           <p>describeData reads a result and works out its labels, units and dates. ParergonMessage picks a layout from that. The labels come from your field names. Where one is wrong, write that descriptor yourself.</p>
-          <p>There is <a href="docs/angular/">an Angular version</a> too, with most of the same parts. It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
+          <p>There is <a href="docs/angular/">an Angular version</a> too, with the same components and cards. It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href="docs/quick-start/">
               Read the quick start
