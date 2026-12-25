@@ -1,0 +1,31 @@
+{
+  "name": "parergon-example-ask-angular",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The chat of ../ask in Angular, over the same server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5192 --strictPort",
+    "check": "vite build"
+  },
+  "dependencies": {
+    "@ai-sdk/angular": "3.0.210",
+    "@parergon/angular": "link:../../packages/angular/dist",
+    "@parergon/core": "workspace:*",
+    "ai": "7.1.20"
+  },
+  "devDependencies": {
+    "@analogjs/vite-plugin-angular": "3.2.0",
+    "@angular/build": "22.3.2",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/compiler-cli": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "rxjs": "7.8.2",
+    "tslib": "^2.9.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

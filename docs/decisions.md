@@ -551,3 +551,25 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 **What that found.** Two quick presses could both approve and decline. The server sent Markdown with its asterisks showing. Charts and totals in a grid or a card were spaced differently, because Angular put an element round them that the styles did not expect. All are fixed and tested.
 
 **Not built.** `KeepPlace`: it needs to see the page just before a change, and Angular offers no such moment.
+
+## ADR-059 — A model reads the question, and the engine answers it · Accepted (25 Dec 2026)
+
+**Context.** Parergon could draw what a tool returned and what a model planned. It could not answer "leave out the app" about the answer on the page. A model that works figures out itself has to be sent every row, and one that plans an interface chooses components and not what was asked.
+
+**Decision.** `@parergon/core/ask`. The model writes an ask: a small object that says which figure, by what, over which rows, and between which two times. It holds no figure from the data. The engine checks it, works it out in one fixed order (rows, groups, figures, conditions on figures, order, the first few), writes the sentence and picks the interface with fixed rules.
+
+- **Two checks.** An ask must fit the data, and it must be about what was said: a name of the data left out, a number nobody said, a condition turned round, or a plain field called "net" goes back with the reason. A name nobody said goes back once, and is taken when it is sent again, because it may be another word for what was said.
+- **No answer is an answer.** Missing data, two readings, rates added up, balances added over time and mixed currencies stop with a sentence. A row with no figure makes its total unknown and is named. A month that is not over is not compared as a whole one.
+- **What was understood is shown.** Each condition stands above the answer and can be taken away. That, and every step offered, runs in the page with no model.
+- **A desk for chats that have tools.** `createDesk` gives a tool's `toModelOutput`, so the model reads fields and not rows, and one more tool that answers. It imports nothing from the AI SDK.
+- **React and Angular.** `AskAnswer` and `parergon-ask-answer`, held to the same markup after each press.
+
+**No new components**, as ADR-049 and ADR-053 have it. An answer is a surface like any other.
+
+**Rules alone could not read questions.** A reader made of rules got 6 of 88 right and 4 wrong, so it was taken out. What is left of it, finding names, numbers and times in a question, serves the check.
+
+**What real chats found that our own questions had not.** A small model in the example app named plain sales "net sales", compared a December of one day with whole months, repeated a period on both sides of a comparison, and narrowed an answer to a market nobody had said. Each is now stopped or said, and has a test. One fault was ours: a card said "€4.10 increase" for 4.1%.
+
+**What it costs.** 31 KB compressed for a page that uses it, most of it the reader that `describe` shares. Nothing for a page that does not.
+
+**Not covered.** Joining two lists, statistics, forecasts, and questions in other languages, where the checks catch less.

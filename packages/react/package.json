@@ -102,6 +102,10 @@
       "types": "./dist/grid/index.d.ts",
       "default": "./dist/grid/index.js"
     },
+    "./ask": {
+      "types": "./dist/ask/index.d.ts",
+      "default": "./dist/ask/index.js"
+    },
     "./experience": {
       "types": "./dist/experience/index.d.ts",
       "default": "./dist/experience/index.js"
@@ -117,6 +121,7 @@
     "./viz.css": "./dist/viz.css",
     "./grid.css": "./dist/grid.css",
     "./experience.css": "./dist/experience.css",
+    "./ask.css": "./dist/ask.css",
     "./runs.css": "./dist/runs.css",
     "./gate.css": "./dist/gate.css",
     "./package.json": "./package.json"

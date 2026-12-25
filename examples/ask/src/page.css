@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; background: light-dark(#f4f5f5, #141617); color: light-dark(#17191a, #eceeee); }
+body { margin: 0; }
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1rem; }
+h1 { font-size: 1.1rem; font-weight: 600; }
+h2 { font-size: 1.6rem; line-height: 1.2; margin: 2.5rem 0 1rem; }
+form { display: flex; gap: 0.5rem; margin-top: 2rem; }
+input, button { font: inherit; border: 0; border-radius: 999px; padding: 0.75rem 1.25rem; }
+input { flex: 1; min-width: 0; background: light-dark(#fff, #212425); color: inherit; box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+button { background: light-dark(#17191a, #eceeee); color: light-dark(#fff, #17191a); }
+button:disabled { opacity: 0.5; }
+article { display: grid; gap: 1rem; }
+.wait:empty { display: none; }
+.wait { opacity: 0.7; }

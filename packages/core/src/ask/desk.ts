@@ -1,0 +1,181 @@
+/**
+ * Asks inside a chat that already has tools. The app's own model calls a tool as it always did, but is shown what the
+ * result holds instead of its rows, and answers by calling one more tool with an ask. No second model, no row in a
+ * prompt, and no figure that a model wrote.
+ *
+ * Made for the AI SDK's `tool()`, and with nothing of it in here: a tool is a description, a schema and two functions.
+ * Make one desk for each request. It fills itself as the conversation is turned into messages for the model.
+ */
+import { checkAsk, sayProblem, sayUnsaid, type AskProblem } from "./check.js";
+import type { Ask } from "./ask.js";
+import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
+import { sheetsOf, type Sheets } from "./sheet.js";
+import type { Part, Step } from "./steps.js";
+import { followAsk, heldTurn, stopIn, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
+
+export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
+  /** What the person has asked in this conversation, the newest last. An ask is held against it. */
+  readonly questions?: readonly string[];
+}
+/** What the tool gives back. It is data, so it travels in a message and can be kept. */
+export type DeskAnswer =
+  | { readonly ok: true; readonly question: string; readonly ask: Ask; /** The call whose result it was worked out from. */ readonly source: string; readonly message: TurnMessage; readonly text: string; /** The day it was asked, so it reads the same wherever it is drawn. */ readonly today?: string; /** What the person changed it to since, if your app keeps that. The model is told, and the answer opens on it. */ readonly now?: Ask }
+  | { readonly ok: false; readonly question: string; readonly message: TurnMessage; readonly text: string }
+  /** Not shown: the model is told what was wrong, and asks again. */
+  | { readonly ok: false; readonly question: string; readonly problems: readonly string[] };
+
+interface Shown {
+  readonly name: string;
+  readonly result: unknown;
+  readonly sheets: Sheets;
+}
+type Told = { readonly type: "text"; readonly value: string };
+
+export interface Desk {
+  /** For a tool that looks something up: `toModelOutput: desk.shows("orders")`. The model sees its fields, and not its rows. */
+  shows(name: string): (call: { readonly toolCallId: string; readonly output: unknown }) => Told;
+  /** The tool that answers: `tool({ ...desk.tool, inputSchema: jsonSchema(desk.tool.inputSchema) })`. */
+  readonly tool: {
+    readonly description: string;
+    readonly inputSchema: { readonly type: "object"; readonly [key: string]: unknown };
+    readonly execute: (ask: unknown) => DeskAnswer;
+    readonly toModelOutput: (call: { readonly output: DeskAnswer }) => Told;
+  };
+  /** Whether a step ended in an answer, so nothing is left to say: `stopWhen: [desk.done, isStepCount(6)]`. */
+  readonly done: (run: { readonly steps: readonly { readonly toolResults: readonly unknown[] }[] }) => boolean;
+}
+
+const limits = { above: { type: "number" }, below: { type: "number" }, atLeast: { type: "number" }, atMost: { type: "number" } } as const;
+const two = { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 } as const;
+const FIGURE = { anyOf: [{ type: "string" }, { type: "object", properties: { minus: two, plus: two, times: two, over: two } }], description: "A field, or one of minus, plus, times and over with two fields" } as const;
+const day = { type: "string", description: "YYYY-MM-DD" } as const;
+const SPAN = { type: "object", properties: { from: day, to: day }, required: ["from", "to"] } as const;
+const END = { type: "object", properties: { key: { type: "string" }, from: day, to: day }, description: "Only for change: a field, or a stretch of time" } as const;
+/** The shape of an ask. Loose, so any provider takes it: what is wrong with an ask is said better than a schema says it. */
+export const ASK_SCHEMA = {
+  type: "object",
+  properties: {
+    over: { type: "string", description: "Path of the list, as given" },
+    want: { type: "string", enum: ["value", "rank", "change", "share", "trend", "rows"] },
+    of: FIGURE,
+    how: { type: "string", enum: ["sum", "avg", "median", "min", "max", "count", "distinct"] },
+    called: { type: "string" },
+    by: { type: "string" },
+    grain: { type: "string", enum: ["day", "week", "month", "quarter", "year"] },
+    where: { type: "array", items: { type: "object", properties: { field: FIGURE, is: { type: "array", items: {} }, not: { type: "array", items: {} }, ...limits, during: SPAN, outside: SPAN, than: { type: "object", properties: { field: { type: "string" }, is: { type: "string", enum: ["more", "less", "same"] } } } }, required: ["field"] } },
+    having: { type: "array", items: { type: "object", properties: { on: { type: "string", enum: ["value", "change", "percent", "count", "before"] }, ...limits }, required: ["on"] } },
+    from: END,
+    to: END,
+    rankBy: { type: "string", enum: ["percent"] },
+    order: { type: "string", enum: ["desc", "asc"] },
+    top: { type: "integer" },
+    tally: { type: "boolean" },
+    among: { type: "object" },
+    stop: { type: "string", enum: ["missing", "ambiguous"] },
+    what: { type: "string" },
+    about: { type: "string" },
+    readings: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
+const described = (): string => `Answers a question about data that another tool has looked up, and shows the answer to the person as words and an interface. Call it once for each question, after the data is there.\n\n${ASK_RULES.replace("Answer with the JSON alone.", "The object is what you call this with.")}\n\n${FOLLOW_RULES.replace(/^What was asked[^.]*\. /, "A question may lean on the answer before it. ")}`;
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+export function createDesk({ questions = [], ...options }: DeskOptions = {}): Desk {
+  const shown = new Map<string, Shown & { readonly id: string }>();
+  const question = questions.at(-1) ?? "";
+  /** Asks sent back once to be meant again. */
+  const doubted = new Set<string>();
+
+  const answer = (said: unknown): DeskAnswer => {
+    const stop = stopIn(said);
+    if (stop) {
+      const turn = heldTurn("answer-1", question, stop);
+      return { ok: false, question, message: turn.message, text: textOf(turn.message) };
+    }
+    const wanted = said as { over?: unknown; among?: { over?: unknown } } | undefined;
+    const path = typeof wanted?.over === "string" ? wanted.over : "";
+    const at = [...shown.values()].find((s) => path === `/${s.name}` || path.startsWith(`/${s.name}/`)) ?? (shown.size === 1 ? [...shown.values()][0] : undefined);
+    if (!at) return { ok: false, question, problems: [shown.size ? `"over" starts with one of: ${[...shown.keys()].map((n) => `"/${n}"`).join(", ")}.` : "No data has been looked up yet. Call the tool that has it first."] };
+    const inside = (p: unknown) => (typeof p === "string" && (p === `/${at.name}` || p.startsWith(`/${at.name}/`)) ? p.slice(at.name.length + 1) : p);
+    const ask = { ...wanted, over: inside(path), ...(wanted?.among ? { among: { ...wanted.among, over: inside(wanted.among.over) } } : {}) };
+    const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1) });
+    if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
+    const meant = JSON.stringify([checked.ask.where, checked.ask.among?.where]);
+    if (checked.unsaid.length && !doubted.has(meant)) {
+      doubted.add(meant);
+      return { ok: false, question, problems: [sayUnsaid(checked.unsaid)] };
+    }
+    const turn = followAsk("answer-1", question, checked.ask, at.sheets);
+    return turn.ok ? { ok: true, question, ask: turn.ask, source: at.id, message: turn.message, text: textOf(turn.message), ...(options.today ? { today: options.today } : {}) } : { ok: false, question, message: turn.message, text: textOf(turn.message) };
+  };
+
+  const told = (a: Exclude<DeskAnswer, { problems: readonly string[] }>): string => {
+    if (!a.ok) return `The person has been told: ${a.text}`;
+    // Under the path the model knows it by, so it can be written again as it is.
+    const from = [...shown.values()].find((s) => s.id === a.source);
+    const whole = (ask: Ask): string => JSON.stringify(from ? { ...ask, over: `/${from.name}${ask.over}`, ...(ask.among ? { among: { ...ask.among, over: `/${from.name}${ask.among.over}` } } : {}) } : ask);
+    return a.now ? `The person was shown an answer, changed it, and is looking at the one to this ask: ${whole(a.now)}. The next question may lean on that.` : `The person has been shown this, with its interface: ${a.text} The ask was ${whole(a.ask)}.`;
+  };
+
+  return {
+    shows: (name) => ({ toolCallId, output }) => {
+      const known = [...shown.values()].find((s) => s.id === toolCallId || (s.name.replace(/_\d+$/, "") === name && same(s.result, output)));
+      let at = known;
+      if (!at) {
+        let key = name;
+        for (let n = 2; shown.has(key); n++) key = `${name}_${n}`;
+        at = { id: toolCallId, name: key, result: output, sheets: sheetsOf(output, options) };
+        shown.set(key, at);
+      }
+      const { sheets, facts } = at.sheets;
+      if (!sheets.length) return { type: "text", value: JSON.stringify(output) ?? "Nothing." };
+      const prefix = `/${at.name}`;
+      return { type: "text", value: `The data is here. You see what it holds, and not its rows. Answer from it with the tool that takes an ask.\n\n${describeSheets({ sheets: sheets.map((s) => ({ ...s, path: `${prefix}${s.path}` })), facts })}${options.today ? `\n\nToday is ${options.today}.` : ""}` };
+    },
+    tool: {
+      description: described(),
+      inputSchema: ASK_SCHEMA,
+      execute: answer,
+      toModelOutput: ({ output }) => ({ type: "text", value: "problems" in output ? `Not shown yet. ${output.problems.join(" ")} Call it again with that put right.` : told(output) }),
+    },
+    done: ({ steps }) => (steps.at(-1)?.toolResults ?? []).some((r) => { const out = (r as { output?: Partial<DeskAnswer> & { message?: unknown } }).output; return !!out && typeof out === "object" && "question" in out && "message" in out; }),
+  };
+}
+const textOf = (m: TurnMessage): string => m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+
+/** What a call gave back, from the messages a chat keeps: the rows that a `DeskAnswer` was worked out from. */
+export function resultOf(messages: readonly { readonly parts?: readonly unknown[] }[], toolCallId: string): unknown {
+  for (const m of messages) for (const p of (m.parts ?? []) as readonly { readonly toolCallId?: unknown; readonly output?: unknown }[]) if (p.toolCallId === toolCallId) return p.output;
+  return undefined;
+}
+
+/** An answer that is on the page: what it shows now, and the ones it showed before. Both renderers draw this. */
+export interface OpenAnswer {
+  readonly turn: Turn;
+  /** Shows what a part or a step leads to, in its place. */
+  go(to: Part | Step): OpenAnswer;
+  /** The one shown before, if there is one. */
+  readonly back?: OpenAnswer;
+}
+/** The same for as long as it is the same answer, whatever it was changed to since. */
+export const keyOf = (answer: DeskAnswer | Turn): string => JSON.stringify("ask" in answer ? [answer.question, answer.ask, "source" in answer ? answer.source : answer.id] : [answer.question, "message" in answer ? answer.message : answer.problems]);
+
+/** Opens an answer beside the data it came from, so its parts can be taken away and its steps followed with no model. */
+export function openAnswer(answer: DeskAnswer | Turn, data: unknown, options: Omit<TalkOptions, "say" | "tries"> = {}): OpenAnswer | undefined {
+  if (!("message" in answer)) return undefined;
+  if (!answer.ok) {
+    const turn = ("stop" in answer ? answer : { id: answer.message.id, question: answer.question, message: answer.message, ok: false, stop: { stop: "missing", what: "" } }) as Turn;
+    const still: OpenAnswer = { turn, go: () => still };
+    return still;
+  }
+  const sheets = sheetsOf(data, { ...("today" in answer && answer.today ? { today: answer.today } : {}), ...options });
+  let n = 0;
+  const follow = (ask: Ask): Turn => followAsk(`answer-${++n}`, answer.question, ask, sheets);
+  const at = (turn: Turn, back?: OpenAnswer): OpenAnswer => {
+    const open: OpenAnswer = { turn, ...(back ? { back } : {}), go: (to) => at(follow("without" in to ? to.without : to.ask), open) };
+    return open;
+  };
+  const first = at(follow(answer.ask));
+  return "now" in answer && answer.now ? at(follow(answer.now), first) : first;
+}

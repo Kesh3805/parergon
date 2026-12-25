@@ -1,0 +1,130 @@
+/**
+ * A conversation about one result. A model says what each question means, as a small ask; the figures, the words and
+ * the interface are worked out here. Every answer stands on its own, so nothing said once narrows a later one unseen.
+ */
+import type { ReadOptions } from "../compose/read.js";
+import type { JsonValue } from "../protocol/types.js";
+import type { NormalizedMessageInput } from "../stream/message.js";
+import type { Ask, Stop } from "./ask.js";
+import { checkAsk, readAsk, sayProblem, sayStop, sayUnsaid, type AskProblem } from "./check.js";
+import { drawAnswer } from "./draw.js";
+import type { MentionOptions } from "./read.js";
+import { ASK_RULES, askPrompt } from "./rules.js";
+import { run, type Found } from "./run.js";
+import { sheetsOf, type Measures, type Sheet, type Sheets } from "./sheet.js";
+import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
+
+export interface TalkOptions extends MentionOptions, ReadOptions {
+  readonly measures?: Measures;
+  /** Sends words to your model and gives back what it wrote. `rules` is the same for every question, so it can be cached. */
+  readonly say?: (prompt: { readonly rules: string; readonly prompt: string }) => Promise<unknown>;
+  /** How often to give it its mistakes back. Default 1. */
+  readonly tries?: number;
+}
+/** As both renderers take one: `<ParergonMessage message={turn.message} />`, `<prg-message [message]="turn.message" />`. */
+export type TurnMessage = NormalizedMessageInput;
+interface Common {
+  readonly id: string;
+  readonly question: string;
+  readonly message: TurnMessage;
+}
+export type Turn =
+  | (Common & { readonly ok: true; readonly ask: Ask; readonly found: Found; readonly sheet: Sheet; /** What narrows it, each with the ask that leaves it out. */ readonly parts: readonly Part[]; /** Where to go next. Each has an answer. */ readonly next: readonly Step[] })
+  | (Common & { readonly ok: false; readonly stop: Stop | { readonly stop: "not-read"; readonly problems: readonly AskProblem[] } });
+
+export interface Talk {
+  /** A new list after each answer, and the same one until then. */
+  readonly turns: readonly Turn[];
+  /** Questions to open with, for a result nobody has asked about yet. Each has an answer. */
+  readonly openings: readonly Step[];
+  /** Calls back after each answer, and gives back how to stop. For `useSyncExternalStore`, or a signal. */
+  subscribe(listener: () => void): () => void;
+  /** Asks the model what the question means, checks it, and answers. */
+  ask(question: string): Promise<Turn>;
+  /** Answers an ask as it is: a step or a part of an earlier answer, or one you wrote. */
+  follow(text: string, ask: unknown): Turn;
+  /** Says why there is no answer: what is not there, or what can be read in two ways. */
+  stop(question: string, why: Stop): Turn;
+}
+
+const parse = (v: unknown): unknown => {
+  if (typeof v !== "string") return v;
+  const [a, b] = [v.indexOf("{"), v.lastIndexOf("}")];
+  try {
+    return a < 0 ? undefined : JSON.parse(v.slice(a, b + 1));
+  } catch {
+    return undefined;
+  }
+};
+export const stopIn = (v: unknown): Stop | undefined => {
+  const s = v as { stop?: unknown; what?: unknown; about?: unknown; readings?: unknown } | undefined;
+  if (s?.stop === "missing") return { stop: "missing", what: typeof s.what === "string" ? s.what.replace(/\s*\([^)]*\)\s*$/, "").replace(/\.$/, "") : "what was asked" };
+  if (s?.stop === "ambiguous") return { stop: "ambiguous", about: typeof s.about === "string" ? s.about : "The question", readings: Array.isArray(s.readings) ? s.readings.filter((x): x is string => typeof x === "string") : [] };
+  return undefined;
+};
+
+export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"]): Turn {
+  return { id, question, ok: false, stop, message: { id, parts: [{ type: "text", id: "words", text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
+}
+/** An ask that was checked, worked out and drawn. */
+export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet): Turn {
+  const found = run(ask, sheet);
+  if (!found.ok) return heldTurn(id, question, found);
+  const drawn = drawAnswer(ask, sheet, found);
+  return { id, question, ok: true, ask, found, sheet, parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet), message: { id, parts: [{ type: "text", id: "words", text: drawn.text }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
+}
+/** One ask answered on its own, with no conversation round it. */
+export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets): Turn {
+  const read = readAsk(ask, sheets);
+  return read.ok ? turnOf(id, question, read.ask, read.sheet) : heldTurn(id, question, { stop: "not-read", problems: read.problems });
+}
+
+export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
+  const sheets: Sheets = sheetsOf(result, options);
+  let turns: readonly Turn[] = [];
+  const listeners = new Set<() => void>();
+  let openings: readonly Step[] | undefined;
+  const add = (make: (id: string) => Turn): Turn => {
+    const turn = make(`answer-${turns.length + 1}`);
+    turns = [...turns, turn];
+    for (const listener of [...listeners]) listener();
+    return turn;
+  };
+  const held = (question: string, stop: (Turn & { ok: false })["stop"]): Turn => add((id) => heldTurn(id, question, stop));
+  const settle = (question: string, ask: Ask, sheet: Sheet): Turn => add((id) => turnOf(id, question, ask, sheet));
+  return {
+    get turns() {
+      return turns;
+    },
+    get openings() {
+      return (openings ??= firstSteps(sheets));
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    follow: (text, ask) => add((id) => followAsk(id, text, ask, sheets)),
+    stop: held,
+    async ask(question) {
+      if (!options.say) throw new Error("createTalk needs `say` to read a question. Without a model, use `follow`.");
+      const earlier = turns.filter((t): t is Turn & { ok: true } => t.ok).slice(-6);
+      const base = askPrompt(question, sheets, { today: options.today, earlier: earlier.map((t) => ({ question: t.question, ask: t.ask, ...(t.found.items ? { names: t.found.items.map((i) => i.name) } : {}) })) });
+      let prompt = base;
+      let doubted: string | undefined;
+      let problems: readonly AskProblem[] = [];
+      for (let n = 0; n <= (options.tries ?? 1); n++) {
+        const said = parse(await options.say({ rules: ASK_RULES, prompt }));
+        const stop = stopIn(said);
+        if (stop) return held(question, stop);
+        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question) });
+        const meant = checked.ok ? JSON.stringify([checked.ask.where, checked.ask.among?.where]) : "";
+        // With no try left, the narrowing is shown beside the answer, where a person can take it away.
+        if (checked.ok && (!checked.unsaid.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet);
+        if (checked.ok) doubted = meant;
+        problems = checked.ok ? [] : checked.problems;
+        prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${checked.ok ? sayUnsaid(checked.unsaid) : problems.map(sayProblem).join(" ")}\nAnswer again.`;
+      }
+      return held(question, { stop: "not-read", problems });
+    },
+  };
+}

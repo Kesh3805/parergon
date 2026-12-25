@@ -460,6 +460,7 @@ function Foot() {
       <nav aria-label="Elsewhere">
         <a href="docs/">Docs</a>
         <a href="showcase/">Showcase</a>
+        <a href="showcase/ask/">Ask your data</a>
         <a href="studio/">Studio</a>
         <a href={REPO}>GitHub</a>
       </nav>

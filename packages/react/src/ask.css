@@ -1,0 +1,43 @@
+/* An answer that can be changed where it stands. The answer itself is drawn by styles.css, which also has the colours. */
+.prg-ask { min-width: 0; outline: none; }
+.prg-ask-parts,
+.prg-ask-next { display: flex; flex-wrap: wrap; gap: 8px; }
+.prg-ask-parts { margin-block: 0 16px; }
+.prg-ask-next { margin-block-start: 16px; }
+
+.prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--prg-target);
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 160ms var(--prg-ease), color 160ms var(--prg-ease), box-shadow 160ms var(--prg-ease), scale 160ms var(--prg-ease);
+}
+.prg-ask button:is(.prg-ask-part, .prg-ask-step, .prg-ask-back):active { scale: 0.97; }
+.prg-ask button:is(.prg-ask-part, .prg-ask-step, .prg-ask-back):focus-visible { outline: 2px solid var(--prg-focus); outline-offset: 2px; }
+
+/* What narrowed the answer. It is of the answer, so it wears the accent; where one could go does not. */
+.prg-ask .prg-ask-part { padding-inline-end: 12px; background: color-mix(in srgb, var(--prg-accent) 12%, var(--prg-surface)); color: var(--prg-accent); font-weight: 600; }
+.prg-ask .prg-ask-part:hover { background: color-mix(in srgb, var(--prg-accent) 20%, var(--prg-surface)); }
+.prg-ask .prg-ask-step { background: var(--prg-surface); box-shadow: 0 0 0 1px color-mix(in srgb, currentcolor 13%, transparent), 0 1px 2px rgb(0 0 0 / 7%); }
+.prg-ask .prg-ask-step:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--prg-accent) 55%, transparent), 0 6px 14px -8px rgb(0 0 0 / 35%); }
+.prg-ask .prg-ask-back { padding-inline-start: 12px; opacity: 0.78; }
+.prg-ask .prg-ask-back:hover { background: color-mix(in srgb, currentcolor 8%, transparent); opacity: 1; }
+.prg-ask :is(.prg-ask-part, .prg-ask-back) svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .prg-ask .prg-ask-back svg { scale: -1 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) { transition: none; }
+}
+@media (forced-colors: active) {
+  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) { border: 1px solid ButtonText; }
+}

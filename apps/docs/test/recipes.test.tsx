@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { RECIPES } from "../src/recipes";
 import { Chat, Reply } from "../src/recipes/ai-sdk/Chat";
 import { answer as route } from "../src/recipes/ai-sdk/route";
+import { Reply as AskReply } from "../src/recipes/ask-data/Chat";
+import { answer as askRoute } from "../src/recipes/ask-data/route";
 import { Answer as Planned, receive } from "../src/recipes/model-plan/Answer";
 import { answer } from "../src/recipes/model-plan/server";
 import { Room } from "../src/recipes/own-component/Seats";
@@ -28,10 +30,10 @@ describe("tool-result", () => {
   });
 });
 
-describe("ai-sdk", () => {
-  const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
-  const step = (chunks: object[], reason: "tool-calls" | "stop") => ({ stream: simulateReadableStream({ chunks: [...chunks, { type: "finish", finishReason: { unified: reason, raw: undefined }, usage }] as never[] }) });
+const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
+const step = (chunks: object[], reason: "tool-calls" | "stop") => ({ stream: simulateReadableStream({ chunks: [...chunks, { type: "finish", finishReason: { unified: reason, raw: undefined }, usage }] as never[] }) });
 
+describe("ai-sdk", () => {
   it("goes from the model's tool call, through the route, to a figure and a chart", async () => {
     const steps = [
       step([{ type: "tool-call", toolCallId: "c1", toolName: "getRevenue", input: '{"year":2026}' }], "tool-calls"),
@@ -60,6 +62,28 @@ describe("ai-sdk", () => {
   });
 
   it("draws an empty chat", () => expect(renderToString(<Chat />)).toContain("Ask"));
+});
+
+describe("ask-data", () => {
+  it("sends the model the fields and not the rows, and answers from the rows", async () => {
+    const call = (id: string, name: string, input: object) => step([{ type: "tool-call", toolCallId: id, toolName: name, input: JSON.stringify(input) }], "tool-calls");
+    const ask = { over: "/orders/orders", want: "rank", how: "sum", by: "market", order: "desc", where: [{ field: "placed_on", during: { from: "2026-11-01", to: "2026-11-30" } }] };
+    const steps = [call("c1", "list_orders", {}), call("c2", "answer", { ...ask, of: "paid", called: "net sales" }), call("c3", "answer", { ...ask, of: { minus: ["paid", "refund"] }, called: "net sales" })];
+    const model = new MockLanguageModelV4({ doStream: async () => steps.shift()! });
+    const transport = new DefaultChatTransport({ api: "http://app.test/api/chat", fetch: (url, init) => askRoute(new Request(url as string, init as RequestInit), model, "2026-12-01") });
+    const asked: UIMessage = { id: "u1", role: "user", parts: [{ type: "text", text: "Net sales by market last month?" }] };
+    const stream = await transport.sendMessages({ trigger: "submit-message", chatId: "c", messageId: undefined, messages: [asked], abortSignal: undefined });
+    let last: UIMessage | undefined;
+    for await (const message of readUIMessageStream({ stream })) last = message;
+    const html = renderToString(<ParergonProvider><AskReply message={last!} all={[asked, last!]} /></ParergonProvider>);
+    expect(html).toContain("Germany is highest at €510, then Spain at €260");
+    expect(html.match(/class="prg-message prg-ask"/g)).toHaveLength(1); // The refused one is not drawn.
+    // Its first answer went back with the reason, and no prompt had the list of orders in it.
+    const prompts = model.doStreamCalls.map((c) => JSON.stringify(c.prompt));
+    expect(prompts).toHaveLength(3);
+    expect(prompts[2]).toContain('says \\"net\\"');
+    expect(prompts.join()).not.toContain('order\\":1');
+  });
 });
 
 describe("model-plan", () => {

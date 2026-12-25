@@ -57,6 +57,10 @@
       "types": "./dist/stream/index.d.ts",
       "default": "./dist/stream/index.js"
     },
+    "./ask": {
+      "types": "./dist/ask/index.d.ts",
+      "default": "./dist/ask/index.js"
+    },
     "./compose": {
       "types": "./dist/compose/index.d.ts",
       "default": "./dist/compose/index.js"

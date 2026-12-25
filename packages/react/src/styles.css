@@ -1123,7 +1123,8 @@
   font-weight: 500;
   letter-spacing: 0;
 }
-.prg-progress .prg-figure-unit {
+/* Beside small figures half their size could not be read. */
+:is(.prg-progress, .prg-ranking) .prg-figure-unit {
   font-size: 1em;
 }
 .prg-kpi-delta {
@@ -1955,7 +1956,8 @@ svg:has(.prg-bar) .prg-cursor {
   overflow: hidden;
 }
 @container prg (max-width: 359px) {
-  .prg-ranking-name {
+  /* A figure beside its change needs the row to itself. One alone leaves room for the name. */
+  .prg-ranking li:has(.prg-ranking-change) .prg-ranking-name {
     grid-column: 1 / -1;
   }
   .prg-ranking-change {

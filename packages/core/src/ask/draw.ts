@@ -1,0 +1,105 @@
+/**
+ * The interface for an answer: chosen from what was asked and what was found, with fixed rules.
+ *
+ * The figures were worked out by `run` and are handed on as data of their own, so every card is bound to them as it
+ * would be to a tool's result. A renderer needs nothing new: this is a surface like any other.
+ */
+import type { ComponentNode, Surface } from "../protocol/types.js";
+import type { Ask } from "./ask.js";
+import { run, type Found } from "./run.js";
+import { figureLabel, fitted, labelIn, lower, sayAnswer, sayTime, sized, title } from "./say.js";
+import { figure, type Sheet } from "./sheet.js";
+
+export interface Drawn {
+  /** The answer in a sentence or two. */
+  readonly text: string;
+  /** Nothing when the sentence says it all. */
+  readonly surface?: Surface;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+const MOST_BARS = 12;
+const PARTS = 6;
+const FEW_COLUMNS = 6;
+
+export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"): Drawn {
+  const text = sayAnswer(ask, sheet, found);
+  const nodes: Record<string, ComponentNode> = {};
+  const add = (type: string, props: Record<string, unknown>, children?: readonly string[]): string => {
+    const key = `${type.toLowerCase()}${Object.keys(nodes).length}`;
+    nodes[key] = { id: key, type, props: Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)), ...(children ? { children } : {}) };
+    return key;
+  };
+  const by = sheet.columns.find((c) => c.key === ask.by);
+  // "Which is the highest" is answered in the sentence, and shown among the rest: a first place says little on its own.
+  const { top, ...whole } = ask;
+  const beside = ask.want === "rank" && ask.by && top === 1 && !ask.having?.length ? run(whole, sheet) : undefined;
+  const all = (beside?.ok && beside.items && beside.items.length > 1 && beside.items.length <= MOST_BARS ? beside.items : found.items) ?? [];
+  const size = sized(found.unit, ask.want === "change" ? all.flatMap((i) => [i.before, i.after]) : all.length ? all.map((i) => i.value) : [found.value]);
+  const fit = (n: number | null | undefined) => (n === null || n === undefined ? null : fitted(n, size, ask));
+  const unit = size.unit;
+  const name = title(ask, sheet);
+  const label = by?.label ?? "Name";
+  const data: Record<string, unknown> = {};
+  const done = (root: string | undefined): Drawn => ({ text, data, ...(root ? { surface: { id, revision: 0, rootId: root, nodes } } : {}) });
+  const kpi = (what: string) => {
+    data["value"] = fit(found.value);
+    return add("Kpi", { label: what, value: { path: "/value" }, unit });
+  };
+
+  if (ask.want === "rows") {
+    if (!all.length) return done(undefined);
+    const cents = sheet.columns.filter((c) => c.unit?.endsWith("/100"));
+    data["rows"] = all.map((i) => {
+      const row = sheet.rows[sheet.at.indexOf(i.rows[0]!)]!;
+      return cents.length ? { ...row, ...Object.fromEntries(cents.map((c) => [c.key, ((n) => (n === undefined ? null : n / 100))(figure(row[c.key]))])) } : row;
+    });
+    const named = new Set([...(ask.show ?? []), ...(typeof ask.of === "string" ? [ask.of] : []), ...(ask.where ?? []).flatMap((c) => (typeof c.field === "string" ? [c.field] : []))]);
+    const usable = sheet.columns.filter((c) => c.role !== "other" && c.role !== "text");
+    const lead = usable[0];
+    const shown = ask.show?.length ? usable.filter((c) => c === lead || named.has(c.key)) : [...usable].sort((a, b) => Number(b === lead) - Number(a === lead) || Number(named.has(b.key)) - Number(named.has(a.key))).slice(0, FEW_COLUMNS).sort((a, b) => usable.indexOf(a) - usable.indexOf(b));
+    return done(add("Table", { caption: name, rows: { path: "/rows" }, columns: shown.map((c) => ({ key: c.key, label: figureLabel(c.key, sheet), align: c.role === "measure" ? "end" : "start", ...(c.unit?.endsWith("/100") ? (c.unit === "/100" ? {} : { unit: c.unit.slice(0, -4) }) : c.unit ? { unit: c.unit } : c.role === "time" && typeof sheet.rows[0]?.[c.key] === "number" ? { unit: "epoch" } : {}) })) }));
+  }
+
+  if (!ask.by || ask.tally) {
+    if (found.value === null || found.value === undefined) return done(undefined);
+    if (ask.want === "change") {
+      data["value"] = fit(found.after);
+      data["change"] = fit(found.value);
+      return done(add("Kpi", { label: ask.to && "key" in ask.to ? figureLabel(ask.to.key, sheet) : labelIn(ask, sheet), value: { path: "/value" }, unit, delta: { path: "/change" }, deltaLabel: `from ${ask.from && "span" in ask.from ? sayTime(ask.from.span) : lower(figureLabel(ask.from?.key, sheet))}` }));
+    }
+    return done(kpi(name));
+  }
+
+  if (!all.length) return done(undefined);
+  data["items"] = all.map((i) => ({ name: i.name, value: fit(i.value), ...(ask.want === "change" ? { before: fit(i.before), after: fit(i.after) } : {}), ...(ask.want === "share" ? { share: i.share === null || i.share === undefined ? null : Math.round(i.share * 1000) / 10 } : {}) }));
+  const known = all.filter((i) => i.value !== null);
+  const items = { path: "/items" };
+  const table = (columns: readonly Record<string, unknown>[], caption = name) => add("Table", { caption, rows: items, rowKey: "name", columns: [{ key: "name", label }, ...columns.map((c) => ({ align: "end", ...c }))] });
+
+  if (found.mixed) return done(table(ask.want === "change" ? [{ key: "before", label: "Before" }, { key: "after", label: "After" }, { key: "value", label: "Change" }] : [{ key: "value", label: labelIn(ask, sheet) }]));
+  if (ask.want === "change") {
+    const say = (e: NonNullable<Ask["from"]>) => ("key" in e ? figureLabel(e.key, sheet) : sayTime(e.span));
+    const [early, late] = [say(ask.from!), say(ask.to!)];
+    const columns = [{ key: "before", label: early, unit }, { key: "after", label: late, unit }, { key: "value", label: "Change", unit }];
+    // One thing that moved is said in full by its row.
+    if (known.length < 2 || known.length > MOST_BARS) return done(table(columns));
+    const rows = table(columns, `${early} and ${ask.to && "key" in ask.to ? lower(late) : late}`);
+    return done(add("Card", {}, [add("BarChart", { title: name, data: items, x: "name", y: ["value"], labels: ["Change"], unit }), rows]));
+  }
+  if (ask.want === "trend" && known.length >= 3 && known.length === all.length) return done(add("LineChart", { title: name, data: items, x: "name", y: ["value"], labels: [labelIn(ask, sheet)], unit }));
+  // One name and its figure: the sentence has both, and the card holds the figure.
+  if (all.length === 1 && known.length === 1) {
+    data["value"] = fit(all[0]!.value);
+    return done(add("Kpi", { label: `${String(all[0]!.name)}, ${name.replace(/ by .*$/, "").replace(/^./, (c) => c.toLowerCase())}`, value: { path: "/value" }, unit }));
+  }
+  if (ask.want === "share") {
+    // Slices are of a whole that is known, and none of them is less than nothing.
+    if (known.length === all.length && all.length >= 2 && all.length <= PARTS && all.length === found.of && known.every((i) => i.value! > 0)) return done(add("DonutChart", { title: name, data: items, label: "name", value: "value", unit }));
+    return done(table([{ key: "value", label: labelIn(ask, sheet), unit }, { key: "share", label: "Share", unit: "%" }]));
+  }
+  if (known.length >= 2 && all.length <= MOST_BARS && known.length === all.length) {
+    const ordered = ask.order === "desc" && ask.how !== "count" && known.every((i) => i.value! >= 0);
+    return done(ordered ? add("Ranking", { title: name, data: items, label: "name", value: "value", unit }) : add("BarChart", { title: name, data: items, x: "name", y: ["value"], labels: [ask.how === "count" ? "Number" : labelIn(ask, sheet)], unit }));
+  }
+  return done(table([{ key: "value", label: ask.how === "count" ? "Number" : labelIn(ask, sheet), unit }]));
+}

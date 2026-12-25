@@ -300,6 +300,98 @@ importers:
     devDependencies:
       '@analogjs/vite-plugin-angular':
         specifier: 3.2.0
+        version: 3.2.0(@angular/build@22.3.2(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(@angular/compiler@22.3.4)(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@types/node@24.19.5)(less@4.9.1)(ng-packagr@22.3.0(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(oxc-resolver@11.25.0)(tslib@2.9.1)(typescript@6.0.3))(oxc-resolver@11.25.0)(postcss@8.5.35)(tslib@2.9.1)(typescript@6.0.3)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0))))(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(typescript@6.0.3)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0))
+      '@angular/build':
+        specifier: 22.3.2
+        version: 22.3.2(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(@angular/compiler@22.3.4)(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@types/node@24.19.5)(less@4.9.1)(ng-packagr@22.3.0(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(oxc-resolver@11.25.0)(tslib@2.9.1)(typescript@6.0.3))(oxc-resolver@11.25.0)(postcss@8.5.35)(tslib@2.9.1)(typescript@6.0.3)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)))
+      '@angular/common':
+        specifier: 22.3.4
+        version: 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.4
+        version: 22.3.4
+      '@angular/compiler-cli':
+        specifier: 22.3.4
+        version: 22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3)
+      '@angular/core':
+        specifier: 22.3.4
+        version: 22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)
+      '@angular/platform-browser':
+        specifier: 22.3.4
+        version: 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)
+
+  examples/ask:
+    dependencies:
+      '@ai-sdk/google':
+        specifier: 4.0.143
+        version: 4.0.143(zod@4.1.13)
+      '@ai-sdk/react':
+        specifier: 4.0.206
+        version: 4.0.206(react@19.3.1)(zod@4.1.13)
+      '@parergon/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@parergon/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      ai:
+        specifier: 7.1.10
+        version: 7.1.10(zod@4.1.13)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: 4.1.13
+        version: 4.1.13
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)
+
+  examples/ask-angular:
+    dependencies:
+      '@ai-sdk/angular':
+        specifier: 3.0.210
+        version: 3.0.210(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(zod@4.6.6)
+      '@parergon/angular':
+        specifier: link:../../packages/angular/dist
+        version: link:../../packages/angular/dist
+      '@parergon/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      ai:
+        specifier: 7.1.20
+        version: 7.1.20(zod@4.6.6)
+    devDependencies:
+      '@analogjs/vite-plugin-angular':
+        specifier: 3.2.0
         version: 3.2.0(@angular/build@22.3.2(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(@angular/compiler@22.3.4)(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@types/node@24.19.5)(less@4.9.1)(ng-packagr@22.3.0(@angular/compiler-cli@22.3.4(@angular/compiler@22.3.4)(typescript@6.0.3))(oxc-resolver@11.25.0)(tslib@2.9.1)(typescript@6.0.3))(oxc-resolver@11.25.0)(postcss@8.5.35)(tslib@2.9.1)(typescript@6.0.3)(vitest@5.1.2(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2))))(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(typescript@6.0.3)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2))
       '@angular/build':
         specifier: 22.3.2
@@ -743,8 +835,20 @@ packages:
       zod:
         optional: true
 
+  '@ai-sdk/angular@3.0.210':
+    resolution: {integrity: sha512-jqEVMhzPesjgMAUudQ4eJE9pTOe4FJkASayy2AyZooyFF5SEYxIaQvzk/X8ixUha9VDCcVdnmnhUNWH526g23w==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@angular/core': '>=16.0.0'
+
   '@ai-sdk/gateway@4.0.172':
     resolution: {integrity: sha512-vYiZJE92ZOJUB9F5s5sCN8UpWeBKhGIyRO63aq35OmTaPKDdJHof66mOevmddPrlbKjXp7XT2W97itm+0ZhtAw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/gateway@4.0.180':
+    resolution: {integrity: sha512-JPgnzUlyiu9Olu2Fie4eHbJ+8V2azMpWZ++jA5HQzRelQVno3qBfkymlj59DkpF20ObgX3uZ/bW5l7cNOTAsCg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -767,8 +871,18 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/provider-utils@5.0.99':
+    resolution: {integrity: sha512-ipq+05Rc8X9CrtCHGBi/t9HUs6BQpW7rlAKp9ddCuJufNufdcbO7adsywg/FUswF0mzap+sGDrdls1K0PoYMlg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/provider@4.0.42':
     resolution: {integrity: sha512-hfYfaDo18341zYMhsVHZdM6B0RpLxts4Cc45855/PI+LGRVIbebPvpqpsbGtHpMOsL3hMHw8EKDG+wXPinl0vw==}
+    engines: {node: '>=22'}
+
+  '@ai-sdk/provider@4.0.43':
+    resolution: {integrity: sha512-DjOYOdZ3dzi5aexmgNpea2TXVOCFqgnfpMmOovSzo8QOXwVLHI4PiG6Xm6YPL283bcPzJ/lfv1QTtdD0HnzTmg==}
     engines: {node: '>=22'}
 
   '@ai-sdk/react@4.0.206':
@@ -2797,6 +2911,10 @@ packages:
     resolution: {integrity: sha512-fZ1vuZwhE7QKQgMJyyS4gb/cE8nWrQx1GdANKe6IoflYa0LwzC6PvUW2F3tWQkWMgKoEQ31ouZP6ZugBhKVsaA==}
     engines: {node: '>= 22'}
 
+  '@vercel/oidc@6.0.4':
+    resolution: {integrity: sha512-hB5/ECra9GkJ4hVlw4aAglLe5B6HTMBcRAJqGUmWD3SoEuSksrKwjajAmnWguNPxMMioMuXN2H6rFlahV4AcaQ==}
+    engines: {node: '>= 22'}
+
   '@vitejs/plugin-basic-ssl@2.3.0':
     resolution: {integrity: sha512-bdyo8rB3NnQbikdMpHaML9Z1OZPBu6fFOBo+OtxsBlvMJtysWskmBcnbIDhUqgC8tcxNv/a+BcV5U+2nQMm1OQ==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
@@ -2894,6 +3012,12 @@ packages:
 
   ai@7.1.10:
     resolution: {integrity: sha512-jbWgVecrlALlgvVU5gU9tlk4+5uDnXozj8qyLbVgDHbLMrZRQjOFVHFC3Mg+AR8My3mBJ26+bih/xxVEJFVkOg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  ai@7.1.20:
+    resolution: {integrity: sha512-G9WB3ySgM3Bz+0YsHcupuokODZAZucSgMZFXwa7GV8MjxD0njAM6lTabQ7n1K8YMpzTmvNUJtJ1Jgw0T6yIZsg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -4957,12 +5081,27 @@ snapshots:
     optionalDependencies:
       zod: 4.6.6
 
+  '@ai-sdk/angular@3.0.210(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(zod@4.6.6)':
+    dependencies:
+      '@ai-sdk/provider-utils': 5.0.99(zod@4.6.6)
+      '@angular/core': 22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)
+      ai: 7.1.20(zod@4.6.6)
+    transitivePeerDependencies:
+      - zod
+
   '@ai-sdk/gateway@4.0.172(zod@4.1.13)':
     dependencies:
       '@ai-sdk/provider': 4.0.42
       '@ai-sdk/provider-utils': 5.0.94(zod@4.1.13)
       '@vercel/oidc': 6.0.3
       zod: 4.1.13
+
+  '@ai-sdk/gateway@4.0.180(zod@4.6.6)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.99(zod@4.6.6)
+      '@vercel/oidc': 6.0.4
+      zod: 4.6.6
 
   '@ai-sdk/google@4.0.143(zod@4.1.13)':
     dependencies:
@@ -4986,7 +5125,19 @@ snapshots:
       eventsource-parser: 3.1.1
       zod: 4.1.13
 
+  '@ai-sdk/provider-utils@5.0.99(zod@4.6.6)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.43
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.6
+
   '@ai-sdk/provider@4.0.42':
+    dependencies:
+      json-schema: 0.4.0
+
+  '@ai-sdk/provider@4.0.43':
     dependencies:
       json-schema: 0.4.0
 
@@ -6586,6 +6737,11 @@ snapshots:
       '@vercel/cli-config': 0.6.1
       '@vercel/cli-exec': 2.0.2
 
+  '@vercel/oidc@6.0.4':
+    dependencies:
+      '@vercel/cli-config': 0.6.1
+      '@vercel/cli-exec': 2.0.2
+
   '@vitejs/plugin-basic-ssl@2.3.0(vite@8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2))':
     dependencies:
       vite: 8.3.8(@types/node@24.19.5)(esbuild@0.28.2)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)
@@ -6665,6 +6821,13 @@ snapshots:
       '@ai-sdk/provider': 4.0.42
       '@ai-sdk/provider-utils': 5.0.94(zod@4.1.13)
       zod: 4.1.13
+
+  ai@7.1.20(zod@4.6.6):
+    dependencies:
+      '@ai-sdk/gateway': 4.0.180(zod@4.6.6)
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.99(zod@4.6.6)
+      zod: 4.6.6
 
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:

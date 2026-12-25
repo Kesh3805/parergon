@@ -1,0 +1,349 @@
+import { describe, expect, it } from "vitest";
+import { askPrompt, ASK_RULES, checkAsk, createDesk, createTalk, run, sheetsOf, type Found, type Turn } from "../src/ask/index.js";
+import { timeOf } from "../src/ask/time.js";
+import { createRegistry } from "../src/registry/index.js";
+import { standardDefinitions } from "../src/catalog/definitions.js";
+import { DEFAULT_LIMITS } from "../src/protocol/index.js";
+import { normalizeMessage } from "../src/stream/message.js";
+import { validateSurface } from "../src/validate/index.js";
+
+const BILL = { currency: "USD", services: [
+  { service: "Compute", team: "Platform", last_month: 820, this_month: 840 },
+  { service: "Storage", team: "Platform", last_month: 200, this_month: 260 },
+  { service: "Network", team: "Product", last_month: 90, this_month: 60 },
+] };
+const ORDERS = { orders: [
+  { order: 6811, market: "East", paid_cents: 7599, refund_cents: 0, placed_at: "2026-10-03" },
+  { order: 6812, market: "West", paid_cents: 12400, refund_cents: 2400, placed_at: "2026-10-19" },
+  { order: 6813, market: "West", paid_cents: 5000, refund_cents: 5000, placed_at: "2026-11-02" },
+  { order: 6814, market: "East", paid_cents: 20100, refund_cents: 100, placed_at: "2026-11-21" },
+] };
+const get = (data: unknown, ask: Record<string, unknown>) => {
+  const c = checkAsk({ how: "sum", ...ask }, sheetsOf(data));
+  if (!c.ok) throw new Error(JSON.stringify(c.problems));
+  return run(c.ask, c.sheet);
+};
+const found = (data: unknown, ask: Record<string, unknown>): Found => {
+  const r = get(data, ask);
+  if (!r.ok) throw new Error(JSON.stringify(r));
+  return r;
+};
+const pairs = (f: Found) => f.items!.map((i) => [i.name, i.value]);
+const problems = (data: unknown, ask: Record<string, unknown>, question: string, today = "2026-11-30") => {
+  const c = checkAsk(ask, sheetsOf(data), question, { today });
+  return c.ok ? [] : c.problems.map((p) => p.code);
+};
+const said = (t: Turn) => (t.message.parts[0] as { text: string }).text;
+const cards = (t: Turn) => t.message.parts.flatMap((p) => (p.type === "surface" ? Object.values(p.surface.nodes).map((n) => n.type) : []));
+
+describe("what is worked out", () => {
+  it("puts rows together, then keeps some, then orders, then takes the first", () => {
+    expect(pairs(found(ORDERS, { want: "rank", of: "paid_cents", by: "market", order: "desc" }))).toEqual([["East", 27699], ["West", 17400]]);
+    // Over 200 as a sum: no single row of West is.
+    expect(pairs(found(ORDERS, { want: "rank", of: "refund_cents", by: "market", having: [{ on: "value", above: 7000 }] }))).toEqual([["West", 7400]]);
+    expect(found(ORDERS, { want: "value", of: "paid_cents", by: "market", tally: true }).value).toBe(2);
+  });
+
+  it("works a figure out of two, and divides sums and not rates", () => {
+    expect(found(ORDERS, { want: "value", of: { minus: ["paid_cents", "refund_cents"] } }).value).toBe(37599);
+    const data = [{ page: "A", visits: 1000, orders: 10 }, { page: "B", visits: 10, orders: 5 }];
+    // 15 of 1,010, and not the mean of 1% and 50%.
+    expect(found(data, { want: "value", of: { over: ["orders", "visits"] } }).value).toBeCloseTo(15 / 1010, 10);
+  });
+
+  it("compares two columns, and two stretches of time", () => {
+    const sides = found(BILL, { want: "change", by: "service", from: { key: "last_month" }, to: { key: "this_month" }, order: "desc" });
+    expect([sides.before, sides.after, sides.value]).toEqual([1110, 1160, 50]);
+    expect(pairs(sides)).toEqual([["Storage", 60], ["Compute", 20], ["Network", -30]]);
+    const months = found(ORDERS, { want: "change", of: "paid_cents", from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } });
+    expect([months.before, months.after]).toEqual([19999, 25100]);
+  });
+
+  it("does not take what it cannot see for 0", () => {
+    const data = { services: [...BILL.services, { service: "Logs", team: "Product", last_month: null, this_month: 190 }] };
+    const f = found(data, { want: "change", by: "service", from: { key: "last_month" }, to: { key: "this_month" } });
+    expect(f.value).toBeNull();
+    expect(f.unknown).toEqual(["Logs"]);
+    expect(f.items!.find((i) => i.name === "Storage")!.value).toBe(60);
+    expect(found(data, { want: "value", of: "last_month" }).value).toBeNull();
+    // A row that does not say whether it belongs makes the whole unknown too.
+    expect(found(data, { want: "value", how: "count", where: [{ field: "last_month", above: 100 }] }).value).toBeNull();
+    // No rows from September is no figure of 0 for September.
+    expect(get(ORDERS, { want: "change", of: "paid_cents", from: { from: "2026-09-01", to: "2026-09-30" }, to: { from: "2026-10-01", to: "2026-10-31" } })).toMatchObject({ ok: false, stop: "missing" });
+  });
+
+  it("refuses sums that make no sense", () => {
+    const balances = [{ account: "A", date: "2026-10-31", balance: 10 }, { account: "A", date: "2026-11-30", balance: 12 }, { account: "B", date: "2026-11-30", balance: 5 }];
+    expect(get(balances, { want: "value", of: "balance" })).toMatchObject({ ok: false, stop: "no-sum", why: "over-time" });
+    expect(found(balances, { want: "value", of: "balance", where: [{ field: "date", is: ["2026-11-30"] }] }).value).toBe(17);
+    expect(get([{ team: "A", margin_pct: 10 }, { team: "B", margin_pct: 30 }], { want: "value", of: "margin_pct" })).toMatchObject({ ok: false, stop: "no-sum", why: "rate" });
+    const two = [{ invoice: "a", amount: 5, currency: "USD" }, { invoice: "b", amount: 7, currency: "EUR" }];
+    expect(get(two, { want: "value", of: "amount" })).toMatchObject({ ok: false, stop: "no-sum", why: "currencies" });
+    const each = found(two, { want: "rank", of: "amount", by: "currency" });
+    expect([each.value, each.unit, each.mixed]).toEqual([undefined, undefined, true]);
+  });
+
+  it("leaves a total row out of the total", () => {
+    const visits = [{ source: "Organic", visits: 60 }, { source: "Paid", visits: 40 }, { source: "All traffic", visits: 100 }];
+    expect(found(visits, { want: "value", of: "visits" }).value).toBe(100);
+    // "All Saints" is a shop: its figure is not what the others come to.
+    expect(found([{ shop: "All Saints", sales: 7 }, { shop: "Zara", sales: 9 }], { want: "value", of: "sales" }).value).toBe(16);
+  });
+
+  it("holds on to a group of things found before", () => {
+    const ads = ["Q3", "Q4"].flatMap((q, n) => [["A", 9, 1], ["B", 8, 7], ["C", 1, 20]].map(([ad, x, y]) => ({ quarter: `2026-${q}`, ad, spend: n ? y : x })));
+    const f = found(ads, { want: "rank", of: "spend", by: "ad", where: [{ field: "quarter", is: ["2026-Q4"] }], among: { want: "rank", how: "sum", of: "spend", by: "ad", where: [{ field: "quarter", is: ["2026-Q3"] }], order: "desc", top: 2 } });
+    expect(pairs(f)).toEqual([["B", 7], ["A", 1]]);
+  });
+
+  it("gives the same figures whatever order the rows come in", () => {
+    const rows = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, team: `T${i % 7}`, cost: ((i * 7919) % 1000) / 10, day: `2026-0${1 + (i % 6)}-1${i % 9}` }));
+    const mixed = [...rows].sort((a, b) => ((a.id * 37) % 61) - ((b.id * 37) % 61));
+    for (const how of ["sum", "avg", "median", "min", "max", "count"] as const) {
+      const ask = { want: "rank", how, ...(how === "count" ? {} : { of: "cost" }), by: "team", where: [{ field: "day", during: { from: "2026-02-01", to: "2026-05-31" } }] } as const;
+      const sorted = (d: unknown) => new Map(pairs(found(d, ask)).map(([k, v]) => [k, Number((v as number).toPrecision(9))]));
+      expect(sorted(mixed)).toEqual(sorted(rows));
+    }
+  });
+});
+
+describe("whether an ask is this question's", () => {
+  const spend = { over: "/services", want: "value", how: "sum", of: "this_month" };
+  it("finds a name that was said and not used", () => {
+    expect(problems(BILL, spend, "How much did we spend without Storage?")).toEqual(["left-out"]);
+    expect(problems(BILL, { ...spend, where: [{ field: "service", not: ["Storage"] }] }, "How much did we spend without Storage?")).toEqual([]);
+    expect(problems(BILL, { ...spend, where: [{ field: "service", is: ["Storage"] }] }, "How much did we spend without Storage?")).toEqual(["turned"]);
+  });
+  it("finds a figure nobody said", () => {
+    expect(problems(BILL, { ...spend, want: "rank", by: "service", having: [{ on: "value", above: 100 }] }, "Which services are expensive?")).toEqual(["added"]);
+    expect(problems(ORDERS, { over: "/orders", want: "value", how: "count", where: [{ field: "paid_cents", above: 10000 }] }, "How many orders over $100?")).toEqual([]);
+  });
+  it("finds a date that was said and not used", () => {
+    expect(problems(ORDERS, { over: "/orders", want: "value", how: "sum", of: "paid_cents" }, "What did we take in October?")).toEqual(["left-out"]);
+  });
+  it("names the fields and the values there are", () => {
+    expect(problems(BILL, { ...spend, of: "price" }, "")).toEqual(["no-field"]);
+    expect(problems(BILL, { ...spend, where: [{ field: "service", is: ["Lambda"] }] }, "")).toEqual(["no-value"]);
+  });
+  it("lives through anything a model may write", () => {
+    const odd: unknown[] = [null, 1, "x", [], {}, { want: "value" }, { want: "rank", of: {}, by: [] }, { want: "change", of: "this_month", from: "a", to: {} }, { ...spend, where: "x" }, { ...spend, where: [null, 5, { field: "service" }] }, { ...spend, of: { minus: ["this_month"] } }, { ...spend, of: { times: [{ minus: ["this_month", "last_month"] }, "__proto__"] } }, { ...spend, among: 4 }, { ...spend, top: -1 }, { ...spend, by: "constructor" }];
+    for (const x of odd) expect(checkAsk(x, sheetsOf(BILL)).ok, JSON.stringify(x)).toBe(false);
+  });
+});
+
+describe("a conversation", () => {
+  const registry = createRegistry(Object.values(standardDefinitions));
+  const valid = (t: Turn) => {
+    for (const p of t.message.parts) if (p.type === "surface") {
+      const r = validateSurface(p.surface, { registry, limits: DEFAULT_LIMITS, allowStaged: false });
+      expect(r.ok ? [] : r.diagnostics).toEqual([]);
+    }
+  };
+  it("answers one result four ways, by what was asked", () => {
+    const talk = createTalk(BILL);
+    const total = talk.follow("How much?", { want: "value", how: "sum", of: "this_month" });
+    const why = talk.follow("What changed?", { want: "change", how: "sum", by: "service", from: { key: "last_month" }, to: { key: "this_month" } });
+    const share = talk.follow("Split it", { want: "share", how: "sum", of: "this_month", by: "service" });
+    const rows = talk.follow("Show me", { want: "rows" });
+    expect([total, why, share, rows].map(cards)).toEqual([["Kpi"], ["Table", "BarChart", "Card"], ["DonutChart"], ["Table"]]);
+    expect(said(why)).toBe("The total is up $50 (+4.5%), from $1,110 to $1,160. Storage rose the most, by $60 (+30%). Network fell the most, by $30 (−33.3%).");
+    for (const t of talk.turns) valid(t);
+  });
+  it("goes only where there is an answer", () => {
+    const talk = createTalk(ORDERS, { today: "2026-11-30" });
+    const first = talk.follow("November", { want: "value", how: "sum", of: "paid_cents", where: [{ field: "placed_at", during: { from: "2026-11-01", to: "2026-11-30" } }] });
+    if (!first.ok) throw new Error(said(first));
+    expect(first.next.map((n) => n.text)).toContain("Compare with Oct 2026");
+    for (const step of [...first.next, ...first.parts.map((p) => ({ text: p.text, ask: p.without }))]) {
+      const t = talk.follow(step.text, step.ask);
+      expect(t.ok, step.text).toBe(true);
+      valid(t);
+      if (t.ok) for (const more of t.next) valid(talk.follow(more.text, more.ask));
+    }
+  });
+  it("gives a model its mistake back once, then says it could not", async () => {
+    const heard: string[] = [];
+    const replies = ['{"want":"value","how":"sum","of":"cost"}', '```json\n{"want":"value","how":"sum","of":"this_month"}\n```'];
+    const talk = createTalk(BILL, { say: async ({ prompt }) => (heard.push(prompt), replies[heard.length - 1]) });
+    const t = await talk.ask("What do we spend?");
+    expect([t.ok, said(t)]).toEqual([true, "This month: $1,160."]);
+    expect(heard[1]).toContain('There is no field "cost"');
+    const lost = await createTalk(BILL, { say: async () => "I think it is about $1,000" }).ask("What do we spend?");
+    expect(lost).toMatchObject({ ok: false, stop: { stop: "not-read" } });
+    expect(said(lost)).not.toContain("1,000");
+  });
+  it("tells a model about the answers before, and none of their figures", async () => {
+    let last = "";
+    const talk = createTalk(BILL, { say: async ({ prompt }) => ((last = prompt), { want: "rank", how: "sum", of: "this_month", by: "service", order: "desc", top: 2 }) });
+    await talk.ask("The two biggest?");
+    await talk.ask("And the 2 biggest again?");
+    expect(last).toContain('It listed, in order: "Compute", "Storage"');
+    expect(last).not.toContain("1160");
+  });
+  it("says why there is no figure", async () => {
+    const t = await createTalk(BILL, { say: async () => ({ stop: "missing", what: "why costs change" }) }).ask("Why?");
+    expect(said(t)).toBe("The data does not hold why costs change.");
+    valid(t);
+  });
+});
+
+it("does not guess which of 03/04/2026 is the month", () => {
+  expect(timeOf("03/04/2026")).toBeUndefined();
+  expect(timeOf("Q2 2026")).toMatchObject({ from: "2026-04-01", to: "2026-06-30" });
+  expect(timeOf("2026-W01")).toMatchObject({ from: "2025-12-29", to: "2026-01-04" });
+  expect(timeOf("2026-02-30")).toBeUndefined();
+});
+it("shows a model fields and some values, and stays small for a long list", () => {
+  const rows = Array.from({ length: 5000 }, (_, i) => ({ id: `ord_${i}`, region: ["North", "South"][i % 2], amount_usd: i, day: "2026-11-01" }));
+  expect(`${ASK_RULES}${askPrompt("Total by region?", sheetsOf(rows))}`.length).toBeLessThan(6500);
+});
+
+describe("a turn as a message", () => {
+  const talk = createTalk({ tickets: Array.from({ length: 12 }, (_, i) => ({ ticket: i + 1, queue: ["Billing", "Login", "Bugs"][i % 3], hours_to_close: i === 4 ? null : 3 + i * 1.5 })) });
+  const ask = { over: "/tickets", want: "rank", how: "avg", of: "hours_to_close", by: "queue", order: "desc", where: [{ field: "hours_to_close", not: [null] }] };
+
+  it("is one that both renderers take as it is", () => {
+    for (const turn of [talk.follow("By queue", ask), talk.follow("Highest", { ...ask, top: 1 }), talk.follow("Nonsense", {})]) {
+      const read = normalizeMessage(turn.message, { limits: DEFAULT_LIMITS, registry: createRegistry(Object.values(standardDefinitions)) });
+      expect(read.ok && read.message.parts.length).toBe(turn.message.parts.length);
+      expect(read.ok && read.message.refused).toBeUndefined();
+    }
+  });
+
+  it("says hours as hours, and a condition as people would", () => {
+    const turn = talk.follow("By queue", ask);
+    expect(turn.message.parts[0]).toMatchObject({ text: expect.stringMatching(/ is highest at [\d.]+\sh, then /) });
+    expect(turn.ok && turn.parts.map((p) => p.text)).toEqual(["has hours to close"]);
+  });
+
+  it("shows a first place among the rest", () => {
+    const turn = talk.follow("Highest", { ...ask, top: 1 });
+    expect(turn.message.parts[0]).toMatchObject({ text: expect.stringMatching(/^Bugs is highest, at /) });
+    expect((turn.message.data as { items: unknown[] }).items).toHaveLength(3);
+    expect(turn.ok && turn.parts).toHaveLength(1);
+  });
+});
+
+describe("a desk, for a chat with tools", () => {
+  const rows = Array.from({ length: 200 }, (_, i) => ({ order: i + 1, market: ["Germany", "France", "Spain"][i % 3], paid_eur: 10 + (i % 7) }));
+  const begin = (...questions: string[]) => {
+    const desk = createDesk({ questions, today: "2026-11-30" });
+    const told = desk.shows("orders")({ toolCallId: "call-1", output: { orders: rows } }).value;
+    return { desk, told };
+  };
+
+  it("shows the model fields and not rows", () => {
+    const { told } = begin("Sales by market?");
+    expect(told).toContain('List "/orders/orders"');
+    expect(told).toContain("200 rows");
+    expect(told.length).toBeLessThan(900);
+  });
+
+  it("answers from the rows it kept, and says where they are", () => {
+    const { desk } = begin("Sales by market?");
+    const out = desk.tool.execute({ over: "/orders/orders", want: "rank", how: "sum", of: "paid_eur", by: "market", order: "desc" });
+    expect(out).toMatchObject({ ok: true, source: "call-1", ask: { over: "/orders" }, text: expect.stringContaining("Germany is highest") });
+    expect(JSON.parse(JSON.stringify(out))).toEqual(out);
+    expect(desk.done({ steps: [{ toolResults: [{ output: out }] }] })).toBe(true);
+  });
+
+  it("gives the model its mistakes back, and is not done", () => {
+    const { desk } = begin("Sales in Spain?");
+    const out = desk.tool.execute({ over: "/orders/orders", want: "value", how: "sum", of: "paid_eur" });
+    expect(out).toMatchObject({ ok: false, problems: [expect.stringContaining("Spain")] });
+    expect(desk.done({ steps: [{ toolResults: [{ output: out }] }] })).toBe(false);
+    expect(desk.tool.toModelOutput({ output: out }).value).toMatch(/^Not shown yet\./);
+  });
+
+  it("asks for the data first, and tells two results of one tool apart", () => {
+    expect(createDesk({ questions: ["x"] }).tool.execute({ over: "/orders", want: "rows" })).toMatchObject({ problems: [expect.stringContaining("No data")] });
+    const { desk } = begin("How many orders?");
+    expect(desk.shows("orders")({ toolCallId: "call-1", output: { orders: rows } }).value).toContain('"/orders/orders"');
+    expect(desk.shows("orders")({ toolCallId: "call-2", output: { orders: rows.slice(0, 50) } }).value).toContain('"/orders_2/orders"');
+    expect(desk.tool.execute({ over: "/orders_2/orders", want: "value", how: "count" })).toMatchObject({ source: "call-2", text: "50 orders." });
+  });
+
+  it("says what cannot be answered, once", () => {
+    const { desk } = begin("Why did Spain fall?");
+    const out = desk.tool.execute({ stop: "missing", what: "a reason" });
+    expect(out).toMatchObject({ ok: false, text: "The data does not say why." });
+    expect(desk.done({ steps: [{ toolResults: [{ output: out }] }] })).toBe(true);
+  });
+});
+
+it("does not take two ends for one figure", () => {
+  const checked = checkAsk({ over: "/services", want: "rank", how: "sum", of: "this_month", by: "team", from: { key: "last_month" }, to: { key: "this_month" } }, sheetsOf(BILL));
+  expect(checked).toMatchObject({ ok: false, problems: [{ code: "ends" }] });
+});
+
+it("does not call a field as it stands net of something", () => {
+  const data = { orders: [{ market: "Spain", paid: 10, refund: 2 }, { market: "Italy", paid: 20, refund: 0 }] };
+  const ask = { over: "/orders", want: "value", how: "sum", of: "paid", called: "net sales" };
+  expect(checkAsk(ask, sheetsOf(data))).toMatchObject({ ok: false, problems: [{ code: "misnamed", said: "net" }] });
+  expect(checkAsk({ ...ask, of: { minus: ["paid", "refund"] } }, sheetsOf(data)).ok).toBe(true);
+});
+
+describe("a stretch of time that is not over", () => {
+  const days = { orders: Array.from({ length: 336 }, (_, i) => ({ placed_on: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), market: i % 2 ? "Spain" : "Italy", paid: 10 })) };
+  const trend = { over: "/orders", want: "trend", how: "sum", of: "paid", by: "placed_on", grain: "month" };
+  it("goes from one whole month to another, and says what the last one covers", () => {
+    for (const today of [undefined, "2026-12-02"]) {
+      const { message } = createTalk(days, { today }).follow("Sales by month", trend);
+      expect(JSON.stringify(message.parts[0])).toContain("to 300 in Nov 2026. The highest was 310, in Mar 2026. Dec 2026 counts only up to Dec 2, 2026: 20.".replace("The highest was 310, in Mar 2026. ", ""));
+    }
+  });
+  it("says so when two are compared", () => {
+    const span = (from: string, to: string) => ({ from, to });
+    const turn = createTalk(days, { today: "2026-12-02" }).follow("December against November", { over: "/orders", want: "change", how: "sum", of: "paid", from: span("2026-11-01", "2026-11-30"), to: span("2026-12-01", "2026-12-31") });
+    expect(JSON.stringify(turn.message.parts[0])).toContain("Dec 2026 counts only up to Dec 2, 2026.");
+  });
+  it("leaves a list with one row a month alone", () => {
+    const months = { sales: [1, 2, 3, 4].map((m) => ({ month: `2026-0${m}-01`, paid: m * 10 })) };
+    const turn = createTalk(months).follow("Sales", { over: "/sales", want: "trend", how: "sum", of: "paid", by: "month", grain: "month" });
+    expect(JSON.stringify(turn.message.parts[0])).not.toContain("counts only");
+  });
+});
+
+it("compares two months of one market without a list of one", () => {
+  const data = { orders: [["2026-01-05", "Spain", 10], ["2026-02-05", "Spain", 30], ["2026-02-06", "Italy", 5]].map(([placed_on, market, paid]) => ({ placed_on, market, paid })) };
+  const ask = { over: "/orders", want: "change", how: "sum", of: "paid", by: "market", top: 1, where: [{ field: "market", is: ["Spain"] }, { field: "placed_on", during: { from: "2026-01-01", to: "2026-02-28" } }], from: { from: "2026-01-01", to: "2026-01-31" }, to: { from: "2026-02-01", to: "2026-02-28" } };
+  const checked = checkAsk(ask, sheetsOf(data));
+  expect(checked).toMatchObject({ ok: true, ask: { where: [{ field: "market", is: ["Spain"] }] } });
+  expect(checked.ok && checked.ask).not.toHaveProperty("by");
+  expect(checkAsk({ ...ask, where: [{ field: "placed_on", during: { from: "2026-02-01", to: "2026-02-28" } }] }, sheetsOf(data))).toMatchObject({ ok: false, problems: [{ code: "cut" }] });
+});
+
+it("cuts a figure that was divided to what a person reads, and offers no shares of a rate", () => {
+  const data = { currency: "EUR", orders: [{ market: "Italy", paid: 29883.6, refund: 1000 }, { market: "Spain", paid: 30000, refund: 978 }, { market: "France", paid: 700, refund: 1 }] };
+  const turn = createTalk(data).follow("Refund rate by market", { over: "/orders", want: "rank", how: "sum", of: { over: ["refund", "paid"] }, by: "market" });
+  if (!turn.ok) throw new Error();
+  expect(turn.message.data).toMatchObject({ items: [{ value: 0.0335 }, { value: 0.0326 }, { value: 0.00143 }] });
+  expect(turn.next.map((s) => s.text)).not.toContain("As shares of the total");
+});
+
+it("sends a name nobody said back once, and takes it when it is meant", () => {
+  const data = { orders: [{ order: 1, market: "Spain", status: "pending", paid: 10 }, { order: 2, market: "Italy", status: "closed", paid: 20 }] };
+  const desk = createDesk({ questions: ["Paid in Italy?", "And how much is still open?"] });
+  desk.shows("orders")({ toolCallId: "c1", output: data });
+  const ask = (field: string, value: string) => desk.tool.execute({ over: "/orders/orders", want: "value", how: "sum", of: "paid", where: [{ field, is: [value] }] });
+  expect(ask("market", "Spain")).toMatchObject({ ok: false, problems: [expect.stringContaining('Nobody has said "Spain"')] });
+  expect(ask("market", "Italy").ok).toBe(true);
+  expect(ask("status", "pending").ok).toBe(false);
+  expect(ask("status", "pending").ok).toBe(true);
+});
+
+it("shows how far one figure moved in its own unit", () => {
+  const data = { currency: "EUR", bills: [{ service: "Storage", last_month: 200, this_month: 250 }] };
+  const turn = createTalk(data).follow("Change", { over: "/bills", want: "change", how: "sum", of: "this_month", from: { key: "last_month" }, to: { key: "this_month" } });
+  expect(turn.message.data).toMatchObject({ value: 250, change: 50 });
+  expect(JSON.stringify(turn.message.parts)).toContain("from last month");
+});
+
+it("names no winner of a tie, and counts nothing that has one row each", () => {
+  const cities = [{ city: "Lyon", trips: 30 }, { city: "Porto", trips: 30 }, { city: "Ghent", trips: 7 }];
+  const talk = createTalk(cities);
+  expect(talk.openings.map((o) => o.text)).toEqual(["Trips by city", "Trips"]);
+  const say = (t: Turn) => JSON.stringify(t.message.parts[0]);
+  expect(say(talk.follow("", talk.openings[0]!.ask))).toContain("Lyon and Porto are highest, each at 30. All together: 67.");
+  expect(say(createTalk(cities.slice(0, 2)).follow("", talk.openings[0]!.ask))).toContain("Both are the same, at 30.");
+});

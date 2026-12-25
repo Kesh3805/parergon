@@ -127,7 +127,8 @@ It does not call a model, host anything, or check what a model writes in plain s
 | `packages/markdown` (`@parergon/markdown`) | The Markdown parser and sanitizer that both React and Angular use |
 | `packages/trials` | Not for apps. It makes other layouts of one answer, shows that each says the same, and holds [a trial](docs/trials-protocol.md) of which people read best. No one has taken part yet |
 | `apps/docs` | Guides, reference and a page for every component, with examples that run in the page |
-| `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused |
+| `examples/ask`, `examples/ask-angular` | A chat on the AI SDK that answers questions about 4,000 orders with a real model, in React and in Angular. [The guide](https://parergon.ostriumlabs.org/docs/ask/) |
+| `apps/showcase` | An assistant app with its own shell and brand: seven recorded answers, with a total to take apart, cards made for travel and a made-up number to see refused. Its second page [answers questions about data](https://parergon.ostriumlabs.org/showcase/ask/), or about JSON of your own |
 | `apps/studio` | A chat whose recorded answers stream through the engine, plus devtools: step through events, browse the catalog, see where each bound value came from, take part in a layout trial, inject faults, and export a scenario as React, JSONL or a Vitest test |
 
 ## Install

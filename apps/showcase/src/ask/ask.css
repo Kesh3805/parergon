@@ -1,0 +1,73 @@
+/* The page that answers questions about data. The wall, the frame and the question box are the Showcase's own. */
+.ask-main { grid-template-rows: auto minmax(0, 1fr) auto; }
+h1.mark-sub { font: inherit; text-wrap: pretty; }
+.ask-main > .log { grid-row: 2; }
+.ask-main > .ask-foot { grid-row: 3; }
+.ask-bar { min-height: 48px; }
+.ask-bar code { font-size: 13.5px; }
+.reply .prg-message > .prg-text:first-child { max-width: 58ch; font-size: 19px; line-height: 1.45; }
+
+.ask-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.reply .prg-ask-parts { margin-top: -6px; }
+
+:is(.chip, .quiet, .go) {
+  min-height: 36px;
+  padding: 6px 15px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), scale 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+:is(.chip, .quiet, .go):active:enabled { scale: 0.97; }
+
+.chip { background: var(--paper); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 1px 2px rgb(21 24 26 / 7%); color: var(--ink); }
+.chip:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 6px 14px -8px rgb(21 24 26 / 35%); color: var(--accent); }
+
+.quiet { background: none; color: var(--ink-2); }
+.quiet:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+
+.wrote { margin-top: 14px; }
+.wrote { color: var(--ink-2); font-size: 14.5px; }
+.wrote summary { display: flex; align-items: center; gap: 7px; width: fit-content; list-style: none; min-height: 28px; border-radius: 10px; cursor: pointer; }
+.wrote summary::-webkit-details-marker { display: none; }
+.wrote summary::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; border-radius: 1px; rotate: 45deg; transition: rotate 200ms var(--ease), margin 200ms var(--ease); }
+.wrote[open] summary::after { margin-top: 3px; rotate: 225deg; }
+.wrote summary:hover { color: var(--ink); }
+.wrote pre { max-height: 300px; margin: 8px 0 0; padding: 14px 18px; overflow: auto; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font-size: 13px; line-height: 1.55; }
+
+.ask-foot { position: relative; display: grid; gap: 10px; padding-bottom: 12px; }
+.ask-more { width: min(960px, 100% - 80px); margin-inline: auto; }
+.ask-foot .note { width: min(960px, 100% - 80px); min-height: 20px; margin: 0 auto; }
+.ask-foot .composer { padding-bottom: 0; }
+
+.own { display: grid; align-content: center; grid-row: 1 / -1; min-height: 0; overflow-y: auto; padding: 24px 40px; }
+.own .frame { width: min(820px, 100%); margin-inline: auto; }
+.own .ask { margin-bottom: 8px; }
+.own-note { margin: 0 0 18px; color: var(--ink-2); }
+.own textarea { width: 100%; min-height: 260px; padding: 16px 20px; resize: vertical; border: 0; border-radius: 22px; background: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); font: 14px/1.6 ui-monospace, "Cascadia Code", Menlo, monospace; }
+.own textarea::placeholder { color: color-mix(in srgb, var(--ink-2) 85%, transparent); }
+.own textarea[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.own-wrong { min-height: 24px; margin: 8px 0; color: var(--accent); }
+.go { min-height: 44px; padding-inline: 24px; background: var(--fill); color: #fff; font-weight: 600; }
+.go:hover:enabled { background: color-mix(in srgb, var(--fill) 88%, #000); }
+.go:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 960px) {
+  .mark { justify-content: space-between; }
+  .ask-bar { display: none; }
+  .log-inner { padding-top: 14px; }
+  .ask-foot .note { width: calc(100% - 48px); }
+  :is(.wrote, .own-note, .own-wrong, .prg-ask-parts, .prg-ask-next) { margin-inline: 4px; }
+  .reply .prg-ask-parts { margin-top: -2px; }
+  .ask-more { flex-wrap: nowrap; width: 100%; padding: 3px 20px; overflow-x: auto; scrollbar-width: none; }
+  .ask-more .chip { flex: none; }
+  .own { align-content: start; padding: 14px 12px 24px; }
+}
+@media (pointer: coarse) {
+  :is(.chip, .quiet) { min-height: 44px; }
+}
+@media (min-width: 961px) and (max-width: 1240px) {
+  :is(.ask-more, .ask-foot .note) { width: calc(100% - 56px); }
+}

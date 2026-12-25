@@ -13,7 +13,7 @@
     "test": "pnpm -r run test",
     "size": "pnpm -r run size",
     "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm smoke && pnpm angular && pnpm size",
-    "angular": "pnpm --filter @parergon/example-angular run check",
+    "angular": "pnpm --filter @parergon/example-angular --filter parergon-example-ask-angular run check",
     "consumer": "node scripts/consumer.mjs",
     "consumer:next": "node scripts/consumer-next.mjs",
     "angular:look": "pnpm --filter @parergon/example-angular exec vite build --config look/vite.config.ts && node examples/angular/look/compare.mjs",

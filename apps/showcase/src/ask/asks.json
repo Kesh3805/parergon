@@ -1,0 +1,239 @@
+{
+ "model": "Claude Haiku",
+ "asks": {
+  "bill": {
+   "What changed since last month?": {
+    "over": "/services",
+    "want": "change",
+    "how": "sum",
+    "of": "last_month",
+    "called": "change since last month",
+    "by": "service",
+    "from": {
+     "key": "last_month"
+    },
+    "to": {
+     "key": "this_month"
+    },
+    "order": "desc"
+   },
+   "Leave out Storage": {
+    "over": "/services",
+    "want": "change",
+    "how": "sum",
+    "of": "last_month",
+    "called": "change since last month",
+    "by": "service",
+    "where": [
+     {
+      "field": "service",
+      "not": [
+       "Storage"
+      ]
+     }
+    ],
+    "from": {
+     "key": "last_month"
+    },
+    "to": {
+     "key": "this_month"
+    },
+    "order": "desc"
+   },
+   "Which team spends the most now?": {
+    "over": "/services",
+    "want": "rank",
+    "how": "sum",
+    "of": "this_month",
+    "called": "spend this month",
+    "by": "team",
+    "order": "desc",
+    "top": 1
+   },
+   "How is this month split between services?": {
+    "over": "/services",
+    "want": "share",
+    "how": "sum",
+    "of": "this_month",
+    "called": "share of this month's spend",
+    "by": "service"
+   },
+   "Why did Storage go up?": {
+    "stop": "missing",
+    "what": "the cause of the change in Storage spend (the data has no reason or cause field)"
+   }
+  },
+  "orders": {
+   "How did net sales go over the months?": {
+    "over": "/orders",
+    "want": "trend",
+    "how": "sum",
+    "of": {
+     "minus": [
+      "paid_cents",
+      "refund_cents"
+     ]
+    },
+    "called": "net sales",
+    "by": "placed_at",
+    "grain": "month"
+   },
+   "Net sales by market in October": {
+    "over": "/orders",
+    "want": "rank",
+    "how": "sum",
+    "of": {
+     "minus": [
+      "paid_cents",
+      "refund_cents"
+     ]
+    },
+    "called": "net sales",
+    "by": "market",
+    "where": [
+     {
+      "field": "placed_at",
+      "during": {
+       "from": "2026-10-01",
+       "to": "2026-10-31"
+      }
+     }
+    ],
+    "order": "desc"
+   },
+   "And compared with September?": {
+    "over": "/orders",
+    "want": "change",
+    "how": "sum",
+    "of": {
+     "minus": [
+      "paid_cents",
+      "refund_cents"
+     ]
+    },
+    "called": "net sales",
+    "by": "market",
+    "from": {
+     "span": {
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     },
+     "said": "2026-09-01 to 2026-09-30"
+    },
+    "to": {
+     "span": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+     },
+     "said": "2026-10-01 to 2026-10-31"
+    },
+    "order": "desc"
+   },
+   "How many orders were fully refunded?": {
+    "over": "/orders",
+    "want": "value",
+    "how": "count",
+    "called": "fully refunded orders",
+    "where": [
+     {
+      "field": "refund_cents",
+      "than": {
+       "field": "paid_cents",
+       "is": "same"
+      }
+     }
+    ]
+   },
+   "Who is our best market?": {
+    "stop": "ambiguous",
+    "about": "best market",
+    "readings": [
+     "the market with the most net sales",
+     "the market whose net sales grew the most"
+    ]
+   }
+  },
+  "support": {
+   "How long does a ticket take to close, by queue?": {
+    "over": "/tickets",
+    "want": "rank",
+    "how": "avg",
+    "of": "hours_to_close",
+    "called": "time to close",
+    "by": "queue",
+    "where": [
+     {
+      "field": "hours_to_close",
+      "not": [
+       null
+      ]
+     }
+    ],
+    "order": "desc"
+   },
+   "Only the urgent ones": {
+    "over": "/tickets",
+    "want": "rank",
+    "how": "avg",
+    "of": "hours_to_close",
+    "called": "time to close",
+    "by": "queue",
+    "where": [
+     {
+      "field": "hours_to_close",
+      "not": [
+       null
+      ]
+     },
+     {
+      "field": "priority",
+      "is": [
+       "Urgent"
+      ]
+     }
+    ],
+    "order": "desc"
+   },
+   "How many are still open?": {
+    "over": "/tickets",
+    "want": "value",
+    "how": "count",
+    "called": "open tickets",
+    "where": [
+     {
+      "field": "hours_to_close",
+      "is": [
+       null
+      ]
+     }
+    ]
+   },
+   "Which agents closed more than 15 tickets?": {
+    "over": "/tickets",
+    "want": "rank",
+    "how": "count",
+    "called": "tickets closed",
+    "by": "agent",
+    "where": [
+     {
+      "field": "hours_to_close",
+      "not": [
+       null
+      ]
+     }
+    ],
+    "having": [
+     {
+      "on": "count",
+      "above": 15
+     }
+    ],
+    "order": "desc"
+   },
+   "How many tickets will we get in December?": {
+    "stop": "missing",
+    "what": "a forecast of December ticket volume (the data has only past tickets, no forecast)"
+   }
+  }
+ }
+}

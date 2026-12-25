@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Ask a question about JSON and get the figure, the words and the right chart. A model reads the question. Every figure is worked out from the data. Try it on your own JSON." />
+    <meta property="og:title" content="Parergon: from a question to an interface" />
+    <meta property="og:description" content="The model says what is wanted. The figures, the words and the interface are worked out from your data." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://parergon.ostriumlabs.org/og.png" />
+    <meta property="og:image:alt" content="Turn AI responses into interfaces. A sales question answered with a total and a line chart." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237c1023'/%3E%3Cpath fill='%23fff' d='M6.99 11.19C10.64 10.46 13.98 6 21.28 6C24.97 6 27.2 7.98 27.2 11.24C27.2 16.13 22.57 19.56 16.82 19.65C14.67 19.68 13.38 19.9 13.04 21.28C12.4 24.11 10.89 26 8.23 26C6.17 26 4.8 24.8 4.8 22.91C4.8 18.45 9.35 16.82 14.58 14.09C15 13.87 15.32 14.15 15.15 14.52L14.78 15.29C14.4 16.09 14.71 16.59 15.53 16.78C16.56 17.02 17.67 17.13 18.79 17.12C21.11 17.08 22.39 16.13 22.39 14.58C22.39 12.61 20.33 11.49 17.5 12.01C13.98 12.65 11.49 14.93 7.8 16C7.25 16.16 6.99 15.91 7.03 15.4C7.11 14.33 6.99 13.25 6.71 12.1C6.59 11.58 6.65 11.26 6.99 11.19Z'/%3E%3C/svg%3E" />
+    <title>Ask your data: from a question to an interface, by Parergon</title>
+    <script>
+      try {
+        const t = localStorage.getItem("parergon.theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/ask/main.tsx"></script>
+  </body>
+</html>

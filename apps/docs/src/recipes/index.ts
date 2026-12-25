@@ -34,6 +34,15 @@ export const RECIPES: readonly Recipe[] = [
     testedWith: { ai: "7.1.10", "@ai-sdk/react": "4.0.206", zod: "4.1.13" },
   },
   {
+    id: "ask-data",
+    version: "1.0.0",
+    title: "Questions about data, answered from its rows",
+    use: "People ask your chat about data that is too large or too important for a model to work out itself.",
+    files: ["route.ts", "Chat.tsx"],
+    steps: ["Serve `answer(request, model)` at `/api/chat`, with the model of your provider.", "Put `toModelOutput: desk.shows(name)` on each tool whose rows may be asked about. The model then sees its fields and not its rows, and the rows still go to the page.", "Render `Chat`."],
+    testedWith: { ai: "7.1.10", "@ai-sdk/react": "4.0.206", zod: "4.1.13" },
+  },
+  {
     id: "model-plan",
     version: "1.0.0",
     title: "Let a model choose the components",

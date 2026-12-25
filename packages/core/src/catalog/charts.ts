@@ -176,7 +176,7 @@ function summarize(kind: string, rows: Row[], x: string, y: readonly string[], u
 
 function shortDates(values: readonly unknown[]): (value: unknown) => string {
   const years = new Set(values.map((v) => String(v).slice(0, 4)));
-  return (value) => formatDate(value, years.size > 1) ?? formatLabel(value);
+  return (value) => formatDate(value, years.size > 1) ?? formatPoint(value);
 }
 
 const readAt = (p: XYProps, row: Row) => `${typeof row[p.x] === "number" && p.xLabel ? `${p.xLabel} ` : ""}${formatPoint(row[p.x])}`;

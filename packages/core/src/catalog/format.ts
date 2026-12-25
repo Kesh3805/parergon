@@ -102,8 +102,8 @@ export function formatCell(value: unknown, unit?: string, depth = 0): string {
  * Identifiers are never digit-grouped, so 2024 stays "2024" and not "2,024".
  */
 export const formatLabel = (value: unknown): string => (typeof value === "number" ? String(value) : formatCell(value));
-/** A place on a time axis, where a month on its own is a month. */
-export const formatPoint = (value: unknown): string => formatDate(value) ?? formatLabel(value);
+/** A place on a time axis, where a month on its own is a month, and "2026-Q1" the first quarter of 2026. */
+export const formatPoint = (value: unknown): string => formatDate(value) ?? (typeof value === "string" && /^\d{4}-?Q[1-4]$/.test(value) ? `${value.slice(-2)} ${value.slice(0, 4)}` : undefined) ?? formatLabel(value);
 export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 /** A number that is a name, such as an id: never grouped by thousands, and never drawn as an amount. */
 export const isNameField = (key: string): boolean => /((^|[._-])i?id|[a-z0-9]I[dD])$/.test(key) || /(number|code|zip|phone|sku|founded|_account)$/i.test(key) || isYearField(key);
