@@ -35,7 +35,7 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "ask-data",
-    version: "1.0.0",
+    version: "1.1.0",
     title: "Questions about data, answered from its rows",
     use: "People ask your chat about data that is too large or too important for a model to work out itself.",
     files: ["route.ts", "Chat.tsx"],

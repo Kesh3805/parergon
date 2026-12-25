@@ -51,7 +51,7 @@ export type AskProblem =
   | { readonly code: "now"; readonly said: string }
   /** The question has a word with more than one meaning, and only the person can say which. */
   | { readonly code: "choose"; readonly said: string; readonly readings: readonly string[] };
-export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[]; /** The same for the person, for when it is answered all the same. */ readonly notes: readonly string[]; /** A doubt that makes it the answer to another question. When the model stands by it, the person says whether that will do. */ readonly unused?: readonly [Stop, readonly Step[]] } | { readonly ok: false; readonly problems: readonly AskProblem[]; /** For a word with more than one meaning: an ask for each. */ readonly next?: readonly Step[] };
+export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[]; /** The same for the person, for when it is answered all the same. */ readonly notes: readonly string[]; /** A doubt that makes it the answer to another question. When the model stands by it, the person says whether that will do. */ readonly unused?: readonly [Stop, readonly Step[]] } | { readonly ok: false; readonly problems: readonly AskProblem[]; /** Unlike the question besides, and worth asking once before the person is asked anything. */ readonly doubts?: readonly string[]; /** For a word with more than one meaning: an ask for each. */ readonly next?: readonly Step[] };
 
 const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "rows"];
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
@@ -118,6 +118,8 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   const { bare, choose, doubts, picked } = defined(read.ask, read.sheet, question, options, problems);
   faithful(read.ask, read.sheet, bare, options, problems);
   if (problems.length) return { ok: false, problems };
+  // "Leave out the app" of a ranking is a ranking still.
+  const turnedInto: Doubt[] = isEdit(value) && options.last && options.last.want !== "rows" && read.ask.want === "rows" && !/\b(list|rows?|records?|entries|each|every|individual|show|see|which|details?|items?|them|those|ones)\b/i.test(question) && !stems(question).some((w) => read.sheet.nouns.includes(w)) ? [{ ask: `The answer on the page is not a list of rows, and this makes it one. Write only what the question changes, without "want". If they ask to see the rows, send exactly the same again.` }] : [];
   if (choose) {
     const next = choose.readings.flatMap((r): Step[] => {
       const one = as(r, choose.readings);
@@ -126,14 +128,16 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
     });
     const both = next.length === 2 ? besideOf(next[0]!.ask, next[1]!.reading!, read.sheet.terms!) : undefined;
     if (both) next.push({ text: "Show both", ask: { ...next[0]!.ask, beside: both } });
-    return { ok: false, problems: [{ code: "choose", said: choose.said, readings: choose.readings }], next };
+    // The buttons carry the rest of the ask, so the wrong November would be in each of them.
+    const besides = [...turnedInto, ...doubtsOf(read.ask, read.sheet, bare, options)].filter((d) => !d.unused).map((d) => d.ask);
+    return { ok: false, problems: [{ code: "choose", said: choose.said, readings: choose.readings }], next, ...(besides.length ? { doubts: besides } : {}) };
   }
   if (picked) {
     // A model that writes the other meaning is not asked again: this was the person's to say, and they have.
     const one = as(picked.reading, picked.readings);
     return one.ok ? checkAsk(one.ask, sheets, question, options) : one;
   }
-  const all = [...doubts, ...doubtsOf(read.ask, read.sheet, bare, options)];
+  const all = [...doubts, ...turnedInto, ...doubtsOf(read.ask, read.sheet, bare, options)];
   const unused = all.find((d) => d.unused)?.unused;
   // A count of everything goes by its own name, and not by that of what was asked for.
   const { called: _, ...every } = read.ask;
@@ -409,6 +413,10 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
     if (other && !asked.includes(month)) doubts.push({ ask: `"${word}" with no year is the last one there was, ${month}, and this asks for ${other}. Put that right, unless another year was meant. ${again}` });
   }
 
+  // "Total sales" is one figure, and a first place among several is another question.
+  const first = sheet.columns.find((c) => c.key === ask.by);
+  if (first && ask.top === 1 && (ask.want === "rank" || ask.want === "value") && /\b(total|overall|altogether|in all)\b/i.test(question) && !/\b(which|who|whose|where|when|what|most|least|top|best|worst|biggest|largest|highest|lowest|smallest|fewest|first|leading|main|by|per|each)\b/i.test(question) && !first.stems.some((w) => stems(question).includes(w))) doubts.push({ ask: `The question asks for a total, and this finds the first ${JSON.stringify(ask.by)}. For one figure, leave out "by", "order" and "top". ${again}` });
+
   // "Never bought B" is about all the rows of a customer. A condition sees one row at a time.
   const whole = /\b(never|always|none of|not once|(?:where|whose|that|who|which|have|has|had) (?:every|all|only)|every (?:single )?\p{L}+ (?:has|have|had|is|are|was|were|met|passed|failed|exceeded|beat|did)|at least one)\b/iu.exec(question)?.[1];
   if (whole && conditions.length) doubts.push({ ask: `The question says "${whole}". "where" looks at one row at a time: it finds customers with a row that is not B, and not customers with no row that is B. If that is not what was asked, and nothing else here can say it, answer {"stop":"missing","what":...}. ${again}`, note: `This looks at one row at a time, and \u201c${whole}\u201d may ask for more than that.` });
@@ -444,6 +452,12 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const each = ask.how === "avg" && !ask.by ? /\b(?:average|mean|typical)\b.*?\b(?:per|for each|for every) (\p{L}+(?: \p{L}+)?)/iu.exec(question)?.[1] : undefined;
   const whose = each && sheet.columns.find((c) => c.role === "name" && !c.more && c.stems.length > 0 && c.stems.some((w) => stems(each).includes(w)) && new Set(sheet.rows.map((r) => r[c.key])).size < sheet.rows.length);
   if (whose) doubts.push({ ask: `This is the average of single rows, and one ${JSON.stringify(whose.key)} has several. For what one of them has on average, write "how": "sum", "by": ${JSON.stringify(whose.key)}, "tally": "average". ${again}` });
+  // "The average order per market" is of orders, and "average sales per market" of markets.
+  const mean = /\b(average|avg|mean|typical)\s+(\p{L}+)/iu.exec(question);
+  if (mean && ask.tally === "average" && ask.how !== "count" && stems(mean[2]!).some((w) => sheet.nouns.includes(w))) doubts.push({ ask: `The question says "${mean[0]}", and this is the average of whole ${JSON.stringify(ask.by)}s. For the average of the rows, write "how": "avg" without "tally", and "want": "rank" with "by" for one figure each. ${again}` });
+  // "How far above average" and a field that is an average already are not asked for as one.
+  const averaged = ask.how === "avg" || ask.how === "median" || ask.tally === "average" || (typeof ask.of === "object" && "over" in ask.of) || ask.want === "rows" || ask.how === "count" || !!ask.having?.length || !!ask.among || fields.some((f) => /average|avg|mean|median|typical|rate|per/i.test(sheet.columns.find((c) => c.key === f)?.label ?? ""));
+  if (mean && !averaged && !/\b(above|below|than|over|under|versus|vs)\b[^?]*\b(average|avg|mean|typical)\b/i.test(question)) doubts.push({ ask: `The question asks for an average, and this adds up. For the average of the rows, write "how": "avg".${ask.by ? ` For what one ${JSON.stringify(ask.grain ?? ask.by)} has on average, write "want": "value" and "tally": "average".` : ""} ${again}`, note: `\u201c${mean[1]}\u201d in the question changed nothing.` });
   if (went && ways.length === 1 && ways[0] === (went === "up" ? -1 : 1)) doubts.push({ ask: `The question asks what went ${went}, and this keeps what went ${went === "up" ? "down" : "up"}. ${again}` });
 
   // "Over ten minutes" of a field in seconds is 600.

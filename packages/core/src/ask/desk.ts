@@ -39,6 +39,9 @@ interface Shown {
 }
 type Told = { readonly type: "text"; readonly value: string };
 
+type Run = { readonly steps: readonly { readonly toolResults: readonly unknown[] }[] };
+const outputOf = (r: unknown) => { const out = (r as { output?: Partial<DeskAnswer> }).output; return out && typeof out === "object" && "question" in out ? out : undefined; };
+
 export interface Desk<Answer = DeskAnswer> {
   /** What the tables hold, for the model's instructions. Empty without tables. */
   readonly about: string;
@@ -52,7 +55,9 @@ export interface Desk<Answer = DeskAnswer> {
     readonly toModelOutput: (call: { readonly output: DeskAnswer }) => Told;
   };
   /** Whether a step ended in an answer, so nothing is left to say: `stopWhen: [desk.done, isStepCount(6)]`. */
-  readonly done: (run: { readonly steps: readonly { readonly toolResults: readonly unknown[] }[] }) => boolean;
+  readonly done: (run: Run) => boolean;
+  /** An ask that was sent back has to be put right, and not met with silence: `prepareStep: desk.again`. */
+  readonly again: (run: Run) => { readonly toolChoice?: "required" };
 }
 
 const limits = { above: { type: "number" }, below: { type: "number" }, atLeast: { type: "number" }, atMost: { type: "number" } } as const;
@@ -140,6 +145,11 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
       return { ok: false, question, message: turn.message, text: textOf(turn.message), source: at.id, next, ...(at.source ? { held: true as const } : {}), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) };
     };
     const choice = checked.ok ? undefined : choiceOf(checked);
+    const asked = choice && JSON.stringify(choice[1]);
+    if (asked && !checked.ok && checked.doubts && !doubted.has(asked) && [...doubted].filter((d) => d !== "go on").length < MOST_DOUBTS) {
+      doubted.add(asked);
+      return { ok: false, question, problems: checked.doubts };
+    }
     if (choice) return at.source ? at.source.weigh(choice[1]).then((more) => leave(choice, more)) : leave(choice, weigh(choice[1], at.sheets));
     if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
     const meant = JSON.stringify(checked.ask);
@@ -188,7 +198,8 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
       execute: answer,
       toModelOutput: ({ output }) => ({ type: "text", value: "problems" in output ? `Not shown yet. ${output.problems.join(" ")} Call it again with that put right.` : told(output) }),
     },
-    done: ({ steps }) => (steps.at(-1)?.toolResults ?? []).some((r) => { const out = (r as { output?: Partial<DeskAnswer> & { message?: unknown } }).output; return !!out && typeof out === "object" && "question" in out && "message" in out; }),
+    done: ({ steps }) => (steps.at(-1)?.toolResults ?? []).some((r) => { const out = outputOf(r); return !!out && "message" in out; }),
+    again: ({ steps }) => { const results = steps.at(-1)?.toolResults ?? []; return results.some((r) => { const out = outputOf(r); return !!out && "problems" in out; }) ? { toolChoice: "required" } : {}; },
   };
 }
 const textOf = (m: TurnMessage): string => m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");

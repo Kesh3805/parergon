@@ -31,7 +31,7 @@ type Part = UIMessage["parts"][number];
           </article>
         }
       }
-      <p class="wait" role="status">{{ busy() ? "Working it out" : "" }}</p>
+      <p class="wait" role="status">{{ busy() ? "Working it out" : silent() ? "No answer came of that. Try asking it another way." : "" }}</p>
       @if (chat.error; as error) {
         <p role="alert">{{ error.message }}</p>
       }
@@ -48,6 +48,11 @@ class App {
   busy = () => this.chat.status === "submitted" || this.chat.status === "streaming";
   words = (m: UIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
   answerIn = (p: Part) => (p.type === "tool-answer" && "output" in p && p.state === "output-available" ? (p.output as DeskAnswer) : undefined);
+  /** A reply with nothing to see: an ask that was sent back, and nothing after it. */
+  silent = () => {
+    const m = this.chat.messages.at(-1);
+    return !this.chat.error && m?.role === "assistant" && !m.parts.some((p) => (p.type === "text" ? p.text.trim() : "message" in (this.answerIn(p) ?? {})));
+  };
   rows = (a: DeskAnswer) => ("source" in a ? resultOf(this.chat.messages, a.source) : undefined);
 
   /** The next question is about what is on the page, so the message keeps what an answer was changed to. */

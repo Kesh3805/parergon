@@ -637,5 +637,8 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 - **A model that stops at a defined word is sent back once**, because the reader can press what it means.
 - **A month with no year is the last one there was.** Where the data has two, the other is questioned.
 - **A unit is not passed to a nested field from one that has exactly that name.**
+- **A model that is sent back may not fall silent.** `prepareStep: desk.again` asks for a tool call after an ask that was not taken, and a page says when nothing came. Before, the reader waited for an answer that had ended.
+- **What is wrong besides is put right before a choice.** The buttons carry the rest of the ask, so a wrong month would have been in each.
+- **Whose average it is** is questioned: "the average order per market" is of orders, and not of markets. An "average" that nothing in the ask stands for is told.
 
 **What this does not show.** The questions are read now, so a better score on them would prove nothing and is not given. Whether these changes help needs questions that are new.

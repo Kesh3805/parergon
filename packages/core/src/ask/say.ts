@@ -114,7 +114,7 @@ export function title(ask: Ask, sheet: Sheet): string {
   const label = labelIn(ask, sheet);
   const rows = rowsIn(ask, sheet);
   const over = typeof ask.of === "object" && "over" in ask.of;
-  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : `${HOW[ask.how]} ${lower(label)}`;
+  const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : ask.how === "avg" && /^(average|mean) /i.test(label) ? label : `${HOW[ask.how]} ${lower(label)}`;
   const said = (e: End) => ("key" in e ? lower(sayEnd(e, sheet)) : sayEnd(e, sheet));
   const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
   const each = ask.tally ? undefined : (ask.grain ?? (by && lower(by.label)));

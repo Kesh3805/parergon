@@ -31,6 +31,7 @@ export async function answer(request: Request, model: LanguageModel, today = new
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: [desk.done, isStepCount(6)],
+    prepareStep: desk.again,
   });
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
 }

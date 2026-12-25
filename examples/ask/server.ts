@@ -27,7 +27,7 @@ const INSTRUCTIONS = "You help the people who run a small outdoor shop. For a qu
 async function answerFromTable(messages: UIMessage[]) {
   const desk = createDesk({ questions: questionsIn(messages), today: "2026-12-01", tables: [await openOrders()] });
   const tools = { answer: tool({ ...desk.tool, inputSchema: jsonSchema(desk.tool.inputSchema) }) };
-  const result = streamText({ model, instructions: `${INSTRUCTIONS}\n\n${desk.about}`, messages: await convertToModelMessages(messages, { tools }), tools, stopWhen: [desk.done, isStepCount(6)] });
+  const result = streamText({ model, instructions: `${INSTRUCTIONS}\n\n${desk.about}`, messages: await convertToModelMessages(messages, { tools }), tools, stopWhen: [desk.done, isStepCount(6)], prepareStep: desk.again });
   return { steps: result.steps, stream: toUIMessageStream({ stream: result.stream, onError }) };
 }
 
@@ -44,6 +44,7 @@ async function answer(messages: UIMessage[]) {
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: [desk.done, isStepCount(6)],
+    prepareStep: desk.again,
   });
   return { steps: result.steps, stream: toUIMessageStream({ stream: result.stream, onError }) };
 }

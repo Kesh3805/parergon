@@ -11,6 +11,9 @@ import "./page.css";
 type Part = UIMessage["parts"][number];
 const answerIn = (p: Part) => (p.type === "tool-answer" && "output" in p && p.state === "output-available" ? (p.output as DeskAnswer) : undefined);
 
+/** Whether a reply has anything to see. An ask that was sent back has not. */
+const says = (m: UIMessage) => m.parts.some((p) => (p.type === "text" ? p.text.trim() : "message" in (answerIn(p) ?? {})));
+
 /** For answers worked out in the database: a press goes to the server, which checks it and asks the table. */
 const load: LoadAnswer = async (question, ask) => {
   const response = await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) });
@@ -21,6 +24,7 @@ const load: LoadAnswer = async (question, ask) => {
 function Chat() {
   const { messages, setMessages, sendMessage, status, error } = useChat();
   const [text, setText] = useState("");
+  const last = messages.at(-1);
   const busy = status === "submitted" || status === "streaming";
   // The next question is about what is on the page, so the message keeps what an answer was changed to.
   const keep = (id: string, ask: Ask) =>
@@ -41,7 +45,7 @@ function Chat() {
           </article>
         ),
       )}
-      <p className="wait" role="status">{busy ? "Working it out" : ""}</p>
+      <p className="wait" role="status">{busy ? "Working it out" : !error && last?.role === "assistant" && !says(last) ? "No answer came of that. Try asking it another way." : ""}</p>
       {error ? <p role="alert">{error.message}</p> : null}
       <form
         onSubmit={(event) => {

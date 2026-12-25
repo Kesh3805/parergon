@@ -154,10 +154,11 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
         // With no try left, the narrowing is shown beside the answer, where a person can take it away.
         if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return checked.unused ? held(question, ...checked.unused) : settle(question, checked.ask, checked.sheet, checked.notes);
         const choice = checked.ok ? undefined : choiceOf(checked);
-        if (choice) return held(question, ...choice);
-        if (checked.ok) doubted = meant;
+        const besides = !checked.ok && choice && n < (options.tries ?? 1) && doubted !== JSON.stringify(choice[1]) ? checked.doubts : undefined;
+        if (choice && !besides) return held(question, ...choice);
+        doubted = checked.ok ? meant : choice && JSON.stringify(choice[1]);
         problems = checked.ok ? [] : checked.problems;
-        prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${checked.ok ? checked.doubts.join(" ") : problems.map(sayProblem).join(" ")}\nAnswer again.`;
+        prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${besides ? besides.join(" ") : checked.ok ? checked.doubts.join(" ") : problems.map(sayProblem).join(" ")}\nAnswer again.`;
       }
       return held(question, { stop: "not-read", problems });
     },

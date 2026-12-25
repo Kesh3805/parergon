@@ -1,6 +1,6 @@
 /** What a reader was told that was not so: found by a review of the two meanings and of the average, on 26 December 2026. */
 import { describe, expect, it } from "vitest";
-import { askPrompt, checkAsk, createTalk, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
+import { askPrompt, checkAsk, createDesk, createTalk, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
 import { tidy } from "../src/compose/tidy.js";
 
 const words = (t: Turn) => t.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
@@ -128,5 +128,51 @@ describe("what an app said of its data", () => {
     const sheets = sheetsOf([{ item: "a", total: 5000, tax: { total: 12.5 } }, { item: "b", total: 700, tax: { total: 2 } }], { measures: { total: { unit: "EUR/100" } } });
     expect(Object.fromEntries(sheets.sheets[0]!.columns.map((c) => [c.key, c.unit]))).toMatchObject({ total: "EUR/100", "tax.total": undefined });
     expect(askPrompt("", sheets)).toMatch(/"tax\.total": figure\. /);
+  });
+});
+
+describe("a talk with a real model", () => {
+  const TWO = { orders: [["2025-11-04", 10, "West"], ["2025-12-03", 30, "East"], ["2026-10-02", 20, "West"], ["2026-11-05", 40, "East"]].map(([placed_at, paid, market], i) => ({ id: i, placed_at, paid, refund: 1, market, channel: i % 2 ? "Web" : "App" })) };
+  const nov = (y: number) => ({ want: "rank", by: "market", top: 1, figure: "net sales", where: [{ field: "placed_at", during: { from: `${y}-11-01`, to: `${y}-11-30` } }] });
+  const desk = (question: string) => { const d = createDesk({ questions: [question], today, terms: net }); d.shows("orders")({ toolCallId: "c1", input: {}, output: TWO }); return d; };
+  it("the wrong year is put right before the person is asked which sales", () => {
+    const d = desk("Which market had the highest sales in November?");
+    const first = d.tool.execute(nov(2025));
+    expect("problems" in first && first.problems.join()).toContain("2026-11");
+    const then = d.tool.execute(nov(2026));
+    expect("next" in then && then.next?.map((s) => s.text)).toEqual(["Net sales", "Gross sales", "Show both"]);
+    // Meant after all: the same again is not asked about twice.
+    const e = desk("Which market had the highest sales in November?");
+    e.tool.execute(nov(2025));
+    expect("next" in e.tool.execute(nov(2025))).toBe(true);
+  });
+  it("an ask that was sent back has to be answered, and nothing else is forced", () => {
+    const d = desk("Sales in November?");
+    const output = d.tool.execute(nov(2025));
+    expect(d.again({ steps: [{ toolResults: [{ output }] }] })).toEqual({ toolChoice: "required" });
+    expect(d.again({ steps: [{ toolResults: [{ output: d.tool.execute(nov(2026)) }] }] })).toEqual({});
+    expect(d.again({ steps: [] })).toEqual({});
+  });
+  it("whose average it is, is asked about once", () => {
+    const doubts = (q: string, ask: object) => { const c = checkAsk({ over: "/orders", ...ask }, sheetsOf(TWO, { terms: net }), q, { today }); return c.ok ? [c.doubts.length, c.notes.length] : c.problems; };
+    const whole = { want: "value", how: "sum", of: "paid", by: "market", tally: "average" };
+    const rows = { want: "rank", how: "avg", of: "paid", by: "market", order: "desc" };
+    expect([doubts("Average order amount per market?", whole), doubts("Average order amount per market?", rows), doubts("Average paid per market?", whole)]).toEqual([[1, 0], [0, 0], [0, 0]]);
+    // A defined figure has its own way of adding up, so "average" would go without a word.
+    expect(doubts("What are average net sales per month?", { want: "trend", how: "avg", figure: "net sales", by: "placed_at", grain: "month" })).toEqual([1, 1]);
+    expect(doubts("Which markets paid more than average?", { want: "rank", how: "sum", of: "paid", by: "market" })).toEqual([0, 0]);
+  });
+  it("does not say average twice", () => {
+    expect(words(createTalk(TWO).follow("", { over: "/orders", want: "rank", how: "avg", of: "paid", called: "Average order amount", by: "market", order: "desc" } as Ask))).not.toMatch(/average average/i);
+    const t = createTalk(TWO).follow("", { over: "/orders", want: "rank", how: "avg", of: "paid", called: "Average order amount", by: "market", order: "desc" } as Ask);
+    expect(JSON.stringify(t.message)).toContain("Average order amount by market");
+  });
+  it("a ranking does not become a list, nor a total a first place, unasked", () => {
+    const last = { over: "/orders", want: "rank", how: "sum", of: "paid", by: "market", order: "desc", top: 1 } as Ask;
+    const doubts = (q: string, ask: unknown) => { const c = checkAsk(ask, sheetsOf(TWO), q, { last, today }); return c.ok ? c.doubts.length : c.problems; };
+    const rows = { keep: true, want: "rows", drop: ["top", "order"], where: [{ field: "channel", not: ["App"] }] };
+    expect([doubts("Leave out the app", rows), doubts("Show them without the app", rows), doubts("Orders without the app", rows)]).toEqual([1, 0, 0]);
+    const top = { want: "rank", how: "sum", of: "paid", by: "market", order: "desc", top: 1 };
+    expect([doubts("And total paid?", top), doubts("Which market has the highest total paid?", top), doubts("Top market by total paid?", top)]).toEqual([1, 0, 0]);
   });
 });

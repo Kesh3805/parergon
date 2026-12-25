@@ -9,6 +9,9 @@ import { useState } from "react";
 type Part = UIMessage["parts"][number];
 const answerIn = (p: Part) => (p.type === "tool-answer" && "output" in p && p.state === "output-available" ? (p.output as DeskAnswer) : undefined);
 
+/** Whether a reply has anything to see. An ask that was sent back has not. */
+const says = (m: UIMessage) => m.parts.some((p) => (p.type === "text" ? p.text.trim() : "message" in (answerIn(p) ?? {})));
+
 export function Reply({ message, all, onChange }: { readonly message: UIMessage; readonly all: readonly UIMessage[]; readonly onChange?: (call: string, ask: Ask) => void }) {
   return message.parts.map((p, i) => {
     const answer = answerIn(p);
@@ -27,6 +30,7 @@ export function Chat() {
   return (
     <ParergonProvider>
       {messages.map((m) => (m.role === "user" ? <h2 key={m.id}>{m.parts.map((p) => (p.type === "text" ? p.text : ""))}</h2> : <Reply key={m.id} message={m} all={messages} onChange={keep} />))}
+      <p role="status">{status !== "ready" ? "Working it out" : messages.at(-1)?.role === "assistant" && !says(messages.at(-1)!) ? "No answer came of that. Try asking it another way." : ""}</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
