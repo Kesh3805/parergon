@@ -26,14 +26,20 @@ export function editAsk(last: Ask, said: unknown): unknown {
   const gone = new Set(list(drop).map(String));
   const next: Record<string, unknown> = { ...last };
   for (const [k, v] of Object.entries(change)) if (k !== "where" && k !== "having") { if (v === null) delete next[k]; else next[k] = v; }
+  // Another figure is not the defined one any more. Words that say which rows count are added to those there are.
+  if ((change["of"] !== undefined || change["how"] !== undefined) && change["figure"] === undefined) delete next["figure"];
+  if (change["figure"] !== undefined) for (const k of ["of", "how", "called"]) delete next[k];
+  const words = [...new Set([...(last.terms ?? []), ...list(change["terms"])])].filter((t) => !gone.has(String(t)) && !gone.has("terms"));
+  if (words.length) next["terms"] = words; else delete next["terms"];
   for (const [key, by] of [["where", "field"], ["having", "on"]] as const) {
     const given = list(change[key]);
     const mine = new Set(given.map((x) => nameOf(x, by)));
-    const kept = list(last[key]).filter((x) => !mine.has(nameOf(x, by)) && !(isPlainObject(x) && gone.has(String(x[by]))));
+    const kept = list(last[key]).filter((x) => !mine.has(nameOf(x, by)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
     const all = [...kept, ...given];
     if (all.length) next[key] = all; else delete next[key];
   }
   for (const k of gone) if (k !== "over" && k !== "want") delete next[k];
+  if (last.figure !== undefined && gone.has(last.figure)) for (const k of ["figure", "of", "how", "called"]) if (change[k] === undefined) delete next[k];
   // One figure for each thing, asked of what was one figure, is a list.
   if (change["want"] === undefined && change["by"] && last.want === "value") next["want"] = "rank";
   if (change["want"] === undefined && gone.has("by") && !next["by"] && last.want !== "change" && last.want !== "rows") next["want"] = "value";

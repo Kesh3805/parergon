@@ -19,12 +19,12 @@ import { keyOf, openAnswer, type Ask, type DeskAnswer, type LoadAnswer, type Ope
         </div>
       }
       <parergon-message [message]="message()" mode="planned" />
-      @if (now.back || (now.turn.ok && now.turn.next.length)) {
-        <div class="prg-ask-next" role="group" aria-label="Go on">
+      @if (now.back || now.turn.next?.length) {
+        <div class="prg-ask-next" role="group" [attr.aria-label]="now.turn.ok ? 'Go on' : 'Which is meant'">
           @if (now.back; as back) {
             <button type="button" class="prg-ask-back" (click)="show(back)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>Back</button>
           }
-          @for (s of now.turn.ok ? now.turn.next : []; track s.text) {
+          @for (s of now.turn.next ?? []; track s.text) {
             <button type="button" class="prg-ask-step" (click)="go(s)">{{ s.text }}</button>
           }
         </div>

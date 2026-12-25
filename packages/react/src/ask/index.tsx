@@ -84,15 +84,15 @@ export function AskAnswer({ answer, data, load, options, onChange, className }: 
         </div>
       ) : null}
       <ParergonMessage message={message} mode="planned" />
-      {back || (turn.ok && turn.next.length) ? (
-        <div className="prg-ask-next" role="group" aria-label="Go on">
+      {back || turn.next?.length ? (
+        <div className="prg-ask-next" role="group" aria-label={turn.ok ? "Go on" : "Which is meant"}>
           {back ? (
             <button type="button" className="prg-ask-back" onClick={() => show(back)}>
               <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>
               Back
             </button>
           ) : null}
-          {(turn.ok ? turn.next : []).map((s) => (
+          {(turn.next ?? []).map((s) => (
             <button key={s.text} type="button" className="prg-ask-step" onClick={() => go(s)}>{s.text}</button>
           ))}
         </div>

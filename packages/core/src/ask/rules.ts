@@ -1,5 +1,6 @@
 import type { Ask } from "./ask.js";
 import type { Fact, Sheet, Sheets } from "./sheet.js";
+import { sayTerms } from "./terms.js";
 
 /** Told to a model once. It names what is wanted and never a figure from the data: those are worked out from it. */
 export const ASK_RULES = `Turn the question into one JSON object that says what to work out. Do not work anything out yourself, and never write a figure from the data. Answer with the JSON alone.
@@ -54,7 +55,7 @@ const sayEarlier = (e: Earlier, i: number) => `${i + 1}. ${e.question}\n${JSON.s
 /** The data as a model needs to see it to write an ask: fields, and some of what they hold. */
 export const describeSheets = ({ sheets, facts }: Pick<Sheets, "sheets" | "facts">): string =>
   [
-    ...sheets.map((s) => `List ${JSON.stringify(s.path)} (${s.label}), ${s.held ?? s.rows.length} rows${s.partial ? ", and there are more that did not come" : ""}:\n${s.columns.map((c) => sayColumn(s, c.key)).join("\n")}`),
+    ...sheets.map((s) => `List ${JSON.stringify(s.path)} (${s.label}), ${s.held ?? s.rows.length} rows${s.partial ? ", and there are more that did not come" : ""}:\n${s.columns.map((c) => sayColumn(s, c.key)).join("\n")}${s.terms?.length ? `\n\n${sayTerms(s.terms)}` : ""}`),
     ...(facts.length ? [`True of all of it, and not fields to ask by:\n${facts.slice(0, 20).map(sayFact).join("\n")}`] : []),
   ].join("\n\n");
 export function askPrompt(question: string, sheets: Sheets, { today, earlier = [] }: { readonly today?: string | undefined; readonly earlier?: readonly Earlier[] } = {}): string {

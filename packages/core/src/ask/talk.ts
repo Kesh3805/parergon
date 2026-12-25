@@ -6,16 +6,20 @@ import type { ReadOptions } from "../compose/read.js";
 import type { JsonValue } from "../protocol/types.js";
 import type { NormalizedMessageInput } from "../stream/message.js";
 import type { Ask, Stop } from "./ask.js";
-import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem } from "./check.js";
+import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem, type Checked } from "./check.js";
 import { drawAnswer } from "./draw.js";
 import type { MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
 import { run, type Found, type Result } from "./run.js";
 import { sheetsOf, type Measures, type Sheet, type Sheets } from "./sheet.js";
+import { sayMeant } from "./say.js";
+import type { Terms } from "./terms.js";
 import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
 
 export interface TalkOptions extends MentionOptions, ReadOptions {
   readonly measures?: Measures;
+  /** What your team means by its own words: `{ "net sales": { of: { minus: ["paid", "refund"] } } }`. A question that has one is not answered without it. */
+  readonly terms?: Terms;
   /** Sends words to your model and gives back what it wrote. `rules` is the same for every question, so it can be cached. */
   readonly say?: (prompt: { readonly rules: string; readonly prompt: string }) => Promise<unknown>;
   /** How often to give it its mistakes back. Default 1. */
@@ -29,8 +33,8 @@ interface Common {
   readonly message: TurnMessage;
 }
 export type Turn =
-  | (Common & { readonly ok: true; readonly ask: Ask; readonly found: Found; readonly sheet: Sheet; /** What narrows it, each with the ask that leaves it out. */ readonly parts: readonly Part[]; /** Where to go next. Each has an answer. */ readonly next: readonly Step[] })
-  | (Common & { readonly ok: false; readonly stop: Stop | { readonly stop: "not-read"; readonly problems: readonly AskProblem[] } });
+  | (Common & { readonly ok: true; readonly ask: Ask; readonly found: Found; readonly sheet: Sheet; /** What narrows it, each with the ask that leaves it out. */ readonly parts: readonly Part[]; /** Where to go next. Each has an answer. */ readonly next: readonly Step[]; /** What the question said and the answer does not hold to. It is in the message too. */ readonly notes?: readonly string[] })
+  | (Common & { readonly ok: false; readonly stop: Stop | { readonly stop: "not-read"; readonly problems: readonly AskProblem[] }; /** For a word with more than one meaning: an answer for each. */ readonly next?: readonly Step[] });
 
 export interface Talk {
   /** A new list after each answer, and the same one until then. */
@@ -63,19 +67,25 @@ export const stopIn = (v: unknown): Stop | undefined => {
   return undefined;
 };
 
-export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"]): Turn {
-  return { id, question, ok: false, stop, message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
+/** A word with more than one meaning: the person is asked, and each meaning is a press away. */
+export const choiceOf = (c: Checked & { readonly ok: false }): readonly [Stop, readonly Step[]] | undefined => {
+  const p = c.problems.find((x) => x.code === "choose");
+  return p && "readings" in p ? [{ stop: "ambiguous", about: p.said, readings: p.readings }, c.next ?? []] : undefined;
+};
+
+export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn {
+  return { id, question, ok: false, stop, ...(next?.length ? { next } : {}), message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
 }
 /** An ask that was checked, worked out and drawn. */
-export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result): Turn {
+export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result, notes: readonly string[] = []): Turn {
   if (!found.ok) return heldTurn(id, question, found);
   const drawn = drawAnswer(ask, sheet, found, "answer", whole);
-  return { id, question, ok: true, ask, found, sheet, parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: drawn.text }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
+  return { id, question, ok: true, ask, found, sheet, ...(notes.length ? { notes } : {}), parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: [drawn.text, ...sayMeant(ask, sheet), ...notes].join(" ") }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
 }
 /** One ask answered on its own, with no conversation round it. */
-export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets): Turn {
+export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets, notes?: readonly string[]): Turn {
   const read = readAsk(ask, sheets);
-  return read.ok ? turnOf(id, question, read.ask, read.sheet) : heldTurn(id, question, { stop: "not-read", problems: read.problems });
+  return read.ok ? turnOf(id, question, read.ask, read.sheet, undefined, undefined, notes) : heldTurn(id, question, { stop: "not-read", problems: read.problems });
 }
 
 export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
@@ -89,8 +99,8 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
     for (const listener of [...listeners]) listener();
     return turn;
   };
-  const held = (question: string, stop: (Turn & { ok: false })["stop"]): Turn => add((id) => heldTurn(id, question, stop));
-  const settle = (question: string, ask: Ask, sheet: Sheet): Turn => add((id) => turnOf(id, question, ask, sheet));
+  const held = (question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn => add((id) => heldTurn(id, question, stop, next));
+  const settle = (question: string, ask: Ask, sheet: Sheet, notes: readonly string[]): Turn => add((id) => turnOf(id, question, ask, sheet, undefined, undefined, notes));
   return {
     get turns() {
       return turns;
@@ -103,7 +113,7 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
       return () => void listeners.delete(listener);
     },
     follow: (text, ask) => add((id) => followAsk(id, text, ask, sheets)),
-    stop: held,
+    stop: (question, why) => held(question, why),
     async ask(question) {
       if (!options.say) throw new Error("createTalk needs `say` to read a question. Without a model, use `follow`.");
       const earlier = turns.filter((t): t is Turn & { ok: true } => t.ok).slice(-6);
@@ -115,10 +125,12 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
         const said = parse(await options.say({ rules: ASK_RULES, prompt }));
         const stop = stopIn(said);
         if (stop) return held(question, stop);
-        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
+        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), answered: turns.flatMap((t) => (t.ok ? [t.ask] : [])).reverse(), ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
         const meant = checked.ok ? JSON.stringify(checked.ask) : "";
         // With no try left, the narrowing is shown beside the answer, where a person can take it away.
-        if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet);
+        if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet, checked.notes);
+        const choice = checked.ok ? undefined : choiceOf(checked);
+        if (choice) return held(question, ...choice);
         if (checked.ok) doubted = meant;
         problems = checked.ok ? [] : checked.problems;
         prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${checked.ok ? checked.doubts.join(" ") : problems.map(sayProblem).join(" ")}\nAnswer again.`;

@@ -22,9 +22,14 @@ const drop = <K extends keyof Ask>(ask: Ask, ...keys: K[]): Ask => {
 
 /** The parts a reader could take away: what narrows the answer, one by one. */
 export function partsOfAsk(ask: Ask, sheet: Sheet): Part[] {
-  const lists = <T>(key: "where" | "having", list: readonly T[], say: (x: T) => string): Part[] => list.map((x, i) => ({ text: say(x), without: list.length === 1 ? drop(ask, key) : ({ ...ask, [key]: list.filter((_, n) => n !== i) } as Ask) }));
+  const lists = <T>(key: "having", list: readonly T[], say: (x: T) => string): Part[] => list.map((x, i) => ({ text: say(x), without: list.length === 1 ? drop(ask, key) : ({ ...ask, [key]: list.filter((_, n) => n !== i) } as Ask) }));
+  // A defined word is one part, however many conditions it stands for. What a figure is made of is no part to take away.
+  const terms = ask.terms ?? [];
+  const own = (ask.where ?? []).filter((c) => !c.term);
+  const less = (keep: readonly unknown[]): Ask => { const where = (ask.where ?? []).filter((c) => keep.includes(c)); return where.length ? { ...ask, where } : drop(ask, "where"); };
   return [
-    ...lists("where", ask.where ?? [], (c) => sayCondition(c, sheet)),
+    ...terms.map((t) => { const left = less((ask.where ?? []).filter((c) => c.term !== t)); return { text: t, without: terms.length === 1 ? drop(left, "terms") : { ...left, terms: terms.filter((x) => x !== t) } }; }),
+    ...own.map((c) => ({ text: sayCondition(c, sheet), without: less((ask.where ?? []).filter((x) => x !== c)) })),
     ...lists("having", ask.having ?? [], (h) => sayHaving(h, unitOf(ask.of, sheet), lower(sheet.label === "Results" ? "rows" : sheet.label))),
     ...(ask.among ? [{ text: `only ${ask.among.top ? `the ${ask.among.order === "asc" ? "lowest" : "highest"} ${ask.among.top}` : "some"}`, without: drop(ask, "among") }] : []),
     // The first of a ranking is drawn among the rest, so there is nothing to take away.

@@ -13,7 +13,7 @@ import { createServer } from "node:http";
 import { createServer as createVite } from "vite";
 import { z } from "zod";
 import { openOrders } from "./database.ts";
-import { listOrders, listStock } from "./src/shop.ts";
+import { listOrders, listStock, TERMS } from "./src/shop.ts";
 
 const google = createGoogleGenerativeAI({ apiKey: process.env["GEMINI_API_KEY"], ...(process.env["GEMINI_URL"] ? { baseURL: process.env["GEMINI_URL"] } : {}) });
 const model = google(process.env["MODEL"] ?? "gemini-3.5-flash-lite");
@@ -32,7 +32,7 @@ async function answerFromTable(messages: UIMessage[]) {
 }
 
 async function answer(messages: UIMessage[]) {
-  const desk = createDesk({ questions: questionsIn(messages), today: "2026-12-01" });
+  const desk = createDesk({ questions: questionsIn(messages), today: "2026-12-01", terms: TERMS });
   const tools = {
     list_orders: tool({ description: "Every order since January 2025.", inputSchema: z.object({}), execute: listOrders, toModelOutput: desk.shows("orders") }),
     list_stock: tool({ description: "What is in stock now, and when more could arrive.", inputSchema: z.object({}), execute: listStock, toModelOutput: desk.shows("stock") }),

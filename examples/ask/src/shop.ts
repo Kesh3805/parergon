@@ -1,4 +1,5 @@
 /** Stands in for your database: two years of orders, far more than belongs in a prompt. Made up. */
+import type { Terms } from "@parergon/core/ask";
 const pick = <T,>(list: readonly T[], n: number): T => list[n % list.length]!;
 const mixed = (i: number) => ((i + 11) * 7919) % 9973;
 
@@ -25,3 +26,11 @@ export async function listStock() {
     ],
   };
 }
+
+/** What the shop means by its own words. "Sales" alone could be either, so the person is asked which. */
+export const TERMS: Terms = {
+  "net sales": { of: { minus: ["amount", "refund"] } },
+  "gross sales": { of: "amount" },
+  sales: { readings: ["net sales", "gross sales"], also: ["revenue"] },
+  "big order": { where: [{ field: "amount", atLeast: 150 }] },
+};

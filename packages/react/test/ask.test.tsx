@@ -10,6 +10,11 @@ const answered = (question: string, ask: object): DeskAnswer => {
   return desk.tool.execute({ over: "/orders/orders", ...ask });
 };
 const web = answered("Paid by market on the web?", { want: "rank", how: "sum", of: "paid", by: "market", order: "desc", where: [{ field: "channel", is: ["Web"] }] });
+const choice = (() => {
+  const desk = createDesk({ questions: ["Sales by market?"], terms: { net: { of: "paid" }, orders: { how: "count" }, sales: { readings: ["net", "orders"] } } });
+  desk.shows("orders")({ toolCallId: "c1", output: orders });
+  return desk.tool.execute({ over: "/orders/orders", want: "rank", figure: "net", by: "market" });
+})();
 
 it("takes a part away, goes on from there, and comes back", () => {
   const onChange = vi.fn();
@@ -138,4 +143,16 @@ it("offers nothing to press without a way to the server, and opens on what it wa
   render(<AskAnswer answer={{ ...spain, now: { over: "/orders", want: "value", how: "count" } } as DeskAnswer} load={async () => kept("How many?", "4 orders.")} />);
   await waitFor(() => expect(screen.getByRole("group", { name: "How many?" }).textContent).toContain("4 orders."));
   expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+});
+
+it("asks which is meant, and a press answers", () => {
+  const onChange = vi.fn();
+  render(<AskAnswer answer={choice} data={orders} onChange={onChange} />);
+  const which = screen.getByRole("group", { name: "Which is meant" });
+  expect(within(which).getAllByRole("button").map((b) => b.textContent)).toEqual(["Net", "Orders"]);
+  fireEvent.click(within(which).getByRole("button", { name: "Orders" }));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ figure: "orders", how: "count" }));
+  expect(screen.queryByRole("group", { name: "Which is meant" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByRole("group", { name: "Which is meant" })).toBeTruthy();
 });

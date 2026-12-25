@@ -11,6 +11,7 @@ import { humanize, isNameField } from "../catalog/format.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { DataDescriptor } from "../compose/types.js";
 import { readResult, type ReadOptions } from "../compose/read.js";
+import { termsOf, type Known, type Terms } from "./terms.js";
 import { stems } from "./words.js";
 import { fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
@@ -58,6 +59,8 @@ export interface Sheet {
   readonly scope?: readonly { readonly label: string; readonly value: string }[];
   /** The rows are in a database, this many of them. Those here only show what the columns hold. */
   readonly held?: number;
+  /** What the app means by its own words. */
+  readonly terms?: readonly Known[];
   /** Today, when it was said. A month that is not over holds less than a month. */
   readonly today?: string;
 }
@@ -264,7 +267,7 @@ function inCents(data: unknown, at: readonly string[]): boolean {
 }
 
 /** Opens a result as `readResult` does, and says what its columns are. */
-export function sheetsOf(result: unknown, options: ReadOptions & { readonly measures?: Measures; readonly today?: string | undefined; /** What the tool that gave the result was called with. */ readonly input?: unknown } = {}): Sheets {
+export function sheetsOf(result: unknown, options: ReadOptions & { readonly measures?: Measures; readonly terms?: Terms; readonly today?: string | undefined; /** What the tool that gave the result was called with. */ readonly input?: unknown } = {}): Sheets {
   const { scope, most } = scopeOf(options.input);
   const { data, descriptors } = readResult(result, options);
   const sheets: Sheet[] = [];
@@ -304,7 +307,7 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
       const holder = at.tokens.length ? resolvePointer(data, d.path.slice(0, d.path.lastIndexOf("/"))) : undefined;
       const beside = holder?.state === "present" && isPlainObject(holder.value) ? (holder.value as Row) : {};
       const partial = (most !== undefined && all.length >= most) || Object.entries(beside).some(([k, v]) => (v === true && /^has_?(more|next)/i.test(k)) || (typeof v === "number" && /^(total|total_?(count|results|items|records)|count)$/i.test(k) && v > all.length && v < 1e7));
-      sheets.push({ path: d.path, /* What a chart of it would be called, "Trips by city", names no rows. */ label: (options.fixes?.[d.path] || undefined)?.label ?? (NAMELESS.test(own) ? "Results" : humanize(own)), nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(scope.length ? { scope } : {}), ...(options.today ? { today: options.today } : {}) });
+      sheets.push({ path: d.path, /* What a chart of it would be called, "Trips by city", names no rows. */ label: (options.fixes?.[d.path] || undefined)?.label ?? (NAMELESS.test(own) ? "Results" : humanize(own)), nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(scope.length ? { scope } : {}), ...(options.terms ? { terms: termsOf(options.terms, columns, options.today) } : {}), ...(options.today ? { today: options.today } : {}) });
     } else if (d.kind === "metric") {
       const key = at.tokens.at(-1) ?? "result";
       const [column] = columnsOf([{ [key]: value }], d, outer(at.tokens), options.measures ?? {});

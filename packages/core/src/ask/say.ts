@@ -70,6 +70,7 @@ const sayLimits = (c: Condition | Having, unit: string | undefined, times = 1): 
 
 /** One condition as a few words: "Platform only", "without Marketing", "paid over $100". */
 export function sayCondition(c: Condition, sheet: Sheet): string {
+  if (c.term) return c.term;
   const column = typeof c.field === "string" ? sheet.columns.find((x) => x.key === c.field) : undefined;
   const label = figureLabel(c.field, sheet);
   if (c.is && column?.role === "time") return listed(c.is.map((v) => sayValue(v, column)));
@@ -89,7 +90,15 @@ export function sayHaving(h: Having, unit: string | undefined, rows = "rows"): s
 }
 
 /** "April 2026, without Platform" */
-export const sayWhere = (ask: Ask, sheet: Sheet): string => (ask.where ?? []).map((c) => sayCondition(c, sheet)).join(", ");
+export const sayWhere = (ask: Ask, sheet: Sheet): string => [...new Set((ask.where ?? []).filter((c) => !c.term || c.term !== ask.figure).map((c) => sayCondition(c, sheet)))].join(", ");
+
+/** What the defined words in an ask stand for, from what is worked out and not from what anybody wrote about them: "Net sales: paid less refund." */
+export function sayMeant(ask: Ask, sheet: Sheet): string[] {
+  const rows = (t: string) => (ask.where ?? []).filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return c.during || c.outside ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
+  const say = (name: string, parts: readonly string[]) => `${name[0]!.toUpperCase()}${name.slice(1)}: ${parts.filter(Boolean).join(", ")}.`;
+  const { figure, terms, called: _, by: __, grain: ___, where: ____, ...plain } = ask;
+  return [...(figure ? [say(figure, [lower(title({ ...plain, want: "value" }, sheet)), rows(figure)])] : []), ...(terms ?? []).map((t) => say(t, [rows(t)]))];
+}
 
 const HOW = { sum: "Total", avg: "Average", median: "Median", min: "Lowest", max: "Highest", count: "Number of", distinct: "Different" } as const;
 const plural = (w: string) => (/s$/.test(w) ? w : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
@@ -102,7 +111,7 @@ export function title(ask: Ask, sheet: Sheet): string {
   const label = labelIn(ask, sheet);
   const rows = rowsIn(ask, sheet);
   const over = typeof ask.of === "object" && "over" in ask.of;
-  const what = ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over ? label : ask.how === "sum" ? label : `${HOW[ask.how]} ${lower(label)}`;
+  const what = ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : `${HOW[ask.how]} ${lower(label)}`;
   const said = (e: End) => ("key" in e ? lower(sayEnd(e, sheet)) : sayEnd(e, sheet));
   const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
   const each = ask.tally ? undefined : (ask.grain ?? (by && lower(by.label)));
@@ -173,7 +182,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
     if (!total && !parts.length) return end(items.length && !known.length ? "What changed is not known." : found.unknown.length ? "Nothing changed in what is known." : "Nothing changed.");
     return end(`${total}${parts.length ? `${total ? " " : ""}${parts.join(". ")}.` : ""}`);
   }
-  if (!ask.by) return found.value === null || found.value === undefined ? end(`${what}${scope} is not known.`) : end(counting ? `${formatNumber(found.value)} ${((w: string) => (found.value === 1 ? one(w) : w))(ask.how === "count" ? rows : `different ${plural(lower(labelIn(ask, sheet)))}`)}${scope}.` : `${what}${scope}: ${say(found.value)}.`);
+  if (!ask.by) return found.value === null || found.value === undefined ? end(`${what}${scope} is not known.`) : end(counting ? `${formatNumber(found.value)} ${((w: string) => (found.value === 1 ? one(w) : w))(ask.how === "count" ? rows : `${ask.figure ? "" : "different "}${plural(lower(labelIn(ask, sheet)))}`)}${scope}.` : `${what}${scope}: ${say(found.value)}.`);
   if (ask.want === "trend") {
     // A part of a month is no month to go from or to. It is said on its own.
     const whole = known.filter((i) => !found.short?.some((s) => s.name === i.name));

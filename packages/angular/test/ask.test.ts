@@ -12,6 +12,11 @@ const answered = (question: string, ask: object) => {
   return desk.tool.execute({ over: "/orders/orders", ...ask });
 };
 const web = answered("Paid by market on the web?", { want: "rank", how: "sum", of: "paid", by: "market", order: "desc", where: [{ field: "channel", is: ["Web"] }] });
+const choice = (() => {
+  const desk = createDesk({ questions: ["Sales by market?"], terms: { net: { of: "paid" }, orders: { how: "count" }, sales: { readings: ["net", "orders"] } } });
+  desk.shows("orders")({ toolCallId: "c1", output: orders });
+  return desk.tool.execute({ over: "/orders/orders", want: "rank", figure: "net", by: "market" });
+})();
 
 async function open(answer: unknown) {
   TestBed.configureTestingModule({ providers: [provideParergon({ motion: "none" })] });
@@ -69,4 +74,12 @@ it("asks the server for what a press leads to, as React does", async () => {
   expect(el.getAttribute("aria-busy")).toBeNull();
   expect(el.textContent).toContain("4 orders.");
   expect(asks).toHaveLength(1);
+});
+
+it("asks which is meant, as React does", async () => {
+  const { f, el } = await open(choice);
+  const react = await partByReact("ask/index.js", "AskAnswer", { answer: choice, data: orders });
+  await inStep(react.host.firstElementChild!, el, () => f.whenStable(), [["click", ".prg-ask-step"], ["click", ".prg-ask-back"]]);
+  expect(await violations(el)).toEqual([]);
+  react.unmount();
 });

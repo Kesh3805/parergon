@@ -42,6 +42,8 @@ export interface Condition {
   readonly outside?: Span;
   /** Another field of the row to hold this one against. */
   readonly than?: { readonly field: string; readonly is: "more" | "less" | "same" };
+  /** The defined word it comes from: "active customer". */
+  readonly term?: string;
 }
 
 /** A condition on the figures worked out, after the rows are put together. */
@@ -59,6 +61,10 @@ export interface Ask {
   /** The field with the figure. Not there when rows are counted. */
   readonly of?: Figure;
   readonly how: How;
+  /** The defined word for the figure, when it is one: "net sales". `of` and `how` are then what it stands for. */
+  readonly figure?: string;
+  /** Defined words that say which rows count. What they stand for is in `where`. */
+  readonly terms?: readonly string[];
   /** What the question calls the figure: "downtime" for an end less a start. A name, with no figure in it. */
   readonly called?: string;
   /** One figure for each value of this field. */

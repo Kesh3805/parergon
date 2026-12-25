@@ -599,3 +599,18 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 **Names are compared as text without the room round them**, as they are in rows. An index on a plain name column is then not used for a condition on it. Conditions on days and `only` do use theirs. The right answer comes first.
 
 **Not covered.** Single rows, medians, lengths of time, a question inside a question, and other databases. What someone can work out from the difference between two totals is for the app to prevent, and the docs say so.
+
+## ADR-061 — An app's own words mean what it says · Accepted (26 Dec 2026)
+
+**Context.** "Which customers are active?" has one answer in a company, and a model that does not know it picks a sound one. No check of ours can see that: the fields are there, the names are right, the sum is right. Astra named it as the largest thing missing. It also pointed out that when a doubt is raised and the model sends the same again, that is a repetition and not a second opinion.
+
+**Decision.**
+
+- **`terms`: a word, and what it stands for.** A figure (`of`, `how`), rows that count (`where`), or two or more `readings`. It is written in the parts an ask already has, so there is no second language. ADR-060 said no metric definitions. That stands for a metrics layer: these are words over one list or table, and who has dbt or Cube opens a view of it.
+- **The model writes the word and the engine writes the rest.** What it stands for is put in each time an ask is read, over whatever was there, on the server too. An app that has defined nothing accepts no claim to a definition.
+- **A word in the question has to be in the ask.** A word whose fields are missing is not answered with another field.
+- **Two meanings are the person's to choose.** The model writes the ask with either, and what is shown is a button for each. What was picked holds for the rest of the conversation: a small model wrote the other one right after.
+- **The answer says what was used**, from the ask and not from the app's description of it. If the two differ, the reader sees what was worked out.
+- **A doubt that is left is told.** Where the answer itself does not show it, a sentence says what in the question changed nothing.
+
+**What it does not do.** The word is found as it is written, with its plurals and other names. "Customers who bought lately" may or may not be taken for "active customers". And a definition that is wrong is used faithfully.

@@ -33,6 +33,30 @@ There is nothing here for any one question. [The example app](https://github.com
 
 A condition takes the place of the one on the same field. Asking for a part to go and pressing it away give the same answer. If your reader changed the answer by pressing, the next question is about what they see now.
 
+## Your own words
+
+"Net sales" and "active customer" mean one thing in your company. Say what, and a question that uses the word is worked out that way or not at all:
+
+```ts
+const terms: Terms = {
+  "net sales": { of: { minus: ["paid", "refund"] }, also: ["net revenue"] },
+  "gross sales": { of: "paid" },
+  sales: { readings: ["net sales", "gross sales"] },
+  "active customers": { of: "customer", how: "distinct", where: [{ field: "placed_at", last: 30 }] },
+  "large order": { where: [{ field: "paid", atLeast: 500 }] },
+};
+
+createDesk({ questions, today, terms });        // For what tools look up.
+const orders: Table = { name: "orders", columns, terms }; // For a table in a database.
+```
+
+- **The model writes the word, and Parergon puts in what it stands for.** What a model or a browser writes beside it is thrown away.
+- **The answer says what was used**, from what was worked out: "Net sales: paid less refund."
+- **A word with `readings` is never settled by the model.** Your reader sees a button for each meaning. The one they press is what the word means for the rest of the conversation.
+- **A word made of a field the rows do not have** gets no answer from another field.
+
+A word is found when the question has it, one of its `also`, or a plural of either. Said another way, the model may still see that it is meant, and nothing makes it. If your definitions are in dbt or Cube, open a view made from those, and you need none here.
+
 ## What is checked
 
 An object from a model can be well formed and answer something else. So it goes back to the model, with the reason, when:
@@ -43,7 +67,7 @@ An object from a model can be well formed and answer something else. So it goes 
 - it keeps what the question leaves out, or the other way round;
 - it calls a plain field "net sales", or adds up a rate, a balance over months or two currencies.
 
-Some things only look wrong. The question says "pending" and the object counts every row, or it asks what got cheaper and the object keeps what went up. The model is asked about those once, and believed when it sends the same again.
+Some things only look wrong. The question says "pending" and the object counts every row, or it asks what got cheaper and the object keeps what went up. The model is asked about those once. When it stands by what it wrote, the answer is shown, and what the question said and the answer did not use is said under it: "“Pending” in the question changed nothing."
 
 These catch mistakes. They do not prove that a question was read as it was meant, so what narrows an answer is shown above it, where your reader can see it and take it away.
 
@@ -111,7 +135,7 @@ What to know before you use it:
 - **Use a connection that can only read, with a time limit.** A question may be about every row of the table.
 - **Totals can tell on people.** Somebody who may see the average pay of a team, and of the team without one person, knows what that person earns. If that matters, give `openTable` a view that is already grouped.
 - **It refuses** lists of single rows, medians, lengths of time, a question inside a question, how many different ones there were in a week or a quarter, and comparing more than 5,000 groups. It says so in a sentence.
-- **It is no metrics layer.** One table or view at a time, and "net sales" is worked out from the columns. If your team keeps its definitions in dbt or Cube, open a view made from those.
+- **It is no metrics layer.** One table or view at a time, and [your own words](#your-own-words) are made of its columns. If your team keeps its definitions in dbt or Cube, open a view made from those.
 
 We compare its answers with those of the rows themselves on random questions over random tables: 100,000 the last time we ran it at length, three quarters of them on SQLite, and all agreed. Every test run does some more.
 

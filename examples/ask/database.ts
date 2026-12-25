@@ -1,7 +1,7 @@
 /** The shop's orders as a table. SQLite is in Node; `query` is the only line that knows which driver it is. */
 import { openTable, type Table } from "@parergon/core/ask/sql";
 import { DatabaseSync } from "node:sqlite";
-import { listOrders } from "./src/shop.ts";
+import { listOrders, TERMS } from "./src/shop.ts";
 
 const db = new DatabaseSync(":memory:");
 db.exec("CREATE TABLE orders (order_id INTEGER, shop_id INTEGER, placed_at TEXT, market TEXT, channel TEXT, category TEXT, amount REAL, refund REAL)");
@@ -19,6 +19,7 @@ const orders: Table = {
     amount: { is: "figure", unit: "EUR", about: "Paid by the customer, before refunds" },
     refund: { is: "figure", unit: "EUR" },
   },
+  terms: TERMS,
 };
 
 /** For whoever is asking. Take `shop_id` from your session, never from the request. */

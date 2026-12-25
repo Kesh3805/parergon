@@ -12,6 +12,7 @@ import type { DeskAnswer } from "./desk.js";
 import { nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
 import { heldTurn, turnOf } from "./talk.js";
+import { termsOf, type Terms } from "./terms.js";
 import { addDays, type Span } from "./time.js";
 import { stems } from "./words.js";
 
@@ -42,6 +43,8 @@ export interface Table {
   /** The table or view, when it is not `name`: `reporting.orders_v`. It goes into the statement as it is. */
   readonly from?: string;
   readonly columns: Readonly<Record<string, TableColumn>>;
+  /** What your team means by its own words, made of these columns. */
+  readonly terms?: Terms;
 }
 type Allowed = string | number | bigint | boolean;
 /** Rows somebody may see, by columns of the table: `{ tenant_id: 42, region: ["EU", "UK"] }`. An empty list is no rows. Never part of an ask. */
@@ -67,7 +70,7 @@ export interface Source {
    * Answers an ask, wherever it came from: a model, or a press in a browser. It is checked against the table again, and
    * only the rows of `only` are looked at, so an ask is a question and never a permission.
    */
-  answer(question: string, ask: unknown): Promise<DeskAnswer>;
+  answer(question: string, ask: unknown, /** Said under the answer, as the check found them. */ notes?: readonly string[]): Promise<DeskAnswer>;
 }
 
 /** Most values of a name that a model and the checks are told of. */
@@ -397,8 +400,10 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
     return { values: [...new Set(ends), ...blank], ...(c.role === "id" ? { more: true as const } : {}) };
   }));
   const rows = Array.from({ length: Math.max(0, ...held.map((h) => h.values.length)) }, (_, r): Row => Object.fromEntries(columns.map((c, i) => [c.key, held[i]!.values[r % (held[i]!.values.length || 1)] ?? null])));
+  const terms = termsOf(table.terms ?? {}, columns, today);
+  for (const t of terms) if (t.lacks.length) throw new Error(`"${t.name}" is made of "${t.lacks[0]}", which is no column of "${table.name}".`);
   const label = humanize(table.name);
-  const sheet: Sheet = { path: `/${table.name}`, label, nouns: stems(table.name), columns: columns.map((c, i) => (held[i]!.more ? { ...c, more: true as const } : c)), rows, at: rows.map((_, i) => i), partial: false, held: count, ...(today ? { today } : {}) };
+  const sheet: Sheet = { path: `/${table.name}`, label, nouns: stems(table.name), columns: columns.map((c, i) => (held[i]!.more ? { ...c, more: true as const } : c)), rows, at: rows.map((_, i) => i), partial: false, held: count, terms, ...(today ? { today } : {}) };
   const sheets: Sheets = { data: undefined, sheets: [sheet], facts: [] };
   const work = async (ask: Ask): Promise<readonly [Result, Result?]> => {
     const made = compile(ask, sheet, table, dialect, only);
@@ -406,14 +411,15 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
     const results = await go(made.statement);
     return [made.answer(results), made.answer(results, true)];
   };
+  const withWhole = async (ask: Ask): Promise<readonly [Result, Result | undefined]> => { const [found, whole] = await work(ask); return [found, whole]; };
   return {
     sheets,
-    async answer(question, said) {
+    async answer(question, said, notes = []) {
       const read = checkAsk(said, sheets);
-      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, ...(await work(read.ask))) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
+      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, ...(await withWhole(read.ask)), notes) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
       const text = turn.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (!turn.ok) return { ok: false, question, message: turn.message, text };
-      return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(today ? { today } : {}), kept: { parts: turn.parts, next: turn.next } };
+      return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { parts: turn.parts, next: turn.next } };
     },
   };
 }

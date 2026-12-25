@@ -27,6 +27,7 @@ const CHANGE = set("change differenc delta chang move movement mov shift swing")
 const MOST = set("highest biggest largest most top max maximum greatest longest best-selling leading priciest dearest heaviest oldest fastest richest high expensivest");
 const LEAST = set("lowest smallest least fewest bottom min minimum shortest cheapest low lightest");
 const NOT = set("exclud excluding without except ignor ignoring minus not isn't isnt non besides besid aside omit remov leaving leave drop aren't arent wasn't didn't didnt don't dont");
+export const isNot = (word: string): boolean => NOT.has(word);
 const NUMBER: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20 };
 const GRAINS: Readonly<Record<string, Grain>> = { day: "day", daily: "day", week: "week", weekly: "week", month: "month", monthly: "month", quarter: "quarter", quarterly: "quarter", year: "year", yearly: "year", annual: "year", annually: "year" };
 
