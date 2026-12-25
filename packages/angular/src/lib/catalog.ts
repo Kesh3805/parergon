@@ -1,6 +1,6 @@
 import type { InputSignal, Signal, Type } from "@angular/core";
 import { createRegistry, type ComponentDefinition, type Frame, type FrameNode, type Registry } from "@parergon/core";
-import { formatNumber, standardDefinitions } from "@parergon/core/catalog";
+import { formatNumber, standardDefinitions, type StandardProps, type StandardType } from "@parergon/core/catalog";
 import type { ActionHandle } from "./actions.js";
 
 /** What a component of a catalog is given. It never sees the raw answer or a pointer, only what they came to. */
@@ -46,6 +46,24 @@ export type Catalog = { readonly [type: string]: CatalogEntry };
  */
 export function defineComponent<P>(entry: { readonly definition: ComponentDefinition; readonly component: Type<PrgPartComponent<P>>; readonly fallbackText?: (props: P) => string }): CatalogEntry {
   return entry as unknown as CatalogEntry;
+}
+
+/** Your own components for the types Parergon already knows, each given that type's props. */
+export type OwnComponents = { readonly [T in StandardType]?: Type<PrgPartComponent<StandardProps<T>>> };
+
+/**
+ * A catalog that draws some of its types with your components: `replaceComponents(defaultCatalog, { Kpi: Metric })`.
+ * What each type means does not change: the same props are checked, the same figures must come from your
+ * data, and automatic layout and what a model is told stay as they were.
+ */
+export function replaceComponents(catalog: Catalog, components: OwnComponents): Catalog {
+  const next: { [type: string]: CatalogEntry } = { ...catalog };
+  for (const [type, component] of Object.entries(components)) {
+    const entry = catalog[type];
+    if (!entry) throw new Error(`replaceComponents: this catalog has no "${type}". Add one with defineComponent.`);
+    if (component) next[type] = { ...entry, component };
+  }
+  return next;
 }
 
 type Words = { readonly [key: string]: string | undefined };
