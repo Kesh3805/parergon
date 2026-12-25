@@ -23,4 +23,12 @@ Open http://localhost:5191 and ask:
 
 Press a chip above or below an answer: it changes in place, no model is called, and the next question is about what you see.
 
+## With the orders in a database
+
+```sh
+pnpm --filter parergon-example-ask dev:database
+```
+
+The same page and the same questions, except the last, with the orders in a SQLite table. [`database.ts`](database.ts) says what its columns are. A question is one query that brings back a line for each group and no order, and a press on a chip is another, checked again on the server.
+
 `LOG=1` prints what the model wrote for each question. [How it works](https://parergon.ostriumlabs.org/docs/ask/). [The same page in Angular](../ask-angular) uses this server.

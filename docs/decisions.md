@@ -560,6 +560,8 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 
 - **Two checks.** An ask must fit the data, and it must be about what was said: a name of the data left out, a number nobody said, a condition turned round, or a plain field called "net" goes back with the reason. A name nobody said goes back once, and is taken when it is sent again, because it may be another word for what was said.
 - **No answer is an answer.** Missing data, two readings, rates added up, balances added over time and mixed currencies stop with a sentence. A row with no figure makes its total unknown and is named. A month that is not over is not compared as a whole one.
+- **A follow-up is a change.** The model writes `{"keep":true,"top":10}`, and it is merged by rule, so a condition nobody mentioned cannot be lost. A change in words and a press on the same part give the same ask, and a test holds them to it. With whole asks a small model got 49 of 73 practice follow-ups right; with changes and the checks that came with them, 57.
+- **An answer says what it rests on.** What the lookup was called with, rows that did not come, a missing figure under "the highest", and rows that do not say what was left out.
 - **What was understood is shown.** Each condition stands above the answer and can be taken away. That, and every step offered, runs in the page with no model.
 - **A desk for chats that have tools.** `createDesk` gives a tool's `toModelOutput`, so the model reads fields and not rows, and one more tool that answers. It imports nothing from the AI SDK.
 - **React and Angular.** `AskAnswer` and `parergon-ask-answer`, held to the same markup after each press.
@@ -570,6 +572,30 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 
 **What real chats found that our own questions had not.** A small model in the example app named plain sales "net sales", compared a December of one day with whole months, repeated a period on both sides of a comparison, and narrowed an answer to a market nobody had said. Each is now stopped or said, and has a test. One fault was ours: a card said "€4.10 increase" for 4.1%.
 
+**What a stronger model found in the code.** GPT-6.3 Astra was given the source and asked for answers that are sure and wrong. It found eight, all real, among them: a status called "Pending" was taken for a missing value, "12,50" was read as 1250, two codes that differ in a capital were one, and a ranking by percent was told in amounts. Later it found that sums were rounded before they were ranked. Each has a test. Random asks over random data are held to a second, plainer calculation, and so are the claims in the sentence.
+
+**What data at its worst found.** A name such as `[Pay here](https://…)` became a link in the sentence, so a text part can now say that it is plain, and an answer's always does. Order numbers were added up. A rise from 2% to 5% was told as 3%, and is now 3 points.
+
 **What it costs.** 31 KB compressed for a page that uses it, most of it the reader that `describe` shares. Nothing for a page that does not.
 
 **Not covered.** Joining two lists, statistics, forecasts, and questions in other languages, where the checks catch less.
+
+## ADR-060 — The same ask, answered where the data is · Accepted (26 Dec 2026)
+
+**Context.** ADR-059 needs the rows: on the server to answer, and in the page to change the answer. That ends at some tens of thousands. Real tables are larger, and belong to more than one customer.
+
+**Decision.** `@parergon/core/ask/sql`. An app declares a table, and `openTable` answers asks over it in PostgreSQL or SQLite.
+
+- **The database puts rows together, and nothing else.** It gives counts and sums for each group, and how many rows had no figure. What follows (missing figures, conditions, shares, order, ties, unfinished months, the sentence, the interface) is the code that rows go through, `settle`. There is one set of rules and not two.
+- **One statement for an answer.** The whole, its groups and the days there are come back together. With one each, a sale between two of them made a share of 200%.
+- **An ask is a question and never a permission.** It holds no SQL. Columns are the declared ones, under names of our own inside the statement, and values are parameters. `only` is the app's, is applied innermost, is copied when the table is opened, and may not be empty. A press in the browser sends its ask to the server, where it is checked like any other.
+- **`compile` is a pure function**, so a statement can be read and tested without a database.
+- **No joins and no metric definitions.** Teams that have those keep them in dbt, Cube or a view. We answer over what those give, and do not ask for the definitions a second time.
+
+**How it is held to the rows.** Random asks over random tables, with missing dates, names with quotes, room round names, nothing where a figure belongs, and another customer's rows beside them. The answers over the rows, SQLite and PostgreSQL (PGlite) have to be the same. Three of the faults it found were in the code for rows, and not in the statements.
+
+**What Astra found in it.** Given the source, ten faults, three of them about whose rows are shown: SQLite reads `FALSE` as a column when a table has one called so; it gets 42 from the driver as 42.0, which is another customer to a column of text; and an empty `only` was everything. All ten were fixed at the cause, and each has a test.
+
+**Names are compared as text without the room round them**, as they are in rows. An index on a plain name column is then not used for a condition on it. Conditions on days and `only` do use theirs. The right answer comes first.
+
+**Not covered.** Single rows, medians, lengths of time, a question inside a question, and other databases. What someone can work out from the difference between two totals is for the app to prevent, and the docs say so.

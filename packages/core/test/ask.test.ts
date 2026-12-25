@@ -432,6 +432,13 @@ describe("is not sure of what is wrong", () => {
     expect(left.found?.value).toBe(10);
     expect(left.text).toContain("One row that is counted has no country.");
   });
+  it("a profit with no cost in it, and two dates divided", () => {
+    const rows = [{ n: 1, paid: 10, refunded: 1, started_at: "2025-01-01T10:00:00Z", ended_at: "2025-01-01T11:00:00Z" }, { n: 2, paid: 20, refunded: 0, started_at: "2025-01-02T10:00:00Z", ended_at: "2025-01-02T10:30:00Z" }];
+    const net = { want: "value", how: "sum", of: { minus: ["paid", "refunded"] } };
+    expect(ask(rows, { ...net, called: "profit" }).refused).toEqual(["misnamed"]);
+    expect(ask(rows, { ...net, called: "net sales" }).refused).toEqual([]);
+    expect(ask(rows, { ...net, of: { over: ["ended_at", "started_at"] } }).refused).toEqual(["no-figure"]);
+  });
   it("two large sums that differ in the last cent", () => {
     const rows = [{ team: "A", paid: 9876543210123.44 }, { team: "B", paid: 9876543210123.45 }, ...Array.from({ length: 10 }, () => ({ team: "C", paid: 0.1 }))];
     const items = ask(rows, { want: "rank", how: "sum", of: "paid", by: "team" }).found?.items;
@@ -537,5 +544,77 @@ describe("a change to the last answer", () => {
     const next = desk.tool.execute({ keep: true, where: [{ field: "market", not: ["Spain"] }] });
     if (!next.ok) throw new Error(JSON.stringify(next));
     expect(next.ask.where).toEqual([{ field: "channel", is: ["app"] }, { field: "market", not: ["Spain"] }]);
+  });
+});
+
+describe("data at its worst", () => {
+  const talk = (data: unknown, ask: Record<string, unknown>, options = {}) => createTalk(data, options).follow("?", { how: "sum", ...ask });
+  it("a name that looks like Markdown is a name", () => {
+    const t = talk([{ service: "[Pay here](https://phish.invalid)", cost: 9 }, { service: "**x**", cost: 3 }], { want: "rank", of: "cost", by: "service", order: "desc" });
+    expect(t.message.parts[0]).toMatchObject({ type: "text", plain: true });
+    const kept = normalizeMessage(t.message, { registry: createRegistry(Object.values(standardDefinitions)), limits: DEFAULT_LIMITS });
+    expect(kept.ok && kept.message.parts[0]).toMatchObject({ plain: true });
+  });
+  it("rows whose only name is a long one still have it in the table", () => {
+    const t = talk(["a", "b", "c"].map((x) => ({ service: x.repeat(80), cost: 3 })), { want: "rows" });
+    const table = t.message.parts.flatMap((p) => (p.type === "surface" ? Object.values(p.surface.nodes) : []))[0]!;
+    expect((table.props["columns"] as { key: string }[]).map((c) => c.key)).toContain("service");
+    expect(said(t)).toBe("3 rows.");
+  });
+  it("a number each order has is no figure, and how many orders there were is one", () => {
+    const role = (data: unknown, key: string) => sheetsOf(data).sheets[0]!.columns.find((c) => c.key === key)!.role;
+    const rows = [{ order: 1, market: "a", paid: 5 }, { order: 2, market: "b", paid: 6 }];
+    expect(role(rows, "order")).toBe("id");
+    expect(role({ orders: rows }, "order")).toBe("id");
+    expect(role({ orders: [{ day: "2026-01-01", orders: 1 }, { day: "2026-01-02", orders: 2 }] }, "orders")).toBe("measure");
+    expect(role({ payments: [{ who: "a", payment: 1 }, { who: "b", payment: 2 }] }, "payment")).toBe("measure");
+  });
+  it("seconds, bytes, cents and points", () => {
+    expect(said(talk([{ job: "a", duration_seconds: 7200 }, { job: "b", duration_seconds: 3600 }], { want: "value", of: "duration_seconds" }))).toBe("Duration: 3 h.");
+    expect(said(talk([{ disk: "a", size_bytes: 1_104_880_337_920 }, { disk: "b", size_bytes: 0 }], { want: "value", of: "size_bytes" }))).toBe("Size: 1.1 TB.");
+    expect(said(talk({ currency: "USD", services: [{ service: "a", last_month_cents: 100, this_month_cents: 250 }] }, { want: "value", of: "this_month_cents" }))).toBe("This month: $2.50.");
+    const points = said(talk([{ s: "a", last_month_pct: 2, this_month_pct: 5 }, { s: "b", last_month_pct: 4, this_month_pct: 3 }], { want: "change", how: "avg", of: "this_month_pct", by: "s", from: { key: "last_month_pct" }, to: { key: "this_month_pct" } }));
+    expect(points).toContain("a rose by 3 points. b fell by 1 point.");
+    expect(points).not.toContain("%)");
+  });
+  it("a month that has only begun is said, and is no fall at the end of the line", () => {
+    const rows = ["08-01", "08-31", "09-10", "10-10", "11-10", "12-01"].map((d, i) => ({ day: `2026-${d}`, paid: i === 5 ? 3 : 100 }));
+    const t = talk(rows, { want: "trend", of: "paid", by: "day", grain: "month" }, { today: "2026-12-01" });
+    expect((t.message.data as { items: { name: string }[] }).items.map((i) => i.name)).toEqual(["2026-08", "2026-09", "2026-10", "2026-11"]);
+    expect(said(t)).toContain("Dec 2026 counts only up to Dec 1, 2026");
+  });
+  it("a loss with no name on it is still a loss: 100 of 60 is no share", () => {
+    const t = talk([{ shop: "a", profit: 100 }, { shop: null, profit: -50 }, { shop: "b", profit: 10 }], { want: "share", of: "profit", by: "shop", order: "desc" });
+    expect(said(t)).toContain("There are no shares: some figures are below zero.");
+    expect(JSON.stringify(t.message.data)).not.toMatch(/"share":\d/);
+  });
+  it("dollars that became euros are no change, and neither are two different dates", () => {
+    const sheets = sheetsOf([{ plan: "a", old_price: "$10", new_price: "€12", placed: "2026-01-04", paid: "2026-02-02" }, { plan: "b", old_price: "$20", new_price: "€22", placed: "2026-01-05", paid: "2026-02-03" }]);
+    const kinds = { ...sheets, sheets: sheets.sheets.map((s) => ({ ...s, columns: s.columns.map((c) => (c.key.endsWith("price") ? { ...c, role: "measure" as const, unit: c.key === "old_price" ? "USD" : "EUR" } : c)) })) };
+    expect(checkAsk({ over: "", want: "change", how: "avg", from: "old_price", to: "new_price" }, kinds)).toMatchObject({ ok: false, problems: [{ code: "no-figure" }] });
+    const at = (month: string, on: string) => ({ from: `2026-${month}-01`, to: `2026-${month}-28`, on });
+    expect(checkAsk({ over: "", want: "change", how: "count", from: at("01", "placed"), to: at("02", "paid") }, sheets)).toMatchObject({ ok: false });
+  });
+  it("a limit keeps every digit it was said with", () => {
+    const t = talk([{ id: "a", bytes: 1234567890121 }, { id: "b", bytes: 1234567890124 }], { want: "value", how: "count", where: [{ field: "bytes", above: 1234567890123 }] });
+    expect(t).toMatchObject({ ok: true, ask: { where: [{ above: 1234567890123 }] } });
+  });
+  it("two in second place are both second", () => {
+    expect(said(talk([{ who: "Tom", n: 20 }, { who: "Mara", n: 19 }, { who: "Jonas", n: 19 }, { who: "Ines", n: 18 }], { want: "rank", of: "n", by: "who", order: "desc" }))).toContain("Tom is highest at 20, then Mara and Jonas at 19");
+  });
+  it("what started at nothing has no percentage, and is not the one that grew the most", () => {
+    const t = talk([{ team: "a", last_month: 0, this_month: 9 }, { team: "b", last_month: 10, this_month: 15 }, { team: "c", last_month: 10, this_month: 11 }], { want: "change", of: "this_month", by: "team", from: { key: "last_month" }, to: { key: "this_month" }, rankBy: "percent", order: "desc", top: 1 });
+    expect(t.message.data).toMatchObject({ items: [{ name: "b" }] });
+    expect(said(t)).toContain("a started at nothing or below, so no percentage can be given.");
+  });
+  it("a list too long to read is cut, and says so", () => {
+    const t = talk(Array.from({ length: 300 }, (_, i) => ({ service: `s${i}`, cost: i })), { want: "rank", of: "cost", by: "service", order: "desc" });
+    expect(t.message.data).toMatchObject({ items: { length: 100 } });
+    expect(said(t)).toContain("The first 100 are shown.");
+  });
+  it("says why there are no shares, and calls the rows by their list", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => ({ service: `s${i}`, date: `2026-01-0${i + 1}`, cost: i - 2 }));
+    expect(said(talk({ services: rows }, { want: "share", of: "cost", by: "service" }))).toContain("There are no shares: some figures are below zero.");
+    expect(said(talk({ services: rows }, { want: "rows", where: [{ field: "cost", above: 0 }] }))).toBe("5 of 8 services (cost over 0).");
   });
 });

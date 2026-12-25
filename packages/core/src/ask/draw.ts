@@ -4,9 +4,10 @@
  * The figures were worked out by `run` and are handed on as data of their own, so every card is bound to them as it
  * would be to a tool's result. A renderer needs nothing new: this is a surface like any other.
  */
+import { formatPoint } from "../catalog/format.js";
 import type { ComponentNode, Surface } from "../protocol/types.js";
 import type { Ask } from "./ask.js";
-import { run, type Found } from "./run.js";
+import { run, type Found, type Result } from "./run.js";
 import { figureLabel, fitted, labelIn, lower, sayAnswer, sayTime, sized, title } from "./say.js";
 import { figure, type Sheet } from "./sheet.js";
 
@@ -20,9 +21,16 @@ export interface Drawn {
 const MOST_BARS = 12;
 const PARTS = 6;
 const FEW_COLUMNS = 6;
+/** More rows than anyone reads down, and a page that never ends. */
+const MOST_ROWS = 100;
 
-export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"): Drawn {
-  const text = sayAnswer(ask, sheet, found);
+export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", /** The same without `top`, when the rows are in a database. */ untopped?: Result): Drawn {
+  let text = sayAnswer(ask, sheet, found);
+  const few = <T>(list: readonly T[]): readonly T[] => {
+    if (list.length <= MOST_ROWS) return list;
+    text += ` The first ${MOST_ROWS} are shown.`;
+    return list.slice(0, MOST_ROWS);
+  };
   const nodes: Record<string, ComponentNode> = {};
   const add = (type: string, props: Record<string, unknown>, children?: readonly string[]): string => {
     const key = `${type.toLowerCase()}${Object.keys(nodes).length}`;
@@ -32,7 +40,7 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"):
   const by = sheet.columns.find((c) => c.key === ask.by);
   // "Which is the highest" is answered in the sentence, and shown among the rest: a first place says little on its own.
   const { top, ...whole } = ask;
-  const beside = ask.want === "rank" && ask.by && top === 1 && !ask.having?.length ? run(whole, sheet) : undefined;
+  const beside = ask.want === "rank" && ask.by && top === 1 && !ask.having?.length ? (sheet.held === undefined ? run(whole, sheet) : untopped) : undefined;
   const all = (beside?.ok && beside.items && beside.items.length > 1 && beside.items.length <= MOST_BARS ? beside.items : found.items) ?? [];
   const size = sized(found.unit, ask.want === "change" ? all.flatMap((i) => [i.before, i.after]) : all.length ? all.map((i) => i.value) : [found.value]);
   const fit = (n: number | null | undefined) => (n === null || n === undefined ? null : fitted(n, size, ask));
@@ -49,7 +57,7 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"):
   if (ask.want === "rows") {
     if (!all.length) return done(undefined);
     const cents = sheet.columns.filter((c) => c.unit?.endsWith("/100"));
-    data["rows"] = all.map((i) => {
+    data["rows"] = few(all).map((i) => {
       const row = sheet.rows[sheet.at.indexOf(i.rows[0]!)]!;
       return cents.length ? { ...row, ...Object.fromEntries(cents.map((c) => [c.key, ((n) => (n === undefined ? null : n / 100))(figure(row[c.key]))])) } : row;
     });
@@ -65,13 +73,15 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"):
     if (ask.want === "change") {
       data["value"] = fit(found.after);
       data["change"] = fit(found.value);
-      return done(add("Kpi", { label: ask.to && "key" in ask.to ? figureLabel(ask.to.key, sheet) : labelIn(ask, sheet), value: { path: "/value" }, unit, delta: { path: "/change" }, deltaLabel: `from ${ask.from && "span" in ask.from ? sayTime(ask.from.span) : lower(figureLabel(ask.from?.key, sheet))}` }));
+      return done(add("Kpi", { label: ask.to && "key" in ask.to ? figureLabel(ask.to.key, sheet) : labelIn(ask, sheet), value: { path: "/value" }, unit, /* "+3%" beside a rate reads as 3% more. The sentence says points. */ delta: unit === "%" || unit === "ratio" ? undefined : { path: "/change" }, deltaLabel: unit === "%" || unit === "ratio" ? undefined : `from ${ask.from && "span" in ask.from ? sayTime(ask.from.span) : lower(figureLabel(ask.from?.key, sheet))}` }));
     }
     return done(kpi(name));
   }
 
   if (!all.length) return done(undefined);
-  data["items"] = all.map((i) => ({ name: i.name, value: fit(i.value), ...(ask.want === "change" ? { before: fit(i.before), after: fit(i.after) } : {}), ...(ask.want === "share" ? { share: i.share === null || i.share === undefined ? null : Math.round(i.share * 1000) / 10 } : {}) }));
+  // A month that has only begun is said in the sentence. As the end of a line it would be a fall that has not happened.
+  const begun = ask.want === "trend" && all.length > 3 && found.short?.some((s) => s.until !== undefined && s.name === all.at(-1)!.name);
+  data["items"] = (begun ? all.slice(0, -1) : ask.want === "trend" ? all : few(all)).map((i) => ({ name: i.name, value: fit(i.value), ...(ask.want === "change" ? { before: fit(i.before), after: fit(i.after) } : {}), ...(ask.want === "share" ? { share: i.share === null || i.share === undefined ? null : Math.round(i.share * 1000) / 10 } : {}) }));
   const known = all.filter((i) => i.value !== null);
   const items = { path: "/items" };
   const table = (columns: readonly Record<string, unknown>[], caption = name) => add("Table", { caption, rows: items, rowKey: "name", columns: [{ key: "name", label }, ...columns.map((c) => ({ align: "end", ...c }))] });
@@ -90,7 +100,7 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer"):
   // One name and its figure: the sentence has both, and the card holds the figure.
   if (all.length === 1 && known.length === 1) {
     data["value"] = fit(all[0]!.value);
-    return done(add("Kpi", { label: `${String(all[0]!.name)}, ${name.replace(/ by .*$/, "").replace(/^./, (c) => c.toLowerCase())}`, value: { path: "/value" }, unit }));
+    return done(add("Kpi", { label: `${formatPoint(all[0]!.name)}, ${name.replace(/ by .*$/, "").replace(/^./, (c) => c.toLowerCase())}`, value: { path: "/value" }, unit }));
   }
   if (ask.want === "share") {
     // Slices are of a whole that is known, and none of them is less than nothing.

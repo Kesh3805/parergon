@@ -45,3 +45,28 @@ it("tells the app what is shown now, and keeps the keyboard's place", async () =
   expect(button(el, "Back")).toBeUndefined();
   expect(el.textContent).toContain("24 orders.");
 });
+
+it("asks the server for what a press leads to, as React does", async () => {
+  const kept = (text: string, parts: object[] = []) => ({ ok: true, question: "How many?", ask: { over: "/orders", want: "value", how: "count", called: text }, source: "orders", text, message: { id: "answer-1", parts: [{ type: "text", id: "words", plain: true, text }], data: {} }, kept: { parts, next: [] } });
+  const first = kept("2 orders of [x](https://a.invalid).", [{ text: "Spain only", without: { over: "/orders", want: "value", how: "count" } }]);
+  const { f, el, asks } = await open(first);
+  expect(el.querySelector("button, a")).toBeNull();
+  let give!: { yes: (a: object) => void; no: (e: Error) => void };
+  const load = () => new Promise<never>((yes, no) => (give = { yes: yes as never, no }));
+  f.componentRef.setInput("load", load);
+  await f.whenStable();
+  button(el, "Take away: Spain only").click();
+  await f.whenStable();
+  expect(el.getAttribute("aria-busy")).toBe("true");
+  give.no(new Error("offline"));
+  await new Promise((r) => setTimeout(r));
+  await f.whenStable();
+  expect(el.querySelector("[role=alert]")!.textContent).toBe("That could not be looked up. Try again.");
+  button(el, "Take away: Spain only").click();
+  give.yes(kept("4 orders."));
+  await new Promise((r) => setTimeout(r));
+  await f.whenStable();
+  expect(el.getAttribute("aria-busy")).toBeNull();
+  expect(el.textContent).toContain("4 orders.");
+  expect(asks).toHaveLength(1);
+});

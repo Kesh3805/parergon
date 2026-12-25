@@ -11,16 +11,19 @@ import type { Ask } from "./ask.js";
 import { isEdit } from "./edit.js";
 import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
+import type { Source } from "./sql.js";
 import type { Part, Step } from "./steps.js";
 import { followAsk, heldTurn, stopIn, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
 
 export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
   /** What the person has asked in this conversation, the newest last. An ask is held against it. */
   readonly questions?: readonly string[];
+  /** Tables in a database, opened for the person who asks. They need no lookup: tell the model of them with `desk.about`. */
+  readonly tables?: readonly Source[];
 }
 /** What the tool gives back. It is data, so it travels in a message and can be kept. */
 export type DeskAnswer =
-  | { readonly ok: true; readonly question: string; readonly ask: Ask; /** The call whose result it was worked out from. */ readonly source: string; readonly message: TurnMessage; readonly text: string; /** The day it was asked, so it reads the same wherever it is drawn. */ readonly today?: string; /** What the lookup was called with: it says which rows were never here. */ readonly input?: unknown; /** What the person changed it to since, if your app keeps that. The model is told, and the answer opens on it. */ readonly now?: Ask }
+  | { readonly ok: true; readonly question: string; readonly ask: Ask; /** The call whose result it was worked out from. */ readonly source: string; readonly message: TurnMessage; readonly text: string; /** The day it was asked, so it reads the same wherever it is drawn. */ readonly today?: string; /** What the lookup was called with: it says which rows were never here. */ readonly input?: unknown; /** What the person changed it to since, if your app keeps that. The model is told, and the answer opens on it. */ readonly now?: Ask; /** Worked out where the data is kept: what narrows it and where to go next. A press goes back there. */ readonly kept?: { readonly parts: readonly Part[]; readonly next: readonly Step[] } }
   | { readonly ok: false; readonly question: string; readonly message: TurnMessage; readonly text: string }
   /** Not shown: the model is told what was wrong, and asks again. */
   | { readonly ok: false; readonly question: string; readonly problems: readonly string[] };
@@ -30,17 +33,20 @@ interface Shown {
   readonly result: unknown;
   readonly input: unknown;
   readonly sheets: Sheets;
+  readonly source?: Source;
 }
 type Told = { readonly type: "text"; readonly value: string };
 
-export interface Desk {
+export interface Desk<Answer = DeskAnswer> {
+  /** What the tables hold, for the model's instructions. Empty without tables. */
+  readonly about: string;
   /** For a tool that looks something up: `toModelOutput: desk.shows("orders")`. The model sees its fields, and not its rows. */
   shows(name: string): (call: { readonly toolCallId: string; /** What the tool was called with. The AI SDK passes it. */ readonly input?: unknown; readonly output: unknown }) => Told;
   /** The tool that answers: `tool({ ...desk.tool, inputSchema: jsonSchema(desk.tool.inputSchema) })`. */
   readonly tool: {
     readonly description: string;
     readonly inputSchema: { readonly type: "object"; readonly [key: string]: unknown };
-    readonly execute: (ask: unknown) => DeskAnswer;
+    readonly execute: (ask: unknown) => Answer;
     readonly toModelOutput: (call: { readonly output: DeskAnswer }) => Told;
   };
   /** Whether a step ended in an answer, so nothing is left to say: `stopWhen: [desk.done, isStepCount(6)]`. */
@@ -87,7 +93,9 @@ const described = (): string => `Answers a question about data that another tool
 const MOST_DOUBTS = 2;
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
-export function createDesk({ questions = [], ...options }: DeskOptions = {}): Desk {
+export function createDesk(options: DeskOptions & { readonly tables: readonly Source[] }): Desk<Promise<DeskAnswer>>;
+export function createDesk(options?: Omit<DeskOptions, "tables">): Desk;
+export function createDesk({ questions = [], tables = [], ...options }: DeskOptions = {}): Desk<DeskAnswer | Promise<DeskAnswer>> {
   const shown = new Map<string, Shown & { readonly id: string }>();
   const question = questions.at(-1) ?? "";
   /** Asks sent back once to be meant again. */
@@ -95,7 +103,12 @@ export function createDesk({ questions = [], ...options }: DeskOptions = {}): De
   /** The ask of the answer the person is looking at, and the call it was worked out from. */
   let last: { readonly ask: Ask; readonly source: string } | undefined;
 
-  const answer = (said: unknown): DeskAnswer => {
+  for (const source of tables) {
+    const name = source.sheets.sheets[0]!.path.slice(1);
+    shown.set(name, { id: name, name, result: undefined, input: undefined, source, sheets: { ...source.sheets, sheets: source.sheets.sheets.map((s) => ({ ...s, path: "" })) } });
+  }
+
+  const answer = (said: unknown): DeskAnswer | Promise<DeskAnswer> => {
     const stop = stopIn(said);
     if (stop) {
       const turn = heldTurn("answer-1", question, stop);
@@ -114,6 +127,7 @@ export function createDesk({ questions = [], ...options }: DeskOptions = {}): De
       doubted.add(meant);
       return { ok: false, question, problems: checked.doubts };
     }
+    if (at.source) return at.source.answer(question, { ...checked.ask, over: `/${at.name}` });
     const turn = followAsk("answer-1", question, checked.ask, at.sheets);
     return turn.ok ? { ok: true, question, ask: turn.ask, source: at.id, message: turn.message, text: textOf(turn.message), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) } : { ok: false, question, message: turn.message, text: textOf(turn.message) };
   };
@@ -123,11 +137,12 @@ export function createDesk({ questions = [], ...options }: DeskOptions = {}): De
     last = { ask: a.now ?? a.ask, source: a.source };
     // Under the path the model knows it by, so it can be written again as it is.
     const from = [...shown.values()].find((s) => s.id === a.source);
-    const whole = (ask: Ask): string => JSON.stringify(from ? { ...ask, over: `/${from.name}${ask.over}`, ...(ask.among ? { among: { ...ask.among, over: `/${from.name}${ask.among.over}` } } : {}) } : ask);
+    const whole = (ask: Ask): string => JSON.stringify(from && !from.source ? { ...ask, over: `/${from.name}${ask.over}`, ...(ask.among ? { among: { ...ask.among, over: `/${from.name}${ask.among.over}` } } : {}) } : ask);
     return a.now ? `The person was shown an answer, changed it, and is looking at the one to this ask: ${whole(a.now)}. The next question may lean on that.` : `The person has been shown this, with its interface: ${a.text} The ask was ${whole(a.ask)}.`;
   };
 
   return {
+    about: tables.length ? `These tables can be asked now, with the tool that takes an ask. Nothing has to be looked up first.\n\n${tables.map((t) => describeSheets(t.sheets)).join("\n\n")}${options.today ? `\n\nToday is ${options.today}.` : ""}` : "",
     shows: (name) => ({ toolCallId, input, output }) => {
       const known = [...shown.values()].find((s) => s.id === toolCallId || (s.name.replace(/_\d+$/, "") === name && same(s.result, output) && same(s.input, input)));
       let at = known;
@@ -161,22 +176,37 @@ export function resultOf(messages: readonly { readonly parts?: readonly unknown[
 
 /** An answer that is on the page: what it shows now, and the ones it showed before. Both renderers draw this. */
 export interface OpenAnswer {
-  readonly turn: Turn;
-  /** Shows what a part or a step leads to, in its place. */
-  go(to: Part | Step): OpenAnswer;
+  readonly turn: OpenTurn;
+  /** Shows what a part or a step leads to, in its place. It takes a moment when the data is kept elsewhere. */
+  go(to: Part | Step): OpenAnswer | Promise<OpenAnswer>;
+  /** What the person changed it to before this page was opened, and has to be asked for again. */
+  readonly later?: Step;
   /** The one shown before, if there is one. */
   readonly back?: OpenAnswer;
 }
+/** What a renderer needs of an answer. */
+export type OpenTurn = { readonly question: string; readonly message: TurnMessage } & ({ readonly ok: true; readonly ask: Ask; readonly parts: readonly Part[]; readonly next: readonly Step[] } | { readonly ok: false });
+/** Asks where the data is kept, for an answer that was worked out there. Your server gives back what `source.answer` gave it. */
+export type LoadAnswer = (question: string, ask: Ask) => Promise<DeskAnswer>;
 /** The same for as long as it is the same answer, whatever it was changed to since. */
 export const keyOf = (answer: DeskAnswer | Turn): string => JSON.stringify("ask" in answer ? [answer.question, answer.ask, "source" in answer ? answer.source : answer.id] : [answer.question, "message" in answer ? answer.message : answer.problems]);
 
 /** Opens an answer beside the data it came from, so its parts can be taken away and its steps followed with no model. */
-export function openAnswer(answer: DeskAnswer | Turn, data: unknown, options: Omit<TalkOptions, "say" | "tries"> = {}): OpenAnswer | undefined {
+export function openAnswer(answer: DeskAnswer | Turn, data: unknown, options: Omit<TalkOptions, "say" | "tries"> = {}, load?: LoadAnswer): OpenAnswer | undefined {
   if (!("message" in answer)) return undefined;
   if (!answer.ok) {
     const turn = ("stop" in answer ? answer : { id: answer.message.id, question: answer.question, message: answer.message, ok: false, stop: { stop: "missing", what: "" } }) as Turn;
     const still: OpenAnswer = { turn, go: () => still };
     return still;
+  }
+  if ("kept" in answer && answer.kept) {
+    // Without a way back to the data there is nothing to press.
+    const shown = (a: DeskAnswer): OpenTurn => (a.ok ? { ok: true, question: a.question, message: a.message, ask: a.ask, parts: load ? (a.kept?.parts ?? []) : [], next: load ? (a.kept?.next ?? []) : [] } : { ok: false, question: a.question, message: "message" in a ? a.message : heldTurn("answer", a.question, { stop: "not-read", problems: [] }).message });
+    const from = (turn: OpenTurn, back?: OpenAnswer): OpenAnswer => {
+      const open: OpenAnswer = { turn, ...(back ? { back } : {}), go: async (to) => (load ? from(shown(await load(answer.question, "without" in to ? to.without : to.ask)), open) : open) };
+      return open;
+    };
+    return { ...from(shown(answer)), ...(answer.now && load ? { later: { text: "", ask: answer.now } } : {}) };
   }
   const sheets = sheetsOf(data, { ...("today" in answer && answer.today ? { today: answer.today } : {}), ...("input" in answer ? { input: answer.input } : {}), ...options });
   let n = 0;

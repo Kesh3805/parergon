@@ -1,8 +1,9 @@
 /** What was understood, part by part, and where one could go from there. Each is a whole ask: no model is needed to follow it. */
 import type { Ask } from "./ask.js";
-import { run, whenOf } from "./run.js";
-import { beforeOf, lower, sayCondition, title, sayHaving, sayTime, unitOf } from "./say.js";
+import { run, whenOf, type Result } from "./run.js";
+import { beforeOf, figureLabel, lower, sayCondition, title, sayHaving, sayTime, unitOf } from "./say.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
+import { daysIn } from "./time.js";
 
 export interface Part {
   readonly text: string;
@@ -31,16 +32,31 @@ export function partsOfAsk(ask: Ask, sheet: Sheet): Part[] {
   ];
 }
 
+/** Of a table in a database, only the first and the last day are here. */
+const manyDays = (sheet: Sheet, key: string): boolean => {
+  const days = [...new Set(sheet.rows.map((r) => String(r[key])))];
+  if (sheet.held === undefined) return days.length > 31;
+  const at = days.flatMap((d) => whenOf(d)?.from ?? []).sort();
+  return at.length > 1 && daysIn({ from: at[0]!, to: at.at(-1)! }) > 31;
+};
 const MOST_GROUPS = 30;
 /** A code each row has of its own says nothing as a group. */
 const isCode = (key: string): boolean => /(^|_)(id|sku|sha|hash|code|ref|reference|number|uuid|slug|url|email|phone)$/i.test(key);
-/** Places to go next. Each was tried: one that has no answer, or the same one, is not offered. */
-export function nextSteps(ask: Ask, sheet: Sheet, most = 4): Step[] {
+/**
+ * Places to go next. Each was tried: one that has no answer, or the same one, is not offered. Over a database none is
+ * tried, as each would be a query for something nobody has asked, so one may turn out to have no answer.
+ */
+export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(ask, sheet)): Step[] {
   const steps: Step[] = [];
   const time = sheet.columns.find((c) => c.role === "time");
-  const seen = new Set([JSON.stringify(run(ask, sheet))]);
+  const held = sheet.held !== undefined;
+  const seen = new Set([JSON.stringify(held ? ask : now)]);
   const offer = (text: string, next: Ask) => {
     if (steps.length >= most) return;
+    if (held) {
+      if (!seen.has(JSON.stringify(next)) && steps.every((s) => s.text !== text)) steps.push({ text, ask: next });
+      return;
+    }
     const r = run(next, sheet);
     const same = JSON.stringify(r);
     if (!r.ok || seen.has(same) || (next.by && (r.items?.length ?? 0) < 2) || (!next.by && (r.value === null || r.value === undefined))) return;
@@ -50,10 +66,9 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4): Step[] {
     steps.push({ text, ask: next });
   };
   if (ask.want === "rows") return [];
-  const now = run(ask, sheet);
   if (now.ok && now.mixed) return [];
   const pairs = sheet.columns.filter((c) => c.period?.at === "before").flatMap((a) => sheet.columns.filter((b) => b.period?.at === "after" && b.figure === a.figure).map((b) => [a, b] as const));
-  const groups = sheet.columns.filter((c) => c.role === "name" && !isCode(c.key) && c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1)).filter((c) => { const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
+  const groups = sheet.columns.filter((c) => c.role === "name" && !c.more && !isCode(c.key) && c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1)).filter((c) => { const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
   const plain = drop(ask, "top", "having", "tally", "rankBy");
 
   // From a figure to what it is made of, the widest grouping first.
@@ -63,15 +78,15 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4): Step[] {
   if (ask.want === "rank" && ask.how === "sum" && !(typeof ask.of === "object" && "over" in ask.of) && !ask.top && !ask.having && now.ok && !now.unknown.length && now.value != null) offer("As shares of the total", { ...plain, want: "share" });
   if (ask.want !== "change") {
     const mine = pairs.find(([a, b]) => ask.of === a.key || ask.of === b.key);
-    if (mine) offer(`Compare with ${lower((ask.of === mine[1].key ? mine[0] : mine[1]).label)}`, { ...plain, want: "change", from: { key: mine[0].key }, to: { key: mine[1].key }, of: mine[1].key, ...(ask.by ? { order: "desc" as const } : {}) });
+    if (mine) offer(`Compare with ${lower(figureLabel((ask.of === mine[1].key ? mine[0] : mine[1]).key, sheet))}`, { ...plain, want: "change", from: { key: mine[0].key }, to: { key: mine[1].key }, of: mine[1].key, ...(ask.by ? { order: "desc" as const } : {}) });
     const at = ask.where?.findIndex((w) => w.during !== undefined || (w.field === time?.key && w.is?.length === 1)) ?? -1;
     const during = at >= 0 ? (ask.where![at]!.during ?? whenOf(ask.where![at]!.is![0])) : undefined;
     // The stretch before, or the last one the data has: month-ends are a month apart, and not a day.
-    const held = time ? sheet.rows.map((r) => whenOf(r[time.key])).filter((w) => w !== undefined && during !== undefined && w.to < during.from).map((w) => w!) : [];
+    const past = time ? sheet.rows.map((r) => whenOf(r[time.key])).filter((w) => w !== undefined && during !== undefined && w.to < during.from).map((w) => w!) : [];
     const usual = during && beforeOf({ from: during.from, to: during.to });
-    const early = usual && held.some((w) => w.from >= usual.from && w.to <= usual.to) ? usual : during?.from === during?.to ? held.sort((a, b) => b.from.localeCompare(a.from)).map(({ from, to }) => ({ from, to }))[0] : undefined;
+    const early = usual && past.some((w) => (held || w.from >= usual.from) && (held ? w.from <= usual.to : w.to <= usual.to)) ? usual : !held && during?.from === during?.to ? past.sort((a, b) => b.from.localeCompare(a.from)).map(({ from, to }) => ({ from, to }))[0] : undefined;
     if (during && early) offer(`Compare with ${sayTime(early)}`, { ...drop(plain, "where"), ...(ask.where!.length > 1 ? { where: ask.where!.filter((_, i) => i !== at) } : {}), want: "change", from: { span: early, said: sayTime(early) }, to: { span: { from: during.from, to: during.to }, said: sayTime(during) }, ...(ask.by ? { order: "desc" as const } : {}) });
-    if (time && ask.by !== time.key && !during) offer("Over time", { ...drop(plain, "order"), want: "trend", by: time.key, ...(new Set(sheet.rows.map((r) => String(r[time.key]))).size > 31 ? { grain: "month" as const } : {}) });
+    if (time && ask.by !== time.key && !during) offer("Over time", { ...drop(plain, "order"), want: "trend", by: time.key, ...(manyDays(sheet, time.key) ? { grain: "month" as const } : {}) });
   }
   if (ask.by && ask.want === "rank" && !ask.top && now.ok && (now.items?.length ?? 0) > 5) offer("Highest 3", { ...ask, order: "desc", top: 3 });
   return steps;
@@ -82,13 +97,13 @@ export function firstSteps({ sheets }: Sheets, most = 5): Step[] {
   const steps: Step[] = [];
   for (const sheet of [...sheets].sort((a, b) => b.rows.length - a.rows.length)) {
     const offer = (ask: Ask) => {
-      const r = run(ask, sheet);
-      if (steps.length >= most || !r.ok || (ask.by && (r.items?.filter((i) => i.value !== null).length ?? 0) < 2) || (!ask.by && r.value == null)) return;
+      const r = sheet.held === undefined ? run(ask, sheet) : undefined;
+      if (steps.length >= most || (r && (!r.ok || (ask.by && (r.items?.filter((i) => i.value !== null).length ?? 0) < 2) || (!ask.by && r.value == null)))) return;
       const text = title(ask, sheet);
       if (!steps.some((s) => s.text === text)) steps.push({ text, ask });
     };
     const over = sheet.path;
-    const groups = sheet.columns.filter((c) => c.role === "name" && !isCode(c.key)).map((c) => [c, new Set(sheet.rows.map((r) => r[c.key])).size] as const).filter(([, n]) => n > 1 && n <= MOST_GROUPS).sort((a, b) => a[1] - b[1]).map(([c]) => c);
+    const groups = sheet.columns.filter((c) => c.role === "name" && !c.more && !isCode(c.key)).map((c) => [c, new Set(sheet.rows.map((r) => r[c.key])).size] as const).filter(([, n]) => n > 1 && n <= MOST_GROUPS).sort((a, b) => a[1] - b[1]).map(([c]) => c);
     const time = sheet.columns.find((c) => c.role === "time");
     const early = sheet.columns.find((c) => c.period?.at === "before");
     const late = sheet.columns.find((c) => c.period?.at === "after" && c.figure === early?.figure);
@@ -98,12 +113,12 @@ export function firstSteps({ sheets }: Sheets, most = 5): Step[] {
       const how = f.adds === "rate" ? "avg" : "sum";
       if (groups[0]) offer({ over, want: "rank", how, of: f.key, by: groups[0].key, order: "desc" });
       // One row for each date is that date's figure, and no average of anything.
-      const single = time && new Set(sheet.rows.map((r) => String(r[time.key]))).size === sheet.rows.length && sheet.rows.length <= 31;
-      if (time) offer({ over, want: "trend", how: single ? "sum" : how, of: f.key, by: time.key, ...(new Set(sheet.rows.map((r) => String(r[time.key]))).size > 31 ? { grain: "month" as const } : {}) });
+      const single = time && sheet.held === undefined && new Set(sheet.rows.map((r) => String(r[time.key]))).size === sheet.rows.length && sheet.rows.length <= 31;
+      if (time) offer({ over, want: "trend", how: single ? "sum" : how, of: f.key, by: time.key, ...(manyDays(sheet, time.key) ? { grain: "month" as const } : {}) });
       offer({ over, want: "value", how, of: f.key });
     }
     // One row for each name is no count.
-    if (groups[0] && new Set(sheet.rows.map((r) => r[groups[0]!.key])).size < sheet.rows.length) offer({ over, want: "rank", how: "count", by: groups[0].key, order: "desc" });
+    if (groups[0] && new Set(sheet.rows.map((r) => r[groups[0]!.key])).size < (sheet.held ?? sheet.rows.length)) offer({ over, want: "rank", how: "count", by: groups[0].key, order: "desc" });
   }
   return steps;
 }

@@ -3,8 +3,8 @@
  * An answer that can be changed where it stands: what narrowed it can be taken away, and one can go on from it. Neither
  * asks a model. The look is in `@parergon/react/ask.css`, after `styles.css`.
  */
-import { keyOf, openAnswer, type Ask, type DeskAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
-import { useMemo, useRef, useState } from "react";
+import { keyOf, openAnswer, type Ask, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
 
@@ -12,7 +12,12 @@ export interface AskAnswerProps {
   /** What the desk's tool gave back, or a turn of a talk. */
   readonly answer: DeskAnswer | Turn;
   /** The tool result it was worked out from: `resultOf(messages, answer.source)`. */
-  readonly data: unknown;
+  readonly data?: unknown;
+  /**
+   * For an answer worked out in a database: sends the question and the new ask to your server, which gives back what
+   * `source.answer` gave it. Without it such an answer has no buttons.
+   */
+  readonly load?: LoadAnswer;
   /** As the desk was given them. */
   readonly options?: Omit<TalkOptions, "say" | "tries">;
   /** Called with the ask that is shown now, so a chat can keep it for the next question. */
@@ -20,28 +25,54 @@ export interface AskAnswerProps {
   readonly className?: string;
 }
 
-export function AskAnswer({ answer, data, options, onChange, className }: AskAnswerProps) {
+export function AskAnswer({ answer, data, load, options, onChange, className }: AskAnswerProps) {
   const { theme, brandStyle, brandName, motion } = useParergon();
+  const latest = useRef(load);
+  useEffect(() => { latest.current = load; });
   // By what it says: a chat makes its messages anew with each word that arrives, and what was changed here must stay.
-  const first = useMemo(() => openAnswer(answer, data, options), [keyOf(answer), JSON.stringify(options)]);
-  const [now, setNow] = useState<{ readonly of: OpenAnswer | undefined; readonly at: OpenAnswer | undefined }>({ of: first, at: first });
+  const first = useMemo(() => openAnswer(answer, data, options, load && ((q, ask) => latest.current!(q, ask))), [keyOf(answer), JSON.stringify(options), data === undefined, !load]);
+  const [now, setNow] = useState<{ readonly of: OpenAnswer | undefined; readonly at: OpenAnswer | undefined; readonly pressed?: true; readonly wait?: "waiting" | "failed" }>({ of: first, at: first });
   // Another answer in its place starts from itself.
   const at = now.of === first ? now.at : first;
+  const pressed = now.of === first && now.pressed;
   const ref = useRef<HTMLDivElement>(null);
+  /** Counts presses, so that a slow answer does not take the place of a newer one. */
+  const asked = useRef(0);
+  useEffect(() => {
+    const to = first?.later;
+    if (!first || !to) return;
+    const mine = ++asked.current;
+    void Promise.resolve(first.go(to)).then((n) => { if (mine === asked.current) setNow({ of: first, at: n }); }, () => {});
+    return () => void asked.current++;
+  }, [first]);
+  // What was pressed stood under the answer, and a tall one starts out of sight.
+  useEffect(() => {
+    if (pressed) ref.current?.querySelector(".prg-markdown")?.scrollIntoView?.({ block: "nearest" });
+  }, [at, pressed]);
   const id = "message" in answer ? answer.message.id : "answer";
   // The same message in the same place, so a chart moves from one answer to the next.
   const message = useMemo(() => (at ? { ...at.turn.message, id } : undefined), [at, id]);
   if (!at || !message) return null;
   const { turn, back } = at;
+  const wait = now.of === first ? now.wait : undefined;
   const show = (next: OpenAnswer) => {
-    setNow({ of: first, at: next });
+    asked.current++;
+    setNow({ of: first, at: next, pressed: true });
     ref.current?.focus({ preventScroll: true }); // The button pressed may be gone.
     if (next.turn.ok) onChange?.(next.turn.ask);
   };
-  const go = (to: Part | Step) => show(at.go(to));
+  const go = (to: Part | Step) => {
+    const next = at.go(to);
+    if (!(next instanceof Promise)) return show(next);
+    // The last press is the one that counts.
+    const mine = ++asked.current;
+    const still = (wait: "waiting" | "failed") => setNow((n) => (n.of === first ? { ...n, wait } : { of: first, at, wait }));
+    still("waiting");
+    next.then((n) => { if (mine === asked.current) show(n); }, () => { if (mine === asked.current) still("failed"); });
+  };
   const words = message.parts[0];
   return (
-    <div className={className ? `prg-message prg-ask ${className}` : "prg-message prg-ask"} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} ref={ref} tabIndex={-1} role="group" aria-label={turn.question || "Answer"}>
+    <div className={className ? `prg-message prg-ask ${className}` : "prg-message prg-ask"} data-parergon-theme={theme} data-parergon-brand={brandName} data-prg-motion={motion} style={brandStyle} ref={ref} tabIndex={-1} aria-busy={wait === "waiting" || undefined} role="group" aria-label={turn.question || "Answer"}>
       {turn.ok && turn.parts.length ? (
         <div className="prg-ask-parts" role="group" aria-label="How it was read">
           {turn.parts.map((p, i) => (
@@ -53,7 +84,7 @@ export function AskAnswer({ answer, data, options, onChange, className }: AskAns
         </div>
       ) : null}
       <ParergonMessage message={message} mode="planned" />
-      {turn.ok && (turn.next.length || back) ? (
+      {back || (turn.ok && turn.next.length) ? (
         <div className="prg-ask-next" role="group" aria-label="Go on">
           {back ? (
             <button type="button" className="prg-ask-back" onClick={() => show(back)}>
@@ -61,12 +92,13 @@ export function AskAnswer({ answer, data, options, onChange, className }: AskAns
               Back
             </button>
           ) : null}
-          {turn.next.map((s) => (
+          {(turn.ok ? turn.next : []).map((s) => (
             <button key={s.text} type="button" className="prg-ask-step" onClick={() => go(s)}>{s.text}</button>
           ))}
         </div>
       ) : null}
-      <p className="prg-sr" role="status">{back && words?.type === "text" ? words.text : ""}</p>
+      {wait === "failed" ? <p className="prg-ask-failed" role="alert">That could not be looked up. Try again.</p> : null}
+      <p className="prg-sr" role="status">{wait === "waiting" ? "Looking it up" : pressed && words?.type === "text" ? words.text : ""}</p>
     </div>
   );
 }

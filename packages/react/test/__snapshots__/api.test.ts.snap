@@ -6,6 +6,8 @@ exports[`@parergon/core/adapters 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_
 
 exports[`@parergon/core/ask 1`] = `"ASK_RULES ASK_SCHEMA askPrompt checkAsk createDesk createTalk drawAnswer firstSteps keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
 
+exports[`@parergon/core/ask/sql 1`] = `"compile openTable"`;
+
 exports[`@parergon/core/bindings 1`] = `"MAX_PIPE_OPS WITHHELD annotationFor applyPipe checkPipe containsBinding formatPointer hasBlockedToken isArrayIndex parsePointer resolvePointer resolveProps step usesWithheld"`;
 
 exports[`@parergon/core/brand 1`] = `"DEFAULT_COLORS brandStyle brands checkBrand contrast"`;

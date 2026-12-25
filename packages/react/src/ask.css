@@ -1,5 +1,8 @@
 /* An answer that can be changed where it stands. The answer itself is drawn by styles.css, which also has the colours. */
-.prg-ask { min-width: 0; outline: none; }
+.prg-ask { min-width: 0; outline: none; border-radius: 12px; }
+.prg-ask:focus-visible { outline: 2px solid var(--prg-focus); outline-offset: 8px; }
+/* Brought back into sight with the parts above it, and clear of a bar at the top of the page. */
+.prg-ask .prg-markdown { scroll-margin-block: 128px 24px; }
 .prg-ask-parts,
 .prg-ask-next { display: flex; flex-wrap: wrap; gap: 8px; }
 .prg-ask-parts { margin-block: 0 16px; }
@@ -12,7 +15,7 @@
   min-height: var(--prg-target);
   padding: 6px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(var(--prg-target) / 2);
   background: none;
   color: inherit;
   font: inherit;
@@ -33,10 +36,14 @@
 .prg-ask .prg-ask-back { padding-inline-start: 12px; opacity: 0.78; }
 .prg-ask .prg-ask-back:hover { background: color-mix(in srgb, currentcolor 8%, transparent); opacity: 1; }
 .prg-ask :is(.prg-ask-part, .prg-ask-back) svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* While it is looked up elsewhere, the answer that stands steps back. A quick one is there before anything shows. */
+.prg-ask > .prg-message { transition: opacity 200ms var(--prg-ease); }
+.prg-ask[aria-busy="true"] > .prg-message { opacity: 0.5; transition-delay: 150ms; }
+.prg-ask-failed { margin: 12px 0 0; color: var(--prg-danger); }
 [dir="rtl"] .prg-ask .prg-ask-back svg { scale: -1 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) { transition: none; }
+  .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back), .prg-ask > .prg-message { transition: none; }
 }
 @media (forced-colors: active) {
   .prg-ask :is(.prg-ask-part, .prg-ask-step, .prg-ask-back) { border: 1px solid ButtonText; }

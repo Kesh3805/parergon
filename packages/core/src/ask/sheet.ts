@@ -31,6 +31,8 @@ export interface Column {
   readonly period?: Period;
   /** The figure belongs to one of these, and stands again on each of its rows: an order's total on every line of the order. */
   readonly once?: string;
+  /** It has more values than the rows here show. */
+  readonly more?: true;
   /** What the app says it means. */
   readonly about?: string;
   /** What is left of the name without the period: two columns with the same one are one figure at two times. */
@@ -54,6 +56,8 @@ export interface Sheet {
   readonly partial: boolean;
   /** What the tool was asked for. Rows it left out are not here, whatever the ask says. */
   readonly scope?: readonly { readonly label: string; readonly value: string }[];
+  /** The rows are in a database, this many of them. Those here only show what the columns hold. */
+  readonly held?: number;
   /** Today, when it was said. A month that is not over holds less than a month. */
   readonly today?: string;
 }
@@ -79,7 +83,7 @@ const LEVEL = set("balanc stock inventory headcount onhand hand available outsta
 const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
 const MINOR = set("cent minor penny paisa pence");
 const MONEY = set("revenu sale cost amount subtotal spend profit incom expens fee tax budget balanc refund mrr arr gmv pric pay bill charg salary payroll total valu payment rent gross net wag bonu payout premium");
-const UNITS: Readonly<Record<string, string>> = { ms: "ms", percent: "%", "%": "%", kg: "kg", km: "km", kwh: "kWh", mwh: "MWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
+const UNITS: Readonly<Record<string, string>> = { ms: "ms", byte: "B", percent: "%", "%": "%", kg: "kg", km: "km", kwh: "kWh", mwh: "MWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
 const BEFORE = [["last"], ["previou"], ["prev"], ["prior"], ["befor"], ["old"], ["start"], ["open"], ["plan"], ["budget"], ["target"], ["baselin"], ["forecast"], ["py"], ["ly"]].map((w) => w[0]!);
 const AFTER = [["this"], ["current"], ["curr"], ["now"], ["after"], ["new"], ["latest"], ["end"], ["close"], ["clos"], ["actual"], ["today"], ["cy"], ["ty"]].map((w) => w[0]!);
 /** Each word for "before" goes with some for "after", so that "open" and "new" are no pair. */
@@ -117,7 +121,7 @@ function spanIn(key: string): { span: Span; grain: Grain; rest: string } | undef
   return time && { span: { from: time.from, to: time.to }, grain: time.grain, rest: key.replace(found[1]!, " ") };
 }
 
-function periodOf(key: string, all: readonly string[]): { period: Period; figure: string } | undefined {
+export function periodOf(key: string, all: readonly string[]): { period: Period; figure: string } | undefined {
   const words = stems(key);
   const span = spanIn(key);
   // One year in a name may be part of it. Two columns that differ only there are two times.
@@ -165,7 +169,7 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
   const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const codes = keys.find((k) => currencyKey(k) && rows.some((r) => typeof r[k] === "string"));
   const held = codes ? [...new Set(rows.map((r) => r[codes]).filter((v): v is string => typeof v === "string"))] : [];
-  return keys.map((key): Column => {
+  const columns = keys.map((key): Column => {
     const note = descriptor.fields?.[key] || undefined;
     const said = Object.hasOwn(measures, key) ? measures[key]! : undefined;
     const there = rows.map((r) => r[key]).filter((v) => !absent(v));
@@ -183,7 +187,7 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
     const numeric = values.every((v) => figure(v) !== undefined);
     if (numeric && !said?.adds && !said?.unit && (isNameField(key) || /(^|_)(no|nr|num|code|zip|phone|lat|lng|lon)$/i.test(key))) return { ...base, role: "id" };
     if (numeric) {
-      const currency = words.find((w) => CODES.has(w))?.toUpperCase() ?? (words.some((w) => MONEY.has(w)) || words.every((w) => PERIOD_WORDS.has(w) || BEFORE.includes(w) || AFTER.includes(w)) ? (codes ? (held.length === 1 && /^[A-Z]{3}$/.test(held[0]!) ? held[0] : undefined) : outer) : undefined);
+      const currency = words.find((w) => CODES.has(w))?.toUpperCase() ?? (words.some((w) => MONEY.has(w)) || words.every((w) => MINOR.has(w) || PERIOD_WORDS.has(w) || BEFORE.includes(w) || AFTER.includes(w)) ? (codes ? (held.length === 1 && /^[A-Z]{3}$/.test(held[0]!) ? held[0] : undefined) : outer) : undefined);
       const small = words.some((w) => MINOR.has(w)) || (cents && currency !== undefined && !words.some((w) => CODES.has(w)));
       const own = words.map((w) => UNITS[w]).find(Boolean) ?? (currency ? undefined : (lengthIn(key) ?? degreesIn(key))) ?? (values.every((v) => typeof v === "string" && /%\s*$/.test(v)) ? "%" : undefined);
       const given = said?.unit ?? (note?.unit && note.unit !== "plain" ? note.unit : undefined) ?? (descriptor.measures?.includes(key) ? descriptor.unit : undefined);
@@ -193,14 +197,25 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
     }
     if (values.every((v) => typeof v === "string")) {
       if (/(^|_)(id|uuid|guid|sha|hash|url|email)$/i.test(key) && !descriptor.key?.includes(key)) return { ...base, role: "id" };
-      return { ...base, role: (values as string[]).some((v) => v.length > 60) ? "text" : "name" };
+      return { ...base, role: (values as string[]).some((v) => v.length > (/(name|title|label)$/i.test(key) ? 200 : 60)) ? "text" : "name" };
     }
     return { ...base, role: "other" };
   });
+  // With nothing else to call the rows by, long names are what they are called.
+  const long = columns.some((c) => c.role === "name" || c.role === "id") ? undefined : columns.find((c) => c.role === "text" && rows.every((r) => typeof r[c.key] === "string" && (r[c.key] as string).length <= 200) && new Set(rows.map((r) => r[c.key])).size === rows.length);
+  return long ? columns.map((c) => (c === long ? { ...c, role: "name" as const } : c)) : columns;
 }
 
 /** Things that have lines, as an order does. Stems. */
 const DEALS = new Set("order invoice booking cart basket shipment purchase transaction receipt quote bill payment".split(" ").flatMap(stems));
+/** "order: 1001" in a list of orders, or in one with no name: a number each row has of its own. "orders: 12" is how many. */
+function numbered(columns: Column[], rows: readonly Row[], list: string, given: Measures): Column[] {
+  return columns.map((c) => {
+    if (c.role !== "measure" || c.unit || Object.hasOwn(given, c.key) || c.key.length < 3 || /s$/i.test(c.key) || rows.length < 2 || c.stems.some((w) => MONEY.has(w))) return c;
+    const own = NAMELESS.test(list) ? /^(order|invoice|ticket|booking|shipment|case|issue)$/i.test(c.key) : stems(list).at(-1) === c.stems.join(" ");
+    return own && new Set(rows.map((r) => r[c.key])).size === rows.length && rows.every((r) => Number.isInteger(r[c.key]) && (r[c.key] as number) >= 0) ? { ...c, role: "id" as const } : c;
+  });
+}
 const WHOLE = set("total grand subtotal sum amount");
 /** Marks a figure that stands on every row of the thing it belongs to: added up as it is, an order of three lines counts three times. */
 function repeated(columns: Column[], rows: readonly Row[]): Column[] {
@@ -273,7 +288,9 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
     if (Array.isArray(value)) {
       const all = value.filter(isPlainObject) as Row[];
       if (all.length !== value.length || !all.length) continue;
-      const columns = repeated(columnsOf(all, d, outer(at.tokens), options.measures ?? {}, inCents(data, at.tokens)), all);
+      const own = at.tokens.at(-1) ?? "rows";
+      const given = options.measures ?? {};
+      const columns = repeated(numbered(columnsOf(all, d, outer(at.tokens), given, inCents(data, at.tokens)), all, own, given), all);
       const names = columns.filter((c) => c.role === "name");
       const figures = columns.filter((c) => c.role === "measure" && c.adds !== "rate");
       // Every figure it has is what the others come to. One that is near by chance leaves the rest far off.
@@ -287,7 +304,7 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
       const holder = at.tokens.length ? resolvePointer(data, d.path.slice(0, d.path.lastIndexOf("/"))) : undefined;
       const beside = holder?.state === "present" && isPlainObject(holder.value) ? (holder.value as Row) : {};
       const partial = (most !== undefined && all.length >= most) || Object.entries(beside).some(([k, v]) => (v === true && /^has_?(more|next)/i.test(k)) || (typeof v === "number" && /^(total|total_?(count|results|items|records)|count)$/i.test(k) && v > all.length && v < 1e7));
-      sheets.push({ path: d.path, /* A list with no name has a label made from its fields, "Trips by city", which names no rows. */ label: (at.tokens.length && !NAMELESS.test(at.tokens.at(-1)!) ? d.label : undefined) ?? "Results", nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(scope.length ? { scope } : {}), ...(options.today ? { today: options.today } : {}) });
+      sheets.push({ path: d.path, /* What a chart of it would be called, "Trips by city", names no rows. */ label: (options.fixes?.[d.path] || undefined)?.label ?? (NAMELESS.test(own) ? "Results" : humanize(own)), nouns: [...nouns], columns, rows: kept.map((i) => all[i]!), at: kept, partial, ...(scope.length ? { scope } : {}), ...(options.today ? { today: options.today } : {}) });
     } else if (d.kind === "metric") {
       const key = at.tokens.at(-1) ?? "result";
       const [column] = columnsOf([{ [key]: value }], d, outer(at.tokens), options.measures ?? {});

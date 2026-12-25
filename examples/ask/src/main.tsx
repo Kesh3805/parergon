@@ -1,6 +1,6 @@
 import { useChat } from "@ai-sdk/react";
 import { ParergonMessage } from "@parergon/react";
-import { AskAnswer, resultOf, type Ask, type DeskAnswer } from "@parergon/react/ask";
+import { AskAnswer, resultOf, type Ask, type DeskAnswer, type LoadAnswer } from "@parergon/react/ask";
 import "@parergon/react/ask.css";
 import "@parergon/react/styles.css";
 import type { UIMessage } from "ai";
@@ -10,6 +10,13 @@ import "./page.css";
 
 type Part = UIMessage["parts"][number];
 const answerIn = (p: Part) => (p.type === "tool-answer" && "output" in p && p.state === "output-available" ? (p.output as DeskAnswer) : undefined);
+
+/** For answers worked out in the database: a press goes to the server, which checks it and asks the table. */
+const load: LoadAnswer = async (question, ask) => {
+  const response = await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) });
+  if (!response.ok) throw new Error("Not found");
+  return response.json() as Promise<DeskAnswer>;
+};
 
 function Chat() {
   const { messages, setMessages, sendMessage, status, error } = useChat();
@@ -28,7 +35,7 @@ function Chat() {
           <article key={m.id}>
             {m.parts.map((p, i) => {
               const answer = answerIn(p);
-              if (answer && "toolCallId" in p) return <AskAnswer key={i} answer={answer} data={"source" in answer ? resultOf(messages, answer.source) : undefined} onChange={(ask) => keep(p.toolCallId, ask)} />;
+              if (answer && "toolCallId" in p) return <AskAnswer key={i} answer={answer} data={"source" in answer ? resultOf(messages, answer.source) : undefined} load={load} onChange={(ask) => keep(p.toolCallId, ask)} />;
               return p.type === "text" && p.text.trim() ? <ParergonMessage key={i} id={`${m.id}-${i}`} message={p.text} streaming={p.state === "streaming"} /> : null;
             })}
           </article>

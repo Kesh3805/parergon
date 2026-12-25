@@ -31,7 +31,7 @@ function sayColumn(sheet: Sheet, key: string): string {
   const held = [...new Set(sheet.rows.map((r) => r[key]))];
   const what = c.role === "measure" ? `figure${c.unit ? `, ${c.unit.endsWith("/100") ? `hundredths${c.unit === "/100" ? "" : ` of ${c.unit.slice(0, -4)}`}` : c.unit}` : ""}${c.once ? `, one for each ${JSON.stringify(c.once)} and counted once for it, so never by or narrowed by what differs within one` : c.adds === "rate" ? ", never added up" : c.adds === "level" ? ", never added up over time" : ""}` : c.role === "time" ? "date" : c.role;
   const some = held.slice(0, c.role === "measure" ? 3 : c.role === "text" || c.role === "id" ? 4 : MOST);
-  return `- ${JSON.stringify(key)}: ${what}. ${c.role === "measure" || held.length > some.length ? "Such as " : ""}${some.map((v) => JSON.stringify(v)).join(", ")}${sheet.rows.some((r) => r[key] === null || r[key] === undefined) && !some.includes(null) ? ", and some are null" : ""}${c.about ? `. ${c.about}` : ""}`;
+  return `- ${JSON.stringify(key)}: ${what}. ${c.role === "measure" || c.more || held.length > some.length ? "Such as " : ""}${some.map((v) => JSON.stringify(v)).join(", ")}${sheet.rows.some((r) => r[key] === null || r[key] === undefined) && !some.includes(null) ? ", and some are null" : ""}${c.about ? `. ${c.about}` : ""}`;
 }
 const sayFact = (f: Fact) => `- ${f.column.label}: ${JSON.stringify(f.value)}`;
 
@@ -54,7 +54,7 @@ const sayEarlier = (e: Earlier, i: number) => `${i + 1}. ${e.question}\n${JSON.s
 /** The data as a model needs to see it to write an ask: fields, and some of what they hold. */
 export const describeSheets = ({ sheets, facts }: Pick<Sheets, "sheets" | "facts">): string =>
   [
-    ...sheets.map((s) => `List ${JSON.stringify(s.path)} (${s.label}), ${s.rows.length} rows${s.partial ? ", and there are more that did not come" : ""}:\n${s.columns.map((c) => sayColumn(s, c.key)).join("\n")}`),
+    ...sheets.map((s) => `List ${JSON.stringify(s.path)} (${s.label}), ${s.held ?? s.rows.length} rows${s.partial ? ", and there are more that did not come" : ""}:\n${s.columns.map((c) => sayColumn(s, c.key)).join("\n")}`),
     ...(facts.length ? [`True of all of it, and not fields to ask by:\n${facts.slice(0, 20).map(sayFact).join("\n")}`] : []),
   ].join("\n\n");
 export function askPrompt(question: string, sheets: Sheets, { today, earlier = [] }: { readonly today?: string | undefined; readonly earlier?: readonly Earlier[] } = {}): string {

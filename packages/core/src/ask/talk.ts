@@ -10,7 +10,7 @@ import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem } from "./check
 import { drawAnswer } from "./draw.js";
 import type { MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
-import { run, type Found } from "./run.js";
+import { run, type Found, type Result } from "./run.js";
 import { sheetsOf, type Measures, type Sheet, type Sheets } from "./sheet.js";
 import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
 
@@ -64,14 +64,13 @@ export const stopIn = (v: unknown): Stop | undefined => {
 };
 
 export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"]): Turn {
-  return { id, question, ok: false, stop, message: { id, parts: [{ type: "text", id: "words", text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
+  return { id, question, ok: false, stop, message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
 }
 /** An ask that was checked, worked out and drawn. */
-export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet): Turn {
-  const found = run(ask, sheet);
+export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result): Turn {
   if (!found.ok) return heldTurn(id, question, found);
-  const drawn = drawAnswer(ask, sheet, found);
-  return { id, question, ok: true, ask, found, sheet, parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet), message: { id, parts: [{ type: "text", id: "words", text: drawn.text }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
+  const drawn = drawAnswer(ask, sheet, found, "answer", whole);
+  return { id, question, ok: true, ask, found, sheet, parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: drawn.text }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
 }
 /** One ask answered on its own, with no conversation round it. */
 export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets): Turn {

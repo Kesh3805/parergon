@@ -61,6 +61,10 @@
       "types": "./dist/ask/index.d.ts",
       "default": "./dist/ask/index.js"
     },
+    "./ask/sql": {
+      "types": "./dist/ask/sql.d.ts",
+      "default": "./dist/ask/sql.js"
+    },
     "./compose": {
       "types": "./dist/compose/index.d.ts",
       "default": "./dist/compose/index.js"
@@ -119,6 +123,7 @@
   },
   "devDependencies": {
     "@ag-ui/core": "1.0.5",
+    "@electric-sql/pglite": "0.6.4",
     "@types/node": "^24.19.5",
     "fast-check": "4.11.0",
     "typescript": "7.0.2",

@@ -4,7 +4,7 @@
  */
 export type { Ask, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
 export { checkAsk, sayProblem, sayStop, type AskProblem, type Checked, type CheckOptions } from "./check.js";
-export { ASK_SCHEMA, createDesk, keyOf, openAnswer, resultOf, type Desk, type DeskAnswer, type DeskOptions, type OpenAnswer } from "./desk.js";
+export { ASK_SCHEMA, createDesk, keyOf, openAnswer, resultOf, type Desk, type DeskAnswer, type DeskOptions, type LoadAnswer, type OpenAnswer, type OpenTurn } from "./desk.js";
 export { drawAnswer, type Drawn } from "./draw.js";
 export { mentions, type Mention, type MentionOptions } from "./read.js";
 export { ASK_RULES, askPrompt, type Earlier } from "./rules.js";

@@ -5,17 +5,20 @@
  * the question, that it is this question's: a name of the data that was said must be in it, a figure in it must have
  * been said, and a thing left out must have been asked to be. An ask can be sound and still answer something else.
  */
+import { humanize } from "../catalog/format.js";
 import { editAsk, isEdit } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { Ask, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
 import { gistOf, mentions, whensIn, type MentionOptions } from "./read.js";
-import { partsOf, worked } from "./run.js";
+import { partsOf, unlike, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 
 export type AskProblem =
   | { readonly code: "shape"; readonly at: string }
   /** Two ends given, and no comparison of them asked for. */
   /** A change to an answer that is not there. */
+  /** The two fields do not go together. */
+  | { readonly code: "no-figure"; readonly why: Stop }
   | { readonly code: "no-last" }
   /** Each row was to weigh the same, and a rate is worked out over all of them. */
   | { readonly code: "weighted" }
@@ -65,6 +68,10 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   const read = readAsk(isEdit(value) ? editAsk(options.last!, value) : value, sheets);
   if (!read.ok) return read;
   const problems: AskProblem[] = [];
+  // Two dates divided, or euros less hours: sent back, and not told to the person as if they had asked for it.
+  for (const f of [read.ask.of, ...(read.ask.where ?? []).map((c) => c.field)]) if (f !== undefined && typeof f !== "string") { const made = worked(f, read.sheet); if ("stop" in made) problems.push({ code: "no-figure", why: made }); }
+  const odd = unlike(read.ask, read.sheet);
+  if (odd) problems.push({ code: "no-figure", why: odd });
   if (question !== undefined) faithful(read.ask, read.sheet, question, options, problems);
   return problems.length ? { ok: false, problems } : { ...read, doubts: question === undefined ? [] : doubtsOf(read.ask, read.sheet, question, options) };
 }
@@ -99,7 +106,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
     scale = op === "over" ? x1 / x2 : op === "times" ? x1 * x2 : x1;
     return a === undefined || b === undefined ? undefined : ({ [op!]: [a, b] } as unknown as Calc);
   };
-  const limits = (x: Readonly<Record<string, unknown>>, at: string, by = 1) => Object.fromEntries(LIMITS.flatMap((k) => (x[k] === undefined || x[k] === null ? [] : typeof x[k] === "number" ? [[k, Number(((x[k] as number) * by).toPrecision(12))]] : (bad(`${at}.${k}`), []))));
+  const limits = (x: Readonly<Record<string, unknown>>, at: string, by = 1) => Object.fromEntries(LIMITS.flatMap((k) => (x[k] === undefined || x[k] === null ? [] : typeof x[k] === "number" ? [[k, Number(((x[k] as number) * by).toPrecision(15))]] : (bad(`${at}.${k}`), []))));
   const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [x]);
   const span = (x: unknown, at: string) => (isPlainObject(x) && DAY.test(String(x["from"])) && DAY.test(String(x["to"])) && String(x["from"]) <= String(x["to"]) ? { from: String(x["from"]), to: String(x["to"]) } : (bad(at), undefined));
 
@@ -130,7 +137,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
       const near = found === undefined && x !== null ? [...new Set(held.filter((h) => !isAbsent(h) && String(h).trim().toLowerCase() === String(x).trim().toLowerCase()))] : [];
       if (near.length) return near;
       if (x === null && !held.some((h) => isAbsent(h, column.role === "measure" || column.role === "time"))) return [null];
-      if (found === undefined && x !== null && column.role !== "measure" && column.role !== "flag") return problems.push({ code: "no-value", field: f, value: x, values: [...new Set(held)].slice(0, 12) }), [];
+      if (found === undefined && x !== null && column.role !== "measure" && column.role !== "flag" && !("more" in column)) return problems.push({ code: "no-value", field: f, value: x, values: [...new Set(held)].slice(0, 12) }), [];
       return [found ?? x];
     };
     const than = c["than"];
@@ -171,6 +178,8 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   if (want === "change" && from && "span" in from && !sheet.columns.some((c) => c.role === "time")) problems.push({ code: "no-dates", fields: sheet.columns.filter((c) => c.period).map((c) => c.key) });
   if (want === "change" && of === undefined && from && "span" in from) bad("of");
   if (want === "change" && from && to && "key" in from !== "key" in to) bad("from");
+  // Orders placed in one month against orders paid in another are two questions.
+  if (from && to && "on" in from && "on" in to && from.on !== to.on) bad("to.on");
   const order = v["order"] == null ? undefined : v["order"] === "asc" || v["order"] === "desc" ? v["order"] : (bad("order"), undefined);
   const top = v["top"] == null ? undefined : Number.isInteger(v["top"]) && (v["top"] as number) > 0 ? (v["top"] as number) : (bad("top"), undefined);
   const show = v["show"] == null ? undefined : list(v["show"]).filter((x): x is string => field(x, "show"));
@@ -193,6 +202,12 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   if (plain && how !== "count" && how !== "distinct") {
     const word = /\b(net|profit|margin)\b/i.exec(called)?.[1] ?? (how === "sum" && plain.adds !== "rate" ? /\b(per|rate|ratio)\b/i.exec(called)?.[1] : undefined);
     if (word && !new RegExp(word, "i").test(`${plain.key} ${plain.label} ${plain.about ?? ""}`)) problems.push({ code: "misnamed", said: word, field: plain.key });
+  }
+  // Paid less refunded is no profit until something that was spent is in it.
+  if (of !== undefined && typeof of !== "string") {
+    const inside = (f: Figure): string[] => (typeof f === "string" ? [f] : partsOf(f).slice(1).flatMap((x) => inside(x as Figure)));
+    const word = /\b(profit|margin)\b/i.exec(called)?.[1];
+    if (word && !inside(of).some((k) => /cost|expense|cogs|spen[dt]|wage|fee|profit|margin/i.test(k))) problems.push({ code: "misnamed", said: word, field: inside(of).join(" and ") });
   }
   if (problems.length) return undefined;
   // A figure for each of one thing is that thing's figure. A place in an order needs the others.
@@ -311,6 +326,7 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
 export function sayProblem(p: AskProblem): string {
   switch (p.code) {
     case "ends": return `"from" and "to" are only for "change". To compare two times or two fields, want "change". For one stretch of time, leave them out and put {"field": the date, "during": {"from", "to"}} in "where".`;
+    case "no-figure": return `${sayStop(p.why)} For a length of time, take the start from the end with "minus".`;
     case "weighted": return `"over" gives one rate for all rows together. An average in which each row weighs the same cannot be worked out here: answer {"stop":"missing","what":"an average in which each row weighs the same"}.`;
     case "no-last": return `There is no answer to change. Write the whole object, without "keep" and "drop".`;
     case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
@@ -330,6 +346,11 @@ export function sayStop(s: Stop): string {
   switch (s.stop) {
     case "ambiguous": return `\u201c${s.about}\u201d can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
     case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
-    case "no-sum": return s.why === "repeated" ? `${s.field} belongs to a whole ${s.per?.replace(/_?(id|no|number|code)$/i, "").replace(/_/g, " ") || "group"} and stands again on each of its rows, so it cannot be split or put together with a figure of one row.` : s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${s.field} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${s.field} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${s.field} is in more than one currency.` : `${s.field} puts together figures in different units.`;
+    case "too-many": return `There are more than ${s.most.toLocaleString("en-US")} of these (${s.field}), which is too many to compare. Narrow it down first.`;
+    case "not-asked": return `This data is added up where it is kept, and ${s.what} cannot be worked out there.`;
+    case "no-sum": {
+      const name = /^\w+$/.test(s.field) ? humanize(s.field) : s.field;
+      return s.why === "repeated" ? `${name} belongs to a whole ${s.per?.replace(/_?(id|no|number|code)$/i, "").replace(/_/g, " ") || "group"} and stands again on each of its rows, so it cannot be split or put together with a figure of one row.` : s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${name} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${name} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${name} is in more than one currency.` : `${name} puts together figures in different units.`;
+    }
   }
 }

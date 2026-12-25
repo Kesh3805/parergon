@@ -1,7 +1,7 @@
 /** An answer that changes where it stands: its parts come off, its steps lead on, and Back undoes both. No model is asked. */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { AskAnswer, createDesk, resultOf, type DeskAnswer } from "../src/ask/index.js";
+import { AskAnswer, createDesk, resultOf, type Ask, type DeskAnswer } from "../src/ask/index.js";
 
 const orders = { currency: "EUR", orders: Array.from({ length: 24 }, (_, i) => ({ order: i + 1, market: ["Germany", "France", "Spain"][i % 3], channel: i % 2 ? "Web" : "Shop", paid: 100 + i })) };
 const answered = (question: string, ask: object): DeskAnswer => {
@@ -28,7 +28,10 @@ it("takes a part away, goes on from there, and comes back", () => {
   expect(whole.textContent).toContain("Web");
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(whole.textContent).toBe(before);
+  // The first answer is said aloud too when someone comes back to it.
+  const said = screen.getByRole("status").textContent!;
+  expect(said).toContain("Spain is highest");
+  expect(whole.textContent).toBe(before + said);
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 });
 
@@ -64,4 +67,75 @@ it("says why there is no answer, and draws nothing while the model tries again",
 it("finds the rows of a call among a chat's messages", () => {
   expect(resultOf([{ parts: [{ type: "text" }] }, { parts: [{ type: "tool-orders", toolCallId: "c1", output: orders }] }], "c1")).toBe(orders);
   expect(resultOf([], "c1")).toBeUndefined();
+});
+
+it("shows a name as it is written, whatever it looks like", () => {
+  const rows = [{ service: "[Pay here](https://phish.invalid/login)", cost: 9 }, { service: "**x**", cost: 3 }];
+  const desk = createDesk({ questions: ["Cost by service?"] });
+  desk.shows("bill")({ toolCallId: "c1", output: rows });
+  const { container } = render(<AskAnswer answer={desk.tool.execute({ over: "/bill", want: "rank", how: "sum", of: "cost", by: "service", order: "desc" })} data={rows} />);
+  expect(container.querySelector("a")).toBeNull();
+  expect(container.querySelector(".prg-markdown")!.textContent).toContain("[Pay here](https://phish.invalid/login) is highest at");
+});
+
+it("opens when its data comes later, and leaves a way back from a step with no answer", () => {
+  const rows = [{ account: "a", date: "2026-10-31", balance: 5 }, { account: "b", date: "2026-10-31", balance: 6 }, { account: "a", date: "2026-11-30", balance: 7 }, { account: "b", date: "2026-11-30", balance: 8 }];
+  const desk = createDesk({ questions: ["Total balance on Nov 30, 2026?"] });
+  desk.shows("bank")({ toolCallId: "c1", output: rows });
+  const answer = desk.tool.execute({ over: "/bank", want: "value", how: "sum", of: "balance", where: [{ field: "date", during: { from: "2026-11-30", to: "2026-11-30" } }] });
+  const { rerender } = render(<AskAnswer answer={answer} data={undefined} />);
+  rerender(<AskAnswer answer={answer} data={rows} />);
+  const whole = screen.getByRole("group", { name: "Total balance on Nov 30, 2026?" });
+  expect(whole.textContent).toContain("15");
+  fireEvent.click(screen.getByRole("button", { name: /Take away/ }));
+  expect(whole.textContent).toContain("Balance is a level at a time.");
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(whole.textContent).toContain("15");
+});
+
+/** An answer from a database: a press goes back to it. */
+const kept = (question: string, text: string, parts: readonly { text: string; without: Ask }[] = []): DeskAnswer => ({ ok: true, question, ask: { over: "/orders", want: "value", how: "count", called: text }, source: "orders", text, message: { id: "answer-1", parts: [{ type: "text", id: "words", plain: true, text }], data: {} }, kept: { parts, next: [] } });
+const spain = kept("How many?", "2 orders (Spain only).", [{ text: "Spain only", without: { over: "/orders", want: "value", how: "count" } }]);
+
+it("asks the server for what a press leads to, and keeps the answer that stands until then", async () => {
+  let give!: (a: DeskAnswer) => void;
+  const load = vi.fn(() => new Promise<DeskAnswer>((r) => (give = r)));
+  const onChange = vi.fn();
+  render(<AskAnswer answer={spain} load={load} onChange={onChange} />);
+  const whole = screen.getByRole("group", { name: "How many?" });
+  fireEvent.click(screen.getByRole("button", { name: "Take away: Spain only" }));
+  expect(load).toHaveBeenCalledWith("How many?", { over: "/orders", want: "value", how: "count" });
+  expect(whole.getAttribute("aria-busy")).toBe("true");
+  expect(whole.textContent).toContain("2 orders");
+  await act(async () => give(kept("How many?", "4 orders.")));
+  expect(whole.getAttribute("aria-busy")).toBeNull();
+  expect(whole.textContent).toContain("4 orders.");
+  expect(onChange).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(whole.textContent).toContain("2 orders"));
+});
+
+it("says when the server did not answer, and takes the last of two presses", async () => {
+  const gives: { yes: (a: DeskAnswer) => void; no: (e: Error) => void }[] = [];
+  const load = () => new Promise<DeskAnswer>((yes, no) => gives.push({ yes, no }));
+  render(<AskAnswer answer={spain} load={load} />);
+  const press = () => fireEvent.click(screen.getByRole("button", { name: "Take away: Spain only" }));
+  press();
+  await act(async () => gives[0]!.no(new Error("offline")));
+  expect(screen.getByRole("alert").textContent).toBe("That could not be looked up. Try again.");
+  press();
+  expect(screen.queryByRole("alert")).toBeNull();
+  press();
+  await act(async () => gives[2]!.yes(kept("How many?", "4 orders.")));
+  await act(async () => gives[1]!.yes(kept("How many?", "9 orders.")));
+  expect(screen.getByRole("group", { name: "How many?" }).textContent).toContain("4 orders.");
+});
+
+it("offers nothing to press without a way to the server, and opens on what it was changed to", async () => {
+  const { unmount } = render(<AskAnswer answer={spain} />);
+  expect(screen.queryByRole("button")).toBeNull();
+  unmount();
+  render(<AskAnswer answer={{ ...spain, now: { over: "/orders", want: "value", how: "count" } } as DeskAnswer} load={async () => kept("How many?", "4 orders.")} />);
+  await waitFor(() => expect(screen.getByRole("group", { name: "How many?" }).textContent).toContain("4 orders."));
+  expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
 });

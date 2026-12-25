@@ -22,6 +22,17 @@ On the page, draw that tool's part with `AskAnswer`:
 
 There is nothing here for any one question. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs it over 4,000 orders with a real model, and [the same chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular) uses `<parergon-ask-answer>` from `@parergon/angular/ask`.
 
+## The next question
+
+"Make that ten" and "leave out the app" change the answer on the page. The model writes only what is different, and the rest stays as it was:
+
+```json
+{ "keep": true, "top": 10 }
+{ "keep": true, "drop": ["channel"] }
+```
+
+A condition takes the place of the one on the same field. Asking for a part to go and pressing it away give the same answer. If your reader changed the answer by pressing, the next question is about what they see now.
+
 ## What is checked
 
 An object from a model can be well formed and answer something else. So it goes back to the model, with the reason, when:
@@ -39,9 +50,70 @@ These catch mistakes. They do not prove that a question was read as it was meant
 ## What it says when it does not know
 
 - **The data does not hold it.** A cause, a forecast or a missing field gets a sentence that says so, and no chart.
+- **A figure is missing.** The total is not known, the row is named, and the highest is the highest "of what is known".
+- **The rows were never looked up.** An answer from a lookup for India says so, and the model is told to look again when a question needs the others.
+- **A figure stands on several rows.** An order's total on each of its lines is counted once, and cannot be split by line.
 - **The question can be read in two ways.** It gives the readings and picks none.
 - **A row has no figure.** The row is named, and the total is said to be unknown. It is never taken as 0.
 - **A month is not over.** It is said on its own, and not compared as if it were whole. Pass `today` for this.
+
+## Rows that stay in your database
+
+When there are too many rows to look up, open the table itself. The same objects are asked of it, and one query brings back a line for each group, never the rows. PostgreSQL and SQLite are supported.
+
+```ts
+import { openTable, type Table } from "@parergon/core/ask/sql";
+
+const orders: Table = {
+  name: "orders",
+  columns: {
+    id: { is: "id" },
+    placed_at: { is: "date", sql: "(placed_at at time zone 'Europe/Berlin')::date" },
+    market: { is: "name" },
+    paid_cents: { is: "figure", unit: "EUR/100", label: "Paid" },
+  },
+};
+
+/** For whoever is asking. The tenant is from your session, never from the request. */
+export const openOrders = (tenant: number) =>
+  openTable({
+    table: orders,
+    dialect: "postgres",
+    only: { tenant_id: tenant },
+    query: async (sql, params) => (await pool.query(sql, [...params])).rows,
+  });
+```
+
+In your chat route, give it to the desk. No tool looks anything up first:
+
+```ts
+const desk = createDesk({ questions, tables: [await openOrders(session.tenant)] });
+// Add desk.about to your model's instructions, and desk.tool as its `answer` tool.
+```
+
+A press on the page needs the database too, so it needs a route. Check who is asking there again, as you do in the chat:
+
+```ts
+const { question, ask } = await request.json();
+return Response.json(await (await openOrders(session.tenant)).answer(question, ask));
+```
+
+```tsx
+<AskAnswer answer={answer} load={async (question, ask) => (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) })).json()} />
+```
+
+[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs both ways: `pnpm dev:database`.
+
+What to know before you use it:
+
+- **Who may see what is yours to say.** `only` goes into every query, and no question can change it. `openTable` does not open without it; write `"all"` when everyone may see everything. Your database's own rules, such as row-level security, still apply and are worth having.
+- **Nothing a model or a browser writes becomes SQL.** Tables and columns are the ones you declare, and every value is a parameter. What you write in `sql` and `from` goes in as it is.
+- **Use a connection that can only read, with a time limit.** A question may be about every row of the table.
+- **Totals can tell on people.** Somebody who may see the average pay of a team, and of the team without one person, knows what that person earns. If that matters, give `openTable` a view that is already grouped.
+- **It refuses** lists of single rows, medians, lengths of time, a question inside a question, how many different ones there were in a week or a quarter, and comparing more than 5,000 groups. It says so in a sentence.
+- **It is no metrics layer.** One table or view at a time, and "net sales" is worked out from the columns. If your team keeps its definitions in dbt or Cube, open a view made from those.
+
+We compare its answers with those of the rows themselves on random questions over random tables: 100,000 the last time we ran it at length, three quarters of them on SQLite, and all agreed. Every test run does some more.
 
 ## Without the AI SDK
 
@@ -54,7 +126,7 @@ const talk = createTalk(result, { today: "2026-12-01", say: ({ rules, prompt }) 
 const turn = await talk.ask("Which market sold the most last month?");
 ```
 
-`turn` goes to `<AskAnswer answer={turn} data={result} />`. `turn.message` is an ordinary message for `ParergonMessage`. With no model at all, `talk.openings` has questions the data can answer, and `talk.follow(text, ask)` answers one.
+`turn` goes to `<AskAnswer answer={turn} data={result} />`. `turn.message` is an ordinary message for `ParergonMessage`. With no model at all, leave `say` out: `createTalk(result)`. `talk.openings` has questions the data can answer. Each item is `{ text, ask }`: words for a button, and the ask that `talk.follow(text, ask)` answers. `talk.ask` needs `say`, and throws without it.
 
 ## What it costs
 
@@ -63,6 +135,6 @@ const turn = await talk.ask("Which market sold the most last month?");
 ## What it cannot do
 
 - **One list at a time.** It does not join two lists. Join them in your tool.
-- **Rows that were not sent.** It works on what the tool returned, and the page needs those rows to change an answer. A change over 50,000 rows took under a tenth of a second on a laptop, but that is 5 MB to send: total them in your database first.
+- **Rows that were not sent.** It works on what the tool returned, and the page needs those rows to change an answer. A change over 50,000 rows took under a tenth of a second on a laptop, but that is 5 MB to send: [ask the database](#rows-that-stay-in-your-database) then.
 - **Statistics and forecasts.** It adds, averages, counts, compares and divides.
 - **Languages.** The checks read English. Questions in others may be answered, with fewer mistakes caught.

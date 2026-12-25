@@ -88,5 +88,9 @@ export type Stop =
   | { readonly stop: "ambiguous"; readonly about: string; readonly readings: readonly string[] }
   /** The data does not hold it. */
   | { readonly stop: "missing"; readonly what: string }
+  /** A database holds more of these than can be compared here. */
+  | { readonly stop: "too-many"; readonly field: string; readonly most: number }
+  /** The database is not asked for this. */
+  | { readonly stop: "not-asked"; readonly what: string }
   /** The sum would make no sense. */
   | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" | "parts" | "repeated"; readonly per?: string };
