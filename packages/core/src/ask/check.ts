@@ -17,7 +17,7 @@ import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 import { figureLabel, lower, rowsIn, unitOf } from "./say.js";
 import { MOST_LINES, namesOf } from "./split.js";
 import type { Step } from "./steps.js";
-import { addDays, around, daysIn, monthOf } from "./time.js";
+import { addDays, around, coarsest, daysIn, GRAINS, monthOf } from "./time.js";
 import { asSide, isElsewhen, isSide, termsIn, withTerms } from "./terms.js";
 
 export type AskProblem =
@@ -62,7 +62,6 @@ export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sh
 const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "rows"];
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
 const FINER: Readonly<Partial<Record<string, "month" | "day">>> = { year: "month", quarter: "month", month: "day", week: "day" };
-const GRAINS = ["day", "week", "month", "quarter", "year", "weekday"];
 /** What a length of time is divided by to say it in a longer unit. */
 const LONGER: Readonly<Record<string, readonly number[]>> = { ms: [1000, 60_000, 3_600_000], s: [60, 3600, 86_400], min: [60, 1440] };
 const LIMITS = ["above", "below", "atLeast", "atMost"] as const;
@@ -326,7 +325,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   // Different markets for each market are always one.
   const by = v["by"] == null || (how === "distinct" && v["of"] === v["by"] && v["tally"] !== true) ? undefined : field(v["by"], "by") ? v["by"] : undefined;
   if (!by && (want === "rank" || want === "share" || want === "trend") && v["by"] == null) want === "share" ? problems.push({ code: "parts" }) : bad("by");
-  let grain = v["grain"] == null ? undefined : GRAINS.includes(v["grain"] as string) ? (v["grain"] as Ask["grain"]) : (bad("grain"), undefined);
+  let grain = v["grain"] == null ? undefined : ["weekday", ...GRAINS].includes(v["grain"] as string) ? (v["grain"] as Ask["grain"]) : (bad("grain"), undefined);
 
   let where = conditionsOf(v["where"], "where");
   // Kept to those that were cancelled, all of them were cancelled. The condition belongs to the part.
@@ -367,6 +366,8 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   const stretch = want === "trend" ? where.find((c) => c.field === by && c.during)?.during : undefined;
   const timeline = sheet.columns.find((c) => c.key === by);
   while (stretch && timeline && grain && FINER[grain] && nameAt({ grain }, timeline, stretch.from) === nameAt({ grain }, timeline, stretch.to)) grain = FINER[grain];
+  // What is kept by the month cannot be said by the week.
+  if (timeline && grain && grain !== "weekday") grain = coarsest(sheet.rows.map((r) => whenOf(r[timeline.key])?.grain), grain);
   // From the web to the app is no way through time.
   const along = want === "trend" ? sheet.columns.find((c) => c.key === by) : undefined;
   if (along && along.role !== "time" && !sheet.rows.some((r) => whenOf(r[along.key]) || (typeof r[along.key] === "string" && monthOf(r[along.key] as string)))) bad("trend");
@@ -506,7 +507,7 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   if (unsaid.length) doubts.push({ ask: `Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${unsaid.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${unsaid.length > 1 ? "them" : "it"} out.` });
 
   const blank = (ask.where ?? []).find((c) => c.field === ask.of && c.is?.every((v) => v === null));
-  if (blank && ask.how !== "count" && ask.want !== "rows") doubts.push({ ask: `This keeps only rows in which ${JSON.stringify(blank.field)} is missing, so there is no figure. For another field, such as that of another month, write it in "of". ${again}` });
+  if (blank && ask.how !== "count" && ask.want !== "rows") doubts.push({ ask: `This keeps only rows in which ${JSON.stringify(blank.field)} is missing. For another field, write it in "of". ${again}` });
 
   const dates = sheet.columns.filter((c) => c.role === "time");
   const chosen = [ask.from, ask.to].find((e) => e && "span" in e);

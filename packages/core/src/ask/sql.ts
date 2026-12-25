@@ -228,7 +228,7 @@ function columnsOf(table: Table): Column[] {
     const base = { key, label: c.label ?? humanize(key), role: ROLE[c.is], stems: [...stems(key), ...(c.also ?? []).flatMap(stems)], ...(c.about ? { about: c.about } : {}) };
     if (c.is !== "figure") return base;
     const time = periodOf(key, keys);
-    return { ...base, adds: c.adds ?? addsUp(key, c.unit), ...(c.unit ? { unit: c.unit } : {}), ...(time ? { period: time.period, figure: time.figure } : {}) };
+    return { ...base, adds: c.adds ?? addsUp(key, c.unit, keys), ...(c.unit ? { unit: c.unit } : {}), ...(time ? { period: time.period, figure: time.figure } : {}) };
   });
 }
 

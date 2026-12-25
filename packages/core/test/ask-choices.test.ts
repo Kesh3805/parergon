@@ -89,3 +89,36 @@ it("a balance is of one day, and is not offered for any time", () => {
   const t = createTalk({ bank: rows }).follow("", { over: "/bank", want: "value", how: "sum", of: "balance", where: [{ field: "date", during: { from: "2026-11-30", to: "2026-11-30" } }] });
   expect(t.ok && t.choices.find((c) => c.part === "when")!.options.map((o) => o.text)).toEqual(["Nov 30, 2026", "Oct 31, 2026"]);
 });
+
+describe("what a press may not lose or mistake, traced by Astra", () => {
+  const open = (rows: object[], ask: object, options: object = {}) => { const talk = createTalk({ rows }, options); const go = (a: object): Ok => { const t = talk.follow("", { over: "/rows", ...a }); if (!t.ok) throw new Error(JSON.stringify(t.stop)); return t; }; return [go(ask), go] as const; };
+  const texts = (t: Ok, part: string) => t.choices.find((c) => c.part === part)?.options.map((o) => o.text) ?? [];
+  const total = { want: "value", how: "sum", of: "paid" };
+  it("months are not put in weeks, pressed or typed", () => {
+    const [t, go] = open([{ month: "2026-01", paid: 100 }, { month: "2026-02", paid: 200 }, { month: "2026-04", paid: 50 }], total);
+    expect(texts(t, "by")).toEqual(["in total", "by month", "by quarter"]);
+    expect(go({ want: "trend", how: "sum", of: "paid", by: "month", grain: "week" }).ask.grain).toBe("month");
+  });
+  it("a name is there once, and is the defined one", () => {
+    const [t, go] = open([{ id: "a", sales: 100, refund: 12 }, { id: "b", sales: 80, refund: 8 }], { want: "value", how: "count" }, { terms: { sales: { of: { minus: ["sales", "refund"] } } } });
+    expect(texts(t, "figure").filter((x) => x === "Sales")).toHaveLength(1);
+    expect(go(pick(t, "figure", "Sales")).found.value).toBe(160);
+  });
+  it("another month leaves out the same day", () => {
+    const [t, go] = open([{ date: "2026-01-02", paid: 10 }, { date: "2026-03-01", paid: 20 }, { date: "2026-03-02", paid: 30 }], { ...total, where: [{ field: "date", outside: { from: "2026-03-01", to: "2026-03-01" } }] });
+    const march = go(pick(t, "when", "Mar 2026"));
+    expect(march.found.value).toBe(30);
+    expect(go(pick(march, "when", "at any time")).found.value).toBe(40);
+  });
+  it("a limit is not lost with the grouping", () => {
+    const rows = [{ date: "2026-01-03", market: "UK", shop: "x", paid: 20 }, { date: "2026-02-03", market: "US", shop: "y", paid: 40 }, { date: "2026-03-03", market: "UK", shop: "x", paid: 140 }];
+    const [t] = open(rows, { want: "rank", how: "sum", of: "paid", by: "market", order: "desc", having: [{ on: "value", above: 30 }] });
+    expect(texts(t, "by")).toEqual(["by market", "by shop"]);
+  });
+  it("two dates that are held to a time stay parts, each to take away", () => {
+    const span = (from: string, to: string) => ({ during: { from, to } });
+    const [t, go] = open([{ placed: "2026-01-01", paid_on: "2026-03-01", paid: 1 }, { placed: "2026-02-01", paid_on: "2026-03-02", paid: 20 }, { placed: "2026-02-01", paid_on: "2026-04-01", paid: 30 }], { ...total, where: [{ field: "placed", ...span("2026-01-01", "2026-01-31") }, { field: "paid_on", ...span("2026-03-01", "2026-03-31") }] });
+    expect([texts(t, "when"), t.parts.length]).toEqual([[], 2]);
+    expect(go(t.parts[0]!.without).found.value).toBe(21);
+  });
+});

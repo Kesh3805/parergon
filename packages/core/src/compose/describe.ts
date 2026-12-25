@@ -42,7 +42,7 @@ function short(value: unknown): boolean {
   return fits(value, 0);
 }
 
-const set = (words: string) => new Set(words.split(" "));
+export const set = (words: string) => new Set(words.split(" "));
 /** Names that hold a result and say nothing about it. */
 const WRAPPERS = set("data items results result rows records response payload output list values edges nodes");
 /** Over figures, these say only that figures follow. */
@@ -59,12 +59,12 @@ const goesOn = (name: string, v: unknown, shown: number) => {
 };
 /** An object that only says where in a list this result is. */
 const isPaging = (name: string, v: unknown, shown: number) => isPlainObject(v) && (/^(pagination|paging|page_?info)$/i.test(name) || (/^page$/i.test(name) && Object.values(v).every((x) => x === null || typeof x === "number")) || (/^meta$/i.test(name) && Object.keys(v).every((k) => PAGING.has(wordsOf(k).join("")) || COUNT.has(wordsOf(k).join(""))))) && !Object.entries(v).some(([k, x]) => goesOn(k, x, shown));
-const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
+export const MONEY = set("revenue sales price cost costs amount subtotal spend profit income expenses fee fees tax budget balance refund refunds mrr arr gmv");
 /** Money when nothing else is named: "total" and "amount paid", but not "total errors" or "hours spent". */
 const VAGUE = set("total paid spent");
 /** Makes a figure out of money that is not money: "percent of sales". */
 const RATIO = set("pct percent percentage ratio rate share count number units");
-const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
+export const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
 const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
 const SIZES = set("kb mb gb tb");
 /** Counts of things that come with an amount: not amounts themselves, so nothing about them needs a currency. */

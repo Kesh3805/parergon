@@ -36,8 +36,17 @@ export function editAsk(last: Ask, said: unknown): unknown {
     const given = list(change[key]);
     const mine = new Set(given.map((x) => nameOf(x, by)));
     // What is dropped is what stood there, and not what is written in its place.
-    const kept = gone.has(key) ? [] : list(last[key]).filter((x) => !mine.has(nameOf(x, by)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
-    const all = [...kept, ...given];
+    // Another month leaves out the same day as before.
+    const stays = (x: unknown) => isPlainObject(x) && x["outside"] !== undefined && given.every((g) => !isPlainObject(g) || nameOf(g, by) !== nameOf(x, by) || (g["during"] !== undefined && g["outside"] === undefined));
+    const kept = gone.has(key) ? [] : list(last[key]).filter((x) => (!mine.has(nameOf(x, by)) || stays(x)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
+    // In the place of what it is instead of, so that the first date stays the first.
+    const all: unknown[] = [];
+    const left = new Set(given);
+    for (const x of list(last[key])) {
+      if (kept.includes(x)) all.push(x);
+      else for (const g of [...left]) if (nameOf(g, by) === nameOf(x, by)) { all.push(g); left.delete(g); }
+    }
+    all.push(...left);
     if (all.length) next[key] = all; else delete next[key];
   }
   for (const k of gone) if (!["over", "want", "where", "having"].includes(k) && change[k] === undefined) delete next[k];
@@ -70,7 +79,7 @@ export function lostThread(said: unknown, ask: Ask, last: Ask, question: string)
   if (edit && list(edit["drop"]).includes("where") && fields.length > 1 && !/\b(all|every\w*|total|overall|whole|any|reset|over)\b/i.test(question)) out.push(`This takes away every condition, and the last answer had them on ${fields.join(" and ")}. "drop" can name just the field the question is about. ${keep}`);
   // Back in is with the others, and not alone or still out.
   const back = /\b(back|again|re-?add|includ\w*)\b/i.test(question) ? (last.where ?? []).find((c) => c.not?.some((v) => question.toLowerCase().includes(String(v).toLowerCase()))) : undefined;
-  if (back && where.some((c) => same(c.field, back.field) && (same(c.not, back.not) || c.is))) out.push(`The last answer left out ${JSON.stringify(back.not)}, and this ${where.some((c) => same(c.field, back.field) && c.is) ? "keeps nothing but what it names" : "still does"}. To have it back with the others, "drop": [${JSON.stringify(back.field)}] and no condition on it. ${keep}`);
+  if (back && where.some((c) => same(c.field, back.field) && (same(c.not, back.not) || c.is))) out.push(`The last answer left out ${JSON.stringify(back.not)}, and this does too, or keeps it alone. To have it back with the others, "drop": [${JSON.stringify(back.field)}] and no condition on it. ${keep}`);
   if (last.by && last.want !== "rows") {
     // The three highest of another month are another three.
     if (last.top !== undefined && ask.by === last.by && ask.want !== "rows" && THOSE.test(question) && !where.some((c) => c.field === last.by && c.is) && !(same(ask.of, last.of) && same(ask.where, last.where) && ask.top === last.top)) out.push(`"Those" are the things the last answer listed, and this may find others. Name them: "where": [{"field": ${JSON.stringify(last.by)}, "is": [...]}], and drop "top". ${keep}`);

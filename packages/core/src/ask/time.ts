@@ -5,7 +5,9 @@ export interface Span {
   readonly from: string;
   readonly to: string;
 }
-export type Grain = "day" | "week" | "month" | "quarter" | "year";
+/** The finest first. */
+export const GRAINS = ["day", "week", "month", "quarter", "year"] as const;
+export type Grain = (typeof GRAINS)[number];
 
 export const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 export const monthOf = (word: string): number | undefined => {
@@ -90,3 +92,6 @@ function day(y: number, mo: number, d: number): (Span & { grain: Grain }) | unde
 }
 /** A moment counted in seconds or thousandths since 1970, between 2001 and 2100. */
 export const fromEpoch = (n: unknown): (Span & { readonly grain: Grain }) | undefined => (typeof n === "number" && ((n > 1e9 && n < 4.1e9) || (n > 1e12 && n < 4.1e12)) ? timeOf(iso(n * (n > 1e11 ? 1 : 1000))) : undefined);
+
+/** The coarsest of them all, and no finer than `least`. */
+export const coarsest = (all: readonly (Grain | undefined)[], least: Grain): Grain => all.reduce<Grain>((a, b) => (b && GRAINS.indexOf(b) > GRAINS.indexOf(a) ? b : a), least);

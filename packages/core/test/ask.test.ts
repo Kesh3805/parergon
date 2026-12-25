@@ -518,7 +518,7 @@ describe("a change to the last answer", () => {
   const edit = (said: object, question?: string) => { const c = checkAsk(said, sheets, question, { last: last.ask, earlier: ["Top 2 markets on the web over 15"] }); return c.ok ? c.ask : c.problems; };
   it("keeps all that was not said", () => {
     expect(edit({ keep: true, top: 3 }, "Make that 3")).toEqual({ ...last.ask, top: 3 });
-    expect(edit({ keep: true, where: [{ field: "channel", is: ["app"] }] })).toMatchObject({ top: 2, where: [{ field: "paid", above: 15 }, { field: "channel", is: ["app"] }] });
+    expect(edit({ keep: true, where: [{ field: "channel", is: ["app"] }] })).toMatchObject({ top: 2, where: [{ field: "channel", is: ["app"] }, { field: "paid", above: 15 }] });
   });
   it("is the ask that a press on the same part gives", () => {
     const turn = createTalk(rows).follow("", last.ask);

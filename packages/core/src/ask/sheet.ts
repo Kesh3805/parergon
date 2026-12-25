@@ -10,7 +10,7 @@ import { resolvePointer } from "../bindings/resolve.js";
 import { humanize, isNameField } from "../catalog/format.js";
 import { isPlainObject } from "../protocol/guards.js";
 import type { DataDescriptor } from "../compose/types.js";
-import { countsThings } from "../compose/describe.js";
+import { CODES, countsThings, MONEY as AMOUNTS } from "../compose/describe.js";
 import { readResult, type ReadOptions } from "../compose/read.js";
 import { termsOf, type Known, type Terms } from "./terms.js";
 import { stems } from "./words.js";
@@ -80,23 +80,25 @@ export interface Sheets {
 /** What an app knows about its own measures, by field name. */
 export type Measures = Readonly<Record<string, { readonly adds?: Adds; readonly unit?: string; readonly label?: string; readonly also?: readonly string[]; /** What it means, for a model that reads the question. */ readonly about?: string }>>;
 
-const set = (words: string) => new Set(words.split(" "));
-/** Stems. A figure whose name has one of these is worked out from others. */
-const RATE = set("rate ratio percent average mean median price ctr cpc cpm cpa roas roi margin score rat grade gpa utilization utilisation occupancy uptim availability latency p50 p90 p95 p99 percentil speed pac temperature humidity age tenur probability confidenc % per discount_rate accuracy duration_avg position rank yield efficiency adr revpar aov arpu cvr churn_rate share latitud longitud");
-const LEVEL = set("balanc stock inventory headcount onhand hand available outstand open_ticket employe member seat subscriber mrr arr backlog reserv capacity follower asset liability debt active");
-const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
+/** Each is shortened as the name of a field is, or "price" would never be found in one. */
+const set = (words: string) => new Set([...words.split(" "), ...stems(words)]);
+/** A figure whose name has one of these is worked out from others. */
+const RATE = set("rate ratio average mean median ctr cpc cpm cpa roas roi margin score rat grade gpa utilization utilisation occupancy uptim availability latency p50 p90 p95 p99 percentil speed pac temperature humidity age tenur probability confidenc per accuracy position rank yield efficiency adr revpar aov arpu cvr share latitud longitud");
+const LEVEL = set("balanc stock inventory headcount onhand hand available outstand employe member seat subscriber mrr arr backlog reserv capacity follower asset liability debt");
+const WHOLE = set("total grand subtotal sum amount");
 const MINOR = set("cent minor penny paisa pence");
-const MONEY = set("revenu sale cost amount subtotal spend profit incom expens fee tax budget balanc refund mrr arr gmv pric pay bill charg salary payroll total valu payment rent gross net wag bonu payout premium");
+const MONEY = set([...AMOUNTS].join(" ") + " pay bill charg salary payroll total valu payment rent gross net wag bonu payout premium");
 /** Whether a field is no money by its unit or its name, and so adds up whatever currency its row is in. Any other is taken to be. */
 export const isPlain = (c: Pick<Column, "key" | "unit" | "stems">): boolean => (c.unit !== undefined && !/^[A-Z]{3}$|\/100$/.test(c.unit)) || (c.unit === undefined && countsThings(c.key) && !c.stems.some((w) => MONEY.has(w)));
-const UNITS: Readonly<Record<string, string>> = { ms: "ms", byte: "B", percent: "%", "%": "%", kg: "kg", km: "km", kwh: "kWh", mwh: "MWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
-const BEFORE = [["last"], ["previou"], ["prev"], ["prior"], ["befor"], ["old"], ["start"], ["open"], ["plan"], ["budget"], ["target"], ["baselin"], ["forecast"], ["py"], ["ly"]].map((w) => w[0]!);
-const AFTER = [["this"], ["current"], ["curr"], ["now"], ["after"], ["new"], ["latest"], ["end"], ["close"], ["clos"], ["actual"], ["today"], ["cy"], ["ty"]].map((w) => w[0]!);
+const UNITS: Readonly<Record<string, string>> = { ...Object.fromEntries(["ms", "%", "kg", "km", "kWh", "MWh", "kB", "MB", "GB", "TB"].map((u) => [u.toLowerCase(), u])), byte: "B", percent: "%" };
+const NOW = ["this", "current", "curr", "now", "latest", ""];
 /** Each word for "before" goes with some for "after", so that "open" and "new" are no pair. */
 const PAIRS: Readonly<Record<string, readonly string[]>> = {
-  last: ["this", "current", "curr", "now", "latest", ""], previou: ["current", "this", "curr", "now", "latest", ""], prev: ["current", "this", "curr", "now", "latest", ""], prior: ["current", "this", "curr", "now", ""],
+  last: NOW, previou: NOW, prev: NOW, prior: NOW,
   befor: ["after"], old: ["new"], start: ["end"], open: ["close", "clos"], plan: ["actual"], budget: ["actual"], target: ["actual"], baselin: ["current", "actual"], forecast: ["actual"], py: ["cy", ""], ly: ["ty", ""],
 };
+const BEFORE = Object.keys(PAIRS);
+const AFTER = [...new Set([...Object.values(PAIRS).flat().filter(Boolean), "today"])];
 const PERIOD_WORDS = set("month week quarter year day period night");
 /** Keys that say only that there is a list. */
 const NAMELESS = /^(rows?|data|items|results?|records|list|values|entries|output|response)$/i;
@@ -156,10 +158,12 @@ export function periodOf(key: string, all: readonly string[]): { period: Period;
 }
 
 /** How a figure adds up, from its name. "Average order value" is a rate, whatever "value" is. */
-export function addsUp(key: string, unit: string | undefined): Adds {
+export function addsUp(key: string, unit: string | undefined, beside: readonly string[] = []): Adds {
   const words = stems(key);
-  if (unit === "%" || unit === "ratio" || unit?.startsWith("\u00b0") || words.some((w) => RATE.has(w))) return "rate";
-  return words.some((w) => LEVEL.has(w)) ? "level" : "sum";
+  const pieces = /price/i.test(key) && !words.some((w) => WHOLE.has(w)) && /unit|list|each|quantity|qty|pieces/i.test([key, ...beside].join());
+  // A price beside a quantity is of one piece. "Shares" of a post are counted, and a share is a part.
+  if (pieces || unit === "%" || unit === "ratio" || unit?.startsWith("\u00b0") || words.some((w) => RATE.has(w) && !(w === "shar" && /shares/i.test(key)))) return "rate";
+  return words.some((w) => LEVEL.has(w)) || (/active/i.test(key) && !/minute|hour|time|calori/i.test(key)) ? "level" : "sum";
 }
 
 /** "hours_to_close", "handling_minutes": what a length of time is counted in. "hourly" and "per_hour" are not lengths. */
@@ -213,7 +217,7 @@ function columnsOf(rows: readonly Row[], descriptor: DataDescriptor, outer: stri
       const given = said?.unit ?? (note?.unit && note.unit !== "plain" ? note.unit : undefined) ?? (descriptor.measures?.includes(key) ? descriptor.unit : undefined);
       const unit = given ?? own ?? (currency ? `${currency}${small ? "/100" : ""}` : small ? "/100" : undefined);
       const time = periodOf(key, keys);
-      return { ...base, role: "measure", adds: said?.adds ?? addsUp(key, unit), ...(unit ? { unit } : {}), ...(time ? { period: time.period, figure: time.figure } : {}) };
+      return { ...base, role: "measure", adds: said?.adds ?? addsUp(key, unit, keys), ...(unit ? { unit } : {}), ...(time ? { period: time.period, figure: time.figure } : {}) };
     }
     if (values.every((v) => typeof v === "string")) {
       if (/(^|_)(id|uuid|guid|sha|hash|url|email)$/i.test(key) && !descriptor.key?.includes(key)) return { ...base, role: "id" };
@@ -236,7 +240,6 @@ function numbered(columns: Column[], rows: readonly Row[], list: string, given: 
     return own && new Set(rows.map((r) => r[c.key])).size === rows.length && rows.every((r) => Number.isInteger(r[c.key]) && (r[c.key] as number) >= 0) ? { ...c, role: "id" as const } : c;
   });
 }
-const WHOLE = set("total grand subtotal sum amount");
 /** Marks a figure that stands on every row of the thing it belongs to: added up as it is, an order of three lines counts three times. */
 function repeated(columns: Column[], rows: readonly Row[]): Column[] {
   const keys = columns.filter((c) => c.role === "id" || c.role === "name");

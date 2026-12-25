@@ -93,9 +93,8 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
 
   if (ask.tally === "average" && ask.by) offer(`By ${ask.grain ?? lower(figureLabel(ask.by, sheet))}`, ask.grain && ask.grain !== "weekday" ? { ...drop(plain, "order"), want: "trend" } : { ...plain, want: "rank", order: "desc" });
 
-  const wide = [...groups].sort((a, b) => new Set(sheet.rows.map((r) => r[a.key])).size - new Set(sheet.rows.map((r) => r[b.key])).size);
   // Another grouping is chosen above the answer. A line for each is not another grouping.
-  if (ask.want === "trend") for (const g of wide.slice(0, 2)) if (g.key !== ask.split && few(g.key)) offer(`A line for each ${lower(g.label)}`, { ...plain, split: g.key });
+  if (ask.want === "trend") for (const g of groups.filter((g) => g.key !== ask.split && few(g.key)).slice(0, 2)) offer(`A line for each ${lower(g.label)}`, { ...plain, split: g.key });
   if (ask.want === "change" && ask.by) offer("Only what went up", { ...plain, having: [{ on: "change", above: 0 }], order: "desc" });
   if (ask.want === "rank" && ask.how === "sum" && !(typeof ask.of === "object" && "over" in ask.of) && !ask.top && !ask.having && now.ok && !now.unknown.length && now.value != null) offer("As shares of the total", { ...plain, want: "share" });
   if (ask.want !== "change") {
