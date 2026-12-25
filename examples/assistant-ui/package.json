@@ -1,0 +1,29 @@
+{
+  "name": "parergon-example-assistant-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An assistant-ui chat whose tool results are drawn by Parergon.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@assistant-ui/react": "0.16.0",
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; background: light-dark(#f4f5f5, #141617); color: light-dark(#17191a, #eceeee); }
+body { margin: 0; }
+h1 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+header p { margin: 0 0 1rem; }
+.note { color: light-dark(#5b6063, #a3a9ad); font-size: 0.9rem; }
+.thread { height: 100dvh; }
+.viewport { height: 100%; overflow-y: auto; box-sizing: border-box; padding: 1.5rem max(1rem, 50% - 22rem) 0; display: flex; flex-direction: column; gap: 1.25rem; }
+.viewport > * { flex: none; min-width: 0; }
+.user { align-self: flex-end; max-width: 85%; padding: 0.6rem 1.1rem; border-radius: 1.25rem; background: light-dark(#e4e7e8, #2a2e30); }
+.user p, .assistant p { margin: 0 0 0.75rem; }
+.user p { margin: 0; }
+.footer { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0 1rem; background: light-dark(#f4f5f5, #141617); }
+.suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.composer { display: flex; gap: 0.5rem; align-items: flex-end; }
+button, textarea { font: inherit; border: 0; border-radius: 1.5rem; padding: 0.7rem 1.1rem; }
+textarea { flex: 1; min-width: 0; resize: none; }
+textarea, .suggestions button { background: light-dark(#fff, #212425); color: inherit; box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+.suggestions button { font-size: 0.9rem; padding: 0.5rem 1rem; }
+.composer button { background: light-dark(#17191a, #eceeee); color: light-dark(#fff, #17191a); }
+button:disabled { opacity: 0.45; }
