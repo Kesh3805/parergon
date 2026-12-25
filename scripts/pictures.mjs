@@ -94,7 +94,8 @@ try {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out);
   for (const dir of [before, root]) servers.push(await serve(join(dir, "apps/studio/dist")));
-  browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+  // Not on the graphics card: there the same page has its letters and edges drawn a little differently from time to time.
+  browser = await chromium.launch({ args: ["--disable-gpu"], ...(process.env.PW_CHANNEL && { channel: process.env.PW_CHANNEL }) });
   for (const { theme, width } of VIEWS) {
     const pages = [];
     for (const { url } of servers) {

@@ -70,7 +70,7 @@ pnpm verify   # build, types, tests, React 18, Angular, size
 If you changed how something looks:
 
 - `pnpm e2e` runs the sites in a real browser. Set `PW_CHANNEL=msedge` or `chrome` to use one you have.
-- `node scripts/pictures.mjs` compares every picture with the last commit, and `pnpm angular:look` compares React with Angular. Name what you meant to change in the commit message, as `Pictures: Pareto`. The check on your pull request reads it there.
+- `node scripts/pictures.mjs` compares every picture with the last commit, and `pnpm angular:look` compares React with Angular. It draws without the graphics card, so `node scripts/pictures.mjs HEAD` reports nothing in a clean checkout. Name what you meant to change in the commit message, as `Pictures: Pareto`. The check on your pull request reads it there.
 
 CI runs all of this too, so a pull request that is not finished is fine: open it as a draft and ask. The first time you contribute, a maintainer has to start CI for you. This is a young project with one maintainer, so an answer can take some days.
 
