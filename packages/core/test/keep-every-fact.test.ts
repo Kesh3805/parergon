@@ -173,6 +173,11 @@ describe("numbers that are not amounts", () => {
   it("never get a comma", () => {
     expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" }, floor_area: { unit: "plain" } });
   });
+  it("get their comma back from a fix that says they have no unit", () => {
+    const { data, descriptors } = readResult({ who: "A", visitors: 40213 }, { fixes: { "/visitors": { unit: null } } });
+    const fields = Object.values(compose({ messageId: "m", data, descriptors }).surface!.nodes).flatMap((n) => (n.props["fields"] ?? []) as Column[]);
+    expect(formatField("visitors", 40213, fields.find((f) => f.key === "visitors")!.unit)).toBe("40,213");
+  });
   it("leave prices alone", () => {
     const { descriptors } = readResult({ hire: [{ boat: "Tern", price: 1800, price_confirmed: 1950.5, currency: "EUR" }, { boat: "Skua", price: 1600.25, price_confirmed: 1700, currency: "EUR" }] });
     expect(descriptors).toMatchObject([{ unit: "EUR", measures: ["price", "price_confirmed"], fields: { currency: false } }]);
