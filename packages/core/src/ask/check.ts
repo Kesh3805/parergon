@@ -7,14 +7,16 @@
  */
 import { isPlainObject } from "../protocol/guards.js";
 import type { Ask, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
-import { mentions, whensIn, type MentionOptions } from "./read.js";
-import { worked } from "./run.js";
+import { gistOf, mentions, whensIn, type MentionOptions } from "./read.js";
+import { partsOf, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 
 export type AskProblem =
   | { readonly code: "shape"; readonly at: string }
   /** Two ends given, and no comparison of them asked for. */
   | { readonly code: "ends" }
+  /** Two times to compare, and no field that says when a row was. */
+  | { readonly code: "no-dates"; readonly fields: readonly string[] }
   /** One of two times compared lies outside what "where" keeps, and would come out as nothing. */
   | { readonly code: "cut"; readonly said: string }
   /** The name says the figure was worked out, and it is a field as it stands. */
@@ -26,11 +28,13 @@ export type AskProblem =
   /** The ask has a figure the question does not. */
   | { readonly code: "added"; readonly figure: number }
   | { readonly code: "turned"; readonly said: string };
-export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** Names in the ask that nobody said. A question can mean one in other words, so ask once whether it does. */ readonly unsaid: readonly string[] } | { readonly ok: false; readonly problems: readonly AskProblem[] };
+export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[] } | { readonly ok: false; readonly problems: readonly AskProblem[] };
 
 const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "rows"];
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
 const GRAINS = ["day", "week", "month", "quarter", "year"];
+/** What a length of time is divided by to say it in a longer unit. */
+const LONGER: Readonly<Record<string, readonly number[]>> = { ms: [1000, 60_000, 3_600_000], s: [60, 3600], min: [60] };
 const LIMITS = ["above", "below", "atLeast", "atMost"] as const;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -54,7 +58,7 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   if (!read.ok) return read;
   const problems: AskProblem[] = [];
   if (question !== undefined) faithful(read.ask, read.sheet, question, options, problems);
-  return problems.length ? { ok: false, problems } : { ...read, unsaid: question === undefined ? [] : unsaid(read.ask, read.sheet, question, options) };
+  return problems.length ? { ok: false, problems } : { ...read, doubts: question === undefined ? [] : doubtsOf(read.ask, read.sheet, question, options) };
 }
 
 function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: AskProblem[], bad: (at: string) => void, outer: boolean): Ask | undefined {
@@ -64,6 +68,8 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
     if (!names.includes(x)) return problems.push({ code: "no-field", field: x, fields: names }), false;
     return true;
   };
+  /** How much larger the field's own unit makes a figure than the one the ask was written in: 60 for minutes of a field in seconds. */
+  let scale = 1;
   const calc = (x: unknown, at: string, depth = 0): Figure | undefined => {
     if (typeof x === "string") return field(x, at) ? x : undefined;
     const [op, parts] = isPlainObject(x) ? (Object.entries(x)[0] ?? []) : [];
@@ -75,13 +81,17 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
       const made = typeof inner === "string" ? undefined : worked(inner, sheet);
       const unit = made && !("stop" in made) ? made.sheet.columns.at(-1)!.unit : sheet.columns.find((c) => c.key === inner)?.unit;
       const n = parts[1];
-      const only = op === "over" ? (unit === "s" && (n === 60 || n === 3600)) || (n === 100 && (unit === "%" || unit?.endsWith("/100"))) : n === 100 && unit === "ratio";
+      const only = op === "over" ? !!LONGER[unit ?? ""]?.includes(n) || (n === 100 && (unit === "%" || unit?.endsWith("/100"))) : n === 100 && unit === "ratio";
+      scale *= op === "over" ? n : 1 / n;
       return only ? inner : (bad(at), undefined);
     }
-    const [a, b] = parts.map((p) => calc(p, at, depth + 1));
+    const [[a, x1], [b, x2]] = parts.map((p) => { scale = 1; return [calc(p, at, depth + 1), scale] as const; }) as [readonly [Figure | undefined, number], readonly [Figure | undefined, number]];
+    // Minutes less seconds is neither.
+    if ((op === "minus" || op === "plus") && x1 !== x2) return bad(at), undefined;
+    scale = op === "over" ? x1 / x2 : op === "times" ? x1 * x2 : x1;
     return a === undefined || b === undefined ? undefined : ({ [op!]: [a, b] } as unknown as Calc);
   };
-  const limits = (x: Readonly<Record<string, unknown>>, at: string) => Object.fromEntries(LIMITS.flatMap((k) => (x[k] === undefined || x[k] === null ? [] : typeof x[k] === "number" ? [[k, x[k]]] : (bad(`${at}.${k}`), []))));
+  const limits = (x: Readonly<Record<string, unknown>>, at: string, by = 1) => Object.fromEntries(LIMITS.flatMap((k) => (x[k] === undefined || x[k] === null ? [] : typeof x[k] === "number" ? [[k, Number(((x[k] as number) * by).toPrecision(12))]] : (bad(`${at}.${k}`), []))));
   const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [x]);
   const span = (x: unknown, at: string) => (isPlainObject(x) && DAY.test(String(x["from"])) && DAY.test(String(x["to"])) && String(x["from"]) <= String(x["to"]) ? { from: String(x["from"]), to: String(x["to"]) } : (bad(at), undefined));
 
@@ -91,6 +101,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   const how = (v["how"] ?? "sum") as How;
   if (!HOWS.includes(how)) bad("how");
   const of = v["of"] == null ? undefined : calc(v["of"], "of");
+  const ofScale = scale;
   if (v["of"] == null && how !== "count" && want !== "rows" && want !== "change") bad("of");
   const by = v["by"] == null ? undefined : field(v["by"], "by") ? v["by"] : undefined;
   if (!by && (want === "rank" || want === "share" || want === "trend") && v["by"] == null) bad("by");
@@ -99,6 +110,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   const where = (v["where"] == null ? [] : list(v["where"])).flatMap((c, i): Condition[] => {
     const at = `where.${i}`;
     if (!isPlainObject(c)) return bad(at), [];
+    scale = 1;
     const made = calc(c["field"], `${at}.field`);
     if (made === undefined) return [];
     const f = typeof made === "string" ? made : "";
@@ -118,7 +130,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
       field: made,
       ...("is" in c ? { is: list(c["is"]).flatMap(known) } : {}),
       ...("not" in c ? { not: list(c["not"]).flatMap(known) } : {}),
-      ...limits(c, at),
+      ...limits(c, at, scale),
       ...(during ? { during } : {}),
       ...(outside ? { outside } : {}),
       ...(isPlainObject(than) && field(than["field"], `${at}.than`) ? { than: { field: than["field"], is: than["is"] === "less" || than["is"] === "same" ? than["is"] : "more" } } : {}),
@@ -132,7 +144,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   const having = (v["having"] == null ? [] : list(v["having"])).flatMap((h, i): Having[] => {
     const at = `having.${i}`;
     if (!isPlainObject(h) || !["value", "change", "percent", "count", "before"].includes(h["on"] as string)) return bad(at), [];
-    const amounts = limits(h, at);
+    const amounts = limits(h, at, h["on"] === "percent" || h["on"] === "count" ? 1 : ofScale);
     return Object.keys(amounts).length ? [{ on: h["on"] as Having["on"], ...amounts }] : (bad(at), []);
   });
   const end = (x: unknown, at: string): End | undefined => {
@@ -144,7 +156,7 @@ function clean(v: Readonly<Record<string, unknown>>, sheet: Sheet, problems: Ask
   };
   const [from, to] = [end(v["from"], "from"), end(v["to"], "to")];
   if (want === "change" && (!from || !to)) bad(from ? "to" : "from");
-  if (want === "change" && from && "span" in from && !sheet.columns.some((c) => c.role === "time")) bad("from");
+  if (want === "change" && from && "span" in from && !sheet.columns.some((c) => c.role === "time")) problems.push({ code: "no-dates", fields: sheet.columns.filter((c) => c.period).map((c) => c.key) });
   if (want === "change" && of === undefined && from && "span" in from) bad("of");
   if (want === "change" && from && to && "key" in from !== "key" in to) bad("from");
   const order = v["order"] == null ? undefined : v["order"] === "asc" || v["order"] === "desc" ? v["order"] : (bad("order"), undefined);
@@ -213,18 +225,66 @@ function faithful(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   if (!placed) for (const when of whensIn(question, sheet, options.today)) problems.push({ code: "left-out", said: when });
 }
 
-/** A name no question has said is a guess, or another word for it: "still open" for "Pending". Which one, only the model can say. */
-function unsaid(ask: Ask, sheet: Sheet, question: string, options: CheckOptions): string[] {
+/**
+ * What in an ask is unlike the question, though it may be meant: "still open" can be the data's "Pending". Only the
+ * model can say which, so each of these is asked once and then believed.
+ */
+function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOptions): string[] {
+  const doubts: string[] = [];
+  const conditions = [...(ask.where ?? []), ...(ask.among?.where ?? [])];
+  const again = "If the question means that, send exactly the same again.";
   const said = [question, ...(options.earlier ?? [])].flatMap((q) => mentions(q, sheet, options).values.flatMap((m) => m.is.map((v) => String(v.value).toLowerCase())));
-  const named = [...(ask.where ?? []), ...(ask.among?.where ?? [])].filter((c) => sheet.columns.some((x) => x.key === c.field && x.role === "name"));
-  return [...new Set(named.flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])]).filter((v): v is string => typeof v === "string" && !said.includes(v.toLowerCase())))];
+  const named = conditions.filter((c) => sheet.columns.some((x) => x.key === c.field && x.role === "name"));
+  const unsaid = [...new Set(named.flatMap((c) => [...(c.is ?? []), ...(c.not ?? [])]).filter((v): v is string => typeof v === "string" && !said.includes(v.toLowerCase())))];
+  if (unsaid.length) doubts.push(`Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${unsaid.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${unsaid.length > 1 ? "them" : "it"} out.`);
+
+  const { rest, figures, went } = gistOf(question, sheet, options);
+  const fieldsOf = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : partsOf(f).slice(1).flatMap((x) => fieldsOf(x as Figure)));
+  const used = (a: Ask): string[] => [...fieldsOf(a.of), ...(a.by ? [a.by] : []), ...(a.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[a.from, a.to].flatMap((e) => (e && "key" in e ? [e.key] : [])), ...(a.among ? used(a.among) : [])];
+  const fields = used(ask);
+  if (ask.how === "count" && ask.want === "value" && !conditions.length && !ask.having?.length && rest.length) doubts.push(`This counts every row, and the question also says ${rest.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`);
+  const words = new Set(fields.flatMap((f) => sheet.columns.find((c) => c.key === f)?.stems ?? []));
+  const missed = figures.find((f) => !fields.includes(f.field) && !(sheet.columns.find((c) => c.key === f.field)?.stems ?? []).every((w) => words.has(w)));
+  if (missed && ask.want !== "rows") doubts.push(`The question says "${missed.said}", which is the field "${missed.field}", and nothing here uses it. ${again}`);
+
+  // A row with no figure makes a total unknown, and that is worth saying.
+  const hidden = conditions.find((c) => c.not?.every((v) => v === null) && fieldsOf(c.field).some((f) => fieldsOf(ask.of).includes(f)));
+  if (hidden && ask.how !== "avg" && ask.how !== "median") doubts.push(`"where" leaves out rows with no figure, so nobody would learn that some are missing. Take that condition out unless the question asks for only those that have one. ${again}`);
+
+  const period = (f: Figure) => (typeof f === "string" ? sheet.columns.find((c) => c.key === f)?.period?.at : undefined);
+  const ways = [
+    ...conditions.flatMap((c) => {
+      if (typeof c.field === "string" || !("minus" in c.field)) return [];
+      const [a, b] = c.field.minus.map(period);
+      const sign = a === "after" && b === "before" ? 1 : a === "before" && b === "after" ? -1 : 0;
+      return sign ? [[c, sign] as const] : [];
+    }),
+    ...(ask.having ?? []).flatMap((h) => (h.on === "change" || h.on === "percent" ? [[h, 1] as const] : [])),
+  ].map(([c, sign]) => sign * ((c.above ?? c.atLeast ?? -1) >= 0 ? 1 : (c.below ?? c.atMost ?? 1) <= 0 ? -1 : 0));
+  if (went && ways.length === 1 && ways[0] === (went === "up" ? -1 : 1)) doubts.push(`The question asks what went ${went}, and this keeps what went ${went === "up" ? "down" : "up"}. ${again}`);
+
+  // "Over ten minutes" of a field in seconds is 600.
+  const units = (f: Figure | undefined): string | undefined => {
+    if (f === undefined) return undefined;
+    if (typeof f === "string") return sheet.columns.find((c) => c.key === f)?.unit;
+    const made = worked(f, sheet);
+    return "stop" in made ? undefined : made.sheet.columns.at(-1)!.unit;
+  };
+  const spoken = mentions(question, sheet, options).numbers;
+  for (const [c, unit] of [...conditions.map((c) => [c, units(c.field)] as const), ...(ask.having ?? []).filter((h) => h.on !== "count" && h.on !== "percent").map((h) => [h, units(ask.of)] as const)]) {
+    const n = LIMITS.map((k) => c[k]).find((x) => x !== undefined && x !== 0);
+    if (n === undefined || !spoken.includes(n)) continue;
+    const [by, name] = unit === "s" && !/\bsec(ond)?s?\b/i.test(question) ? (/\bmin(ute)?s?\b/i.test(question) ? [60, "seconds"] : /\b(hours?|hrs?)\b/i.test(question) ? [3600, "seconds"] : []) : unit?.endsWith("/100") && /[$€£₹¥]|\b(dollars?|euros?|pounds?)\b/i.test(question) && !/\b(cents?|pence)\b/i.test(question) ? [100, "hundredths"] : [];
+    if (by) doubts.push(`That field is in ${name}, so the ${n} of the question is ${n * by as number}. ${again}`);
+  }
+  return doubts;
 }
-export const sayUnsaid = (names: readonly string[]): string => `Nobody has said ${names.map((n) => JSON.stringify(n)).join(" or ")}. If the question means ${names.length > 1 ? "them" : "it"} in other words, send exactly the same again. If not, leave ${names.length > 1 ? "them" : "it"} out.`;
 
 /** What is wrong, in words a model can put right. */
 export function sayProblem(p: AskProblem): string {
   switch (p.code) {
     case "ends": return `"from" and "to" are only for "change". To compare two times or two fields, want "change". For one stretch of time, leave them out and put {"field": the date, "during": {"from", "to"}} in "where".`;
+    case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
     case "cut": return `"where" keeps a stretch of time that leaves out ${p.said}, which is one of the two ends. "from" and "to" are enough.`;
     case "misnamed": return `"called" says "${p.said}", and the figure is "${p.field}" as it stands. Work it out from two fields, as in {"minus":["paid","refund"]}, or call it what it is.`;
     case "shape": return p.at === "of" ? `"of" is a field, or one of "minus", "plus", "times" and "over" with two of them, as in {"minus":["paid","refund"]}.` : p.at ? `"${p.at}" is missing or not as the rules say.` : "That is not one JSON object.";

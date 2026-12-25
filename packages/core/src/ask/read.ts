@@ -191,6 +191,22 @@ export function whensIn(question: string, sheet: Sheet, today?: string): readonl
   return timesIn(tokensOf(question), today, sheet).spans.map((s) => s.said);
 }
 
+/** What is left of a question once names, numbers and everyday words are taken away, and which way it says a figure went. */
+export function gistOf(question: string, sheet: Sheet, options: MentionOptions = {}): { readonly rest: readonly string[]; readonly figures: readonly { readonly said: string; readonly field: string }[]; readonly went?: "up" | "down" } {
+  const tokens = tokensOf(question);
+  timesIn(tokens, options.today, sheet);
+  const named = new Set(valuesIn(tokens, sheet, options.aliases).flatMap((h) => Array.from({ length: h.length }, (_, k) => h.at + k)));
+  const own = new Set([...sheet.nouns, ...stems(sheet.label)]);
+  const rest = tokens.filter((t, i) => !t.used && !named.has(i) && t.number === undefined && !understood(t.stem) && !EMPTY.has(t.stem) && !stems(t.text).every((w) => own.has(w) || EMPTY.has(w))).map((t) => t.text);
+  const said = new Map(tokens.flatMap((t) => stems(t.text).map((w) => [w, t.text] as const)));
+  const figures = sheet.columns.flatMap((c) => {
+    const words = c.stems.filter((w) => !EMPTY.has(w));
+    return c.role === "measure" && words.length && words.every((w) => said.has(w) && !own.has(w)) ? [{ said: words.map((w) => said.get(w)!).join(" "), field: c.key }] : [];
+  });
+  const [up, down] = [UP, DOWN].map((l) => tokens.some((t) => l.has(t.stem) || l.has(t.text.toLowerCase())));
+  return { rest, figures, ...(up !== down ? { went: up ? ("up" as const) : ("down" as const) } : {}) };
+}
+
 export interface Mention {
   readonly said: string;
   /** The places the data has it: one word may be a value of two fields. */

@@ -6,7 +6,7 @@ import type { ReadOptions } from "../compose/read.js";
 import type { JsonValue } from "../protocol/types.js";
 import type { NormalizedMessageInput } from "../stream/message.js";
 import type { Ask, Stop } from "./ask.js";
-import { checkAsk, readAsk, sayProblem, sayStop, sayUnsaid, type AskProblem } from "./check.js";
+import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem } from "./check.js";
 import { drawAnswer } from "./draw.js";
 import type { MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
@@ -117,12 +117,12 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
         const stop = stopIn(said);
         if (stop) return held(question, stop);
         const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question) });
-        const meant = checked.ok ? JSON.stringify([checked.ask.where, checked.ask.among?.where]) : "";
+        const meant = checked.ok ? JSON.stringify(checked.ask) : "";
         // With no try left, the narrowing is shown beside the answer, where a person can take it away.
-        if (checked.ok && (!checked.unsaid.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet);
+        if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet);
         if (checked.ok) doubted = meant;
         problems = checked.ok ? [] : checked.problems;
-        prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${checked.ok ? sayUnsaid(checked.unsaid) : problems.map(sayProblem).join(" ")}\nAnswer again.`;
+        prompt = `${base}\n\nYou answered ${JSON.stringify(said)}\nWhat is wrong with it: ${checked.ok ? checked.doubts.join(" ") : problems.map(sayProblem).join(" ")}\nAnswer again.`;
       }
       return held(question, { stop: "not-read", problems });
     },

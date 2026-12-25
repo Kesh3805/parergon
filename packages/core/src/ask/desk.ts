@@ -6,7 +6,7 @@
  * Made for the AI SDK's `tool()`, and with nothing of it in here: a tool is a description, a schema and two functions.
  * Make one desk for each request. It fills itself as the conversation is turned into messages for the model.
  */
-import { checkAsk, sayProblem, sayUnsaid, type AskProblem } from "./check.js";
+import { checkAsk, sayProblem, type AskProblem } from "./check.js";
 import type { Ask } from "./ask.js";
 import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
@@ -79,6 +79,8 @@ export const ASK_SCHEMA = {
 } as const;
 
 const described = (): string => `Answers a question about data that another tool has looked up, and shows the answer to the person as words and an interface. Call it once for each question, after the data is there.\n\n${ASK_RULES.replace("Answer with the JSON alone.", "The object is what you call this with.")}\n\n${FOLLOW_RULES.replace(/^What was asked[^.]*\. /, "A question may lean on the answer before it. ")}`;
+/** A model that is asked over and over whether it is sure stops answering. */
+const MOST_DOUBTS = 2;
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export function createDesk({ questions = [], ...options }: DeskOptions = {}): Desk {
@@ -101,10 +103,10 @@ export function createDesk({ questions = [], ...options }: DeskOptions = {}): De
     const ask = { ...wanted, over: inside(path), ...(wanted?.among ? { among: { ...wanted.among, over: inside(wanted.among.over) } } : {}) };
     const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1) });
     if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
-    const meant = JSON.stringify([checked.ask.where, checked.ask.among?.where]);
-    if (checked.unsaid.length && !doubted.has(meant)) {
+    const meant = JSON.stringify(checked.ask);
+    if (checked.doubts.length && !doubted.has(meant) && doubted.size < MOST_DOUBTS) {
       doubted.add(meant);
-      return { ok: false, question, problems: [sayUnsaid(checked.unsaid)] };
+      return { ok: false, question, problems: checked.doubts };
     }
     const turn = followAsk("answer-1", question, checked.ask, at.sheets);
     return turn.ok ? { ok: true, question, ask: turn.ask, source: at.id, message: turn.message, text: textOf(turn.message), ...(options.today ? { today: options.today } : {}) } : { ok: false, question, message: turn.message, text: textOf(turn.message) };

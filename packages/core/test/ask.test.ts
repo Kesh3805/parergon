@@ -347,3 +347,39 @@ it("names no winner of a tie, and counts nothing that has one row each", () => {
   expect(say(talk.follow("", talk.openings[0]!.ask))).toContain("Lyon and Porto are highest, each at 30. All together: 67.");
   expect(say(createTalk(cities.slice(0, 2)).follow("", talk.openings[0]!.ask))).toContain("Both are the same, at 30.");
 });
+
+describe("asks once about what looks unlike the question", () => {
+  const doubts = (data: unknown, ask: unknown, question: string) => {
+    const c = checkAsk(ask, sheetsOf(data as never), question);
+    return c.ok ? c.doubts.join(" ") : `refused: ${JSON.stringify(c.problems)}`;
+  };
+  const outages = { outages: [{ incident: "A", lasted_s: 600, state: "done" }, { incident: "B", lasted_s: 60, state: "done" }, { incident: "C", lasted_s: null, state: "open" }] };
+
+  it("what went down, kept as what went up", () => {
+    const cheaper = (limit: object) => doubts(BILL, { over: "/services", want: "value", how: "count", where: [{ field: { minus: ["this_month", "last_month"] }, ...limit }] }, "How many services got cheaper?");
+    expect(cheaper({ above: 0 })).toContain("asks what went down");
+    expect(cheaper({ below: 0 })).toBe("");
+  });
+  it("a count of every row, when the question says more", () => {
+    const count = { over: "/outages", want: "value", how: "count" };
+    expect(doubts(outages, count, "How many outages are pending?")).toContain('"pending"');
+    expect(doubts(outages, count, "How many outages were there?")).toBe("");
+  });
+  it("rows left out for having no figure, where a total would hide them", () => {
+    const ask = { over: "/outages", want: "value", how: "sum", of: "lasted_s" };
+    expect(doubts(outages, { ...ask, where: [{ field: "lasted_s", not: [null] }] }, "Total time lasted?")).toContain("some are missing");
+    expect(doubts(outages, ask, "Total time lasted?")).toBe("");
+  });
+  it("two stretches of time where no field says when a row was", () => {
+    expect(doubts(BILL, { over: "/services", want: "change", how: "sum", of: "this_month", from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } }, "What changed?")).toContain("no-dates");
+  });
+});
+
+it("reads a limit in the unit the ask was written in", () => {
+  const data = { outages: [{ incident: "A", duration_seconds: 840 }, { incident: "B", duration_seconds: 540 }] };
+  const turn = createTalk(data).follow("Which lasted over 10 minutes?", { over: "/outages", want: "rank", how: "sum", by: "incident", of: { over: ["duration_seconds", 60] }, having: [{ on: "value", above: 10 }] });
+  if (!turn.ok) throw new Error(JSON.stringify(turn));
+  expect(turn.found.items?.map((i) => i.name)).toEqual(["A"]);
+  // Minutes less seconds is neither.
+  expect(checkAsk({ over: "/outages", want: "value", how: "sum", of: { minus: [{ over: ["duration_seconds", 60] }, "duration_seconds"] } }, sheetsOf(data)).ok).toBe(false);
+});
