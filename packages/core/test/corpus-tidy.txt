@@ -12,12 +12,13 @@ github_popular_referrers
   Table: Referrer, Count, Uniques
 
 prometheus_query_range
-  Table: Metric name, Metric job, Metric instance
+  Table: Metric name, Metric job, Metric instance, Values
   KeyValue: Details
   KeyValue: Details
 
 plausible_query
-  nothing
+  Table: Metrics, Dimensions
+  KeyValue: Query
 
 search_console_query
   Table: Keys, Clicks, Impressions, Ctr, Position
@@ -62,6 +63,7 @@ plaid_transactions_sync
   Table: Account ID, Balances available, Balances current, Iso currency code, Mask, Name, Type, Subtype
   BarChart: Added
   Table: Account ID, Transaction ID, Amount, Date, Name, Merchant name, Merchant category code, Pending
+  KeyValue: Details
 
 vercel_deployments
   Table: Uid, Name, URL, Created, Building at, Ready, State, Target, Project ID
@@ -76,7 +78,7 @@ github_releases
   Table: ID, Tag name, Name, Draft, Prerelease, Created at, Published at, Assets ID, Assets name, Assets size, Download count
 
 sentry_issues
-  Table: ID, Short ID, Title, Culprit, Level, Status, Count, User count, Num comments, First seen, Last seen
+  Table: ID, Short ID, Title, Culprit, Level, Status, Count, User count, Num comments, First seen, Last seen, Stats 24h
   - /*/stats/24h: a-list
 
 circleci_workflow_summary
@@ -86,6 +88,7 @@ circleci_workflow_summary
   Kpi: Duration metrics: p95
   Kpi: Duration metrics: max
   Kpi: Duration metrics: standard deviation
+  KeyValue: Details
   KeyValue: Metrics
   KeyValue: Trends
 
@@ -105,6 +108,7 @@ typesense_search
   Kpi: Out of
   Kpi: Search time
   Table: Highlights field, Highlights snippet, Matched tokens, ID, Company name, Num employees, Country, Text match
+  KeyValue: Details
   KeyValue: Request params
 
 elastic_date_histogram
@@ -133,7 +137,7 @@ alphavantage_daily
   KeyValue: Meta data
 
 coingecko_market_chart
-  nothing
+  KeyValue: Details
   - /prices: no-names
   - /market_caps: no-names
   - /total_volumes: no-names
@@ -146,11 +150,11 @@ metno_forecast
   KeyValue: Units
 
 tfl_line_status
-  Table: ID, Name, Mode name, Created, Modified, Line statuses ID, Status severity, Status severity description
+  Table: ID, Name, Mode name, Created, Modified, Line statuses ID, Status severity, Status severity description, Service types
   - /*/serviceTypes: a-list
 
 usgs_earthquakes
-  Table: Type, Mag, Place, Time, Updated, Felt, Tsunami, Sig, Nst, Mag type, Geometry type, ID
+  Table: Type, Mag, Place, Time, Updated, Felt, Tsunami, Sig, Nst, Mag type, Geometry type, Geometry coordinates, ID
   KeyValue: Details
   KeyValue: Metadata
   - /features/*/geometry/coordinates: a-list

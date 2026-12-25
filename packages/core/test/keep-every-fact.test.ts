@@ -1,0 +1,112 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { formatCell, formatField, formatNumber } from "../src/catalog/format.js";
+import { compose, readResult, resolvePointer, tidy } from "../src/index.js";
+
+type Column = { key: string; label: string; unit?: string };
+const columnsIn = (result: unknown) => {
+  const { data, descriptors } = readResult(result);
+  const { surface } = compose({ messageId: "m", data, descriptors });
+  const found: Column[] = [];
+  JSON.stringify(surface, (_, v) => {
+    for (const k of ["columns", "fields"]) if (v && Array.isArray(v[k])) found.push(...v[k]);
+    return v;
+  });
+  return found.map((c) => c.key);
+};
+
+describe("every fact is shown", () => {
+  it("keeps the currency of rows paid in different ones", () => {
+    const rows = [{ invoice: "A-1", client: "Oslo Tak", amount: 1200, currency: "NOK" }, { invoice: "A-2", client: "Lund Bygg", amount: 900, currency: "SEK" }];
+    expect(columnsIn({ invoices: rows })).toContain("currency");
+  });
+  it("keeps a list of plain values in a record and in rows", () => {
+    expect(columnsIn({ recipe: "Dal", minutes: 35, allergens: ["mustard", "celery"] })).toContain("allergens");
+    expect(columnsIn([{ course: "Pottery", places: 4, days: ["Mon", "Wed"] }, { course: "Life drawing", places: 9, days: [] }, { course: "Etching", places: 2, days: ["Fri"] }])).toContain("days");
+  });
+  it("keeps records inside rows", () => {
+    expect(columnsIn([{ van: "V1", km: 210, stops: [{ town: "Bray", late: true }, { town: "Cobh", late: false }] }, { van: "V2", km: 90, stops: [] }])).toContain("stops");
+  });
+  it("writes lists and records as people read them", () => {
+    expect(formatCell(["mustard", 2, null])).toBe("mustard, 2, —");
+    expect(formatCell([])).toBe("None");
+    expect(formatCell([{ town: "Bray", late: true, due_at: "2026-03-05" }, { town: "Cobh", late: false }])).toBe("Town: Bray, Late: Yes, Due at: Mar 5, 2026; Town: Cobh, Late: No");
+    expect(formatCell(Array.from({ length: 30 }, (_, i) => `t${i}`))).toMatch(/, t11 and 18 more$/);
+  });
+});
+
+describe("a number is not rounded into another", () => {
+  it.each([[0.9987, "0.9987"], [0.0175, "0.0175"], [1.0842, "1.0842"], [0.99996, "0.99996"], [0.000031, "0.000031"], [-0.0042, "−0.0042"], [0.1 + 0.2, "0.3"], [2 / 3, "0.6667"], [14 / 3, "4.67"], [182.3456, "182.35"], [0, "0"]])("%s", (n, text) => expect(formatNumber(n)).toBe(text));
+  it("shows a price below a cent", () => {
+    expect(formatNumber(0.0025, "USD")).toBe("$0.0025");
+    expect(formatNumber(0.5, "USD")).toBe("$0.50");
+  });
+  it("writes years in a range as years", () => {
+    expect(formatField("built_from", 1871)).toBe("1871");
+    expect(formatField("valid_to", 2031)).toBe("2031");
+    expect(formatField("copied_to", 12500)).toBe("12,500");
+    expect(formatField("price_from", 1950, "USD")).toBe("$1,950");
+  });
+});
+
+describe("real answers", () => {
+  it("draws times and figures that come as lists side by side", () => {
+    const result = { place: "Cork", hourly: { time: ["2026-06-01", "2026-06-02", "2026-06-03"], wind_speed: [12, 14.5, null] } };
+    const { data, descriptors } = readResult(result);
+    expect(descriptors.find((d) => d.path === "/hourly")).toMatchObject({ kind: "series" });
+    expect(data).toMatchObject({ hourly: [{ time: "2026-06-01", wind_speed: 12 }, {}, { wind_speed: null }] });
+    expect(tidy(result).sourceOf("/hourly/1/wind_speed")).toEqual({ path: "/hourly/wind_speed/1", from: "value" });
+  });
+  it("does not join lists that only happen to be as long", () => {
+    const result = { pros: ["light", "cheap"], cons: ["noisy", "slow"] };
+    expect(readResult(result).data).toBe(result);
+    expect(columnsIn(result)).toEqual(["pros", "cons"]);
+  });
+  it("keeps big figures big beside a list, and says the list", () => {
+    const { descriptors } = readResult({ visitors: 812, returning: 44, pages: ["/a", "/b"] });
+    expect(descriptors.map((d) => d.kind)).toEqual(["metric", "metric", "record"]);
+    expect(columnsIn({ visitors: 812, returning: 44, pages: ["/a", "/b"] })).toEqual(["pages"]);
+  });
+  it("leaves out a column that is empty in every row", () => {
+    expect(columnsIn([{ plot: "A", size: 3, notes: [], extra: {} }, { plot: "B", size: 5, notes: [], extra: {} }])).toEqual(expect.not.arrayContaining(["notes", "extra"]));
+  });
+  it("keeps a list inside a record inside a row", () => {
+    expect(columnsIn([{ id: 1, owner: { name: "Ida", pets: ["cat", "dog"] } }, { id: 2, owner: { name: "Per", pets: ["hen"] } }])).toContain("owner.pets");
+  });
+});
+
+/** All a reader could read: every cell, fact and figure of the layout, as the components write them. */
+function textOf(result: unknown): { text: string; told: boolean } {
+  let told = false;
+  const { data, descriptors } = readResult(result, { onProblem: () => (told = true) });
+  const { surface, diagnostics } = compose({ messageId: "m", data, descriptors });
+  const at = (v: unknown) => (typeof v === "object" && v !== null && "path" in v ? (resolvePointer(data, v.path as string) as { value?: unknown }).value : v);
+  const text = Object.values(surface?.nodes ?? {}).flatMap(({ type, props }) => {
+    if (/^(Stack|Grid|Card|Section)$/.test(type)) return [];
+    const value = at(props["rows"] ?? props["data"] ?? props["items"] ?? props["value"]);
+    const keys = ((props["columns"] ?? props["fields"]) as Column[] | undefined)?.map((c) => c.key) ?? Object.values(props).filter((v): v is string => typeof v === "string");
+    return typeof value === "object" && value !== null ? [value].flat().flatMap((row) => keys.map((k) => formatField(k, (row as Record<string, unknown>)?.[k]))) : [formatCell(value)];
+  });
+  return { text: ` ${text.join(" ")} `, told: told || diagnostics.length > 0 };
+}
+
+it("shows every value of any result, or says that it did not", () => {
+  const { json } = fc.letrec((tie) => ({
+    leaf: fc.constantFrom("word", "word", null, true),
+    list: fc.array(tie("leaf"), { maxLength: 4 }),
+    rows: fc.tuple(fc.integer({ min: 1, max: 3 }), tie("record")).map(([n, r]) => Array.from({ length: n }, () => r)),
+    record: fc.dictionary(fc.constantFrom("name", "owner", "tags", "stops", "state", "note", "plan"), fc.oneof({ depthSize: "small", withCrossShrink: true }, tie("leaf"), tie("list"), tie("record"), tie("rows")), { minKeys: 1, maxKeys: 4 }),
+    json: fc.oneof(tie("record"), tie("rows")),
+  }));
+  fc.assert(
+    fc.property(json, (shape) => {
+      let n = 0;
+      const words: string[] = [];
+      const result: unknown = JSON.parse(JSON.stringify(shape), (_, v) => (v === "word" ? (words.push(`w${++n}x`), words.at(-1)) : v));
+      const { text, told } = textOf(result);
+      const lost = words.filter((w) => !text.includes(w));
+      if (!told) expect(lost).toEqual([]);
+    }),
+    { numRuns: 2000 },
+  );
+}, 30_000);

@@ -33,7 +33,7 @@ export type DataDescriptor = {
 export type DescriptorKind = DataDescriptor["kind"];
 
 /** Inferred type of a collection field. `date` means an ISO-8601 date-like string. */
-export type FieldType = "number" | "string" | "boolean" | "date" | "mixed" | "other" | "null";
+export type FieldType = "number" | "string" | "boolean" | "date" | "mixed" | "list" | "other" | "null";
 
 export interface ManifestField {
   readonly name: string;

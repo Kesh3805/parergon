@@ -227,7 +227,8 @@ describe("describeData", () => {
   it("shows that a request failed", () => {
     expect(drawn({ ok: false, data: [] })).toEqual(["KeyValue"]);
     expect(drawn({ success: false, error: "Too many requests", items: [] })).toEqual(["KeyValue"]);
-    expect(drawn({ ok: true, data: [] })).toEqual([]);
+    // Nothing found is an answer too.
+    expect(drawn({ ok: true, data: [] })).toEqual(["KeyValue"]);
   });
 
   it("does not pass off what is around the rows as the rows", () => {
@@ -236,7 +237,7 @@ describe("describeData", () => {
   });
 
   it("says nothing about what it cannot draw", () => {
-    for (const nothing of [null, "text", true, [], {}, [1, 2], { tags: ["a"] }, { time: ["2026-01-01"], temp: [3] }, undefined]) expect(describeData(nothing)).toEqual([]);
+    for (const nothing of [null, "text", true, [], {}, [1, 2], undefined]) expect(describeData(nothing)).toEqual([]);
   });
 
   it("any JSON gives paths that lead somewhere, and a composition without an error", () => {

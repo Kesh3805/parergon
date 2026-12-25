@@ -88,7 +88,7 @@ describe("one form for each part", () => {
     // It may be an amount, or a size: three metres is not three rows.
     expect(describeData({ currency: "USD", total: 3, places }).map((d) => d.path)).toContain("/total");
     expect(describeData({ length: 3, places }).map((d) => d.path)).toContain("/length");
-    expect(describeData({ total: 2, tags: ["a", "b"] }).map((d) => d.path)).toEqual(["/total"]);
+    expect(describeData({ total: 2, tags: ["a", "b"] }).map((d) => d.path)).toEqual(["/total", ""]);
     expect(describeData({ total: 1, edges: [{ cursor: "x", node: { a: 1 } }] }).map((d) => d.path)).toEqual(["/total"]);
   });
 

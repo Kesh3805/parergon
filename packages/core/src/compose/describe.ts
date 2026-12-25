@@ -11,11 +11,11 @@
  */
 import { formatPointer } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
-import { isNameField, isYearField } from "../catalog/format.js";
+import { humanize, isNameField, isYearField } from "../catalog/format.js";
 import { BLOCKED_KEYS, isPlainObject } from "../protocol/guards.js";
 import type { JsonValue, Part } from "../protocol/types.js";
-import { humanize, MAX_BAR_CATEGORIES } from "./compose.js";
-import { buildManifest, defined } from "./manifest.js";
+import { MAX_BAR_CATEGORIES } from "./compose.js";
+import { buildManifest, defined, isPlainList } from "./manifest.js";
 import { DEFAULT_COMPOSE_BUDGETS, type DataDescriptor, type FieldNote, type ManifestField } from "./types.js";
 
 type Row = Readonly<Record<string, unknown>>;
@@ -316,13 +316,13 @@ export type Fixes = Readonly<Record<string, Fix>>;
  * numbers beside a currency, and may be cents. They have no currency sign until a fix gives their unit, as "USD"
  * or as "USD/100".
  *
- * Two more are about the data. "not-a-date" is the first value, with its row, that is not written as the other
+ * The others are about the data. "not-a-date" is the first value, with its row, that is not written as the other
  * dates in its field are, so no line can be drawn. "nested-rows" are rows with nothing at their own level: `tidy`,
- * or `readResult`, opens them.
+ * or `readResult`, opens them. "not-shown" is a part past how deep, or how much, is looked at.
  */
 export interface FixProblem {
   readonly path: string;
-  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole" | "not-a-date" | "nested-rows";
+  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole" | "not-a-date" | "nested-rows" | "not-shown";
   /** With "cents-or-whole", the currency beside the amounts. */
   readonly currency?: string;
 }
@@ -402,7 +402,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   if (!fields.length) return [];
   // A layout looks for a name among all the text there is, so it is told which text is left.
   const left = fields.length < all.length ? { dimensions: fields.filter((f) => f.type === "string" && f.name !== "unit").map((f) => f.name) } : {};
-  const shown = fields.filter((f) => f.type !== "other" && f.type !== "mixed" && f.type !== "null" && f.name !== "unit" && !isCurrencyField(f.name));
+  const shown = fields.filter((f) => f.type !== "other" && f.type !== "list" && f.type !== "mixed" && f.type !== "null" && f.name !== "unit" && !isCurrencyField(f.name));
   const said = shown.filter((f) => !names(f.name));
   // Rows that keep what they say one level down, as GraphQL edges do. A table of their cursors would pass for the answer.
   if (said.length === 0 && fields.some((f) => f.type === "other")) return fixing.problem(tokens, "nested-rows"), [];
@@ -419,7 +419,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const units = new Set(rows.map((r) => r["unit"] ?? undefined));
   const [code] = codes;
   const [rowUnit] = units;
-  const currency = isCode(code) ? code : undefined;
+  const currency = codes.size === 1 && isCode(code) ? code : undefined;
   const unsure = !(rows.some((r) => currencyIn(r, undefined) !== undefined) ? scaleOf(rows, currency, tokens, fixing.has) : scale).known;
   // One unit over rows that name several would be wrong for some of them, so the fix waits and says so.
   const mixed = codes.size > 1 || units.size > 1;
@@ -457,7 +457,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   /** Whether drawing only these would lose something. A row's own id, and a unit the drawing already carries, are not lost. */
   const loses = (drawn: readonly ManifestField[], carried: readonly (string | undefined)[] = []) =>
     fields.some((f) => {
-      if (f.type === "other" || f.type === "null" || f.name === "id" || drawn.includes(f)) return false;
+      if (f.type === "null" || f.name === "id" || drawn.includes(f)) return false;
       if (f.name === "unit") return !carried.includes(String(rowUnit));
       return !isCurrencyField(f.name) || currency === undefined || !carried.some((u) => u?.startsWith(currency));
     });
@@ -560,7 +560,8 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
 }
 
 /**
- * Says what is in `data`, for automatic mode. Lists of plain values are left out: there is nothing to call them.
+ * Says what is in `data`, for automatic mode. A list of plain values is a fact, written as its items. What is past
+ * the limits is told to `onProblem` as "not-shown".
  *
  * `fixes` correct it by path, and are applied before a layout is picked, since a unit decides what may share an
  * axis. They stay right when rows, order or other fields change. One that finds nothing to correct is not used,
@@ -592,7 +593,10 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
   let figures = 0;
   let visits = 0;
   const walk = (value: unknown, tokens: readonly string[], outer: unknown, inherited: Scale): void => {
-    if (tokens.length > MAX_DEPTH || out.length >= MAX_DESCRIPTORS || ++visits > MAX_VISITS) return;
+    if (tokens.length > MAX_DEPTH || out.length >= MAX_DESCRIPTORS || ++visits > MAX_VISITS) {
+      if (onProblem && typeof value === "object" && value !== null && Object.keys(value).length > 0 && fixing.of(tokens) !== false) fixing.problem(tokens, "not-shown");
+      return;
+    }
     if (tokens.length > 0 && fixing.of(tokens) === false) return;
     if (Array.isArray(value)) {
       if (value.length > 0 && value.every(isPlainObject)) out.push(...describeRows(value as readonly Row[], tokens, outer, inherited, fixing));
@@ -612,14 +616,16 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
     // Rows that will be shown are counted by looking at them.
     const sizes = new Set(entries.map(([, v]) => (Array.isArray(v) && isPlainObject(v[0]) && Object.entries(v[0]).some(([name, x]) => typeof x !== "object" && !names(name)) ? v.length : -1)));
-    const nested = entries.filter(([k, v]) => typeof v === "object" && v !== null && !isPaging(k, v));
+    const plain = (v: unknown) => v === null || typeof v !== "object" || isPlainList(v);
+    const nested = entries.filter(([k, v]) => !plain(v) && !isPaging(k, v));
     const word = (k: string) => wordsOf(k).join("");
     const paged = entries.some(([k]) => PAGING.has(word(k)));
     // A request that worked goes without saying. One that failed does not. And a page may be "/home".
     const fetched = ([k, v]: [string, unknown]) => (/^(ok|success)$/.test(word(k)) && v === true) || (COUNT.has(word(k)) && sizes.has(v as number) && !(word(k) === "total" && entries.some(([n]) => word(n) === "currency"))) || (word(k) === "page" ? typeof v === "number" : PAGING.has(word(k))) || (word(k) === "limit" && paged);
     // A currency that cannot be used is still a fact about the amount beside it.
-    const facts = entries.filter((e) => e[1] !== null && typeof e[1] !== "object" && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !(nested.length > 0 && fetched(e)));
+    const facts = entries.filter((e) => e[1] !== null && plain(e[1]) && !(isCurrencyField(e[0]) && isCode(e[1]) && !unsaid) && !(entries.some(([, v]) => typeof v === "object" && v !== null) && fetched(e)));
     const numbers = facts.filter(([k, v]) => typeof v === "number" && !names(k) && !epoch(k, v));
+    const lists = facts.filter(([, v]) => typeof v === "object");
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
     const own = nameOf(tokens);
     const quotes = quotesOf([value]);
@@ -629,7 +635,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       fixing.problem([...tokens, k], "cents-or-whole", currency);
       return true;
     };
-    if (numbers.length > 0 && numbers.length === facts.length - +unsaid && !empty && figures + numbers.length <= DEFAULT_COMPOSE_BUDGETS.maxKpis) {
+    if (numbers.length > 0 && numbers.length === facts.length - lists.length - +unsaid && !empty && figures + numbers.length <= DEFAULT_COMPOSE_BUDGETS.maxKpis) {
       figures += numbers.length;
       for (const [k] of numbers) {
         const fix = at(k) || undefined;
@@ -638,7 +644,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
-      if (unsaid) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !isCurrencyField(k)).map((k) => [k, false])) });
+      if (unsaid || lists.length) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !(unsaid && isCurrencyField(k)) && !lists.some(([l]) => l === k)).map((k) => [k, false])) });
     } else if (facts.length > 0) {
       const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);

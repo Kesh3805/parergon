@@ -71,7 +71,8 @@ function open(rows: readonly Row[], tokens: readonly string[], report: Report) {
   /** The plain values under one field, as a column's name and the path to it. */
   type Leaf = readonly [name: string, path: readonly string[]];
   const leaves = (values: readonly unknown[], name: string, path: readonly string[], levels: number): Leaf[] => {
-    const no = (reason: TidyIssue["reason"]): Leaf[] => (report([...tokens, "*", ...path], reason), []);
+    /** What cannot be columns stays whole, in one of its own. */
+    const no = (reason: TidyIssue["reason"]): Leaf[] => (report([...tokens, "*", ...path], reason), levels ? [[name, path]] : []);
     const there = values.filter((v) => v != null);
     if (there.every(isScalar)) return [[name, path]];
     if (there.every(Array.isArray)) {
@@ -118,7 +119,7 @@ function open(rows: readonly Row[], tokens: readonly string[], report: Report) {
           if (!found) return [[k, value]];
           return found.flatMap(([name, path]): [string, unknown][] => {
             const v = reach(row, path).value;
-            return isScalar(v) ? [[name, v]] : [];
+            return v === undefined ? [] : [[name, v]];
           });
         }),
       );
@@ -153,6 +154,18 @@ function fromDates(value: Row, tokens: readonly string[], report: Report): { row
       return was[0] === "date" ? at(key, "key") : at([...key, ...(plain ? was.slice(1) : was)]);
     },
   };
+}
+
+/** A list for each column, as weather services send them. Only times beside numbers: two lists of words may have nothing to do with each other. */
+function fromLists(value: Row, tokens: readonly string[], report: Report): { rows: readonly Row[]; origin: Origin } | undefined {
+  const lists = Object.entries(value);
+  const [, first] = lists[0] ?? [];
+  if (lists.length < 2 || !Array.isArray(first) || first.length < 2 || !lists.every(([k, v]) => !BLOCKED_KEYS.has(k) && Array.isArray(v) && v.length === first.length)) return undefined;
+  const times = lists.filter(([, v]) => (v as unknown[]).every((x) => typeof x === "string" && isDate(x.slice(0, 10))));
+  const figures = lists.filter(([, v]) => (v as unknown[]).every((x) => x === null || typeof x === "number") && (v as unknown[]).some((x) => x !== null));
+  if (times.length !== 1 || times.length + figures.length !== lists.length) return undefined;
+  if (tooLarge(first.length, lists.length)) return void report(tokens, "too-large");
+  return { rows: first.map((_, i) => Object.fromEntries(lists.map(([k, v]) => [k, (v as unknown[])[i]]))), origin: (row, rest) => at(rest.length ? [...tokens, rest[0]!, String(row), ...rest.slice(1)] : tokens) };
 }
 
 /** Column names and rows of cells, in one of the two layouts that say which is which, as rows of objects. */
@@ -237,7 +250,7 @@ export function tidy(result: unknown, columns: ColumnNames = {}): Tidied {
       return flat.rows;
     }
     if (!isPlainObject(value)) return value;
-    const dated = fromDates(value, tokens, report);
+    const dated = fromDates(value, tokens, report) ?? fromLists(value, tokens, report);
     if (dated) {
       lists.set(formatPointer(tokens), dated.origin);
       return dated.rows;

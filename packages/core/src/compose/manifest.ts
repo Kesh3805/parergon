@@ -48,12 +48,16 @@ function stringList(value: unknown): string[] | undefined {
   return out;
 }
 
+/** A list that is not rows: "Mon", "Wed". It is said in one place, as its items. */
+export const isPlainList = (value: unknown): value is unknown[] => Array.isArray(value) && !(value.length > 0 && value.every(isPlainObject));
+const isEmpty = (value: unknown) => typeof value === "object" && value !== null && Object.keys(value).length === 0;
+
 function typeOf(value: unknown): FieldType {
   if (value === null) return "null";
   if (typeof value === "number") return "number";
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "string") return isDateLike(value) ? "date" : "string";
-  return "other";
+  return isPlainList(value) ? "list" : "other";
 }
 
 /** Reads an own data property safely; undefined when absent or unreadable. */
@@ -82,7 +86,7 @@ function inferFields(rows: readonly unknown[]): ManifestField[] {
         order.push(name);
       }
       const value = read(row, name);
-      if (value === undefined || value === null) continue;
+      if (value === undefined || value === null || isEmpty(value)) continue;
       a.present++;
       let t = typeOf(value);
       if (t === "number" && (value as number) < 0) a.nonNegative = false;

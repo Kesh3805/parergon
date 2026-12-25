@@ -8,7 +8,7 @@ exports[`@parergon/core/bindings 1`] = `"MAX_PIPE_OPS WITHHELD annotationFor app
 
 exports[`@parergon/core/brand 1`] = `"DEFAULT_COLORS brandStyle brands checkBrand contrast"`;
 
-exports[`@parergon/core/catalog 1`] = `"CHART_WIDTH MAX_CHART_POINTS SOURCE_INSIDE STATE_LABEL actionRef barChart barRange barTicks chartHeight chartTable coin describeSchema donutChart formatCell formatDate formatField formatLabel formatNumber formatPoint gapOf headOf inColumn isCurrency isLong isMoney isNameField isTotal isYearField lineChart lineRange lineTicks maxOf near niceTicks noRows price rowsOf s scaleTicks sourceLines sourceOf sparkline standardDefinitions stateOf tidy"`;
+exports[`@parergon/core/catalog 1`] = `"CHART_WIDTH MAX_CHART_POINTS SOURCE_INSIDE STATE_LABEL actionRef barChart barRange barTicks chartHeight chartTable coin describeSchema donutChart formatCell formatDate formatField formatLabel formatNumber formatPoint gapOf headOf humanize inColumn isCurrency isLong isMoney isNameField isTotal isYearField lineChart lineRange lineTicks maxOf near niceTicks noRows price rowsOf s scaleTicks sourceLines sourceOf sparkline standardDefinitions stateOf tidy"`;
 
 exports[`@parergon/core/compose 1`] = `"COMPOSE_COMPONENT_TYPES DEFAULT_COMPOSE_BUDGETS DEFAULT_SURFACE_ID MAX_BAR_CATEGORIES MAX_BREAKDOWN_CATEGORIES buildManifest categoryField classifyIntent compose composeRegistry composeRegistryDefinitions describeData humanize isBreakdownEligible isComparisonEligible isDateLike isPlanEligible isTrendEligible leadOf placeSurface readResult readTools tidy toolDescriptors"`;
 

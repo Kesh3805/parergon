@@ -50,7 +50,7 @@ describe("tidy: fields further down", () => {
   });
   it("goes four names down, and no further", () => {
     const rows = [{ a: { b: { c: { d: 1, e: { f: 2, g: { h: 3 } } } } } }, { a: { b: null } }];
-    expect(data(rows)).toEqual([{ "a.b.c.d": 1, "a.b.c.e.f": 2 }, { "a.b.c.d": null, "a.b.c.e.f": null }]);
+    expect(data(rows)).toEqual([{ "a.b.c.d": 1, "a.b.c.e.f": 2, "a.b.c.e.g": { h: 3 } }, { "a.b.c.d": null, "a.b.c.e.f": null, "a.b.c.e.g": null }]);
     expect(tidy(rows).sourceOf("/1/a.b.c.d")).toEqual({ path: "/1/a/b", from: "value" });
     expect(reasons(rows)).toEqual(["too-deep /*/a/b/c/e/g"]);
     traces(rows);

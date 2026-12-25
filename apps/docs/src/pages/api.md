@@ -214,7 +214,7 @@ From `@parergon/react/describe`, so apps that do not use them do not load them:
 |---|---|
 | `Fix` | `false`, or `{ label?, unit?: string \| null, table?: true }` |
 | `Fixes` | A `Fix` for each path, with `*` for every row |
-| `FixProblem` | `{ path, reason, currency? }`, where `reason` is `"nothing-there"`, `"not-a-number"`, `"mixed-currencies"`, `"cents-or-whole"`, `"not-a-date"` or `"nested-rows"`. `currency` comes with `"cents-or-whole"` |
+| `FixProblem` | `{ path, reason, currency? }`, where `reason` is `"nothing-there"`, `"not-a-number"`, `"mixed-currencies"`, `"cents-or-whole"`, `"not-a-date"`, `"nested-rows"` or `"not-shown"`. `currency` comes with `"cents-or-whole"` |
 | `Reason` | `{ path, not: "line" \| "bars", because }`: [why rows are a table](/automatic#why-is-this-a-table) |
 | `Problem` | A `FixProblem` or a `TidyIssue`, as `readResult` and `readTools` report them |
 | `Tidied` | `{ data: unknown, sourceOf(path), issues: readonly TidyIssue[] }`. `sourceOf` returns a `Source` or `undefined` |

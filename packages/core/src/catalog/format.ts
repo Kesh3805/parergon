@@ -13,6 +13,34 @@ const MAX_FORMATTERS = 200;
 
 const minus = (s: string) => s.replace("-", "\u2212"); // a real minus sign: as wide as a digit, and read as "minus"
 
+const ACRONYMS = new Set(["id", "url", "uri", "api", "sku", "ip", "kpi", "sso"]);
+
+/**
+ * Field name → column label: "createdAt" / "created_at" → "Created at", "id" → "ID". Deterministic,
+ * and only reformats the field name the host already exposed; it never invents words.
+ */
+export function humanize(name: string): string {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[._-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w.toLowerCase()));
+  if (words.length === 0) return name;
+  const first = words[0]!;
+  words[0] = first === first.toUpperCase() ? first : first.charAt(0).toUpperCase() + first.slice(1);
+  return words.join(" ");
+}
+
+/** Decimals that keep a small number itself: 0.9987 is not 1. A figure that goes on for ever is cut once enough of it is there. */
+function decimals(value: number, least: number): number {
+  const size = Math.abs(value);
+  if (size >= 10) return 2;
+  for (let n = 2; n < 6; n++) if (+value.toFixed(n) === +value.toFixed(12)) return n;
+  return size < least ? Math.min(20, Math.max(4, 1 - Math.floor(Math.log10(size)))) : 2;
+}
+
 /** Deterministic number formatting (fixed locale for hydration safety). */
 export function formatNumber(value: number, unit?: string, compact = false): string {
   // Two units are how a database keeps a figure, not how it is read: 0.9 for 90%, and cents for dollars.
@@ -22,11 +50,12 @@ export function formatNumber(value: number, unit?: string, compact = false): str
   const currency = isCurrency(unit) ? unit : undefined;
   // Whole amounts drop the cents ("$774,050"); fractional amounts keep them ("$12.50").
   const cents = currency && !compact ? (Number.isInteger(value) ? 0 : 2) : undefined;
-  const key = `${currency}${cents}${compact}`;
+  const most = cents === 0 ? 0 : compact && Math.abs(value) >= 1 ? 1 : decimals(value, currency ? 0.01 : 1);
+  const key = `${currency}${cents}${compact}${most}`;
   let f = formatters.get(key);
   if (!f) {
     if (formatters.size >= MAX_FORMATTERS) formatters.clear();
-    f = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: cents ?? (compact ? 1 : 2), minimumFractionDigits: cents, ...(compact ? { notation: "compact" } : {}), ...(currency ? { style: "currency", currency } : {}) } as Intl.NumberFormatOptions);
+    f = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: most, minimumFractionDigits: cents, ...(compact ? { notation: "compact" } : {}), ...(currency ? { style: "currency", currency } : {}) } as Intl.NumberFormatOptions);
     formatters.set(key, f);
   }
   const n = minus(f.format(value));
@@ -45,7 +74,12 @@ export function formatDate(value: unknown, year = true): string | undefined {
   return days.get(key)!.format(time);
 }
 
-export function formatCell(value: unknown, unit?: string): string {
+/** Items of a list in one cell before the rest are counted. */
+const MAX_LISTED = 12;
+/** Lists in lists before the rest is "…". An object may hold itself. */
+const MAX_NESTED = 6;
+
+export function formatCell(value: unknown, unit?: string, depth = 0): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "number") return formatNumber(value, unit);
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -56,7 +90,10 @@ export function formatCell(value: unknown, unit?: string): string {
     const date = formatDate(day);
     return !date ? value : clock ? `${date}, ${clock.replace(/(?<=:..)(:00)?(\.0+)?$/, "")}${zone && " UTC" + zone.replace("Z", "")}` : date;
   }
-  return JSON.stringify(value);
+  if (depth > MAX_NESTED) return "…";
+  if (!Array.isArray(value)) return Object.entries(value).map(([k, v]) => `${humanize(k)}: ${formatField(k, v, undefined, undefined, depth + 1)}`).join(", ");
+  const rest = value.length - MAX_LISTED;
+  return value.length ? value.slice(0, MAX_LISTED).map((v) => formatCell(v, unit, depth + 1)).join(value.some((v) => v && typeof v === "object") ? "; " : ", ") + (rest > 0 ? ` and ${rest} more` : "") : "None";
 }
 
 /**
@@ -69,8 +106,10 @@ export const formatPoint = (value: unknown): string => formatDate(value) ?? form
 export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 /** A number that is a name, such as an id: never grouped by thousands, and never drawn as an amount. */
 export const isNameField = (key: string): boolean => /((^|[._-])i?id|[a-z0-9]I[dD])$/.test(key) || /(number|code|zip|phone|sku|founded|_account)$/i.test(key) || isYearField(key);
+/** 1990 in "published_from" is a year. As an amount it would only lose its comma. */
+const isYearIn = (key: string, value: unknown): boolean => /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(key) && Number.isInteger(value) && (value as number) >= 1000 && (value as number) <= 2100;
 /** A field's value as a table or a list of facts shows it. */
-export const formatField = (key: string, value: unknown, unit?: string, name = !unit && isNameField(key)): string => (name ? formatLabel(value) : formatCell(value, unit));
+export const formatField = (key: string, value: unknown, unit?: string, name = !unit && (isNameField(key) || isYearIn(key, value)), depth = 0): string => (name ? formatLabel(value) : formatCell(value, unit, depth));
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */
 export function stateOf(node: FrameNode, propPointer: string): ValueState {

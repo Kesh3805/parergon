@@ -13,6 +13,7 @@ export {
   isTrendEligible,
   MAX_BREAKDOWN_CATEGORIES,
 } from "./intent.js";
-export { compose, composeRegistry, DEFAULT_SURFACE_ID, humanize, MAX_BAR_CATEGORIES, type ComposeInput, type ComposeResult } from "./compose.js";
+export { humanize } from "../catalog/format.js";
+export { compose, composeRegistry, DEFAULT_SURFACE_ID, MAX_BAR_CATEGORIES, type ComposeInput, type ComposeResult } from "./compose.js";
 export { leadOf, placeSurface } from "./place.js";
 export { COMPOSE_COMPONENT_TYPES, composeRegistryDefinitions, type ComposeComponentType } from "./registry.js";

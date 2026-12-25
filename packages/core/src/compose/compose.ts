@@ -17,6 +17,7 @@
  * follows, inside Section "Evidence" when there is more than one of it. Every data value is a binding into host data;
  * labels and units come from descriptors only.
  */
+import { humanize } from "../catalog/format.js";
 import { parsePointer } from "../bindings/pointer.js";
 import { diag, type Diagnostic, type DiagnosticContext } from "../protocol/diagnostics.js";
 import { isValidId } from "../protocol/guards.js";
@@ -93,10 +94,10 @@ function kpi(entry: ManifestEntry): Block {
   return { id: `d${entry.index}.kpi`, type: "Kpi", props: withUnit({ label: labelOf(entry), value: bind(entry) }, entry.unit) };
 }
 
-/** The fields to show, under their own names. Nested values have no place in a cell. */
+/** The fields to show, under their own names. An object inside a record is an entry of its own. */
 function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string, unknown>): Record<string, unknown>[] {
   return (entry.fields ?? [])
-    .filter((f) => entry.about?.[f.name] !== false && f.type !== "other" && (f.type !== "null" || entry.kind === "record"))
+    .filter((f) => entry.about?.[f.name] !== false && (entry.kind === "record" ? f.type !== "other" : f.type !== "null"))
     .slice(0, MAX_COLUMNS)
     .map((f) => {
       const said = entry.about?.[f.name] || undefined;
@@ -265,26 +266,6 @@ function emit(block: Block, nodes: Record<string, ComponentNode>): void {
   const children = block.children;
   nodes[block.id] = children ? { id: block.id, type: block.type, props: block.props, children: children.map((c) => c.id) } : { id: block.id, type: block.type, props: block.props };
   for (const child of children ?? []) emit(child, nodes);
-}
-
-const ACRONYMS = new Set(["id", "url", "uri", "api", "sku", "ip", "kpi", "sso"]);
-
-/**
- * Field name → column label: "createdAt" / "created_at" → "Created at", "id" → "ID". Deterministic,
- * and only reformats the field name the host already exposed; it never invents words.
- */
-export function humanize(name: string): string {
-  const words = name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[._-]+/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w.toLowerCase()));
-  if (words.length === 0) return name;
-  const first = words[0]!;
-  words[0] = first === first.toUpperCase() ? first : first.charAt(0).toUpperCase() + first.slice(1);
-  return words.join(" ");
 }
 
 export function compose(input: ComposeInput): ComposeResult {

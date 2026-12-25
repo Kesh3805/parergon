@@ -62,7 +62,8 @@ notmoney: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue
   Users total: metric
   Details: record
 
-columns: nothing
+columns: KeyValue
+  Details: record
   - /time/*
   - /temp/*
 
@@ -130,9 +131,10 @@ openweather: Kpi, Kpi, Kpi, Kpi, Table, KeyValue, KeyValue
   Main: pressure: metric
   Main: humidity: metric
 
-openmeteo: KeyValue, KeyValue
+openmeteo: KeyValue, KeyValue, KeyValue
   Details: record
   Hourly units: record
+  Hourly: record
   - /hourly/time/*
   - /hourly/temperature_2m/*
 
@@ -243,7 +245,8 @@ todos: Checklist
 releases: Timeline
   Results: list
 
-empty_list: nothing
+empty_list: KeyValue
+  Details: record
 
 empty: nothing
 
@@ -355,7 +358,9 @@ public/prometheus_query_range: KeyValue, KeyValue
   - /data/result/*/metric/instance
   - /data/result/*/values/*/*
 
-public/plausible_query: nothing
+public/plausible_query: Table, KeyValue
+  Results: table
+  Query: record
   - /results/*/metrics/*
   - /results/*/dimensions/*
   - /query/date_range/*
@@ -453,7 +458,8 @@ public/paddle_transactions: Table
   - /data/*/details/totals/earnings
   - /data/*/details/totals/currency_code
 
-public/plaid_transactions_sync: Table, BarChart, Table
+public/plaid_transactions_sync: Table, BarChart, Table, KeyValue
+  Details: record
   Accounts: table
   Added (USD): table of amount
   - /accounts/*/balances/available
@@ -461,8 +467,6 @@ public/plaid_transactions_sync: Table, BarChart, Table
   - /accounts/*/balances/iso_currency_code
   - /accounts/*/balances/limit
   - /added/*/iso_currency_code
-  - /next_cursor
-  - /has_more
 
 public/vercel_deployments: Table
   Deployments: table
@@ -488,7 +492,8 @@ public/sentry_issues: Table
   Results: table
   - /*/stats/24h/*/*
 
-public/circleci_workflow_summary: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue, KeyValue
+public/circleci_workflow_summary: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue, KeyValue, KeyValue
+  Details: record
   Metrics: record
   Duration metrics: min: metric
   Duration metrics: mean: metric
@@ -521,10 +526,11 @@ public/meilisearch_search: Table, KeyValue
   Details: record
   Hits: table
 
-public/typesense_search: Kpi, Kpi, Kpi, Table, KeyValue
+public/typesense_search: Kpi, Kpi, Kpi, Table, KeyValue, KeyValue
   Found: metric
   Out of: metric
   Search time (ms): metric
+  Details: record
   Request params: record
   Hits: table of text_match
   - /page
@@ -552,7 +558,6 @@ public/zendesk_tickets: Table
   - /tickets/*/satisfaction_rating/comment
   - /tickets/*/satisfaction_rating/id
   - /tickets/*/satisfaction_rating/score
-  - /tickets/*/satisfaction_rating
 
 public/clickup_tasks: Table, KeyValue
   Details: record
@@ -564,7 +569,6 @@ public/clickup_tasks: Table, KeyValue
   - /tasks/*/priority/orderindex
   - /tasks/*/list/id
   - /tasks/*/list/name
-  - /tasks/*/priority
 
 public/asana_tasks: Table
   Data: table
@@ -581,7 +585,8 @@ public/alphavantage_daily: KeyValue, KeyValue, KeyValue, KeyValue
   2026 12 21: record
   2026 12 18: record
 
-public/coingecko_market_chart: nothing
+public/coingecko_market_chart: KeyValue
+  Details: record
   - /prices/*/*
   - /market_caps/*/*
   - /total_volumes/*/*
