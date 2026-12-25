@@ -64,11 +64,6 @@
   margin: -3px;
   padding: 3px;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.prg-dgrid-scroll:hover {
-  scrollbar-color: var(--prg-track) transparent;
 }
 .prg-dgrid-frame {
   min-width: fit-content;
@@ -549,8 +544,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
   min-width: fit-content;
 }
 .prg-dgrid-body .prg-dgrid-row {
@@ -641,8 +634,8 @@
   }
 }
 /* Scroll bars show only while the grid is pointed at or focused. */
-.prg-dgrid:is(:hover, :focus-within) :is(.prg-dgrid-frame, .prg-dgrid-body) {
-  scrollbar-color: color-mix(in srgb, var(--prg-text) 28%, transparent) transparent;
+.prg-dgrid:not(:hover, :focus-within) :is(.prg-dgrid-scroll, .prg-dgrid-body) {
+  --prg-bar: transparent;
 }
 
 .prg-dgrid-columns button {

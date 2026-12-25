@@ -46,28 +46,36 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* One quiet scrollbar, as on the other two sites. */
+/* One quiet scrollbar, as on the other two sites. In a round box, --bar-end keeps the thumb out of the corners and --bar-in off the edge. */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: calc(8px + var(--bar-in, 4px));
+  height: calc(8px + var(--bar-in, 4px));
 }
 ::-webkit-scrollbar-button,
 ::-webkit-scrollbar-corner {
   display: none;
 }
 ::-webkit-scrollbar-track {
-  margin: 8px;
+  margin: var(--bar-end, 8px);
   background: none;
 }
 ::-webkit-scrollbar-thumb {
   min-height: 48px;
-  border: 4px solid transparent;
+  border: solid transparent;
+  border-width: 4px var(--bar-in, 4px) var(--bar-in, 4px) 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 20%, transparent) padding-box;
+  background: var(--bar-ink, color-mix(in srgb, var(--ink) 20%, transparent)) padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  border-width: 3px;
+  border-width: 3px calc(var(--bar-in, 4px) - 1px) calc(var(--bar-in, 4px) - 1px) 3px;
   background-color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+.panel {
+  --bar-end: 28px;
+  --bar-in: 8px;
+}
+#hits {
+  --bar-end: 18px;
 }
 @supports not selector(::-webkit-scrollbar) {
   * {
@@ -204,6 +212,9 @@ article:focus {
   display: contents;
 }
 #map {
+  --bar-in: 4px;
+  --bar-end: 8px;
+  --bar-ink: transparent;
   flex: 1;
   min-height: 0;
   /* The scrollbar sits in the rail's margin, so every pill ends where the search box does. */
@@ -211,13 +222,11 @@ article:focus {
   padding: 4px 14px 20px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
   mask: linear-gradient(#000, #000) right / 14px 100% no-repeat, linear-gradient(transparent, #000 12px calc(100% - 40px), transparent) left / calc(100% - 14px) 100% no-repeat;
 }
 /* It shows only while the list is in use. */
 #map:is(:hover, :focus-within) {
-  scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent;
+  --bar-ink: initial;
 }
 #map h2 {
   margin: 18px 14px 4px;

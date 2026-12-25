@@ -115,3 +115,9 @@ it("without ids, new data clears the selection, and a sort does not", async () =
   rerender(plain([D, C]));
   expect(screen.queryByText(/selected/)).toBeNull();
 });
+
+it("leaves focus with a field that takes it as a row opens", async () => {
+  render(grid([A, B], { details: (i) => <input aria-label={`Note on ${i}`} autoFocus /> }));
+  await userEvent.click(more("B"));
+  expect(document.activeElement).toBe(screen.getByLabelText("Note on 1"));
+});

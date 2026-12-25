@@ -11,6 +11,7 @@ import { docsUrl, homeUrl, studioUrl } from "./links";
 import { extraCatalog } from "@parergon/react/extras";
 import { designCatalog, packs } from "@parergon/react/packs";
 import { quizEntry } from "./quiz";
+import { chosen, keep, onChosen } from "../../landing/src/switch/choice";
 import { reveal } from "../../landing/src/switch/reveal";
 import { eventsOf, play, type Playback } from "./stream";
 
@@ -87,16 +88,15 @@ function loadAsked(): Record<string, string[]> {
 
 type Renderer = "rich" | "markdown";
 interface Prefs {
-  readonly theme: Theme;
   readonly renderer: Renderer;
 }
 const PREFS = "parergon.showcase.v1";
 function loadPrefs(): Prefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}") as Partial<Prefs>;
-    return { theme: p.theme === "light" || p.theme === "dark" ? p.theme : "system", renderer: p.renderer === "markdown" ? "markdown" : "rich" };
+    return { renderer: p.renderer === "markdown" ? "markdown" : "rich" };
   } catch {
-    return { theme: "system", renderer: "rich" };
+    return { renderer: "rich" };
   }
 }
 
@@ -109,6 +109,7 @@ const idFromHash = () => {
 
 export function App() {
   const [prefs, setPrefs] = useState(loadPrefs);
+  const [theme, setTheme] = useState<Theme>(chosen);
   const [active, setActive] = useState(idFromHash);
   const [turns, setTurns] = useState<Record<string, Turn[]>>({});
   const [menu, setMenu] = useState(false);
@@ -117,8 +118,9 @@ export function App() {
 
   useEffect(() => localStorage.setItem(PREFS, JSON.stringify(prefs)), [prefs]);
   useEffect(() => {
-    document.documentElement.dataset.theme = prefs.theme;
-  }, [prefs.theme]);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => onChosen(setTheme), []);
   useEffect(() => {
     const onHash = () => setActive(idFromHash());
     addEventListener("hashchange", onHash);
@@ -170,7 +172,7 @@ export function App() {
   const showAs = <Segmented label="Show as" value={prefs.renderer} options={[["rich", "Rich"], ["markdown", "Markdown"]]} onChange={(renderer) => setPrefs((p) => ({ ...p, renderer }))} />;
 
   return (
-    <ParergonProvider theme={prefs.theme} registry={catalog} actions={actions} brand={brands.gallery} markdown={Markdown}>
+    <ParergonProvider theme={theme} registry={catalog} actions={actions} brand={brands.gallery} markdown={Markdown}>
       <div className="app">
         <aside className="rail">
           <div className="mark">
@@ -209,7 +211,12 @@ export function App() {
               <a href={STUDIO}>Studio</a>
               <a href="https://github.com/Kesh3805/parergon">GitHub</a>
             </nav>
-            <Segmented label="Theme" value={prefs.theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(theme, from) => reveal(from, () => flushSync(() => setPrefs((p) => ({ ...p, theme }))))} />
+            <Segmented label="Theme" value={theme} options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} onChange={(next, from) =>
+                reveal(from, () => {
+                  keep(next);
+                  flushSync(() => setTheme(next));
+                })
+              } />
           </div>
         </aside>
 

@@ -44,18 +44,25 @@ for (const [system, other] of [["dark", "light"], ["light", "dark"]] as const) {
     await page.reload();
     await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
     expect(await look()).toEqual(after);
-    // Back to what the system has: nothing is kept, and it follows the system again.
-    await button.click();
-    await expect.poll(() => page.evaluate(() => localStorage.length)).toBe(0);
+    // What was chosen stays chosen, whatever the system does later.
     await page.emulateMedia({ colorScheme: other });
+    await button.click();
+    await page.emulateMedia({ colorScheme: system });
+    await page.emulateMedia({ colorScheme: other });
+    await expect(button).toHaveAttribute("aria-pressed", String(system === "dark"));
+    expect(await look()).toEqual(before);
+    // Another page of the same address may be told to follow the system: this one does too.
+    await page.evaluate(() => {
+      localStorage.setItem("parergon.theme", "system");
+      dispatchEvent(new StorageEvent("storage", { key: "parergon.theme" }));
+    });
     await expect(button).toHaveAttribute("aria-pressed", String(other === "dark"));
-    expect(await look()).toEqual(after);
   });
 }
 
 test("a kept theme is there before any of the page's own script", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.addInitScript(() => localStorage.setItem("parergon.landing.theme", "light"));
+  await page.addInitScript(() => localStorage.setItem("parergon.theme", "light"));
   await page.route("**/files/*.js", (route) => route.abort());
   await page.goto("/");
   expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector(".answers [data-parergon-theme]")!.getAttribute("data-parergon-theme")])).toEqual(["rgb(223, 227, 228)", "light"]);

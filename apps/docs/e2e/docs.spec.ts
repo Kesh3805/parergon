@@ -113,11 +113,12 @@ test("a reset such as Tailwind's leaves lists, headings and links in an answer a
   const reset = "@layer base { ol, ul { list-style: none; padding: 0; } h1, h2, h3, h4 { font-size: inherit; } a { text-decoration: inherit; } }";
   const style = (selector: string, name: "listStyleType" | "paddingLeft" | "fontSize") => page.locator(selector).first().evaluate((el, n) => getComputedStyle(el)[n], name);
   await page.goto("components/markdown/");
+  await ready(page); // The working example takes the place of the drawn one.
   await page.addStyleTag({ content: reset });
-  // The working example may be taking the place of the drawn one just now.
-  await expect.poll(() => style(".prg-markdown ul", "listStyleType")).toBe("disc");
-  await expect.poll(() => style(".prg-markdown ul", "paddingLeft")).toBe("40px");
+  expect(await style(".prg-markdown ul", "listStyleType")).toBe("disc");
+  expect(await style(".prg-markdown ul", "paddingLeft")).toBe("40px");
   await page.goto("components/heading/");
+  await ready(page); // The working example takes the place of the drawn one.
   await page.addStyleTag({ content: reset });
   expect(await style(".prg-heading", "fontSize")).not.toBe(await style(".prg-message", "fontSize"));
 });

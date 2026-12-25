@@ -6,6 +6,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 ### Changed
 
+- Scrollbars inside answers, grids and the workspace are one quiet thumb that stays out of round corners. On Windows some had the system's arrows.
 - A grid's columns are as wide as what is in them, an edge fades where there are more, and a short table is no taller than its rows. A selection is kept when the rows are sorted or filtered.
 - **Every value in a result is shown, or reported** as `not-shown`. Lists of plain values, records inside rows and empty results used to be left out without a word. A random test over 2,000 shapes of result holds it.
 - **Rows inside rows are a table with headings.** Orders and their lines, or shifts and their machines, are one row for each inner row, and what belongs to the outer one, such as its total, is said once over them. `fields` in a descriptor and `columns` of a `Table` take `group: true` for it.
