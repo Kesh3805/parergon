@@ -39,6 +39,8 @@ test.describe("chat", () => {
   });
 
   test("puts a question without a recording to the model, where there is one", async ({ page }) => {
+    // Two accessibility scans and a reload: over 30 seconds when four tests run at once.
+    test.setTimeout(60_000);
     const asked: unknown[] = [];
     let answer: () => void = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));

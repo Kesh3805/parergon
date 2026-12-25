@@ -9,7 +9,7 @@
 import { calculate } from "@parergon/core";
 import { createElement, Fragment, Suspense, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { useStreaming } from "../streaming.js";
-import { axesKit, type AxesProps, ChartFrame, choiceOf, DataTable, named, Pick, pickedOf } from "../charts/index.js";
+import { axesKit, ChartFrame, choiceOf, DataTable, named, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { motionKit } from "../motion.js";
 import type { ComponentRenderProps } from "../types.js";
@@ -41,7 +41,7 @@ const detail = (kind: string, value: unknown) => (value != null ? span(kind, for
 const held = { "data-prg-shape": "", "aria-busy": true } as const;
 
 function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly props: Props["props"]; readonly given: Props["node"]["given"] }): ReactNode {
-  if (name === "Confirm") return null;
+  if (name === "Confirm" || name === "Axes") return null;
   if (name === "CodeBlock")
     return (
       <figure className="prg-codeblock" {...held}>
@@ -128,30 +128,27 @@ function Shape({ name, props: p, given }: { readonly name: keyof Parts; readonly
   );
 }
 
-/** One component whether or not the part is here, so its arrival never remounts what a reader is using. */
+const arrives = (told: () => void) => (void loadDynamicParts().then(told), () => {});
+/**
+ * One component whether or not the part is here, so its arrival never remounts what a reader is using.
+ *
+ * It is drawn the moment its code is here. Behind a Suspense boundary React would hold it back for a third of a second
+ * more, so only a server, and a page taking over what a server drew, wait in one.
+ */
 export function later(name: keyof Parts): ComponentType<Props> {
   const Part = (p: Props) => {
-    if (failed) throw failed;
-    if (!parts) throw loadDynamicParts();
-    return createElement(parts[name] as unknown as ComponentType<Props>, p);
+    const here = useSyncExternalStore<unknown>(arrives, () => parts ?? failed, () => 1);
+    if (parts) return createElement(parts[name] as unknown as ComponentType<Props>, p);
+    // A chart whose axes cannot be had still has its marks, its reading and its table.
+    if (failed && name !== "Axes") throw failed;
+    if (here && !failed) throw loadDynamicParts();
+    return shape(p);
   };
+  const shape = (p: Props) => <Shape name={name} props={p.props} given={p.node?.given} />;
   return (p) => (
-    <Suspense fallback={<Shape name={name} props={p.props} given={p.node?.given} />}>
+    <Suspense fallback={shape(p)}>
       <Part {...p} />
     </Suspense>
   );
 }
-
-const arrives = (told: () => void) => (void loadDynamicParts().then(told), () => {});
-/**
- * A chart is drawn without its axes and gets them the moment they are here: behind a Suspense boundary React would
- * hold them back for half a second more. Only a server, and a page taking over what a server drew, wait for them.
- * Where they cannot be had, the chart still has its marks, its reading and its table.
- */
-function Axes(p: AxesProps) {
-  const here = useSyncExternalStore<unknown>(arrives, () => parts, () => 1);
-  if (parts) return createElement(parts.Axes, p);
-  if (here && !failed) throw loadDynamicParts();
-  return null;
-}
-axesKit.Axes = (p) => <Suspense><Axes {...p} /></Suspense>;
+axesKit.Axes = later("Axes") as unknown as typeof axesKit.Axes;

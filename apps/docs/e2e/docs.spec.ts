@@ -346,3 +346,25 @@ test("a grid keeps what its reader did, their focus and their place while its da
   await expect(live.getByText("Rate under dispute.")).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+test("what loads on demand is drawn as soon as it is loaded, not held back", async ({ page }) => {
+  await page.addInitScript(() => {
+    const held = window as never as { drawn?: number };
+    let waited = false;
+    new MutationObserver(() => {
+      const waits = document.querySelector("[data-ready] [data-prg-shape]") !== null;
+      if (waited && !waits) held.drawn = performance.now();
+      waited = waits;
+    }).observe(document, { childList: true, subtree: true, attributes: true });
+  });
+  for (const id of ["donutchart", "sparkline", "ranking"]) {
+    const late: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.goto(`components/${id}/`);
+      await page.waitForFunction(() => (window as never as { drawn?: number }).drawn !== undefined);
+      late.push(await page.evaluate(() => (window as never as { drawn: number }).drawn - (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).find((r) => r.name.includes("dynamic-parts"))!.responseEnd));
+    }
+    // React holds back what waits in a Suspense boundary for 300 ms. The best of three, as the computer may be busy.
+    expect(Math.min(...late), id).toBeLessThan(200);
+  }
+});

@@ -84,25 +84,41 @@ it("a chart whose axes cannot be loaded is still a chart", async () => {
   vi.doUnmock("../src/catalog/dynamic-parts.js");
 });
 
-it("a page that takes over a server's chart keeps the axes it was sent", async () => {
-  const args = ["BarChart", { x: "who", y: ["n"] }, [{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]] as const;
+it.each([
+  ["a bar chart's axes", ".prg-axes", "BarChart", { x: "who", y: ["n"] }],
+  ["a donut", ".prg-ring", "DonutChart", { label: "who", value: "n" }],
+])("a page that takes over what a server drew keeps %s", async (_, part, type, props) => {
+  const args = [type, props, [{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]] as const;
   await (await import("../src/catalog/later.js")).loadDynamicParts();
   const sent = renderToString(await chartUi(...args));
-  expect(sent).toContain("prg-axes");
+  expect(sent).toContain(part.slice(1));
   // The reader's copy has not loaded them yet.
   vi.resetModules();
   const container = document.body.appendChild(document.createElement("div"));
   container.innerHTML = sent;
-  const axes = container.querySelector(".prg-axes");
+  const drawn = container.querySelector(part);
   const wrong: unknown[] = [];
   const said = vi.spyOn(console, "error").mockImplementation((...e) => void wrong.push(e));
   const { hydrateRoot } = await import("react-dom/client");
   const ui = await chartUi(...args);
   const root = await act(async () => hydrateRoot(container, ui, { onRecoverableError: (e) => void wrong.push(e) }));
   await act(() => new Promise((done) => setTimeout(done, 50)));
-  expect(container.querySelector(".prg-axes")).toBe(axes);
+  expect(container.querySelector(part)).toBe(drawn);
+  expect(container.querySelector("[data-prg-shape]")).toBeNull();
   expect(wrong).toEqual([]);
   said.mockRestore();
   await act(async () => root.unmount());
   container.remove();
+});
+
+it("a donut that cannot be loaded says so, and does not wait for ever", async () => {
+  vi.doMock("../src/catalog/dynamic-parts.js", () => {
+    throw new Error("offline");
+  });
+  const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const container = await chart("DonutChart", { label: "who", value: "n" }, [{ who: "Ana", n: 3 }, { who: "Bo", n: 5 }]);
+  await vi.waitFor(() => expect(container.textContent).toContain("could not be shown"));
+  expect(container.querySelector("[data-prg-shape]")).toBeNull();
+  said.mockRestore();
+  vi.doUnmock("../src/catalog/dynamic-parts.js");
 });
