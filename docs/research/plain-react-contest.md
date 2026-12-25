@@ -34,6 +34,50 @@ left it as it was.
 - **Where the two differ is in the layout.** Marks for five students, kept under their ids, were a nested list 1,400
   pixels tall in ordinary React, and one table in Parergon. That is an observation from pictures, not a measurement.
 
+## The next two blind sets, and two agents who were free to leave
+
+| Set | Facts | Parergon, unseen | Misleading | Ordinary React, A and B | Misleading |
+| --- | --- | --- | --- | --- | --- |
+| Third, 16 results | 149 | 134 | 7 | 140 and 140 | 1 and 1 |
+| Fourth, 14 results | 99 | 91 | 2 | 95 and 95 | 0 and 0 |
+
+The misleading figures were rounded rates and coordinates, and commas in years, a supplier number and a port. The
+build between the two sets had been changed for the third.
+
+Two fresh agents were then told that Parergon was optional. **Both tried it and both dropped it**, and wrote about 430
+and 500 lines of their own. Both said that a result such as "Done" or an empty list drew nothing and gave no warning,
+and that a list of repairs opened with bars of what each would cost.
+
+## The last test, with its pass marks set before it is run
+
+Written on 25 December 2026, before its cases existed. The build is frozen at the commit that adds this section.
+
+A new author, who sees none of the failures above, writes 20 results with at least 150 facts. They include single
+values, empty results, partial results, nested lists, identifiers and figures whose meaning is unclear. Parergon runs
+as our recipe has it, with no code around it, beside the same two builds in ordinary React.
+
+| Measure | To pass |
+| --- | --- |
+| Misleading facts. A rounded mark on an axis is not one when the exact figure can be read | 0 |
+| Blank results | 0 |
+| A result that says it is partial, shown without saying so | 0 |
+| Facts found | no more than 2 points below the better of the two |
+| Runtime failures | 0 |
+| First load | 45 KB or less |
+
+Two fresh agents get the same optional brief as before. One has kept Parergon when it draws the actual tool results,
+its automatic reader is used, and no second general renderer stands beside it. A small fallback is allowed.
+
+| Correct | Kept by | What we do |
+| --- | --- | --- |
+| Pass | 2 of 2 | Publish the alpha |
+| Pass | 1 of 2 | Publish the alpha, and look into the refusal |
+| Pass | 0 of 2 | At most an experimental package. No more work on broad automatic layout |
+| Fail | any | Hold back the automatic behaviour that is unsafe. Publish a smaller part if that part is safe |
+
+There is no further round of fixing and testing after this one. A fact marked wrong by the scorer is looked at by hand,
+and each such decision is written down here.
+
 ## What we may and may not say
 
 We may say that Parergon turns tool results into interfaces with no extra call to a model, and that every value is

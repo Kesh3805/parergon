@@ -33,11 +33,11 @@ export function humanize(name: string): string {
   return words.join(" ");
 }
 
-/** Every decimal a figure came with: 0.9987 is not 1, and a rate of 1.27346 is not 1.27. Only one that fills all a number can hold, as 14 / 3 does, is cut. */
+/** Every decimal a figure came with: 0.9987 is not 1, and a rate of 1.27346 is not 1.27. Only one of twelve digits or more, as 14 / 3 has and a sum worked out here is rounded to, is cut. */
 function decimals(value: number, least: number): number {
   const [digits, power] = value.toExponential(14).split("e") as [string, string];
   const count = digits.replace(/\D/g, "").replace(/0+$/, "").length;
-  return Math.min(20, Math.max(2, count < 13 ? count - 1 - +power : Math.abs(value) < least ? Math.max(4, 1 - +power) : 0));
+  return Math.min(20, Math.max(2, count < 12 ? count - 1 - +power : Math.abs(value) < least ? Math.max(4, 1 - +power) : 0));
 }
 
 /** Deterministic number formatting (fixed locale for hydration safety). */

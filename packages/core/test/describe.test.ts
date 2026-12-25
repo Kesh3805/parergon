@@ -228,6 +228,19 @@ describe("describeData", () => {
     expect(describeData({ page: "/home", items: regions }).map((d) => d.path)).toEqual(["", "/items"]);
   });
 
+  it("shows no list that a fix hides, beside a figure or on its own", () => {
+    for (const data of [{ notes: ["private"], total: 5 }, { notes: [], total: 5 }, { notes: ["private"], who: "Ana", total: 5 }, { notes: ["private"] }] as object[]) {
+      const { surface } = compose({ messageId: "m", data, descriptors: describeData(data, { "/notes": false }) });
+      expect(JSON.stringify(Object.values(surface?.nodes ?? {}))).not.toContain("otes\"");
+    }
+  });
+
+  it("shows no currency that a fix hides, while it is not known whether amounts are cents", () => {
+    const data = { total: 1000000, currency: "USD" };
+    const { surface } = compose({ messageId: "m", data, descriptors: describeData(data, { "/currency": false }) });
+    expect(JSON.stringify(Object.values(surface!.nodes))).not.toContain("urrency");
+  });
+
   it("shows that a request failed", () => {
     expect(drawn({ ok: false, data: [] })).toEqual(["KeyValue"]);
     expect(drawn({ success: false, error: "Too many requests", items: [] })).toEqual(["KeyValue"]);

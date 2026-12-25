@@ -694,7 +694,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     // While its amounts carry no sign, the code beside them is said for itself.
     const unsaid = declares && scale.open;
     const at = (k: string) => fixing.of([...tokens, k]);
-    const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null) && at(k) === false));
+    const entries = Object.entries(value).filter(([k, v]) => !BLOCKED_KEYS.has(k) && !((typeof v !== "object" || v === null || isPlainList(v)) && at(k) === false));
     // Rows that will be shown are counted by looking at them.
     const sizes = new Set(entries.map(([, v]) => (Array.isArray(v) && isPlainObject(v[0]) && Object.entries(v[0]).some(([name, x]) => typeof x !== "object" && !names(name)) ? v.length : -1)));
     const most = Math.max(...sizes);
@@ -726,7 +726,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
-      if (unsaid || lists.length) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => !(unsaid && isCurrencyField(k)) && !lists.some(([l]) => l === k)).map((k) => [k, false])) });
+      if (lists.length || (unsaid && entries.some(([k]) => isCurrencyField(k)))) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => at(k) === false || (!(unsaid && isCurrencyField(k)) && !lists.some(([l]) => l === k))).map((k) => [k, false])) });
     } else if (facts.length > 0) {
       const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
