@@ -1,21 +1,25 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from "@angular/core";
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, signal, untracked } from "@angular/core";
 import { ParergonMessage, PrgScope } from "@parergon/angular";
 import { endWords, lineageLine, pinKey, placeWords, runLine, splitProse, STEP_WORD, stepNote, titleOf, type Artifact, type RunState, type RunStore } from "@parergon/core/runs";
+import type { MotionEvent } from "@parergon/core/experience";
+import { PRG_LIVE_RUN, PrgMoved } from "./moved.directive.js";
 import { PRG_WORKSPACE } from "./workspace.js";
+
+const SETTLED: { readonly [status: string]: MotionEvent | undefined } = { done: "tool.complete", failed: "tool.complete", recovered: "tool.recover" };
 
 /** What was done: a list while it runs, and one line, with the list behind it, when it is over. */
 @Component({
   selector: "prg-run-steps",
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, PrgMoved],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: "display: contents" },
   template: `
     <ng-template #list>
       <ol class="prg-run-steps">
         @for (step of steps(); track step.id) {
-          <li class="prg-run-step" [attr.data-status]="step.status">
-            <span class="prg-run-mark" aria-hidden="true"></span>
+          <li class="prg-run-step" [attr.data-status]="step.status" [prgMoved]="'tool.start'" [thing]="'step:' + step.id" [at]="'start'">
+            <span class="prg-run-mark" aria-hidden="true" [prgMoved]="settled[step.status]" [thing]="'mark:' + step.id" [at]="step.status"></span>
             <span class="prg-run-label">{{ step.label }}</span>
             <small><span class="prg-sr">{{ word[step.status] + ". " }}</span>{{ note(step) }}</small>
           </li>
@@ -40,6 +44,7 @@ import { PRG_WORKSPACE } from "./workspace.js";
 })
 export class PrgRunSteps {
   readonly run = input.required<RunState>();
+  protected readonly settled = SETTLED;
   protected readonly word = STEP_WORD;
   protected readonly note = stepNote;
   protected readonly steps = computed(() => this.run().stepOrder.map((id) => this.run().steps[id]!));
@@ -80,7 +85,7 @@ export class PrgPlaceActions {
 /** One artifact in its place: held at its size, then drawn there, or a line that says it will not come. */
 @Component({
   selector: "prg-run-place",
-  imports: [ParergonMessage, PrgPlaceActions],
+  imports: [ParergonMessage, PrgMoved, PrgPlaceActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: "display: contents" },
   template: `
@@ -90,7 +95,7 @@ export class PrgPlaceActions {
     } @else if (a.state !== "hydrated") {
       <div class="prg-run-place" [attr.data-state]="a.state" role="note">{{ words() }}</div>
     } @else {
-      <figure class="prg-run-place" data-state="hydrated" [style.min-height.px]="a.layout?.minHeight">
+      <figure class="prg-run-place" data-state="hydrated" [prgMoved]="'artifact.hydrate'" [thing]="'artifact:' + a.id" [at]="'hydrated:' + (a.revision ?? 0)" [style.min-height.px]="a.layout?.minHeight">
         @for (m of [message()]; track artifact().revision) { <parergon-message [message]="m" [data]="a.data" mode="planned" /> }
         @if (a.lineage || ws) {
           <figcaption class="prg-run-lineage">
@@ -141,6 +146,7 @@ type Block = { readonly key: string; readonly message: object } | { readonly key
   selector: "parergon-run",
   imports: [ParergonMessage, PrgRunPlace, PrgRunSteps],
   hostDirectives: [PrgScope],
+  providers: [{ provide: PRG_LIVE_RUN, useExisting: forwardRef(() => ParergonRun) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "prg-run", "[attr.data-status]": "now()?.status ?? null", "[attr.data-history]": "history() || null" },
   template: `
@@ -171,6 +177,12 @@ export class ParergonRun {
   /** True for a run restored from a snapshot: what is pinned from it is history, not current. */
   readonly history = input(false);
 
+  private drawn = false;
+  /** What is there when the run first appears has already happened. */
+  get watched(): boolean {
+    return this.drawn && !this.history();
+  }
+
   private readonly beat = signal(0);
   protected readonly now = computed(() => {
     this.beat();
@@ -199,6 +211,8 @@ export class ParergonRun {
   });
 
   constructor() {
+    // Once its first drawing, and all that this asked for, is over.
+    afterNextRender({ read: () => void (this.drawn = true) });
     effect((cleanup) => {
       const store = this.store();
       if (!store) return;

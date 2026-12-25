@@ -17,6 +17,15 @@
  */
 import type { Experience, MotionEvent, MotionPrimitive, Recipe } from "./index.js";
 
+/** What is asked of an element that moves. Core knows no page, so this is as much of one as it needs. */
+export interface MovingElement {
+  readonly isConnected: boolean;
+  getBoundingClientRect(): { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };
+  animate?(frames: Frames, options: { duration: number; delay: number; easing: string; fill: "backwards" }): { finish(): void };
+}
+export type Frames = Record<string, string | number>[];
+const page = globalThis as unknown as { readonly innerHeight?: number; readonly innerWidth?: number; readonly getComputedStyle?: (el: unknown) => { readonly direction: string }; setTimeout(fn: () => void, ms: number): number; clearTimeout(id: number): void; queueMicrotask(fn: () => void): void };
+
 export const EASINGS = {
   standard: "cubic-bezier(0.16, 1, 0.3, 1)",
   enter: "cubic-bezier(0.23, 1, 0.32, 1)",
@@ -83,7 +92,7 @@ export function planMotion({ requests, experience: x, readerReduces, running }: 
 }
 
 /** Keyframes per primitive: transform, opacity, filter and clip-path only, never a size. */
-export function keyframesFor(primitive: MotionPrimitive, rtl = false): Keyframe[] {
+export function keyframesFor(primitive: MotionPrimitive, rtl = false): Frames {
   switch (primitive) {
     case "fade":
       return [{ opacity: 0 }, { opacity: 1 }];
@@ -112,15 +121,15 @@ export interface MotionClock {
 
 export const systemClock: MotionClock = {
   after(ms, fn) {
-    const h = setTimeout(fn, ms);
-    return () => clearTimeout(h);
+    const h = page.setTimeout(fn, ms);
+    return () => page.clearTimeout(h);
   },
-  defer: (fn) => queueMicrotask(fn),
+  defer: (fn) => page.queueMicrotask(fn),
 };
 
 export interface MotionCoordinator {
   /** Asks for a motion on an element. Requests in the same commit are planned together. */
-  request(r: Omit<MotionRequest, "hidden">, el: Element): void;
+  request(r: Omit<MotionRequest, "hidden">, el: MovingElement): void;
   /** Finishes everything at once and forgets it. */
   dispose(): void;
 }
@@ -130,21 +139,21 @@ export interface CoordinatorOptions {
   readonly readerReduces: () => boolean;
   readonly clock?: MotionClock;
   /** Whether a viewer could see it. Default: connected and within the viewport. */
-  readonly visible?: (el: Element) => boolean;
+  readonly visible?: (el: MovingElement) => boolean;
   /** Each plan, as executed: for tests and devtools. */
   readonly onPlan?: (plan: MotionPlan) => void;
 }
 
-function inView(el: Element): boolean {
+function inView(el: MovingElement): boolean {
   if (!el.isConnected) return false;
-  if (typeof window === "undefined" || typeof el.getBoundingClientRect !== "function") return true;
+  if (page.innerHeight === undefined || page.innerWidth === undefined) return true;
   const r = el.getBoundingClientRect();
-  return r.bottom >= 0 && r.top <= window.innerHeight && r.right >= 0 && r.left <= window.innerWidth;
+  return r.bottom >= 0 && r.top <= page.innerHeight && r.right >= 0 && r.left <= page.innerWidth;
 }
 
 export function createMotionCoordinator({ experience, readerReduces, clock = systemClock, visible = inView, onPlan }: CoordinatorOptions): MotionCoordinator {
-  let queue: { r: MotionRequest; el: Element }[] = [];
-  const running = new Map<string, { anim: Animation; cancel: () => void }>();
+  let queue: { r: MotionRequest; el: MovingElement }[] = [];
+  const running = new Map<string, { anim: { finish(): void }; cancel: () => void }>();
   const stop = (target: string) => {
     const r = running.get(target);
     if (!r) return;
@@ -163,8 +172,8 @@ export function createMotionCoordinator({ experience, readerReduces, clock = sys
     for (const step of plan.steps) {
       if (step.play !== "animate") continue;
       const el = byId.get(step.id)!;
-      if (typeof (el as Partial<Element>).animate !== "function") continue;
-      const rtl = typeof getComputedStyle === "function" && getComputedStyle(el).direction === "rtl";
+      if (typeof el.animate !== "function") continue;
+      const rtl = page.getComputedStyle?.(el).direction === "rtl";
       const duration = Math.round(step.recipe.durationMs * x.durationScale);
       const delay = step.slot * (step.recipe.staggerMs ?? 0);
       // "backwards" holds the first frame through the delay, so nothing flashes at its end state first.

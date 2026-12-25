@@ -1,5 +1,6 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
+import { afterNextRender, afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { PRG_CONFIG, PrgScope } from "@parergon/angular";
+import { injectMotion } from "@parergon/angular/experience";
 import { askAbout, type AskContext } from "@parergon/core/grid";
 import { carryRows, formatValue, normalizeChart, placer, type ChartSpec, type NormalizedChart, type NormalizeOptions } from "@parergon/core/viz";
 import { PRG_VIZ_HIGHLIGHT } from "./highlight.directive.js";
@@ -10,8 +11,6 @@ const TABLE_ROWS = 500;
 const WIDTH = 560;
 /** From this many points on, thousands of SVG nodes would cost more than the picture is worth. */
 const LONG = 1500;
-/** A change of mark lets the old picture give way to the new, as React's quiet profile does. */
-const CROSSFADE = { kind: "crossfade", durationMs: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" } as const;
 const count = (n: number) => n.toLocaleString("en-US");
 let charts = 0;
 
@@ -70,7 +69,7 @@ function carrySpan(chart: NormalizedChart | undefined, was: Carried<Span | undef
             }
           </ul>
         }
-        <div class="prg-viz-view">
+        <div #body class="prg-viz-view">
           @if (view() === "table") {
             <div class="prg-viz-table" tabindex="0" role="region" [attr.aria-label]="c.title + ', as a table. Arrow keys move between rows.'" (keydown)="keys($event)">
               <table>
@@ -156,6 +155,11 @@ export class ParergonChart {
   protected readonly count = count;
   protected readonly colour = (k: number) => `var(--prg-s${(k % 6) + 1})`;
   protected drag: number | undefined;
+  private readonly injector = inject(Injector);
+  private readonly morph = injectMotion("chart.morph");
+  private readonly fresh = injectMotion("chart.update");
+  private readonly swap = injectMotion("chart.view");
+  private readonly body = viewChild<ElementRef<HTMLElement>>("body");
   private readonly plot = viewChild<ElementRef<HTMLElement>>("plot");
   private readonly rows = viewChild<ElementRef<HTMLElement>>("rows");
   private readonly settings = inject(PRG_CONFIG, { optional: true });
@@ -251,8 +255,11 @@ export class ParergonChart {
         const before = this.mark;
         this.mark = chart?.mark ?? before;
         if (!chart || !el) return;
-        const moves = before !== undefined && before !== chart.mark && untracked(() => this.settings?.().motion) !== "none" && typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-        this.adapter?.update(chart, themeOf(el), moves ? CROSSFADE : undefined);
+        // A change of mark is chart.morph, new values for the same one chart.update. Numbers never count.
+        const changed = before !== undefined && before !== chart.mark;
+        const m = untracked(changed ? this.morph : this.fresh);
+        const kind = m.recipe.primitive === "morph" ? (changed ? "morph" : "move") : m.recipe.primitive === "crossfade" ? "crossfade" : undefined;
+        this.adapter?.update(chart, themeOf(el), before !== undefined && kind && m.animate && this.may() ? { kind, durationMs: m.durationMs, easing: m.easing } : undefined);
       },
     });
     afterRenderEffect({ mixedReadWrite: () => void this.adapter?.setHighlight(this.highlight()) });
@@ -270,12 +277,30 @@ export class ParergonChart {
     if (view === this.view()) return;
     this.view.set(view);
     this.focus.set(this.place());
+    const m = this.swap();
+    if (!m.animate || !this.may()) return;
+    // The new view fades in where it is. It never slides or grows.
+    afterNextRender(
+      {
+        write: () => {
+          const el = this.body()?.nativeElement;
+          if (typeof el?.animate !== "function") return;
+          el.setAttribute("data-view-transition", "crossfade");
+          const fade = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: m.durationMs, easing: m.easing });
+          fade.onfinish = fade.oncancel = () => el.removeAttribute("data-view-transition");
+        },
+      },
+      { injector: this.injector },
+    );
   }
   protected within(i: number): boolean {
     const b = this.brush();
     return b !== undefined && i >= b.from && i <= b.to;
   }
 
+  private may(): boolean {
+    return untracked(() => this.settings?.().motion) !== "none";
+  }
   private read(i: number | undefined): void {
     this.focus.set(i);
     if (i !== undefined) this.place.set(i);

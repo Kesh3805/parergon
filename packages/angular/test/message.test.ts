@@ -31,7 +31,7 @@ const cells = (el: Element) => [...el.querySelectorAll("tbody tr")].map((r) => [
 it("draws figures from the host's data, never from the model", async () => {
   const f = await show({ message: answer(kpis), data: { revenue: 412000, change: 12000, churn: 2.4 } });
   const el: HTMLElement = f.nativeElement;
-  expect(text(el, ".prg-plain p")).toEqual(["Revenue grew.", "North led."]);
+  expect(text(el, ".prg-markdown p")).toEqual(["Revenue grew.", "North led."]);
   expect(text(el, ".prg-kpi-value")).toEqual(["$412,000", "2.4%"]);
   expect(el.querySelector(".prg-kpi-delta")!.getAttribute("data-tone")).toBe("good");
   expect(text(el, ".prg-kpi-change")[0]).toBe("$12,000 increase");

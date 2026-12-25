@@ -3,4 +3,4 @@ import { copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
-for (const name of ["styles", "grid", "viz", "gate", "runs", "extras", "packs", "agents"]) copyFileSync(at(`../../react/src/${name}.css`), at(`../dist/${name}.css`));
+for (const name of ["styles", "grid", "viz", "gate", "runs", "experience", "extras", "packs", "agents"]) copyFileSync(at(`../../react/src/${name}.css`), at(`../dist/${name}.css`));

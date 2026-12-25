@@ -97,6 +97,10 @@
       "types": "./dist/prompt/index.d.ts",
       "default": "./dist/prompt/index.js"
     },
+    "./experience": {
+      "types": "./dist/experience/index.d.ts",
+      "default": "./dist/experience/index.js"
+    },
     "./gate": {
       "types": "./dist/gate/index.d.ts",
       "default": "./dist/gate/index.js"

@@ -1,5 +1,5 @@
 import { DOCUMENT } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, PendingTasks, signal, untracked } from "@angular/core";
 import { checkUrl, DEFAULT_LIMITS, displayableText, type UrlPolicy } from "@parergon/core";
 import { PRG_CONTEXT, renderError } from "./context.js";
 import type { Element as HastElement, ElementContent, Root } from "@parergon/markdown";
@@ -91,7 +91,7 @@ interface Drawn {
   host: {
     class: "prg-markdown",
     style: "display: block",
-    "[class.prg-plain]": "!ready()",
+    "[class.prg-plain]": "!ready() && !given()",
     "[attr.data-streaming]": "streaming() || null",
     "(click)": "copy($event)",
   },
@@ -107,6 +107,8 @@ export class PrgMarkdown {
   private readonly mathReady = signal(lib?.mathReady() ?? false);
   private readonly host: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly doc = inject(DOCUMENT);
+  /** What the server drew stays until this can be drawn as well, so its text never turns back into marks. */
+  protected readonly given = signal(this.host.hasChildNodes());
   private drawn: Drawn[] = [];
   private live = true;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -114,20 +116,32 @@ export class PrgMarkdown {
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.live = false));
     const context = inject(PRG_CONTEXT, { optional: true });
+    // A server sends the page once nothing is pending: with the text drawn, not with its marks.
+    const tasks = inject(PendingTasks);
+    const wait = (loads: Promise<unknown>, then: () => void, failed?: (error: unknown) => void) => {
+      const done = tasks.add();
+      void loads.then(() => this.live && then(), (error: unknown) => this.live && failed?.(error)).finally(done);
+    };
+    let was: string | undefined;
     // Tried again when the text has ended, and not with every word that arrives.
     const tried = computed(() => this.streaming() || this.text());
     effect(() => {
       tried();
-      if (!lib) load().then(() => this.live && this.ready.set(true), (error: unknown) => this.live && context?.report(renderError("Markdown", error)));
+      if (!lib) wait(load(), () => this.ready.set(true), (error) => context?.report(renderError("Markdown", error)));
     });
     effect(() => {
       const text = this.text();
       const streaming = this.streaming();
       const policy = this.urlPolicy();
-      if (!this.ready() || !lib) return this.plain(displayableText(text, streaming));
+      was ??= text;
+      if (!this.ready() || !lib) {
+        if (untracked(this.given) && was === text) return;
+        this.given.set(false);
+        return this.plain(displayableText(text, streaming));
+      }
       const math = this.mathReady();
       const blocks = lib.markdownBlocks(text, streaming);
-      if (!math && blocks.some((b) => b.math)) lib.loadMath().then(() => this.live && this.mathReady.set(true), () => undefined);
+      if (!math && blocks.some((b) => b.math)) wait(lib.loadMath(), () => this.mathReady.set(true));
       this.draw(blocks, math, policy);
     });
   }
@@ -140,7 +154,8 @@ export class PrgMarkdown {
   }
 
   private draw(blocks: ReturnType<Lib["markdownBlocks"]>, math: boolean, policy: UrlPolicy | undefined): void {
-    if (this.drawn.length === 0) this.host.replaceChildren();
+    // The page on a server has only the older ways to change a node.
+    if (this.drawn.length === 0) [...this.host.childNodes].forEach((n) => n.remove());
     const next: Drawn[] = [];
     blocks.forEach((block, i) => {
       const key = `${math && block.math ? "m" : "t"}${block.text}`;
@@ -165,12 +180,12 @@ export class PrgMarkdown {
     const out: ChildNode[] = [];
     wanted.forEach((h, i) => {
       const was = old[i];
-      if (was && h.type === "text" && was.nodeType === Node.TEXT_NODE) {
+      if (was && h.type === "text" && was.nodeType === 3) {
         if (was.nodeValue !== h.value) was.nodeValue = h.value;
         return out.push(was);
       }
-      if (was && h.type === "element" && was instanceof Element && was.localName === h.tagName) {
-        this.update(was, h, space);
+      if (was?.nodeType === 1 && h.type === "element" && (was as Element).localName === h.tagName) {
+        this.update(was as Element, h, space);
         return out.push(was);
       }
       const made = this.make(h, space);
@@ -194,7 +209,7 @@ export class PrgMarkdown {
     const ns = h.tagName === "math" ? MATHML : space;
     // Before the module loads only plain paragraphs are drawn, and they have no attributes.
     const attrs = new Map(lib?.attributesOf(h));
-    for (const name of node.getAttributeNames()) if (!attrs.has(name)) node.removeAttribute(name);
+    for (const { name } of Array.from(node.attributes)) if (!attrs.has(name)) node.removeAttribute(name);
     for (const [name, value] of attrs) if (node.getAttribute(name) !== value) node.setAttribute(name, value);
     this.patch(node, [...node.childNodes], h.children, null, ns);
   }
