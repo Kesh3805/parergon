@@ -317,11 +317,13 @@ describe("a part of the rows, and a line for each thing", () => {
     // Whatever word was used for it, and with a figure for each market.
     const each = check("By market", { keep: true, want: "value", how: "count", of: refunded, by: "market" }, { last: { over: "/orders", want: "value", how: "avg", of: refunded } as Ask });
     expect(each.ok && each.ask).toMatchObject({ want: "rank", how: "avg", by: "market" });
-    // A row that does not say is not a no.
+    // A row that does not say is not a no: it is left out, and that is said.
     const some = createTalk([{ id: "a", paid: 1 }, { id: "b", paid: null }, { id: "c", paid: 3 }], {}).follow("", { over: "", want: "value", of: { met: [{ field: "paid", above: 2 }] } });
-    expect(some.ok && some.found.value).toBe(null);
+    expect(some.ok && some.found.value).toBe(0.5);
+    expect(words(some)).toContain("1 of the 3 rows has no paid, and is not in this.");
     for (const of of [{ met: [] }, { minus: ["amount", { met: [{ field: "refund", above: 0 }] }] }, { met: [{ field: "nope", above: 1 }] }]) expect(check("?", { want: "value", of }).ok).toBe(false);
-    expect(check("?", { want: "share", of: refunded, by: "market" }).ok && answer({ want: "share", of: refunded, by: "market" }).ok).toBe(false);
+    // It is a share already.
+    expect(check("What share of orders was refunded, by market?", { want: "share", of: refunded, by: "market" })).toMatchObject({ ok: true, ask: { want: "rank" } });
   });
   it("web and app over time are two lines, and the sentence compares them", () => {
     const t = answer({ want: "trend", how: "sum", of: "amount", ...days, split: "channel" });
@@ -374,5 +376,66 @@ describe("a part of the rows, and a line for each thing", () => {
     expect(words(answer({ want: "value", how: "median", of: "amount", called: "median order value" }))).toMatch(/^Median order value: /);
     expect(words(answer({ want: "rank", how: "distinct", of: "market", by: "market" }))).toBe("3 different markets.");
     expect(words(answer({ want: "trend", how: "sum", of: "amount", by: "placed_at", grain: "week", where: [{ field: "placed_at", during: { from: "2026-10-01", to: "2026-12-01" } }] }))).toMatch(/^Amount \(Oct 1 to Dec 1, 2026\) went from €[\d,]+ in the week of Oct 5, 2026 .* The week of Sep 28, 2026 counts only from Oct 1, 2026: /);
+  });
+});
+
+describe("everyday questions about other things than orders", () => {
+  const rows = [
+    { ticket: "T-1", opened_on: "2026-10-01", closed_on: "2026-10-11", team: "A", minutes: 10, rating: 5, price: 7 }, { ticket: "T-2", opened_on: "2026-10-05", closed_on: null, team: "A", minutes: null, rating: null, price: 9 },
+    { ticket: "T-3", opened_on: "2026-11-02", closed_on: "2026-11-22", team: "B", minutes: 40, rating: 2, price: 4 }, { ticket: "T-4", opened_on: "2026-11-09", closed_on: null, team: "B", minutes: 60, rating: null, price: 5 },
+  ];
+  const table = { name: "tickets", columns: { ticket: { is: "id" }, opened_on: { is: "date" }, closed_on: { is: "date" }, team: { is: "name" }, minutes: { is: "figure", unit: "min" }, rating: { is: "figure", adds: "rate" }, price: { is: "figure" } } } as const;
+  const open = async () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec("CREATE TABLE tickets (ticket TEXT, opened_on TEXT, closed_on TEXT, team TEXT, minutes REAL, rating REAL, price REAL)");
+    const put = db.prepare("INSERT INTO tickets VALUES (?,?,?,?,?,?,?)");
+    for (const r of rows) put.run(...Object.values(r));
+    return openTable({ table, dialect: "sqlite", only: "all", today, query: (sql, params) => db.prepare(sql).all(...params) as Record<string, unknown>[] });
+  };
+  const answer = (ask: object) => createTalk({ tickets: rows }, { today, measures: { minutes: { unit: "min" } } }).follow("", { over: "/tickets", ...ask });
+  const check = (q: string, ask: object) => checkAsk({ over: "/tickets", ...ask }, sheetsOf({ tickets: rows }), q, { today });
+  it("an average is of those that have a figure, and says how many have none", async () => {
+    const source = await open();
+    for (const [ask, said] of [
+      [{ want: "value", how: "avg", of: "rating" }, "Average rating: 3.5. 2 of the 4 tickets have no rating, and are not in this."],
+      [{ want: "rank", how: "avg", of: "minutes", by: "team" }, "B is highest at 50 min, then A at 10 min. 1 of the 4 tickets has no minutes, and is not in this."],
+      [{ want: "value", how: "max", of: "minutes" }, "Highest minutes: 60 min. 1 of the 4 tickets has no minutes, and is not in this."],
+    ] as const) {
+      expect(words(answer(ask))).toBe(said);
+      const b = await source.answer("", { over: "/tickets", ...ask });
+      expect("text" in b && b.text).toBe(said);
+    }
+    // A total is short of what is missing.
+    expect(words(answer({ want: "value", how: "sum", of: "minutes" }))).toBe("Minutes is not known. T-2 has no figure, so the total is not known.");
+    expect(words(answer({ want: "value", how: "avg", of: "rating", where: [{ field: "ticket", is: ["T-2"] }] }))).toContain("is not known");
+  });
+  it("from a day to a day is a number of days", () => {
+    const t = answer({ want: "value", how: "avg", of: { minus: ["closed_on", "opened_on"] }, called: "time to close" });
+    expect(words(t)).toMatch(/^Average time to close: 15 days\. 2 of the 4 tickets have no figure, and are not in this\./);
+  });
+  it("a date can be a limit", () => {
+    const before = answer({ want: "value", how: "count", where: [{ field: "opened_on", below: "2026-11-02" }] });
+    expect(words(before)).toBe("2 tickets (up to Nov 1, 2026).");
+    expect(words(answer({ want: "value", how: "count", where: [{ field: "opened_on", atLeast: "2026-11-02" }] }))).toBe("2 tickets (since Nov 2, 2026).");
+    expect(words(answer({ want: "value", how: "count", where: [{ field: "closed_on", is: [null] }] }))).toBe("2 tickets (no closed on).");
+  });
+  it("new ones are those that came in that time", () => {
+    const c = check("How many new tickets in October?", { want: "value", how: "count", where: [{ field: "opened_on", during: { from: "2026-10-01", to: "2026-10-31" } }] });
+    expect(c).toMatchObject({ ok: true, doubts: [] });
+    const all = check("How many new tickets?", { want: "value", how: "count" });
+    expect(all.ok && all.unused).toBeTruthy();
+  });
+  it("which one it is, and not only its figure", () => {
+    const c = check("What is the most expensive ticket?", { want: "value", how: "max", of: "price" });
+    expect(c.ok && c.doubts.join()).toContain('"by": "ticket", "order": "desc", "top": 1');
+    expect(check("What is the highest price?", { want: "value", how: "max", of: "price" })).toMatchObject({ ok: true, doubts: [] });
+  });
+  it("a share with nothing to share out is told how to ask for a percentage", () => {
+    const c = check("What share of A's tickets took under 15 minutes?", { want: "share", how: "count", where: [{ field: "team", is: ["A"] }, { field: "minutes", atMost: 15 }] });
+    expect(!c.ok && c.problems.map(sayProblem).join()).toContain('"of": {"met": [the conditions that make a row count]}');
+  });
+  it("a grain with no date in by is told how to go over time", () => {
+    const c = check("Price per month by team", { want: "value", how: "sum", of: "price", by: "team", grain: "month" });
+    expect(!c.ok && c.problems.map(sayProblem).join()).toContain('"want": "trend", "by": the date (such as "opened_on"), "grain": "month", "split": "team"');
   });
 });

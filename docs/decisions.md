@@ -649,6 +649,7 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 
 **Decision.**
 
+- **An average is of the rows that have a figure.** One row without a rating made "average rating" unknown, the most common fault in 29 questions about tickets, customers and equipment. An average, a median, a highest and a lowest now leave such rows out and say how many: "120 of the 161 tickets have no rating, and are not in this." A total still is not known when a part of it is missing, as a total that is short is wrong and an average of what there is has a plain meaning.
 - **The share of one thing is of everything there is.** "What share comes from the app" was kept to the app's rows, and came to 100%. A condition on the field that is shared out now says whose share is shown.
 - **A stretch that has only begun does not quietly win.** The worst month was the one that was a day old. It is still named, with how far it goes, and so is the lowest that counts in full.
 - **A quarter with no year is the last one there was**, as a month is.

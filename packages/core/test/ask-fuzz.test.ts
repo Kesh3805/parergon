@@ -46,7 +46,10 @@ function asked(r: () => number): Ask {
 function plainly(ask: Ask, rows: readonly Row[]): number | undefined {
   if (ask.how === "count") return rows.length;
   const pair = typeof ask.of === "object" ? (Object.entries(ask.of)[0] as [string, ["paid" | "fee", "paid" | "fee"]]) : undefined;
-  if (rows.some((x) => (pair ? pair[1] : [ask.of as "paid" | "fee"]).some((k) => x[k] === null))) return undefined;
+  const has = (x: Row) => (pair ? pair[1] : [ask.of as "paid" | "fee"]).every((k) => x[k] !== null);
+  // An average, a middle, a highest and a lowest are of the rows that have a figure. A total is of all of them.
+  if (["avg", "median", "min", "max"].includes(ask.how) && !(pair?.[0] === "over" && ask.how === "avg")) rows = rows.filter((x) => has(x) && !(pair?.[0] === "over" && x[pair[1][1]] === 0));
+  if (rows.some((x) => !has(x))) return undefined;
   const add = (l: number[]) => l.reduce((a, b) => a + b, 0);
   const col = (k: "paid" | "fee") => rows.map((x) => x[k]!);
   if (pair?.[0] === "over" && (ask.how === "sum" || ask.how === "avg")) return add(col(pair[1][1])) === 0 ? undefined : add(col(pair[1][0])) / add(col(pair[1][1]));

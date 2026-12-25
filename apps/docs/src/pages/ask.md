@@ -76,12 +76,12 @@ These catch mistakes. They do not prove that a question was read as it was meant
 ## What it says when it does not know
 
 - **The data does not hold it.** A cause, a forecast or a missing field gets a sentence that says so, and no chart.
-- **A figure is missing.** The total is not known, the row is named, and the highest is the highest "of what is known".
+- **A figure is missing from a total.** The total is not known, the row is named, and the highest is the highest "of what is known".
 - **The rows were never looked up.** An answer from a lookup for India says so, and the model is told to look again when a question needs the others.
 - **A figure stands on several rows.** An order's total on each of its lines is counted once, and cannot be split by line.
 - **The question can be read in two ways.** It gives the readings and picks none.
 - **A word that says which rows to count means nothing here.** "How many overdue orders?" over rows with nothing about overdue is not answered with all of them. One button counts them all, under their own name.
-- **A row has no figure.** The row is named, and the total is said to be unknown. It is never taken as 0.
+- **A row has no figure.** In a total, the row is named and the total is said to be unknown. An average, a median, a highest or a lowest is of the rows that have one, and the answer says how many do not. It is never taken as 0.
 - **A month is not over.** It is said on its own, and not compared as if it were whole. Pass `today` for this.
 
 ## Rows that stay in your database

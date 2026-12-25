@@ -9,7 +9,7 @@ import { humanize } from "../catalog/format.js";
 import { fieldsOf, metOf, type Ask, type Condition, type End, type Figure, type Stop } from "./ask.js";
 import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
-import { isShareOf, nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
+import { isShareOf, nameAt, ONE_OF, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
 import { otherOf, sayChoice } from "./beside.js";
 import type { Step } from "./steps.js";
@@ -299,7 +299,7 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
   // Whether a row matches is worked out once, as a column beside its own. A row that surely does not is left behind.
   const matched = sql`FROM (SELECT t.*, (${every}) AS prg_m ${w.rows(used)}${raw(early.length ? " WHERE " : "")}${join(early, " AND ")}) t WHERE COALESCE(prg_m, ${YES})`;
   const first = ask.order === "asc" ? raw("ASC") : raw("DESC");
-  const sorter = ratio ? sql`(CASE WHEN n0 = k0 THEN 1.0 * v00 / NULLIF(v01, 0) END)` : counting ? raw(ask.how === "count" ? "n0" : "v00") : ask.how === "avg" ? raw("(CASE WHEN n0 = k0 THEN 1.0 * v00 / NULLIF(k0, 0) END)") : raw("(CASE WHEN n0 = k0 THEN v00 END)");
+  const sorter = ratio ? sql`(CASE WHEN n0 = k0 THEN 1.0 * v00 / NULLIF(v01, 0) END)` : counting ? raw(ask.how === "count" ? "n0" : "v00") : ask.how === "avg" ? raw("(1.0 * v00 / NULLIF(k0, 0))") : ask.how === "min" || ask.how === "max" ? raw("v00") : raw("(CASE WHEN n0 = k0 THEN v00 END)");
   // One statement, so that the whole and its parts are of one moment. Said by `prg_is`: the whole, a group, a day there is.
   const names = shown.map(([name]) => name);
   const none = (keys: readonly string[]) => keys.map((k) => `NULL AS ${k}`).join(", ");
@@ -340,11 +340,13 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
         const from = rows.map((r) => r[`a${i}`]).filter(Boolean).sort()[0];
         if (add(`d${i}`) < n || from !== rows.map((r) => r[`z${i}`]).filter(Boolean).sort().at(-1)) return { stop: "no-sum", field: measure!.key, why: "over-time" };
       }
-      if (known < n || (n > 0 && !got.length)) return out(null, Math.max(1, n - known));
+      const some = ONE_OF.has(ask.how) && !ratio && known > 0;
+      if ((known < n && !some) || (n > 0 && !got.length)) return out(null, Math.max(1, n - known));
+      const left = some && known < n ? { left: n - known } : {};
       if (ratio) { const under = add(`v${i}1`); return out(under === 0 ? null : add(`v${i}0`) / under); }
       if (!n) return out(null);
       const sum = got.reduce((a, b) => a + b, 0);
-      return out(ask.how === "sum" ? sum : ask.how === "avg" ? sum / known : ask.how === "min" ? Math.min(...got) : Math.max(...got));
+      return { ...out(ask.how === "sum" ? sum : ask.how === "avg" ? sum / known : ask.how === "min" ? Math.min(...got) : Math.max(...got)), ...left };
     };
     const pair = (rows: readonly Row[]) => ({ late: side(rows, 0), ...(changing ? { early: side(rows, 1) } : {}) });
     const groups = new Map<string, { name: Item["name"]; rows: Row[] }>();

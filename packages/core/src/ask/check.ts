@@ -29,6 +29,8 @@ export type AskProblem =
   | { readonly code: "no-last" }
   /** Each row was to weigh the same, and a rate is worked out over all of them. */
   | { readonly code: "weighted" }
+  | { readonly code: "parts" }
+  | { readonly code: "grain"; readonly by: string; readonly date: string; readonly grain: string }
   | { readonly code: "both"; readonly from: string; readonly to: string }
   | { readonly code: "lines"; readonly field: string; readonly most: number }
   | { readonly code: "average"; readonly by: string }
@@ -61,7 +63,7 @@ const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "ro
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
 const GRAINS = ["day", "week", "month", "quarter", "year", "weekday"];
 /** What a length of time is divided by to say it in a longer unit. */
-const LONGER: Readonly<Record<string, readonly number[]>> = { ms: [1000, 60_000, 3_600_000], s: [60, 3600], min: [60] };
+const LONGER: Readonly<Record<string, readonly number[]>> = { ms: [1000, 60_000, 3_600_000], s: [60, 3600, 86_400], min: [60, 1440] };
 const LIMITS = ["above", "below", "atLeast", "atMost"] as const;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
@@ -113,7 +115,7 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
     const { called: _, ...plain } = read.ask;
     // A word with two meanings is no name for one of them, and "units sold" is none for a number of orders.
     // Nor is "category gets refunded the most".
-    const loose = /\b(the (most|least)|gets?|got)\b/i.test(called) || read.sheet.terms?.some((t) => (t.readings || t.figure) && [t.name, ...t.also].some((n) => stems(n).join(" ") === stems(called).join(" ")));
+    const loose = /\b(the (most|least)|gets)\b/i.test(called) || read.sheet.terms?.some((t) => (t.readings || t.figure) && [t.name, ...t.also].some((n) => stems(n).join(" ") === stems(called).join(" ")));
     const other = read.ask.how === "count" && /\b(units?|items?|pieces?|quantit(?:y|ies)|volumes?|sales)\b/i.test(called) && !stems(called).some((w) => read.sheet.nouns.includes(w));
     // 3,862 is no "percentage of orders refunded".
     const part = PART.test(called) && !isPart(read.ask, read.sheet);
@@ -280,14 +282,18 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
       return [found ?? x];
     };
     const than = c["than"];
-    const during = c["during"] == null ? undefined : span(c["during"], `${at}.during`);
+    // "Below" a day is before it.
+    const edge = (k: (typeof LIMITS)[number], by: number) => (column.role === "time" && typeof c[k] === "string" && DAY.test(c[k]) ? addDays(c[k], by) : undefined);
+    const [since, until] = [edge("above", 1) ?? edge("atLeast", 0), edge("below", -1) ?? edge("atMost", 0)];
+    const stretch = since || until ? (c["during"] ?? { from: since ?? "0001-01-01", to: until ?? "9999-12-31" }) : c["during"];
+    const during = stretch == null ? undefined : span(stretch, `${at}.during`);
     const outside = c["outside"] == null ? undefined : span(c["outside"], `${at}.outside`);
     if ((during || outside) && column.role !== "time") return bad(`${at}.during`), [];
     const out = {
       field: made,
       ...("is" in c ? { is: list(c["is"]).flatMap(known) } : {}),
       ...("not" in c ? { not: list(c["not"]).flatMap(known) } : {}),
-      ...limits(c, at, scale),
+      ...(since || until ? {} : limits(c, at, scale)),
       ...(during ? { during } : {}),
       ...(outside ? { outside } : {}),
       ...(isPlainObject(than) && field(than["field"], `${at}.than`) ? { than: { field: than["field"], is: than["is"] === "less" || than["is"] === "same" ? than["is"] : "more" } } : {}),
@@ -299,7 +305,9 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
     return [...(["is", "not", "during", "outside", "than"] as const).flatMap((k) => (rest[k] === undefined ? [] : [{ field: name, [k]: rest[k], ...term } as Condition])), ...(Object.keys(amounts).length ? [{ field: name, ...amounts, ...term } as Condition] : [])];
   });
   if (sheet.terms) for (const said of defs!.unknown) problems.push({ code: "no-term", said, terms: sheet.terms.filter((t) => !t.lacks.length).map((t) => t.name) });
-  const want = ((v["want"] === "tally" && v["tally"]) || (v["want"] === "rank" && v["how"] === "distinct" && v["of"] === v["by"] && v["tally"] !== true) ? "value" : v["want"] ?? (v["from"] && v["to"] ? "change" : v["by"] ? "rank" : v["of"] || v["how"] ? "value" : v["where"] ? "rows" : undefined)) as Want;
+  // The part of the rows that meets something is a figure already, and has no parts.
+  const part = v["want"] === "share" && isPlainObject(v["of"]) && "met" in v["of"];
+  const want = (part ? (v["by"] ? "rank" : "value") : (v["want"] === "tally" && v["tally"]) || (v["want"] === "rank" && v["how"] === "distinct" && v["of"] === v["by"] && v["tally"] !== true) ? "value" : v["want"] ?? (v["from"] && v["to"] ? "change" : v["by"] ? "rank" : v["of"] || v["how"] ? "value" : v["where"] ? "rows" : undefined)) as Want;
   if (!WANTS.includes(want)) bad("want");
   if (want !== "change" && (v["from"] != null || v["to"] != null)) problems.push({ code: "ends" });
   // A part of the rows is their average, whatever word was used for it.
@@ -310,7 +318,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   if (v["of"] == null && how !== "count" && want !== "rows" && want !== "change") bad("of");
   // Different markets for each market are always one.
   const by = v["by"] == null || (how === "distinct" && v["of"] === v["by"] && v["tally"] !== true) ? undefined : field(v["by"], "by") ? v["by"] : undefined;
-  if (!by && (want === "rank" || want === "share" || want === "trend") && v["by"] == null) bad("by");
+  if (!by && (want === "rank" || want === "share" || want === "trend") && v["by"] == null) want === "share" ? problems.push({ code: "parts" }) : bad("by");
   const grain = v["grain"] == null ? undefined : GRAINS.includes(v["grain"] as string) ? (v["grain"] as Ask["grain"]) : (bad("grain"), undefined);
 
   const where = conditionsOf(v["where"], "where");
@@ -338,6 +346,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   if (want === "change" && from && to && "span" in from && "span" in to && from.span.from <= to.span.to && to.span.from <= from.span.to) problems.push({ code: "both", from: `${from.span.from} to ${from.span.to}`, to: `${to.span.from} to ${to.span.to}` });
   // Orders placed in one month against orders paid in another are two questions.
   if (from && to && "on" in from && "on" in to && from.on !== to.on) bad("to.on");
+  if (grain && by && sheet.columns.find((c) => c.key === by)?.role !== "time" && sheet.columns.some((c) => c.role === "time") && !sheet.rows.some((r) => whenOf(r[by]))) problems.push({ code: "grain", by, date: sheet.columns.find((c) => c.role === "time")!.key, grain });
   if (grain === "weekday" && want === "trend") bad("want");
   // From the web to the app is no way through time.
   const along = want === "trend" ? sheet.columns.find((c) => c.key === by) : undefined;
@@ -492,6 +501,10 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   // "Which day of the week" is one of seven, and not one of the year's.
   if (ask.by && sheet.columns.some((c) => c.key === ask.by && c.role === "time") && ask.grain !== "weekday" && /\b(days? of the week|weekdays?)\b/i.test(question)) doubts.push({ ask: `The question asks for a day of the week. Write "grain": "weekday" with "by": ${JSON.stringify(ask.by)}. ${again}` });
 
+  // "What is the most expensive laptop?" is answered by a laptop, and "the highest price" by a price.
+  const single = sheet.columns.find((c) => c.role === "id") ?? sheet.columns.find((c) => c.role === "name" && !c.more && new Set(sheet.rows.map((r) => r[c.key])).size === sheet.rows.length);
+  if (single && ask.want === "value" && !ask.by && (ask.how === "max" || ask.how === "min") && /^\s*(which|who|what(?:['\u2019]s| is| was| are| were)? (?:the|our|my))\b.*\b(most|least|\p{L}+est)\b/iu.test(question) && !fieldsOf(ask.of).some((f) => sheet.columns.find((c) => c.key === f)!.stems.some((w) => stems(question).includes(w)))) doubts.push({ ask: `The question asks which one it is, and this gives only its figure. Write "want": "rank", "how": "sum", "by": ${JSON.stringify(single.key)}, "order": "${ask.how === "max" ? "desc" : "asc"}", "top": 1. ${again}` });
+
   // "Total sales" is one figure, and a first place among several is another question.
   const first = sheet.columns.find((c) => c.key === ask.by);
   if (first && ask.top === 1 && (ask.want === "rank" || ask.want === "value") && /\b(total|overall|altogether|in all)\b/i.test(question) && !/\b(which|who|whose|where|when|what|most|least|top|best|worst|biggest|largest|highest|lowest|smallest|fewest|first|leading|main|by|per|each)\b/i.test(question) && !first.stems.some((w) => stems(question).includes(w))) doubts.push({ ask: `The question asks for a total, and this finds the first ${JSON.stringify(ask.by)}. For one figure, leave out "by", "order" and "top". ${again}` });
@@ -505,8 +518,10 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const fields = used(ask);
   // "Overdue orders" are some of them. "Orders placed" may be all of them, so that is only remarked on.
   const every = (ask.how === "count" || ask.how === "distinct") && ask.want !== "rows" && conditions.every((c) => c.during || c.outside) && !ask.having?.length && !ask.among;
-  const counted = kinds.length ? kinds : ask.how === "count" && ask.want === "value" && !ask.by && !conditions.length ? rest : [];
-  if (every && counted.length) doubts.push({ ask: `This counts every row, and the question also says ${counted.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, ...(kinds.length ? { unused: kinds } : { note: `All of them are counted: ${counted.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` }) });
+  // New ones are those that came in the time that was asked for.
+  const isNew = (w: string) => /^new(ly)?$/i.test(w) && conditions.some((c) => c.during);
+  const counted = (kinds.length ? kinds : ask.how === "count" && ask.want === "value" && !ask.by && !conditions.length ? rest : []).filter((w) => !isNew(w));
+  if (every && counted.length) doubts.push({ ask: `This counts every row, and the question also says ${counted.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, ...(kinds.length ? { unused: counted } : { note: `All of them are counted: ${counted.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` }) });
   const words = new Set(fields.flatMap((f) => sheet.columns.find((c) => c.key === f)?.stems ?? []));
   const missed = figures.find((f) => !fields.includes(f.field) && !(sheet.columns.find((c) => c.key === f.field)?.stems ?? []).every((w) => words.has(w)));
   if (missed && ask.want !== "rows") doubts.push({ ask: `The question says "${missed.said}", which is the field "${missed.field}", and nothing here uses it. ${again}`, note: `\u201c${missed.said}\u201d in the question changed nothing.` });
@@ -595,6 +610,8 @@ export function sayProblem(p: AskProblem): string {
   switch (p.code) {
     case "ends": return `"from" and "to" are only for "change". To compare two times or two fields, want "change". For one stretch of time, leave them out and put {"field": the date, "during": {"from", "to"}} in "where".`;
     case "no-figure": return `${sayStop(p.why)} For a length of time, take the start from the end with "minus".`;
+    case "parts": return `"share" gives each thing in "by" its part of a total, and there is no "by". For the percentage of rows that meet something, write "want": "value" and "of": {"met": [the conditions that make a row count]}, and keep in "where" only which rows to look at.`;
+    case "grain": return `"grain" is for a date in "by", and ${JSON.stringify(p.by)} is none. For ${JSON.stringify(p.by)} over time, write "want": "trend", "by": the date (such as ${JSON.stringify(p.date)}), "grain": ${JSON.stringify(p.grain)}, "split": ${JSON.stringify(p.by)}. Otherwise leave "grain" out.`;
     case "both": return `"from" is ${p.from} and "to" is ${p.to}, and they have days in common. Two stretches that are compared have none.`;
     case "lines": return `"split" draws a line for each value, and "${p.field}" has more than ${p.most}. Name up to ${p.most} of them in "where", or leave "split" out.`;
     case "average": return `"value" is one figure, and "by" has one for each. For what one ${JSON.stringify(p.by)} has on average, write "how": "sum" and "tally": "average". For the average of its rows for each of them, write "want": "rank".`;

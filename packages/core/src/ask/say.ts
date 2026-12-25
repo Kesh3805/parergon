@@ -13,7 +13,7 @@ export const listed = (names: readonly string[], most = 3): string => (names.len
 /** Seconds are read as minutes or hours, and a part of a whole as a percentage. One size for all figures of an answer. */
 export function sized(unit: string | undefined, values: readonly (number | null | undefined)[]): { readonly unit?: string; readonly by: number } {
   const most = Math.max(0, ...values.map((v) => Math.abs(v ?? 0)));
-  if (unit === "s") return most >= 7200 ? { unit: "h", by: 1 / 3600 } : most >= 120 ? { unit: "min", by: 1 / 60 } : { unit: "s", by: 1 };
+  if (unit === "s") return most >= 4 * 86400 ? { unit: "days", by: 1 / 86400 } : most >= 7200 ? { unit: "h", by: 1 / 3600 } : most >= 120 ? { unit: "min", by: 1 / 60 } : { unit: "s", by: 1 };
   if (unit === "B") { const at = most < 1000 ? 0 : Math.min(4, Math.floor(Math.log10(most) / 3)); return { unit: ["B", "kB", "MB", "GB", "TB"][at]!, by: 1000 ** -at }; }
   // Hundredths are how a database keeps money, and not how it is read.
   if (unit?.endsWith("/100")) return unit === "/100" ? { by: 0.01 } : { unit: unit.slice(0, -4), by: 0.01 };
@@ -28,7 +28,7 @@ export function sized(unit: string | undefined, values: readonly (number | null 
  */
 export function fitted(v: number, size: { readonly unit?: string; readonly by: number }, ask: Ask): number {
   const n = Number((v * size.by).toPrecision(12));
-  const divided = ask.how === "avg" || ask.how === "median" || (typeof ask.of === "object" && "over" in ask.of) || size.by === 1 / 3600 || size.by === 1 / 60 || (/^[kMGT]B$/.test(size.unit ?? "") && size.by !== 1);
+  const divided = ask.how === "avg" || ask.how === "median" || (typeof ask.of === "object" && "over" in ask.of) || size.by === 1 / 86400 || size.by === 1 / 3600 || size.by === 1 / 60 || (/^[kMGT]B$/.test(size.unit ?? "") && size.by !== 1);
   if (!divided) return n;
   const whole = size.unit === "ratio" ? n * 100 : n;
   const cut = Math.abs(whole) >= 1 ? Math.round(whole * 100) / 100 : Number(whole.toPrecision(3));
@@ -55,7 +55,8 @@ export const unitOf = (of: Figure | undefined, sheet: Sheet): string | undefined
 
 /** A stretch of time as people say it: "April 2026", "Q2 2026", "3 to 9 March". */
 export function sayTime(span: Span): string {
-  if (span.from === "0001-01-01") return `up to ${formatPoint(span.to)}`;
+  // A model has no word for "ever", and writes a year long gone.
+  if (/^(0001|1900|1970)-01-01$/.test(span.from)) return `up to ${formatPoint(span.to)}`;
   if (span.to === "9999-12-31") return `since ${formatPoint(span.from)}`;
   if (span.from === span.to) return formatPoint(span.from);
   for (const g of ["month", "quarter", "year"] as const) {
@@ -75,6 +76,7 @@ export function sayCondition(c: Condition, sheet: Sheet): string {
   if (c.term) return c.term;
   const column = typeof c.field === "string" ? sheet.columns.find((x) => x.key === c.field) : undefined;
   const label = figureLabel(c.field, sheet);
+  if (c.is?.every((v) => v === null)) return `no ${lower(label)}`;
   if (c.is && column?.role === "time") return listed(c.is.map((v) => sayValue(v, column)));
   if (c.is) return column?.role === "flag" ? `${label}: ${c.is.map((v) => sayValue(v, column)).join(", ")}` : c.is.includes(null) ? `no ${lower(label)}` : `${listed(c.is.map((v) => sayValue(v, column)))} only`;
   if (c.not) return c.not.every((v) => v === null) ? `has ${lower(label)}` : `without ${listed(c.not.map((v) => sayValue(v, column)))}`;
@@ -94,6 +96,7 @@ function sayMet(c: Condition, sheet: Sheet): string {
   const column = typeof c.field === "string" ? sheet.columns.find((x) => x.key === c.field) : undefined;
   const label = lower(figureLabel(c.field, sheet));
   const or = (all: readonly unknown[], word: string) => all.map((v) => sayValue(v, column)).join(` ${word} `);
+  if ((c.is ?? c.not)?.every((v) => v === null)) return `there is ${c.is ? "no" : (/^[aeiou]/i.test(label) ? "an" : "a")} ${label}`;
   if (c.is) return `${label} is ${or(c.is, "or")}`;
   if (c.not) return `${label} is not ${or(c.not, "or")}`;
   if (c.during) return `${label} is in ${sayTime(c.during)}`;
@@ -206,7 +209,9 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found, /** One for each
   const baseless = found.baseless ? ` ${listed(found.baseless.map((n) => formatPoint(n)))} started at nothing or below, so no percentage can be given.` : "";
   const scope0 = sheet.scope?.length ? ` The data was looked up for ${listed(sheet.scope.map((x) => `${lower(x.label)} ${x.value}`), 6)}, and holds nothing else.` : "";
   const tiedWith = found.tied ? ` ${listed(found.tied.map((n) => formatPoint(n)))} ${found.tied.length === 1 ? "has" : "have"} the same.` : "";
-  const endAfter = (cut: string) => (s: string) => `${s}${tiedWith}${cut}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
+  const own = [...new Set(fieldsOf(ask.of))];
+  const less = found.without ? ` ${formatNumber(found.without.rows)} of the ${formatNumber(found.without.of)} ${rows} ${found.without.rows === 1 ? "has" : "have"} no ${own.length === 1 ? lower(figureLabel(own[0], sheet)) : "figure"}, and ${found.without.rows === 1 ? "is" : "are"} not in this.` : "";
+  const endAfter = (cut: string) => (s: string) => `${s}${tiedWith}${cut}${less}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
   const end = endAfter(cut);
   /** With a figure missing, the highest is only the highest of those there are. */
   const of = found.unknown.length ? "Of what is known, " : "";

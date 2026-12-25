@@ -46,6 +46,8 @@ export interface Found {
   readonly short?: readonly Short[];
   /** How many there were before the first few were taken. */
   readonly of: number;
+  /** Of an average: how many of the rows had no figure, and are not in it. */
+  readonly without?: { readonly rows: number; readonly of: number };
 }
 export interface Short {
   readonly name: string | number | boolean;
@@ -101,6 +103,8 @@ const comparable = (v: unknown): number | undefined => figure(v) ?? (whenOf(v) ?
 
 const holds = (n: number, h: Having) => (h.above === undefined || n > h.above) && (h.below === undefined || n < h.below) && (h.atLeast === undefined || n >= h.atLeast) && (h.atMost === undefined || n <= h.atMost);
 
+/** Figures that are of the rows that have one. */
+export const ONE_OF: ReadonlySet<How> = new Set(["avg", "median", "min", "max"]);
 export function put(how: How, numbers: readonly number[]): number | null {
   if (how === "count") return numbers.length;
   if (!numbers.length) return null;
@@ -204,9 +208,11 @@ export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; part
   if (op === "times" && a.unit && b.unit && !share(a) && !share(b)) return { stop: "no-sum", field: key, why: "units" };
   const scale = op === "times" ? (a.unit === "%" ? 0.01 : 1) * (b.unit === "%" ? 0.01 : 1) : 1;
   const unit = dates ? "s" : op === "minus" || op === "plus" ? said : op === "times" ? (share(a) ? b.unit : share(b) ? a.unit : (a.unit ?? b.unit)) : alike ? "ratio" : b.unit === undefined ? a.unit : undefined;
-  const seconds = (v: unknown) => (typeof v === "number" ? (v > 1e11 ? v / 1000 : v) : typeof v === "string" && /\d[T ]\d\d:/.test(v) ? Date.parse(v) / 1000 : undefined);
+  const clock = (v: unknown) => typeof v === "number" || (typeof v === "string" && /\d[T ]\d\d:/.test(v));
+  const seconds = (v: unknown) => (typeof v === "number" ? (v > 1e11 ? v / 1000 : v) : typeof v !== "string" ? undefined : clock(v) ? Date.parse(v) / 1000 : ((d) => (d?.grain === "day" ? Date.parse(d.from) / 1000 : undefined))(timeOf(v)));
   const rows = sheet.rows.map((r) => {
-    const [m, n] = dates ? [seconds(r[x]), seconds(r[y])] : [figure(r[x]), figure(r[y])];
+    // From a day to a day is a number of days. From a day to a moment is not known to the hour.
+    const [m, n] = dates ? (clock(r[x]) === clock(r[y]) ? [seconds(r[x]), seconds(r[y])] : [undefined, undefined]) : [figure(r[x]), figure(r[y])];
     const v = m === undefined || n === undefined || Number.isNaN(m) || Number.isNaN(n) ? null : op === "minus" ? m - n : op === "plus" ? m + n : op === "times" ? m * n * scale : n === 0 ? null : m / n;
     return { ...r, [key]: v === null ? null : clean(v) };
   });
@@ -345,6 +351,8 @@ export function run(asked: Ask, from: Sheet): Result {
         if (at.size > 1 || used.some((i) => isAbsent(sheet.rows[i]![time.key]))) return { stop: "no-sum", field: c.key, why: "over-time" };
       }
     }
+    // Those without a rating take nothing from the average rating, as long as it is said how many they are. A total is short of them.
+    if (blank.length && blank.length < used.length && ONE_OF.has(ask.how)) return { ...side(put(ask.how, used.flatMap((i) => figure(sheet.rows[i]![key!]) ?? [])), [], used), left: blank.length };
     return side(blank.length ? null : put(ask.how, used.map((i) => figure(sheet.rows[i]![key!])!)), blank, used);
   };
 
@@ -416,6 +424,8 @@ export interface Side {
   readonly n: number;
   /** Those with no figure, by name. */
   readonly blank: readonly string[];
+  /** How many had none, and were left out of an average. */
+  readonly left?: number;
   readonly rows: readonly number[];
 }
 /** Rows put together, here or by a database. All that follows is one piece of code for both. */
@@ -449,6 +459,8 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
   const unplaced = out ? { unplaced: out } : {};
   const changing = ask.want === "change" && ask.from && ask.to;
   const ends = [ask.from, ask.to].flatMap((e) => (e && "span" in e ? [{ name: e.said, span: e.span }] : []));
+  const sides = [whole, early].flatMap((s) => (s && !("stop" in s) ? [s] : []));
+  const without = sides.some((s) => s.left) ? { without: { rows: sides.reduce((n, s) => n + (s.left ?? 0), 0), of: sides.reduce((n, s) => n + s.n, 0) } } : {};
   const parted = (spans: Parameters<typeof short>[0]) => { const s = short(spans); return s.length ? { short: s } : {}; };
   const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : clean(b - a));
 
@@ -458,8 +470,8 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
     for (const name of [...whole.blank, ...(early?.blank ?? [])]) unknown.add(name);
     const known = !unsure.length;
     const used = [...new Set([...whole.rows, ...(early?.rows ?? [])])];
-    if (early) return { ok: true, value: known ? diff(early.value, whole.value) : null, before: known ? early.value : null, after: known ? whole.value : null, unknown: [...unknown], rows: used, of: 1, ...unplaced, ...parted(ends), ...(shared ? { unit: shared } : {}) };
-    return { ok: true, value: known ? whole.value : null, unknown: [...unknown], rows: used, of: 1, ...unplaced, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+    if (early) return { ok: true, value: known ? diff(early.value, whole.value) : null, before: known ? early.value : null, after: known ? whole.value : null, unknown: [...unknown], rows: used, of: 1, ...unplaced, ...without, ...parted(ends), ...(shared ? { unit: shared } : {}) };
+    return { ok: true, value: known ? whole.value : null, unknown: [...unknown], rows: used, of: 1, ...unplaced, ...without, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
   }
 
   let items: (Item & { readonly n: number })[] = [];
@@ -524,7 +536,7 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items: list, unknown: [...unknown], rows, of };
   const stretches = changing ? ends : ask.want === "trend" && timed ? spansIn(items) : [];
   const here = begun?.filter((s) => list.some((i) => i.name === s.name));
-  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(here?.length ? { short: here } : {}), ...(over ? { over: { name: over.name, value: over.value! } } : {}), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(here?.length ? { short: here } : {}), ...(over ? { over: { name: over.name, value: over.value! } } : {}), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...without, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
 /** A stretch of time under the name data would give it. */
