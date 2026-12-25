@@ -34,8 +34,8 @@
   --prg-control-radius: min(calc(var(--prg-radius) * 0.66), 12px);
   --prg-cell-radius: min(calc(var(--prg-radius) / 3), 6px);
   /* Depth: a hairline ring and a soft, low shadow. */
-  /* The near edge is crisp on purpose: a 1-2px blur beside the ring made Safari's engine take about ten times as long to redraw. */
-  --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent), 0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px -10px rgb(0 0 0 / 10%), 0 24px 48px -28px rgb(0 0 0 / 9%);
+  /* One blur and no more, in each scheme: Safari's engine redraws every blurred layer of every card between two things that change (ADR-024, test/shadows.test.ts). */
+  --prg-raise: 0 0 0 1px color-mix(in srgb, var(--prg-text) 6%, transparent), 0 1px 0 rgb(0 0 0 / 3%), 0 14px 32px -16px rgb(0 0 0 / 17%);
   --prg-cell: var(--prg-surface);
   /* Between connected cells. Opaque, so it looks the same on any page. */
   --prg-seam: color-mix(in srgb, var(--prg-text) 9%, var(--prg-surface));
