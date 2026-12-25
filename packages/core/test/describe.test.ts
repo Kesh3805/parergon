@@ -67,7 +67,7 @@ describe("describeData", () => {
   });
 
   it("a currency that cannot be used hides the one around it, and is still shown", () => {
-    expect(describeData({ currency: "USD", payment: { currency: "usd", amount: 2999 } })).toEqual([{ path: "/payment", kind: "record", label: "Payment" }]);
+    expect(describeData({ currency: "USD", payment: { currency: "usd", amount: 999 } })).toEqual([{ path: "/payment", kind: "record", label: "Payment" }]);
     expect(describeData({ currency: "USD", payment: { currency_code: "EUR", amount: 5.5 } })).toMatchObject([{ path: "/payment/amount", unit: "EUR" }]);
     const rows = [{ shop: "A", revenue: 5, currency: "usd" }, { shop: "B", revenue: 7, currency: "usd" }];
     expect(describeData({ currency: "USD", rows })[0]).not.toHaveProperty("unit");
@@ -129,7 +129,7 @@ describe("describeData", () => {
   });
 
   it("keeps the word cents until a currency can say it", () => {
-    expect(describeData({ amount_cents: 1999 })).toEqual([{ path: "/amount_cents", kind: "metric", label: "Amount cents" }]);
+    expect(describeData({ amount_cents: 1999 })).toEqual([{ path: "/amount_cents", kind: "metric", label: "Amount cents", unit: "plain" }]);
     expect(describeData({ currency: "USD", amount_cents: 1999 })[0]!.label).toBe("Amount");
   });
 

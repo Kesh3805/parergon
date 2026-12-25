@@ -8,7 +8,7 @@ nested_code: Kpi, KeyValue
   - /currency
 
 cents: Kpi
-  Amount cents: metric
+  Amount cents (plain): metric
 
 cents_rows: LineChart
   Amount cents by day: series of amount_cents
@@ -56,7 +56,7 @@ notmoney: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue
   Total: metric
   Total errors: metric
   Refund rate: metric
-  Cost micros: metric
+  Cost micros (plain): metric
   Hours spent: metric
   Revenue per user: metric
   Users total: metric
@@ -128,7 +128,7 @@ openweather: Kpi, Kpi, Kpi, Kpi, Table, KeyValue, KeyValue
   Weather: table
   Main: temp: metric
   Main: feels like: metric
-  Main: pressure: metric
+  Main: pressure (plain): metric
   Main: humidity: metric
 
 openmeteo: KeyValue, KeyValue, KeyValue
@@ -178,7 +178,7 @@ paginated_drf: BarChart, KeyValue
   Age by name: table of age
 
 credit_card: Kpi, Kpi, BarChart, Table
-  Limit: metric
+  Limit (plain): metric
   Balance (USD): metric
   Transactions (USD): table of amount
   - /currency
@@ -334,15 +334,15 @@ ab_test: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi
   Variant conv (%): metric
   Relative lift (%): metric
   P value: metric
-  Control users: metric
-  Variant users: metric
+  Control users (plain): metric
+  Variant users (plain): metric
 
 public/npm_downloads_range: LineChart, KeyValue
   Details: record
   Downloads by day: series of downloads
 
 public/github_traffic_views: Kpi, Kpi, LineChart, LineChart
-  Count: metric
+  Count (plain): metric
   Uniques: metric
   Uniques by date: series of uniques
   Count by date: series of count

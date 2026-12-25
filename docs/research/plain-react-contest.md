@@ -78,6 +78,35 @@ its automatic reader is used, and no second general renderer stands beside it. A
 There is no further round of fixing and testing after this one. A fact marked wrong by the scorer is looked at by hand,
 and each such decision is written down here.
 
+## The result of the last test: it failed
+
+Run on 25 December 2026 on the frozen build (`d366fa7`), once. 20 results, 172 facts.
+
+| Measure | To pass | Parergon | Ordinary React, A and B |
+| --- | --- | --- | --- |
+| Misleading facts | 0 | **1** | 1 and 0 |
+| Blank results | 0 | 0 | 0 and 0 |
+| Partial, and not saying so | 0 | 0 | 0 and 0 |
+| Facts found | at least 169 | 170 | 168 and 171 |
+| Runtime failures | 0 | 0 | 0 and 0 |
+| First load | 45 KB or less | 38.8 KB | not measured in this round |
+| Kept by a fresh agent | see above | **0 of 2** | |
+
+The misleading fact was a cost centre, 4410, written "4,410". No decision by hand was needed. With the two agents
+before them, **four of four agents who were free to leave did**, and wrote 430 to 755 lines of their own.
+
+What the last two gave as reasons:
+
+- Values that vanish: one deep inside an object, rows that hold two lists, a `null` that stands for a closed day.
+  The first of these was drawn as a heading with nothing under it, by the fix for blank results made that same day.
+- Charts nobody asked for: order numbers by year, and margin by barcode.
+- On a phone the table of repairs hides its status, date and price behind sideways scrolling.
+- Dates and numbers are written the American way only.
+- Warnings and errors look like any other fact.
+
+By the rule written above, the unsafe part is held back: no whole number gets a comma unless it has a unit. The faults
+in values that vanish, except the `null`, are mended too. **None of this has been tested on cases we had not seen, so it is not a pass.**
+
 ## What we may and may not say
 
 We may say that Parergon turns tool results into interfaces with no extra call to a model, and that every value is

@@ -97,7 +97,7 @@ function kpi(entry: ManifestEntry): Block {
 /** The fields to show, under their own names. An object inside a record is an entry of its own. */
 function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string, unknown>): Record<string, unknown>[] {
   return (entry.fields ?? [])
-    .filter((f) => entry.about?.[f.name] !== false && (entry.kind === "record" ? f.type !== "other" : f.type !== "null"))
+    .filter((f) => entry.about?.[f.name] !== false && (entry.kind === "record" ? f.type !== "other" || entry.about?.[f.name] !== undefined : f.type !== "null"))
     .slice(0, MAX_COLUMNS)
     .map((f) => {
       const said = entry.about?.[f.name] || undefined;

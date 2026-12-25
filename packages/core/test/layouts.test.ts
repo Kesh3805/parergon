@@ -171,7 +171,7 @@ describe("one form for each part", () => {
       const seen: string[] = [];
       expect(describeData({ currency: "USD", amount: 124050, high: 20.5, low: 3.5 }, {}, (p) => seen.push(`${p.reason} ${p.path}`))[0]).not.toHaveProperty("unit");
       expect(seen).toEqual(["cents-or-whole /amount"]);
-      expect(describeData({ currency: "USD", close: 1250 })[0]).not.toHaveProperty("unit");
+      expect(describeData({ currency: "USD", close: 1250 })[0]).toHaveProperty("unit", "plain");
       expect(describeData({ high: 20.5, low: 3.5, price: 9.5 })[0]).not.toHaveProperty("unit");
     });
 

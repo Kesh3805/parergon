@@ -35,7 +35,7 @@ export function readResult(result: unknown, { fixes = {}, columns, onProblem }: 
   const reasons: Reason[] = [];
   const problems: FixProblem[] = [];
   const descriptors = describeData(data, fixes, (p) => problems.push(p), (reason) => reasons.push(reason));
-  const whole = descriptors.length ? undefined : named(data);
+  const whole = descriptors.length ? undefined : named(data, fixes);
   // All of it is shown after all.
   for (const p of problems) if (!whole || p.reason !== "not-shown") onProblem?.(p);
   if (!whole && !descriptors.length && data !== undefined && !problems.length && !Object.keys(fixes).length) onProblem?.({ path: "", reason: "not-shown" });
@@ -72,7 +72,8 @@ export function readTools<M extends Message>(message: M, tools: ToolDescriptions
     const read = tidy(output.value);
     for (const issue of read.issues) onProblem?.(issue, part.toolName);
     opened.add(part.dataPath);
-    const now = named(read.data) ?? read.data;
+    const said = tools[part.toolName];
+    const now = named(read.data, said === "auto" ? {} : (said as Fixes)) ?? read.data;
     if (now !== output.value) data = put(data, at.tokens, now);
   }
   const read = data === message.data ? message : { ...message, data: data as JsonValue };

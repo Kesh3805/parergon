@@ -107,12 +107,26 @@ describe("readTools", () => {
 });
 
 describe("a result with nothing to describe", () => {
+  /** The names of what the layout shows. That something is drawn is not enough: it was once a heading over nothing. */
+  const lines = (result: unknown, fixes = {}) => {
+    const { data, descriptors } = readResult(result, { fixes });
+    return Object.values(compose({ messageId: "m", data, descriptors }).surface?.nodes ?? {}).flatMap((n) => ((n.props["fields"] ?? n.props["columns"] ?? []) as { key: string }[]).map((f) => f.key));
+  };
+  it("is a line with the value in it, and never a heading over nothing", () => {
+    for (const result of ["Done", null, [], ["a"], { rows: [{ id: "a", history: [{ x: 1 }, { x: 2 }], parts: [{ p: 1 }, { p: 2 }] }] }]) expect(lines(result)).toEqual(["result"]);
+    expect(lines({ a: { b: { c: { d: { e: { f: { g: "here" } } } } } } })).toEqual(["f"]);
+    expect(lines({ customer: "A", order: { ship: { to: { geo: { box: { n: 1 } } } } } })).toEqual(["customer", "n"]);
+  });
+  it("is not shown whole when a fix hides a part of it", () => {
+    expect(lines({ rows: [{ id: "a", history: [{ x: 1 }, { x: 2 }], parts: [{ p: 1 }, { p: 2 }] }] }, { "/rows/*/parts": false })).not.toContain("result");
+    expect(lines({ a: { b: { c: { d: { e: { f: 1, g: 2 } } } } } }, { "/a/b/c/d/e/f": false })).toEqual([]);
+  });
   const shown = (result: unknown) => {
     const seen: string[] = [];
     const { data, descriptors } = readResult(result, { onProblem: (p) => seen.push(p.reason) });
-    return [descriptors.length > 0 && drawn(data, descriptors) !== "[]", (data as { result?: unknown } | null)?.result, seen];
+    return [descriptors.length > 0 && drawn(data, descriptors) !== "[]", (data as { result?: unknown } | null)?.result, seen.filter((r) => r !== "a-list" && r !== "nested-rows")];
   };
-  it.each([["Done"], [true], [null], [[]], [{}], [["a", "b"]], [[1, "a", { x: 1 }, null, [2]]], [{ a: { b: { c: { d: { e: { f: { g: "v" } } } } } } }], [{ rows: [] }.rows]])("is shown as it is: %j", (result) => {
+  it.each([["Done"], [true], [null], [[]], [{}], [["a", "b"]], [[1, "a", { x: 1 }, null, [2]]], [{ rows: [{ id: "a", history: [{ x: 1 }, { x: 2 }], parts: [{ p: 1 }, { p: 2 }] }] }]])("is shown as it is: %j", (result) => {
     expect(shown(result)).toEqual([true, result, []]);
   });
   it("is shown for a tool in a message too", () => {

@@ -125,8 +125,8 @@ describe("records under ids, and moments in seconds", () => {
   it("writes a moment in seconds or milliseconds as a date, and a length of time as a number", () => {
     const notes = (o: object) => readResult({ ref: "x", ...o }).descriptors[0]!.fields;
     expect(notes({ renews_at: 1893456000 })).toEqual({ renews_at: { unit: "epoch" } });
-    expect(notes({ total_time: 1893456000 })).toBeUndefined();
-    expect(notes({ visits_per_day: 1893456000 })).toBeUndefined();
+    expect(notes({ total_time: 1893456000 })).toEqual({ total_time: { unit: "plain" } });
+    expect(notes({ visits_per_day: 1893456000 })).toEqual({ visits_per_day: { unit: "plain" } });
     expect(formatCell(1893456000, "epoch")).toBe("Jan 1, 2030, 00:00 UTC");
     expect(formatCell(1e300, "epoch")).toBe("—");
     expect(formatCell(1893456000000, "epoch")).toBe("Jan 1, 2030, 00:00 UTC");
@@ -164,14 +164,14 @@ describe("rows inside rows", () => {
 });
 
 describe("numbers that are not amounts", () => {
-  it("get a comma only where something says how much or how many", () => {
-    const fields = readResult({ of: "x", port: 5060, extension: 40213, visitors: 40213, seats_sold: 1200, offset_from_sea: -4100, odd: 12345.5 }).descriptors[0]!.fields;
-    expect(fields).toEqual({ port: { unit: "plain" }, extension: { unit: "plain" } });
+  it("get no comma, whatever their name is, and keep one where they have a unit or a part", () => {
+    const fields = readResult({ of: "x", port: 5060, cost_centre: 4410, visitors: 40213, load_kg: 1200, odd: 12345.5, few: 12 }).descriptors[0]!.fields;
+    expect(fields).toEqual({ port: { unit: "plain" }, cost_centre: { unit: "plain" }, visitors: { unit: "plain" }, load_kg: { label: "Load", unit: "kg" } });
     expect(formatField("x", [2026, 5060, -4100])).toBe("2026, 5060, \u22124100".replace("4100", "4,100"));
   });
   const notes = (o: object) => readResult({ of: "x", ...o }).descriptors[0]!.fields;
   it("never get a comma", () => {
-    expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" } });
+    expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" }, floor_area: { unit: "plain" } });
   });
   it("leave prices alone", () => {
     const { descriptors } = readResult({ hire: [{ boat: "Tern", price: 1800, price_confirmed: 1950.5, currency: "EUR" }, { boat: "Skua", price: 1600.25, price_confirmed: 1700, currency: "EUR" }] });
