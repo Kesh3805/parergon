@@ -25,6 +25,14 @@ export const RECIPES: readonly Recipe[] = [
     steps: ["Pass the model's text and the tool's result to `Answer`.", "The result has to be plain JSON. Turn dates into text first.", "Print `readResult(result).descriptors` once and read it. If a label or a unit is wrong, correct the list and pass that instead."],
   },
   {
+    id: "your-chat",
+    version: "1.0.0",
+    title: "Draw tool results in a chat you already have",
+    use: "Your app has its own messages, or uses assistant-ui or another chat library, and shows a tool's result as raw JSON or not at all. Your words, order and streaming stay as they are.",
+    files: ["ToolResult.tsx"],
+    steps: ["Put `ParergonProvider` around the chat once. Pass it a `brand`, and `theme` if your app has only a light or only a dark look.", "Where a message shows a tool's result, render `ToolResult` with it. Leave text to your own code.", "Do it only for tools whose results this reader may see."],
+  },
+  {
     id: "ai-sdk",
     version: "1.1.2",
     title: "Tool results in a chat on the AI SDK",

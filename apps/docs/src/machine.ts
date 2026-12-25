@@ -186,7 +186,9 @@ const llms = () => `# Parergon
 
 ${INSTALL}
 
-- To draw a tool result with no model writing any layout, use \`describeData(result)\` from \`@parergon/react/describe\`, and pass what it returns to \`<ParergonMessage data={result} descriptors={...} />\`. When values are nested inside each row, open them first with \`tidy(result)\` from the same entry.
+- To draw a tool result, an API's answer or any plain JSON, use \`readResult(result)\` from \`@parergon/react/describe\`. Pass the \`data\` and \`descriptors\` it returns to \`<ParergonMessage message="" data={data} descriptors={descriptors} />\`, inside a \`ParergonProvider\`, and import \`@parergon/react/styles.css\` once. No descriptor has to be written, and no model is called.
+- In a chat that exists already, keep its messages and draw only the tool results: [the recipe \`your-chat\`](${urlOf("ai-sdk-tool-results")}index.md).
+- In Next.js, call \`readResult\` in the server file and draw in a file that starts with \`"use client"\`: [an example](${urlOf("your-design-system")}index.md).
 - To answer questions about rows without sending them to the model, use \`createDesk\` from \`@parergon/react/ask/server\` with your tools, and draw its answer with \`AskAnswer\` from \`@parergon/react/ask\`. The page "Questions about data" has the code.
 - When a model plans the interface, it sends JSON that names components from a catalog. In charts, tables and KPIs, a figure is a pointer into your data, such as \`{ "path": "/revenue" }\`. A plan with a typed figure there is refused.
 - Parergon does not call a model, and it does not check the figures a model writes in plain sentences.

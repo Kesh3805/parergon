@@ -12,7 +12,7 @@ Start from one of the four in `brands`, from `@parergon/react/brand`, or write y
 | `radius` | The corner of a card. Smaller corners follow from it |
 | `light`, `dark` | `text`, `muted`, `surface`, `border`, `accent` and the others |
 | `accentFill` | Filled controls, when the accent is too bright for them |
-| `series` | Up to six chart colours, in order |
+| `series` | Up to six chart colours, in order. The accent does not colour charts, so set your own colour here as well |
 
 ## Check it
 

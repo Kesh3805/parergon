@@ -2,6 +2,24 @@ In the AI SDK, a finished tool call is a part of the message with `state: "outpu
 
 Parergon is for the other case: tools whose results you would rather not design one by one.
 
+## In a chat you already have
+
+If your app draws the message's parts itself, leave it that way. Add one component, and use it where a tool's result goes:
+
+::code recipes/your-chat/ToolResult.tsx
+
+```tsx
+{message.parts.map((part, i) => {
+  if (part.type === "text") return <p key={i}>{part.text}</p>;
+  if (part.type === "tool-getRevenue" && part.state === "output-available") return <ToolResult key={i} result={part.output} />;
+  return null;
+})}
+```
+
+Your words, their order and their streaming do not change. The same component works in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/assistant-ui) and in any other chat.
+
+The rest of this page is for a chat in which Parergon draws the whole message, text included.
+
 ## The server
 
 Nothing here is ours. It is a route on the AI SDK with one tool.

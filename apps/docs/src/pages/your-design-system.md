@@ -61,7 +61,24 @@ export default async function Page() {
 }
 ```
 
-If your component library has its own setup for the App Router, do that too. Material UI, for one, reports a hydration error without [its provider](https://mui.com/material-ui/integrations/nextjs/), with or without Parergon.
+`answer.tsx`, when Parergon draws with its own components:
+
+```tsx
+"use client";
+
+import { ParergonMessage, ParergonProvider, type ParergonMessageProps } from "@parergon/react";
+import "@parergon/react/styles.css";
+
+export function Answer({ data, descriptors }: Pick<ParergonMessageProps, "data" | "descriptors">) {
+  return (
+    <ParergonProvider>
+      <ParergonMessage message="" data={data} descriptors={descriptors} />
+    </ParergonProvider>
+  );
+}
+```
+
+The figures are in the HTML the server sends. If your component library has its own setup for the App Router, do that too. Material UI, for one, reports a hydration error without [its provider](https://mui.com/material-ui/integrations/nextjs/), with or without Parergon.
 
 When one page shows one conversation after another, give each message its own `id`. What a reader has chosen is kept under it.
 

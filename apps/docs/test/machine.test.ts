@@ -49,6 +49,8 @@ describe("the files", () => {
   it("llms.txt links to every page of the docs, and says it is not on npm", () => {
     for (const page of PAGES) expect(files["llms.txt"]).toContain(`(${urlOf(page.path)}index.md)`);
     expect(files["llms.txt"]).toContain("not on npm");
+    // The shortest way that works comes before any other.
+    expect(files["llms.txt"]).toMatch(/readResult\(result\)[^]*When a model plans/);
   });
 
   it("robots.txt keeps nobody out and names the site map", () => {
