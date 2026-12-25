@@ -32,6 +32,8 @@ An object from a model can be well formed and answer something else. So it goes 
 - it keeps what the question leaves out, or the other way round;
 - it calls a plain field "net sales", or adds up a rate, a balance over months or two currencies.
 
+Some things only look wrong. The question says "pending" and the object counts every row, or it asks what got cheaper and the object keeps what went up. The model is asked about those once, and believed when it sends the same again.
+
 These catch mistakes. They do not prove that a question was read as it was meant, so what narrows an answer is shown above it, where your reader can see it and take it away.
 
 ## What it says when it does not know

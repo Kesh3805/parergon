@@ -157,6 +157,14 @@ provideParergon({ catalog: { ...defaultCatalog, ...packs.shop.catalog } });
 
 Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [business cards](/business-cards) and [agent cards](/agent-cards) React has, drawn from the same source by a small renderer that comes with them (Preact, 12 KB with what it needs). There is no React in them. An app that imports none of these entries ships none of it. Compressed, `extras` adds 67 KB, `agents` 48 KB, `packs` 92 KB with the extras in it, and all three 103 KB. Load them with a route if your first page does not need them.
 
+## Answers to questions about your data
+
+```html
+<parergon-ask-answer [answer]="answer" [data]="rows" (changed)="keep($event)" />
+```
+
+It comes from `@parergon/angular/ask`, with `ask.css`. A model says what a question means, and the figures are worked out from your rows. [How that works](/ask), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
+
 ## Tell a model what it may use
 
 ```ts

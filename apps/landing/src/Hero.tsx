@@ -336,7 +336,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
       {bar}
       <h1>Turn AI responses into interfaces.</h1>
       <div className="pitch">
-        <p className="lead">Your model writes the words. Your app has the data. Parergon is an open-source React SDK that draws the charts, tables and cards, with every figure in them taken from your data.</p>
+        <p className="lead">Your model writes the words. Your app has the data. Parergon is an open-source SDK for React and Angular that draws the charts, tables and cards, with every figure in them taken from your data.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Get started

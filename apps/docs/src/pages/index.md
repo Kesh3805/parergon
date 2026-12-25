@@ -1,4 +1,4 @@
-Parergon is a React SDK that draws AI answers as charts, tables, cards and forms while they stream. You bring the model, the data and the design. Here is one answer arriving.
+Parergon is an SDK for React and Angular that draws AI answers as charts, tables, cards and forms while they stream. You bring the model, the data and the design. Here is one answer arriving.
 
 ::live streaming
 
