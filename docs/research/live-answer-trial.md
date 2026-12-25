@@ -91,15 +91,16 @@ nothing of Parergon. Every build without it used React alone.
 **So the idea of a separate SDK for answers that stay alive is set aside,** as the rule says. What was tested was not
 that the runtime works badly. It was never used. The builders told to build on it looked and found that:
 
-- its table has no checkboxes for several rows, no rows that open, and no filter, together with a sort;
+- its table has no checkboxes for several rows, no rows that open, and no filter, all at once;
 - its figures cannot show how they were worked out, or a dash of one's own where there is no number;
 - its charts cannot say "No known cost", and the bars of a ranking are not boxes in proportion;
 - the words for a missing value are fixed;
 - it wants its own protocol, so an app with events of its own writes the ordering, repeats and resuming itself;
 - its docs say that it is not on npm.
 
-All six spent most of their effort on the same two things, neither of which Parergon offers them: keeping the page and
-the focus still while rows move, and applying late, repeated and disordered events once and in order.
+Most of the six named the same two things as the most effort: keeping the page and the focus still while rows move, and
+applying late, repeated and disordered events once and in order. None of the three found either in Parergon in a form
+that fitted the app.
 
 Notes. The counter also counted check scripts that two builders without Parergon had left in a `.checks` folder; they are
 not production code and are left out, which counts against Parergon. The second builder with Parergon once listed the
