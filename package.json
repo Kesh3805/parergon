@@ -19,7 +19,8 @@
     "angular:look": "pnpm --filter @parergon/example-angular exec vite build --config look/vite.config.ts && node examples/angular/look/compare.mjs",
     "consumer:angular": "node scripts/consumer-angular.mjs",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
-    "e2e": "pnpm --filter @parergon/landing --filter @parergon/studio --filter @parergon/showcase --filter @parergon/docs --filter parergon-example-your-design --filter parergon-example-layouts --workspace-concurrency=1 run e2e",
+    "e2e": "pnpm e2e:sites && pnpm --filter @parergon/studio run e2e",
+    "e2e:sites": "pnpm --filter @parergon/landing --filter @parergon/showcase --filter @parergon/docs --filter parergon-example-your-design --filter parergon-example-layouts --workspace-concurrency=1 run e2e",
     "metrics": "pnpm --filter @parergon/metrics run metrics",
     "site": "pnpm --filter @parergon/react... --filter @parergon/trials run build && node scripts/site.mjs"
   }

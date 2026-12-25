@@ -63,9 +63,17 @@ jobs:
       - run: pnpm angular:look
 
   e2e:
-    name: End-to-end (Playwright, landing page, Studio, showcase and docs)
+    name: End-to-end (Playwright, ${{ matrix.part.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Studio scans every component in light and dark, which is most of the time these take.
+        part:
+          - { id: studio-1, name: "Studio, first half", run: "pnpm --filter @parergon/studio exec playwright test --shard=1/2" }
+          - { id: studio-2, name: "Studio, second half", run: "pnpm --filter @parergon/studio exec playwright test --shard=2/2" }
+          - { id: sites, name: "the other sites and examples", run: "pnpm e2e:sites" }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -87,13 +95,13 @@ jobs:
         run: pnpm --filter @parergon/studio exec playwright install --with-deps chromium
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm --filter @parergon/studio exec playwright install-deps chromium
-      - run: pnpm e2e
+      - run: ${{ matrix.part.run }}
         env:
           CI: "true"
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part.id }}
           path: |
             apps/*/playwright-report
             apps/*/test-results
