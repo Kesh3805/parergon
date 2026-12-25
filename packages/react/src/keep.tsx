@@ -2,6 +2,12 @@
 /** Holds what a reader is using in place while the page round it changes. */
 import { Component, type ReactNode } from "react";
 
+/** Only when nothing else has it: a field that takes focus as it appears keeps it. */
+const giveBack = (had: Element | null): void => {
+  const now = document.activeElement;
+  if (had instanceof HTMLElement && had !== document.body && had.isConnected && (!now || now === document.body)) had.focus({ preventScroll: true });
+};
+
 /**
  * React moves the elements of rows that change places, and a browser takes focus from an element that is moved. This
  * gives it back. A class, because only a class sees the page just before React changes it.
@@ -11,7 +17,7 @@ export class KeepFocus extends Component<{ readonly children: ReactNode }> {
     return document.activeElement;
   }
   override componentDidUpdate(_props: unknown, _state: unknown, had: Element | null): void {
-    if (had instanceof HTMLElement && had !== document.activeElement && had !== document.body && had.isConnected) had.focus({ preventScroll: true });
+    giveBack(had);
   }
   override render(): ReactNode {
     return this.props.children;
@@ -67,7 +73,7 @@ export class KeepPlace extends Component<KeepPlaceProps> {
     return { focus, atEnd, seen };
   }
   override componentDidUpdate(before: KeepPlaceProps, _state: unknown, { focus, atEnd, seen }: Place): void {
-    if (focus instanceof HTMLElement && focus !== document.activeElement && focus !== document.body && focus.isConnected) focus.focus({ preventScroll: true });
+    giveBack(focus);
     const page = document.documentElement;
     if (atEnd && !Object.is(before.follow, this.props.follow)) {
       document.body.style.removeProperty("min-height");
