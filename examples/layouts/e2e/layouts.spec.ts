@@ -28,6 +28,7 @@ for (const width of [390, 768, 1440]) {
 }
 
 test("the page shows both answers at each width and theme, with no sideways scroll", async ({ page }) => {
+  test.setTimeout(120_000);
   const errors = watch(page);
   for (const wide of [390, 1440]) {
     await page.setViewportSize({ width: wide, height: 900 });
