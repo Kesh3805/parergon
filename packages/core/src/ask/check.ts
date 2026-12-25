@@ -5,7 +5,7 @@
  * the question, that it is this question's: a name of the data that was said must be in it, a figure in it must have
  * been said, and a thing left out must have been asked to be. An ask can be sound and still answer something else.
  */
-import { humanize } from "../catalog/format.js";
+import { formatNumber, humanize } from "../catalog/format.js";
 import { besideOf, otherOf } from "./beside.js";
 import { stems } from "./words.js";
 import { editAsk, isEdit } from "./edit.js";
@@ -14,6 +14,7 @@ import type { Ask, Beside, Calc, Condition, End, Figure, Having, How, Stop, Want
 import { gistOf, isNot, mentions, whensIn, type MentionOptions } from "./read.js";
 import { partsOf, unlike, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
+import { rowsIn } from "./say.js";
 import type { Step } from "./steps.js";
 import { termsIn, withTerms } from "./terms.js";
 
@@ -50,7 +51,7 @@ export type AskProblem =
   | { readonly code: "now"; readonly said: string }
   /** The question has a word with more than one meaning, and only the person can say which. */
   | { readonly code: "choose"; readonly said: string; readonly readings: readonly string[] };
-export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[]; /** The same for the person, for when it is answered all the same. */ readonly notes: readonly string[] } | { readonly ok: false; readonly problems: readonly AskProblem[]; /** For a word with more than one meaning: an ask for each. */ readonly next?: readonly Step[] };
+export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[]; /** The same for the person, for when it is answered all the same. */ readonly notes: readonly string[]; /** A doubt that makes it the answer to another question. When the model stands by it, the person says whether that will do. */ readonly unused?: readonly [Stop, readonly Step[]] } | { readonly ok: false; readonly problems: readonly AskProblem[]; /** For a word with more than one meaning: an ask for each. */ readonly next?: readonly Step[] };
 
 const WANTS: readonly Want[] = ["value", "rank", "change", "share", "trend", "rows"];
 const HOWS: readonly How[] = ["sum", "avg", "median", "min", "max", "count", "distinct"];
@@ -132,13 +133,20 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
     return one.ok ? checkAsk(one.ask, sheets, question, options) : one;
   }
   const all = [...doubts, ...doubtsOf(read.ask, read.sheet, bare, options)];
-  return { ...read, doubts: all.map((d) => d.ask), notes: all.flatMap((d) => d.note ?? []) };
+  const unused = all.find((d) => d.unused)?.unused;
+  // A count of everything goes by its own name, and not by that of what was asked for.
+  const { called: _, ...every } = read.ask;
+  const count = formatNumber(read.sheet.held ?? read.sheet.rows.length);
+  const step = { text: every.terms?.length ? "Count them without it" : `Count all ${count} ${rowsIn(every, read.sheet)}`, ask: every };
+  return { ...read, doubts: all.map((d) => d.ask), notes: all.flatMap((d) => d.note ?? []), ...(unused ? { unused: [{ stop: "unused" as const, said: unused }, [step]] as const } : {}) };
 }
 
 /** What a doubt says to the model, and to the person when the model has said that it meant it. */
 interface Doubt {
   readonly ask: string;
   readonly note?: string;
+  /** What nothing in the ask stands for, when it would have said which rows count. */
+  readonly unused?: readonly string[];
 }
 /** Words the app has defined: each one in the question is used, and none with two meanings is settled by a model. */
 function defined(ask: Ask, sheet: Sheet, question: string, options: CheckOptions, problems: AskProblem[]): { readonly bare: string; readonly choose?: { readonly said: string; readonly readings: readonly string[] }; readonly picked?: { readonly reading: string; readonly readings: readonly string[] }; readonly doubts: readonly Doubt[] } {
@@ -402,7 +410,7 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
   const fieldsOf = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : partsOf(f).slice(1).flatMap((x) => fieldsOf(x as Figure)));
   const used = (a: Ask): string[] => [...fieldsOf(a.of), ...(a.by ? [a.by] : []), ...(a.where ?? []).flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])]), ...[a.from, a.to].flatMap((e) => (e && "key" in e ? [e.key] : [])), ...(a.among ? used(a.among) : [])];
   const fields = used(ask);
-  if (ask.how === "count" && ask.want === "value" && !conditions.length && !ask.having?.length && rest.length) doubts.push({ ask: `This counts every row, and the question also says ${rest.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, note: `All of them are counted: ${rest.map((w) => `\u201c${w}\u201d`).join(" and ")} in the question changed nothing.` });
+  if (ask.how === "count" && ask.want === "value" && !conditions.length && !ask.having?.length && rest.length) doubts.push({ ask: `This counts every row, and the question also says ${rest.map((w) => JSON.stringify(w)).join(", ")}. If that says which rows to count, put it in "where". If it does not, send exactly the same again.`, unused: rest });
   const words = new Set(fields.flatMap((f) => sheet.columns.find((c) => c.key === f)?.stems ?? []));
   const missed = figures.find((f) => !fields.includes(f.field) && !(sheet.columns.find((c) => c.key === f.field)?.stems ?? []).every((w) => words.has(w)));
   if (missed && ask.want !== "rows") doubts.push({ ask: `The question says "${missed.said}", which is the field "${missed.field}", and nothing here uses it. ${again}`, note: `\u201c${missed.said}\u201d in the question changed nothing.` });
@@ -476,6 +484,7 @@ export function sayStop(s: Stop): string {
     case "ambiguous": return `\u201c${s.about}\u201d can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
     case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
     case "too-many": return `There are more than ${s.most.toLocaleString("en-US")} of these (${s.field}), which is too many to compare. Narrow it down first.`;
+    case "unused": return `I could not tell what ${s.said.map((w) => `\u201c${w}\u201d`).join(" and ")} means in this data, so there is no count of those.`;
     case "not-asked": return `This data is added up where it is kept, and ${s.what} cannot be worked out there.`;
     case "no-sum": {
       const name = /^\w+$/.test(s.field) ? humanize(s.field) : s.field;

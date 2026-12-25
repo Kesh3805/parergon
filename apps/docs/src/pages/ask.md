@@ -80,6 +80,7 @@ These catch mistakes. They do not prove that a question was read as it was meant
 - **The rows were never looked up.** An answer from a lookup for India says so, and the model is told to look again when a question needs the others.
 - **A figure stands on several rows.** An order's total on each of its lines is counted once, and cannot be split by line.
 - **The question can be read in two ways.** It gives the readings and picks none.
+- **A word that says which rows to count means nothing here.** "How many overdue orders?" over rows with nothing about overdue is not answered with all of them. One button counts them all, under their own name.
 - **A row has no figure.** The row is named, and the total is said to be unknown. It is never taken as 0.
 - **A month is not over.** It is said on its own, and not compared as if it were whole. Pass `today` for this.
 

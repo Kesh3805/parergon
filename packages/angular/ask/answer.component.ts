@@ -20,7 +20,7 @@ import { keyOf, openAnswer, type Ask, type DeskAnswer, type LoadAnswer, type Ope
       }
       <parergon-message [message]="message()" mode="planned" />
       @if (now.back || now.turn.next?.length) {
-        <div class="prg-ask-next" role="group" [attr.aria-label]="now.turn.ok ? 'Go on' : 'Which is meant'">
+        <div class="prg-ask-next" role="group" [attr.aria-label]="which()">
           @if (now.back; as back) {
             <button type="button" class="prg-ask-back" (click)="show(back)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" /></svg>Back</button>
           }
@@ -65,6 +65,8 @@ export class ParergonAskAnswer {
     const [answer, now] = [this.answer(), this.at()];
     return now && { ...now.turn.message, id: "message" in answer ? answer.message.id : "answer" };
   });
+  /** Meanings to choose from, or ways to go on. */
+  protected readonly which = computed(() => (this.at()?.turn.ok === false && this.at()?.turn.next?.some((s) => s.reading) ? "Which is meant" : "Go on"));
   protected readonly words = computed(() => {
     const first = this.at()?.turn.message.parts[0];
     return first?.type === "text" ? first.text : "";

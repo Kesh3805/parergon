@@ -141,8 +141,29 @@ describe("a doubt that is left", () => {
     const same = { want: "value", figure: "net sales" };
     const t = await talk(same, same).ask("Net sales and gross sales?");
     expect(words(t)).toMatch(/This does not say anything about \u201cgross sales\u201d\.$/);
+  });
+
+  it("a count of everything is not given for a count of some", async () => {
+    const all = { want: "value", how: "count", called: "overdue orders" };
+    const it = talk(all, all);
+    const t = await it.ask("How many overdue ones are there?");
+    expect([t.ok, words(t)]).toEqual([false, "I could not tell what \u201coverdue\u201d means in this data, so there is no count of those."]);
+    expect(t.next!.map((s) => s.text)).toEqual([`Count all ${ORDERS.orders.length} orders`]);
+    // Then it goes by its own name.
+    expect(words(it.follow(t.next![0]!.text, t.next![0]!.ask))).toBe(`${ORDERS.orders.length} orders.`);
+  });
+
+  it("the same in a chat", async () => {
     const all = { want: "value", how: "count" };
-    expect(words(await talk(all, all).ask("How many overdue ones are there?"))).toContain("\u201coverdue\u201d in the question changed nothing.");
+    const desk = createDesk({ questions: ["How many overdue orders are there?"], today });
+    desk.shows("orders")({ toolCallId: "c1", input: {}, output: ORDERS });
+    const said = { ...all, over: "/orders/orders" };
+    const first = desk.tool.execute(said) as DeskAnswer;
+    expect("problems" in first && first.problems.join()).toContain("overdue");
+    const second = desk.tool.execute(said) as DeskAnswer;
+    expect(second.ok === false && "next" in second && second.next?.map((s) => s.text)).toEqual([`Count all ${ORDERS.orders.length} orders`]);
+    const open = openAnswer(second, ORDERS)!;
+    expect(((await open.go(open.turn.next![0]!)).turn.message.parts[0] as { text: string }).text).toBe(`${ORDERS.orders.length} orders.`);
   });
 
   it("is not told when there was none", async () => {
@@ -252,6 +273,13 @@ describe("a choice in a chat", () => {
     const query = (sql: string, params: readonly unknown[]) => db.prepare(sql).all(...(params as string[])) as Record<string, unknown>[];
     await expect(openTable({ table: { name: "orders", columns, terms }, dialect: "sqlite", only: "all", today, query })).rejects.toThrow('"margin" is made of "cost_cents"');
     const source = await openTable({ table: { name: "orders", columns, terms: own }, dialect: "sqlite", only: "all", today, query });
+    const counting = createDesk({ questions: ["How many overdue orders are there?"], tables: [source], today });
+    const all = { over: "/orders", want: "value", how: "count" };
+    await counting.tool.execute(all);
+    const held = await counting.tool.execute(all);
+    expect(held.ok === false && "next" in held && held.next?.[0]?.text).toBe(`Count all ${ORDERS.orders.length} orders`);
+    const opened = openAnswer(held, undefined, {}, (q, ask) => source.answer(q, ask))!;
+    expect(((await opened.go(opened.turn.next![0]!)).turn.message.parts[0] as { text: string }).text).toBe(`${ORDERS.orders.length} orders.`);
     const desk = createDesk({ questions: ["Sales by market?"], tables: [source], today });
     expect(desk.about).toContain('"net sales"');
     const a = await desk.tool.execute({ over: "/orders", want: "rank", figure: "net sales", by: "market" });

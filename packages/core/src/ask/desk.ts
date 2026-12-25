@@ -7,7 +7,7 @@
  * Make one desk for each request. It fills itself as the conversation is turned into messages for the model.
  */
 import { checkAsk, sayProblem, type AskProblem } from "./check.js";
-import type { Ask } from "./ask.js";
+import type { Ask, Stop } from "./ask.js";
 import { isEdit } from "./edit.js";
 import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
@@ -128,21 +128,21 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     const inside = (p: unknown) => (typeof p === "string" && (p === `/${at.name}` || p.startsWith(`/${at.name}/`)) ? p.slice(at.name.length + 1) : p);
     const ask = { ...wanted, ...(path || !isEdit(said) ? { over: inside(path) } : {}), ...(wanted?.among ? { among: { ...wanted.among, over: inside(wanted.among.over) } } : {}) };
     const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1), picked, ...(last && last.source === at.id ? { last: last.ask } : {}) });
-    const choice = checked.ok ? undefined : choiceOf(checked);
-    if (choice) {
-      const held = (more: string): DeskAnswer => {
+    /** Left to the person, each way a press away. */
+    const leave = (choice: readonly [Stop, readonly Step[]], more: string): DeskAnswer => {
       const turn = heldTurn("answer-1", question, ...choice, more);
       const next = choice[1].map((s) => (at.source ? { ...s, ask: { ...s.ask, over: `/${at.name}` } } : s));
       return { ok: false, question, message: turn.message, text: textOf(turn.message), source: at.id, next, ...(at.source ? { held: true as const } : {}), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) };
-      };
-      return at.source ? at.source.weigh(choice[1]).then(held) : held(weigh(choice[1], at.sheets));
-    }
+    };
+    const choice = checked.ok ? undefined : choiceOf(checked);
+    if (choice) return at.source ? at.source.weigh(choice[1]).then((more) => leave(choice, more)) : leave(choice, weigh(choice[1], at.sheets));
     if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
     const meant = JSON.stringify(checked.ask);
     if (checked.doubts.length && !doubted.has(meant) && doubted.size < MOST_DOUBTS) {
       doubted.add(meant);
       return { ok: false, question, problems: checked.doubts };
     }
+    if (checked.unused) return leave(checked.unused, "");
     if (at.source) return at.source.answer(question, { ...checked.ask, over: `/${at.name}` }, checked.notes);
     const turn = followAsk("answer-1", question, checked.ask, at.sheets, checked.notes);
     return turn.ok ? { ok: true, question, ask: turn.ask, source: at.id, message: turn.message, text: textOf(turn.message), ...(checked.notes.length ? { notes: checked.notes } : {}), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) } : { ok: false, question, message: turn.message, text: textOf(turn.message) };

@@ -613,7 +613,8 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 - **Whether it matters is said before the choice.** Each meaning is worked out, and one sentence says if another thing comes first. With a figure missing nothing is said, as nobody can know.
 - **Both can be shown.** `beside` holds the other word's meaning. The model writes its name alone. It has a chip like any part, so it is taken away like one.
 - **The answer says what was used**, from the ask and not from the app's description of it. If the two differ, the reader sees what was worked out.
-- **A doubt that is left is told.** Where the answer itself does not show it, a sentence says what in the question changed nothing.
+- **A count that left out what was asked is held back.** All 240 orders are no answer to "how many overdue orders", with a remark or without. The reader may ask for the 240. In the two test sets this would have held none of the 26 single counts.
+- **Any other doubt that is left is told.** Where the answer itself does not show it, a sentence says what in the question changed nothing.
 
 **What it does not do.** The word is found as it is written, with its plurals and other names. "Customers who bought lately" may or may not be taken for "active customers". And a definition that is wrong is used faithfully.
 

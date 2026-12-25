@@ -110,5 +110,7 @@ export type Stop =
   | { readonly stop: "too-many"; readonly field: string; readonly most: number }
   /** The database is not asked for this. */
   | { readonly stop: "not-asked"; readonly what: string }
+  /** Words of the question that would say which rows to count, and that nothing in the ask stands for. */
+  | { readonly stop: "unused"; readonly said: readonly string[] }
   /** The sum would make no sense. */
   | { readonly stop: "no-sum"; readonly field: string; readonly why: "rate" | "over-time" | "currencies" | "units" | "parts" | "repeated"; readonly per?: string };
