@@ -43,7 +43,8 @@ describe("createAnswer", () => {
     const { container } = render(<Answer data={data} descriptors={describeData(data)} />);
     const figures: unknown[] = [];
     JSON.stringify(data, (_key, v) => (typeof v === "number" && figures.push(v), v));
-    for (const n of figures) expect(container.textContent).toContain(formatCell(n));
+    // With a comma or without: only one with a unit has it.
+    for (const n of figures) expect([formatCell(n), String(n)].some((said) => container.textContent!.includes(said)), String(n)).toBe(true);
     expect(container.querySelectorAll("table").length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/undefined|NaN|\[object/);
   });
