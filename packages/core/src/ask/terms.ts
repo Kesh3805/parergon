@@ -66,6 +66,17 @@ export function isElsewhen(ask: Ask, t: Known): boolean {
   return (t.figure && ask.by !== undefined && t.now.includes(ask.by)) || (ask.where ?? []).some((c) => !c.term && typeof c.field === "string" && t.now.includes(c.field));
 }
 
+const overOf = (ask: Ask): readonly [Figure, Figure] | undefined => (ask.figure === undefined && typeof ask.of === "object" && "over" in ask.of ? ask.of.over : undefined);
+const alike = (a: Figure, b: Figure | undefined) => JSON.stringify(a) === JSON.stringify(b);
+/** "Refunds as a share of gross sales": the word is one side of what is worked out, and has no place of its own. */
+export const isSide = (ask: Ask, t: Known): boolean => t.figure && t.how === "sum" && !t.where.length && !!overOf(ask)?.some((s) => alike(s, t.of));
+/** The same with another word on that side. */
+export function asSide(ask: Ask, readings: readonly Known[], t: Known): readonly [Figure, Figure] | undefined {
+  const sides = overOf(ask);
+  const at = sides ? sides.findIndex((s) => readings.some((r) => isSide(ask, r) && alike(s, r.of))) : -1;
+  return at < 0 || t.of === undefined || t.how !== "sum" || t.where.length ? undefined : at ? [sides![0], t.of] : [t.of, sides![1]];
+}
+
 /** The words of a question that are defined, the longest first, and the question without them. */
 export function termsIn(question: string, terms: readonly Known[], not: (word: string) => boolean, /** Names the ask keeps rows by. "Sales" can be a team. */ held: readonly string[] = []): { readonly said: readonly { readonly term: Known; readonly not: boolean }[]; readonly bare: string } {
   const words = [...question.matchAll(/[\p{L}\p{N}%'\u2019]+/gu)].map((m) => ({ at: m.index, end: m.index + m[0].length, stem: stem(m[0]), used: false }));

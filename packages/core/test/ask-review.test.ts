@@ -176,3 +176,96 @@ describe("a talk with a real model", () => {
     expect([doubts("And total paid?", top), doubts("Which market has the highest total paid?", top), doubts("Top market by total paid?", top)]).toEqual([1, 0, 0]);
   });
 });
+
+describe("everyday questions to a real model", () => {
+  const SHOP = { orders: [["2025-02-04", 100, 0, "Web", "Tents"], ["2025-02-27", 100, 10, "App", "Shoes"], ["2025-08-09", 120, 0, "Web", "Shoes"], ["2025-08-30", 100, 50, "App", "Tents"], ["2026-08-03", 200, 0, "App", "Tents"], ["2026-08-29", 200, 20, "Web", "Shoes"], ["2026-12-01", 30, 0, "Web", "Tents"]].map(([placed_at, amount, refund, channel, category], i) => ({ order: `A-${i}`, placed_at, amount, refund, channel, category })) };
+  const of = (ask: object, options: object = { today }) => createTalk(SHOP, options).follow("", { over: "/orders", how: "sum", of: "amount", ...ask } as Ask);
+  const doubts = (q: string, ask: object, options: object = {}) => { const c = checkAsk({ over: "/orders", how: "sum", ...ask }, sheetsOf(SHOP, { terms: net2 }), q, { today, ...options }); return c.ok ? c.doubts : (c.doubts ?? c.problems.map((p) => p.code)); };
+  const net2: Terms = { "net sales": { of: { minus: ["amount", "refund"] } }, "gross sales": { of: "amount" }, sales: { readings: ["net sales", "gross sales"] } };
+
+  it("the share of one thing is of everything", () => {
+    const t = of({ want: "share", by: "channel", where: [{ field: "channel", is: ["App"] }] });
+    expect(words(t)).toBe("App is 47.1% of the total: 400 of 850.");
+    expect(t.message.data).toMatchObject({ value: 47.1 });
+    // Of two, each has its own, and the whole is not said to be theirs.
+    expect(words(of({ want: "share", by: "category", where: [{ field: "category", is: ["Tents", "Shoes"] }, { field: "channel", is: ["Web"] }] }))).toMatch(/^Shoes is 71\.1% of the total\.$/);
+    expect(doubts("What share of net sales comes from the app?", { want: "share", by: "channel", figure: "net sales" })[0]).toContain('"is": ["App"]');
+    expect(doubts("What share of net sales comes from each channel?", { want: "share", by: "channel", figure: "net sales" })).toEqual([]);
+  });
+  it("a month that has just begun is not simply the worst", () => {
+    expect(words(of({ want: "rank", by: "placed_at", grain: "month", order: "asc", top: 1 }))).toContain("Dec 2026 is lowest, at 30. Dec 2026 counts only up to Dec 1, 2026. Of those that count in full, Feb 2025 is lowest, at 200.");
+    expect(words(of({ want: "rank", by: "placed_at", grain: "month", order: "desc", top: 1 }))).toBe("Aug 2026 is highest, at 400.");
+  });
+  it("a quarter with no year is the last one too", () => {
+    const span = (y: number, a: string, b: string) => ({ from: `${y}-${a}`, to: `${y}-${b}` });
+    const q = (y: number) => ({ want: "value", figure: "net sales", where: [{ field: "placed_at", during: span(y, "07-01", "09-30") }] });
+    expect([doubts("Net sales in Q3?", q(2025)).length, doubts("Net sales in Q3?", q(2026)).length, doubts("Net sales in the third quarter?", q(2025)).length, doubts("Net sales in Q3 2025?", q(2025)).length]).toEqual([1, 0, 1, 0]);
+  });
+  it("a defined word can be one side of a share", async () => {
+    const ask = { over: "/orders", want: "rank", how: "sum", of: { over: ["refund", "amount"] }, by: "category", order: "desc" };
+    const t = await talk(SHOP, { terms: net2 }, ask).ask("Refunds as a share of sales, by category?");
+    expect(!t.ok && t.next?.map((s) => s.ask.of)).toEqual([{ over: ["refund", { minus: ["amount", "refund"] }] }, { over: ["refund", "amount"] }]);
+    const gross = await talk(SHOP, { terms: net2 }, ask).ask("Refunds as a share of gross sales, by category?");
+    expect(gross.ok).toBe(true);
+    // Picked, it holds and is not asked again.
+    const again = talk(SHOP, { terms: net2 }, ask);
+    const held = await again.ask("Refunds as a share of sales, by category?");
+    again.follow(held.next![0]!.text, held.next![0]!.ask);
+    const next = await again.ask("Refunds as a share of sales, by category?");
+    expect(next.ok && next.ask.of).toEqual({ over: ["refund", { minus: ["amount", "refund"] }] });
+    expect(doubts("As a share of its sales", { want: "rank", of: "refund", by: "category" })[0]).toContain('{"over":["refund","amount"]}');
+  });
+  it("what is behind a change is asked of the change", () => {
+    const last = { over: "/orders", want: "change", how: "sum", of: "amount", from: { span: { from: "2025-08-01", to: "2025-08-31" }, said: "Aug 2025" }, to: { span: { from: "2026-08-01", to: "2026-08-31" }, said: "Aug 2026" } } as unknown as Ask;
+    expect(doubts("Which category is behind that?", { want: "rank", of: "amount", by: "category" }, { last })[0]).toContain('"want": "change"');
+    expect(doubts("Which category is behind that?", { keep: true, by: "category" }, { last })).toEqual([]);
+  });
+  it("says what a model put together, and not where in a list it came", () => {
+    expect(words(of({ want: "value", of: { minus: ["amount", "refund"] }, called: "Net sales" }))).toBe("Net sales: 770. Net sales: amount less refund.");
+    expect(words(of({ want: "value", called: "best month" }))).toBe("Amount: 850.");
+    expect(checkAsk({ over: "/orders", want: "value", how: "sum", of: { minus: ["amount", "amount"] } }, sheetsOf(SHOP)).ok).toBe(false);
+  });
+});
+
+describe("limits, weekdays and names", () => {
+  const SHOP = { currency: "EUR", orders: Array.from({ length: 28 }, (_, i) => ({ order: `A-${i}`, placed_at: `2026-11-${String(i + 2).padStart(2, "0")}`, amount: i % 7 === 2 ? 180 : 90 + i, refund: i === 5 ? 9 : 0, market: i % 2 ? "Poland" : "Spain", channel: i % 3 ? "Web" : "App" })) };
+  const check = (q: string, ask: object, options: object = {}) => checkAsk({ over: "/orders", ...ask }, sheetsOf(SHOP, { terms: net2 }), q, { today, ...options });
+  const net2: Terms = { "net sales": { of: { minus: ["amount", "refund"] } }, "gross sales": { of: "amount" }, sales: { readings: ["net sales", "gross sales"] } };
+  it("150 euros are not 15,000 on a field in euros", () => {
+    const over = (above: number) => ({ want: "value", how: "count", where: [{ field: "amount", above }] });
+    expect(check("How many orders over 150 euros?", over(150)).ok).toBe(true);
+    const c = check("How many orders over 150 euros?", over(15000));
+    expect(!c.ok && c.problems).toEqual([{ code: "added", figure: 15000 }]);
+    const cents = checkAsk({ over: "/orders", ...over(15000) }, sheetsOf(SHOP, { measures: { amount: { unit: "EUR/100" } } }), "How many orders over 150 euros?");
+    expect(cents.ok).toBe(true);
+    const markets = check("How many markets sold over 150 euros?", { want: "value", how: "sum", of: "amount", by: "market", tally: true, having: [{ on: "value", above: 15000 }] });
+    expect(markets.ok).toBe(false);
+  });
+  it("Mondays are put together", () => {
+    const ask = { over: "/orders", want: "rank", how: "sum", of: "amount", by: "placed_at", grain: "weekday", order: "desc" } as Ask;
+    const t = createTalk(SHOP, { today }).follow("", ask);
+    // 4 November 2026 is a Wednesday.
+    expect(t.ok && t.found.items?.map((i) => i.name)).toEqual(["Wednesday", "Sunday", "Saturday", "Friday", "Thursday", "Tuesday", "Monday"]);
+    expect(words(t)).toMatch(/^Wednesday is highest at €720, then Sunday at €\d+\. All together: /);
+    expect(JSON.stringify(t.message)).toContain("by weekday");
+    const c = check("Which day of the week is busiest?", { want: "rank", how: "count", by: "placed_at", grain: "day", top: 1 });
+    expect(c.ok && c.doubts.join()).toContain('"grain": "weekday"');
+    expect(check("Orders over time by weekday?", { want: "trend", how: "count", by: "placed_at", grain: "weekday" }).ok).toBe(false);
+  });
+  it("a count is called by what is counted, and a figure by no word with two meanings", () => {
+    const called = (q: string, ask: object) => { const c = check(q, ask); return c.ok ? c.ask.called : c.problems; };
+    expect(called("What do we sell the least of?", { want: "rank", how: "count", by: "market", called: "units sold" })).toBe(undefined);
+    expect(called("How many Polish orders?", { want: "value", how: "count", called: "Polish orders" })).toBe("Polish orders");
+    expect(called("How many receipts?", { want: "value", how: "count", called: "receipts" })).toBe("receipts");
+    expect(called("What was our best month?", { want: "rank", how: "sum", of: "amount", by: "placed_at", grain: "month", called: "sales" })).toBe(undefined);
+  });
+  it("days that are given are not a second end", () => {
+    const c = check("Net sales, October to November?", { want: "change", figure: "net sales", from: { key: "market", from: "2026-10-01", to: "2026-10-31" }, to: { key: "market", from: "2026-11-01", to: "2026-11-30" } });
+    expect(c.ok && c.ask.to).toMatchObject({ span: { from: "2026-11-01", to: "2026-11-30" } });
+  });
+  it("a share of what was just shown keeps what that was", () => {
+    const last = { over: "/orders", want: "rank", how: "sum", of: "refund", by: "market", order: "desc" } as Ask;
+    const c = check("As a share of its sales", { keep: true, figure: "net sales" }, { last });
+    expect(!c.ok && c.doubts?.[0]).toContain('{"over":["refund","amount"]}');
+  });
+});

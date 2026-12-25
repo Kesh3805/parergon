@@ -194,12 +194,18 @@ export function monthsIn(question: string, sheet: Sheet, today: string | undefin
   const dates = sheet.rows.flatMap((r) => { const w = whenOf(r[time.key]); return w ? [w] : []; });
   const first = dates.map((d) => d.from).sort()[0];
   const said = question.matchAll(/\b(?:in|since|for|during|from|to|of|and|vs|until|through|than|with)\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi);
+  const quarters = [...question.matchAll(/\b(?:q([1-4])|(first|second|third|fourth) quarter)\b/gi)].flatMap(([word, n, name]) => {
+    const nr = n ? Number(n) : ["first", "second", "third", "fourth"].indexOf(name!.toLowerCase()) + 1;
+    const year = Number(today.slice(0, 4)) - (nr * 3 - 2 > Number(today.slice(5, 7)) ? 1 : 0);
+    const end = String(nr * 3).padStart(2, "0");
+    return first && first.slice(0, 7) <= `${year - 1}-${end}` ? [{ said: word, month: `${year}-${end}` }] : [];
+  });
   return [...said].flatMap(([, word]) => {
     const nr = MONTHS.findIndex((m) => m.startsWith(word!.slice(0, 3).toLowerCase())) + 1;
     const year = Number(today.slice(0, 4)) - (nr > Number(today.slice(5, 7)) ? 1 : 0);
     const month = `${year}-${String(nr).padStart(2, "0")}`;
     return first && first.slice(0, 7) <= `${year - 1}${month.slice(4)}` ? [{ said: word!, month }] : [];
-  });
+  }).concat(quarters);
 }
 
 export function whensIn(question: string, sheet: Sheet, today?: string): readonly string[] {

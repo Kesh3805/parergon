@@ -128,6 +128,10 @@ export function drawAnswer(ask: Ask, sheet: Sheet, found: Found, id = "answer", 
   }
   if (ask.want === "trend" && known.length >= 3 && known.length === all.length) return done(add("LineChart", { title: name, data: items, x: "name", y: ["value"], labels: [labelIn(ask, sheet)], unit }));
   // One name and its figure: the sentence has both, and the card holds the figure.
+  if (all.length === 1 && known.length === 1 && ask.want === "share" && all[0]!.share != null) {
+    data["value"] = Math.round(all[0]!.share * 1000) / 10;
+    return done(add("Kpi", { label: `${formatPoint(all[0]!.name)}, share of ${lower(labelIn(ask, sheet))}`, value: { path: "/value" }, unit: "%" }));
+  }
   if (all.length === 1 && known.length === 1) {
     data["value"] = fit(all[0]!.value);
     return done(add("Kpi", { label: `${formatPoint(all[0]!.name)}, ${name.replace(/ by .*$/, "").replace(/^./, (c) => c.toLowerCase())}`, value: { path: "/value" }, unit }));

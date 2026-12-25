@@ -9,7 +9,7 @@ import { humanize } from "../catalog/format.js";
 import type { Ask, Condition, End, Figure, Stop } from "./ask.js";
 import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
-import { nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
+import { isShareOf, nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
 import { otherOf, sayChoice } from "./beside.js";
 import type { Step } from "./steps.js";
@@ -259,14 +259,15 @@ export function compile(ask: Ask, sheet: Sheet, table: Table, dialect: Dialect, 
 
   // Days are put together into weeks and quarters here. Different things in a month are not those of its days added up.
   const daily = by?.role === "time";
-  const part = daily && ask.how === "distinct" ? { month: 7, year: 4, day: 10, week: 0, quarter: 0 }[ask.grain ?? "day"] : 10;
-  if (part === 0) return refuse(`how many different ones there were in a ${ask.grain}`);
+  const part = daily && ask.how === "distinct" ? { month: 7, year: 4, day: 10, week: 0, quarter: 0, weekday: 0 }[ask.grain ?? "day"] : 10;
+  if (part === 0) return refuse(`how many different ones there were ${ask.grain === "weekday" ? "on a day of the week" : `in a ${ask.grain}`}`);
   const group = by && (daily ? (part === 10 ? w.day(by.key) : sql`substr(${w.day(by.key)}, 1, ${raw(String(part))})`) : w.place(by.key));
 
-  const conditions = [...(ask.where ?? []).map((c) => w.meets(c, sheet)), ...(ask.only && ask.by ? [w.meets({ field: ask.by, is: ask.only }, sheet)] : [])];
+  const kept = (ask.where ?? []).filter((c) => !isShareOf(ask, c));
+  const conditions = [...kept.map((c) => w.meets(c, sheet)), ...(ask.only && ask.by ? [w.meets({ field: ask.by, is: ask.only }, sheet)] : [])];
   const every = conditions.length ? join(conditions, " AND ") : YES;
   // Said once more where an index can use it: these leave out only rows that surely do not match.
-  const early = (ask.where ?? []).flatMap((c) => (typeof c.field !== "string" ? [] : c.is && !c.is.includes(null) ? [w.meets(c, sheet)] : c.during ? [sql`(${w.during(c.field, c.during)} OR ${w.place(c.field)} IS NULL)`] : []));
+  const early = kept.flatMap((c) => (typeof c.field !== "string" ? [] : c.is && !c.is.includes(null) ? [w.meets(c, sheet)] : c.during ? [sql`(${w.during(c.field, c.during)} OR ${w.place(c.field)} IS NULL)`] : []));
   const used = [...new Set([...asked, time?.key, codes?.key, ...(measure && own(table, measure.key) ? [measure.key] : [])])].filter((k): k is string => k !== undefined);
   const left = (ask.where ?? []).find((c) => c.not && !c.not.includes(null));
   const level = ask.how === "sum" && measure?.adds === "level" && !!time;

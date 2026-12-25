@@ -11,7 +11,7 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
   "called": a short name for the figure in the words of the question, such as "downtime", "net sales", "open tickets". No numbers, no dates, no names of things,
   "how": "sum" | "avg" | "median" | "min" | "max" | "count" rows | "distinct" different values of "of",
   "by": field: one figure for each of its values. Needed for rank, share and trend,
-  "grain": "day" | "week" | "month" | "quarter" | "year", only to put dates together,
+  "grain": "day" | "week" | "month" | "quarter" | "year", only to put dates together, or "weekday" to put all Mondays together,
   "where": [ { "field": f, and one of "is": [values], "not": [values], "above": n, "below": n, "atLeast": n, "atMost": n, "during": {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, "outside": the same, "than": {"field": g, "is": "more"|"less"|"same"} } ]. "field" may be worked out as "of" may. A missing value is null: {"is":[null]}. A row that does not hold the field makes the answer unknown: when the question leaves such rows out, say {"not":[null]},
   "having": [ { "on": "value" | "change" | "percent" | "count" | "before", and "above", "below", "atLeast" or "atMost": n } ]: a condition on the figures after they are put together,
   "from", "to": for change: both are needed. {"key": field} when the two ends are two fields, else each a stretch of time {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, with "on": the date field when there is more than one,
@@ -20,7 +20,7 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
   "tally": true to answer with how many things "by" lists, as in "how many teams spent over 500". "tally": "average" to answer with what one of them has on average, as in "average spend per team": with "want": "value", "how": "sum" and "by": the team. That is not the average of the rows, which has no "by",
   "among": another of these objects: only the things it finds, as in "of last quarter's five biggest, how much this quarter" }
 
-Figures in conditions are in the field's own unit: over $100 on a field in cents is 10000.
+Figures in conditions are in the field's own unit: over $100 is 100 on a field in USD, and 10000 only on one that is said to be in cents.
 A list may leave a total row out already. Do not leave it out again.
 Work out what was asked and nothing near it: minutes of downtime are no answer to a question about percent of uptime.
 If the data cannot answer the question, as with a cause, a forecast or a field that is not there: {"stop":"missing","what":what is not there}. Sums that make no sense, such as a balance added over months or two currencies added together, are missing too.

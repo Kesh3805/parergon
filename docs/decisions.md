@@ -642,3 +642,20 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 - **Whose average it is** is questioned: "the average order per market" is of orders, and not of markets. An "average" that nothing in the ask stands for is told.
 
 **What this does not show.** The questions are read now, so a better score on them would prove nothing and is not given. Whether these changes help needs questions that are new.
+
+## ADR-063 — Everyday questions, asked of a real model · Accepted (26 Dec 2026)
+
+**Context.** The tests hold asks that somebody wrote down. Twenty questions a shop owner might type, put to a small model over rows and over a database, found faults that a review of the code had not.
+
+**Decision.**
+
+- **The share of one thing is of everything there is.** "What share comes from the app" was kept to the app's rows, and came to 100%. A condition on the field that is shared out now says whose share is shown.
+- **A stretch that has only begun does not quietly win.** The worst month was the one that was a day old. It is still named, with how far it goes, and so is the lowest that counts in full.
+- **A quarter with no year is the last one there was**, as a month is.
+- **A defined word can be one side of a ratio.** "Refunds as a share of sales" asks which sales, and both buttons keep the refunds.
+- **"What is behind that" is about the change on the page.** An ask that leaves the change out is sent back once.
+- **A figure a model put together is told**: "Net sales: amount less refund." The reader sees it nowhere else, and it is where a sound answer to another question hides. A field that is only named otherwise is not told; on the practice set that was half of all answers, and noise.
+- **"Best month" is no name for a figure.** The field's own is used.
+- **A limit is held to the field's own unit.** "Over 150 euros" could pass as 15,000, in case the field counted cents, on a field that says it is in euros. The answer was "0 orders". What a figure may be multiplied by now follows from the unit.
+- **`grain: "weekday"`** puts all Mondays together. "Which day of the week is busiest" had been answered with one day of the year.
+- **A number of rows is not called a quantity**: "units sold" was the number of orders.

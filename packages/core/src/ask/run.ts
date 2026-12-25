@@ -40,6 +40,8 @@ export interface Found {
   readonly baseless?: readonly string[];
   /** Not among the first that were asked for, though they have the same figure as the last of those. */
   readonly tied?: readonly string[];
+  /** The first of a ranking that is not cut short, when the first of all is. */
+  readonly over?: { readonly name: Item["name"]; readonly value: number };
   /** Stretches of time that the data covers a part of: a month that has only begun is no month to compare with. */
   readonly short?: readonly Short[];
   /** How many there were before the first few were taken. */
@@ -196,6 +198,9 @@ export function worked(of: Calc, from: Sheet): { sheet: Sheet; key: string; part
   return { key, parts: [x, y], sheet: { ...sheet, rows, columns: [...sheet.columns, { key, label, stems: [], role: "measure", adds, ...(a.once && a.once === b.once ? { once: a.once } : {}), ...(unit ? { unit } : {}) }] } };
 }
 
+/** "The share of the app" is of everything there is. Kept to its own rows, it would be all of them. */
+export const isShareOf = (ask: { readonly want: Ask["want"]; readonly by?: string }, c: Condition): boolean => ask.want === "share" && ask.by !== undefined && c.field === ask.by && !!c.is;
+
 export function run(asked: Ask, from: Sheet): Result {
   let sheet = from;
   type Plain = Omit<Ask, "of" | "where"> & { readonly of?: string; readonly where?: readonly (Condition & { readonly field: string })[] };
@@ -231,7 +236,7 @@ export function run(asked: Ask, from: Sheet): Result {
     // A month that was found holds days, and its name is none of them.
     const names = new Set(cohort.items.map((i) => String(i.name)));
     const grain = among.grain;
-    if (grain) kin = new Set(from.rows.flatMap((row, i) => { const at = whenOf(row[field]); return at && names.has(labelOf(grain, around(grain, at.from))) ? [i] : []; }));
+    if (grain) kin = new Set(from.rows.flatMap((row, i) => { const at = whenOf(row[field]); return at && names.has(String(nameAt({ grain }, from.columns.find((c) => c.key === field)!, row[field]))) ? [i] : []; }));
     ask = { ...rest, where: grain ? ask.where : [...(ask.where ?? []), { field, is: cohort.items.map((i) => i.name) }] } as typeof ask;
   }
   const column = (key: string | undefined) => sheet.columns.find((c) => c.key === key);
@@ -244,6 +249,8 @@ export function run(asked: Ask, from: Sheet): Result {
     if (kin && !kin.has(i)) return [];
     let sure = true;
     for (const c of ask.where ?? []) {
+      // Those that were found first are what there is, and not a part of it.
+      if (isShareOf(ask, c) && asked.where?.some((w) => w.is === c.is)) continue;
       const m = meets(row, c, measures.has(c.field));
       if (m === false) return [];
       if (m === undefined) sure = false;
@@ -366,8 +373,11 @@ export function run(asked: Ask, from: Sheet): Result {
 }
 
 /** What a row is put under: its value, or the stretch of time that value is in. */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export function nameAt(ask: Pick<Ask, "grain">, by: Column, raw: unknown): Item["name"] {
   const at = ask.grain && by.role === "time" ? whenOf(raw) : undefined;
+  // A month has no day of the week.
+  if (ask.grain === "weekday") return at?.from === at?.to && at ? DAYS[(new Date(`${at.from}T00:00:00Z`).getUTCDay() + 6) % 7]! : "no day";
   return at ? labelOf(ask.grain!, around(ask.grain!, at.from)) : ((typeof raw === "string" ? raw.trim() : raw) as Item["name"]);
 }
 
@@ -414,7 +424,7 @@ export interface Sums {
 }
 
 /** From the figures of the groups to the answer: conditions on figures, shares, order, the first few. */
-export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, groups, unsure, rows, short, nameless, unplaced: out, mixed, unit: shared, measure, ratio, timed, least, bare }: Sums): Result {
+export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsure, rows, short, nameless, unplaced: out, mixed, unit: shared, measure, ratio, timed, least, bare }: Sums): Result {
   const unknown = new Set(unsure);
   const unplaced = out ? { unplaced: out } : {};
   const changing = ask.want === "change" && ask.from && ask.to;
@@ -461,6 +471,8 @@ export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, gro
     // Of 100 with a loss of 50 in it, 150 is no share.
     const parts = !((least ?? 0) < 0) && items.every((i) => i.value === null || i.value >= 0);
     items = items.map((i) => ({ ...i, share: i.value === null || !total || !parts ? null : clean(i.value / total) }));
+    const asked = (ask.where ?? []).filter((c) => isShareOf(ask, c));
+    items = items.filter((i) => asked.every((c) => c.is!.some((x) => same(i.name, x))));
   }
   const measured = (i: Item): number | null => (ask.rankBy === "percent" ? (i.value === null || !((i.before ?? 0) > 0) ? null : clean(i.value / i.before!)) : i.value);
   for (const h of ask.having ?? []) {
@@ -475,6 +487,10 @@ export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, gro
   const baseless = ask.rankBy === "percent" && (ask.top !== undefined || ask.having) ? items.filter((i) => i.value !== null && measured(i) === null).map((i) => String(i.name)) : [];
   if (ask.want === "rank" || ask.want === "change") if (ask.top !== undefined || ask.having) items = items.filter((i) => measured(i) !== null);
   const of = items.length;
+  // The month that has just begun is the lowest one, and nobody asks for that.
+  const spansIn = (list: readonly Item[]) => list.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; });
+  const begun = ask.want === "rank" && ask.grain && ask.order && timed ? parted(spansIn(items)).short : undefined;
+  const over = begun?.some((s) => s.name === items[0]?.name) ? items.find((i) => i.value !== null && !begun.some((s) => s.name === i.name)) : undefined;
   // A place that several share goes to all of them, or it is said that others have the same.
   const last = ask.top !== undefined ? items[ask.top - 1] : undefined;
   const tied = last && last.value !== null && !mixed ? items.slice(ask.top).filter((i) => measured(i) === measured(last)).map((i) => String(i.name)) : [];
@@ -487,7 +503,8 @@ export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, gro
   }
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items: list, unknown: [...unknown], rows, of };
   const stretches = changing ? ends : ask.want === "trend" && timed ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
-  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  const here = begun?.filter((s) => list.some((i) => i.name === s.name));
+  return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(here?.length ? { short: here } : {}), ...(over ? { over: { name: over.name, value: over.value! } } : {}), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
 /** A stretch of time under the name data would give it. */

@@ -85,7 +85,7 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
   const beside = twin === undefined ? undefined : besideOf(ask, twin, sheet.terms!);
   if (beside) steps.push({ text: `Compare with ${beside.name}`, ask: { ...ask, beside } });
 
-  if (ask.tally === "average" && ask.by) offer(`By ${ask.grain ?? lower(figureLabel(ask.by, sheet))}`, ask.grain ? { ...drop(plain, "order"), want: "trend" } : { ...plain, want: "rank", order: "desc" });
+  if (ask.tally === "average" && ask.by) offer(`By ${ask.grain ?? lower(figureLabel(ask.by, sheet))}`, ask.grain && ask.grain !== "weekday" ? { ...drop(plain, "order"), want: "trend" } : { ...plain, want: "rank", order: "desc" });
 
   // From a figure to what it is made of, the widest grouping first.
   const wide = [...groups].sort((a, b) => new Set(sheet.rows.map((r) => r[a.key])).size - new Set(sheet.rows.map((r) => r[b.key])).size);

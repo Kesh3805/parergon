@@ -1,9 +1,10 @@
 /** An answer in words, written from the figures that were worked out. Nothing in it comes from a model. */
 import { formatNumber, formatPoint, humanize } from "../catalog/format.js";
 import type { Ask, Condition, End, Figure, Having } from "./ask.js";
-import { labelOf, whenOf, worked, type Found, type Item } from "./run.js";
+import { isShareOf, labelOf, whenOf, worked, type Found, type Item } from "./run.js";
 import type { Column, Sheet } from "./sheet.js";
 import { around, shift, type Span } from "./time.js";
+import { stems } from "./words.js";
 
 /** A label as it stands inside a sentence. Letters that stand for words keep their size: "MRR". */
 export const lower = (label: string): string => (/^\p{Lu}(?!\p{Lu})/u.test(label) ? label[0]!.toLowerCase() + label.slice(1) : label);
@@ -42,7 +43,7 @@ export function figureLabel(of: Figure | undefined, sheet: Sheet): string {
     return (column?.label ?? humanize(of)).replace(column?.unit === "s" ? / (seconds|secs|s)$/i : column?.unit === "B" ? / bytes$/i : / (cents|usd|eur|gbp|pct)$/i, "");
   }
   const made = worked(of, sheet);
-  return "stop" in made ? "Figure" : made.sheet.columns.at(-1)!.label.replace(/ (cents|usd|eur|gbp)\b/gi, "");
+  return "stop" in made ? "Figure" : made.sheet.columns.at(-1)!.label.replace(/ (cents|usd|eur|gbp)\b/gi, "").replace(unitOf(of, sheet) === "s" ? / (seconds|secs|s)\b/gi : /$^/, "");
 }
 export const unitOf = (of: Figure | undefined, sheet: Sheet): string | undefined => {
   if (of === undefined) return undefined;
@@ -100,7 +101,11 @@ export function sayMeant(ask: Ask, sheet: Sheet): string[] {
   const plain = { ...rest, ...(figure && of !== undefined ? { of } : {}) };
   const { beside } = ask;
   const other = beside ? sayMeant({ ...plain, how: beside.how, ...(beside.of === undefined ? {} : { of: beside.of }), where: beside.where ?? [], ...(figure === beside.instead ? { figure: beside.name } : { terms: [beside.name] }) } as Ask, sheet) : [];
-  return [...(figure ? [say(figure, [lower(title({ ...plain, want: "value" }, sheet)), rows(figure)])] : []), ...(terms ?? []).map((t) => say(t, [rows(t)])), ...other];
+  const { called } = ask;
+  const fields = (f: Figure | undefined): string[] => (f === undefined ? [] : typeof f === "string" ? [f] : (Object.values(f)[0] as readonly [Figure, Figure]).flatMap(fields));
+  // What a model put together itself is seen nowhere else: "Net sales" may have left the refunds in.
+  const hidden = !figure && called && ask.how !== "count" && typeof of === "object" && fields(of).some((k) => { const label = figureLabel(k, sheet); return !stems(label).some((w) => stems(called).includes(w)); });
+  return [...(hidden ? [say(called, [lower(title({ ...rest, of, want: "value" } as Ask, sheet))])] : []), ...(figure ? [say(figure, [lower(title({ ...plain, want: "value" }, sheet)), rows(figure)])] : []), ...(terms ?? []).map((t) => say(t, [rows(t)])), ...other];
 }
 
 const HOW = { sum: "Total", avg: "Average", median: "Median", min: "Lowest", max: "Highest", count: "Number of", distinct: "Different" } as const;
@@ -135,7 +140,7 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   // From 2% to 5% is 3 points, and not 3% more.
   const parts100 = size.unit === "%" || size.unit === "ratio";
   const sayMove = (v: number) => { if (!parts100) return say(v); const n = Number((fitted(v, size, ask) * (size.unit === "ratio" ? 100 : 1)).toPrecision(12)); return `${formatNumber(n)} point${n === 1 ? "" : "s"}`; };
-  const where = sayWhere(ask, sheet);
+  const where = sayWhere(ask.where?.some((c) => isShareOf(ask, c)) ? { ...ask, where: ask.where.filter((c) => !isShareOf(ask, c)) } : ask, sheet);
   const scope = where ? ` (${where})` : "";
   const what = title(ask.tally ? ask : ({ ...ask, by: undefined, grain: undefined } as unknown as Ask), sheet);
   const items = found.items ?? [];
@@ -157,7 +162,8 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const baseless = found.baseless ? ` ${listed(found.baseless.map((n) => formatPoint(n)))} started at nothing or below, so no percentage can be given.` : "";
   const scope0 = sheet.scope?.length ? ` The data was looked up for ${listed(sheet.scope.map((x) => `${lower(x.label)} ${x.value}`), 6)}, and holds nothing else.` : "";
   const tiedWith = found.tied ? ` ${listed(found.tied.map((n) => formatPoint(n)))} ${found.tied.length === 1 ? "has" : "have"} the same.` : "";
-  const end = (s: string) => `${s}${tiedWith}${cut}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
+  const endAfter = (cut: string) => (s: string) => `${s}${tiedWith}${cut}${gaps}${once}${unplaced}${nameless}${baseless}${partial}${scope0}`;
+  const end = endAfter(cut);
   /** With a figure missing, the highest is only the highest of those there are. */
   const of = found.unknown.length ? "Of what is known, " : "";
   const moved = (v: number) => (v > 0 ? "up" : v < 0 ? "down" : "unchanged");
@@ -212,10 +218,11 @@ export function sayAnswer(ask: Ask, sheet: Sheet, found: Found): string {
   const least = ask.order === "asc";
   const tie = known.filter((i) => i.value === first.value);
   const tied = tie.length > 1;
-  const lead = ask.want === "share" && first.share != null && !tied ? `${nameOf(first)} is ${formatNumber(Math.round(first.share * 1000) / 10, "%")} of the total` : items.length === 1 ? (ask.top === 1 && ask.order ? `${nameOf(first)} is ${least ? "lowest" : "highest"}, at ${say(first.value!)}` : `${nameOf(first)}: ${say(first.value!)}`) : tied ? (tie.length === items.length && tie.length === found.of ? `${tie.length === 2 ? "Both" : `All ${tie.length}`} are the same, at ${say(first.value!)}` : `${listed(tie.map(nameOf))} are ${least ? "lowest" : "highest"}, each at ${say(first.value!)}`) : `${nameOf(first)} is ${least ? "lowest" : "highest"} at ${say(first.value!)}${second ? `, then ${listed(known.filter((i) => i.value === second.value).map(nameOf))} at ${say(second.value!)}` : ""}`;
-  const whole = found.value !== null && found.value !== undefined && !ask.having?.length && ask.how === "sum" && items.length === found.of && items.length > 1 ? ` All together: ${say(found.value)}.` : "";
+  const lead = ask.want === "share" && first.share != null && !tied ? `${nameOf(first)} is ${formatNumber(Math.round(first.share * 1000) / 10, "%")} of the total${items.length === 1 && ask.top === undefined && found.value != null ? `: ${say(first.value!)} of ${say(found.value)}` : ""}` : items.length === 1 ? (ask.top === 1 && ask.order ? `${nameOf(first)} is ${least ? "lowest" : "highest"}, at ${say(first.value!)}` : `${nameOf(first)}: ${say(first.value!)}`) : tied ? (tie.length === items.length && tie.length === found.of ? `${tie.length === 2 ? "Both" : `All ${tie.length}`} are the same, at ${say(first.value!)}` : `${listed(tie.map(nameOf))} are ${least ? "lowest" : "highest"}, each at ${say(first.value!)}`) : `${nameOf(first)} is ${least ? "lowest" : "highest"} at ${say(first.value!)}${second ? `, then ${listed(known.filter((i) => i.value === second.value).map(nameOf))} at ${say(second.value!)}` : ""}`;
+  const whole = found.value !== null && found.value !== undefined && !ask.having?.length && ask.how === "sum" && items.length === found.of && items.length > 1 && !ask.where?.some((c) => isShareOf(ask, c)) ? ` All together: ${say(found.value)}.` : "";
   const unshared = ask.want === "share" && !found.unknown.length && items.length > 0 && items.every((i) => i.share == null) ? ` There are no shares: ${items.some((i) => i.value! < 0) || found.value !== 0 ? "some figures are below zero" : "the total is zero"}.` : "";
-  return end(`${of && known.length > 1 && !(ask.want === "share" && first.share != null) ? of : ""}${tied && items.length === 1 ? (of && known.length > 1 ? "among others, " : "Among others, ") : ""}${lead}.${whole}${unshared}`);
+  const over = found.over && cut ? `${cut} Of those that count in full, ${formatPoint(found.over.name)} is ${least ? "lowest" : "highest"}, at ${say(found.over.value)}.` : "";
+  return (over ? endAfter(over) : end)(`${of && known.length > 1 && !(ask.want === "share" && first.share != null) ? of : ""}${tied && items.length === 1 ? (of && known.length > 1 ? "among others, " : "Among others, ") : ""}${lead}.${whole}${unshared}`);
 }
 export const beforeOf = (span: Span): Span | undefined => {
   for (const g of ["day", "week", "month", "quarter", "year"] as const) {

@@ -71,7 +71,8 @@ export interface Ask {
   readonly called?: string;
   /** One figure for each value of this field. */
   readonly by?: string;
-  readonly grain?: Grain;
+  /** `weekday` puts all Mondays together, so what it gives is no stretch of time. */
+  readonly grain?: Grain | "weekday";
   readonly where?: readonly Condition[];
   readonly having?: readonly Having[];
   readonly from?: End;

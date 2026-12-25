@@ -79,7 +79,7 @@ export const ASK_SCHEMA = {
     terms: { type: "array", items: { type: "string" }, description: "Defined words that say which rows count" },
     beside: { type: "string", description: "A second defined word, shown next to the first" },
     by: { type: "string" },
-    grain: { type: "string", enum: ["day", "week", "month", "quarter", "year"] },
+    grain: { type: "string", enum: ["day", "week", "month", "quarter", "year", "weekday"] },
     where: { type: "array", items: { type: "object", properties: { field: FIGURE, is: { type: "array", items: {} }, not: { type: "array", items: {} }, ...limits, during: SPAN, outside: SPAN, than: { type: "object", properties: { field: { type: "string" }, is: { type: "string", enum: ["more", "less", "same"] } } } }, required: ["field"] } },
     having: { type: "array", items: { type: "object", properties: { on: { type: "string", enum: ["value", "change", "percent", "count", "before"] }, ...limits }, required: ["on"] } },
     from: END,

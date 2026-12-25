@@ -28,7 +28,7 @@ describe("a table in a database", () => {
   it("answers in the words and the interface that rows get", async () => {
     const source = await setup().open();
     const a = await source.answer("Net sales by market?", { over: "/orders", want: "rank", how: "sum", of: { minus: ["paid_cents", "refund_cents"] }, called: "net sales", by: "market", order: "desc" });
-    expect(text(a)).toBe("Germany is highest at €275.99, then Spain at €100. All together: €375.99.");
+    expect(text(a)).toBe("Germany is highest at €275.99, then Spain at €100. All together: €375.99. Net sales: paid less refund.");
     expect(nodes(a).map((n) => n.type)).toEqual(["Ranking"]);
     const change = await source.answer("October to November?", { over: "/orders", want: "change", how: "sum", of: "paid_cents", by: "market", from: { from: "2026-10-01", to: "2026-10-31" }, to: { from: "2026-11-01", to: "2026-11-30" } });
     expect(text(change)).toContain("Paid is up €51.01 (+25.5%), from €199.99 to €251.");
