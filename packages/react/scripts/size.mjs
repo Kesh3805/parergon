@@ -9,36 +9,47 @@ import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PRD_BUDGET = 45 * 1024;
-const result = await build({
-  configFile: false,
-  logLevel: "silent",
-  root,
-  build: {
-    write: false,
-    minify: true,
-    lib: { entry: join(root, "dist", "index.js"), formats: ["es"], fileName: "out" },
-    rollupOptions: { external: [/^react($|\/)/, /^react-dom($|\/)/], treeshake: true },
-  },
-});
-const output = (Array.isArray(result) ? result[0] : result).output.filter((c) => c.type === "chunk");
+/** Everything the package exports at once, which adds the streaming store. No app needs all of it, but it may not creep up unseen. */
+const WHOLE_BUDGET = 46 * 1024;
+/** Not a file: what an app would write. */
+const APP = join(root, "dist", "an-app.js");
+async function bundle(names) {
+  const result = await build({
+    configFile: false,
+    logLevel: "silent",
+    root,
+    plugins: [{ name: "app", resolveId: (id) => (id === APP ? APP : undefined), load: (id) => (id === APP ? `export ${names} from ${JSON.stringify(join(root, "dist", "index.js"))};` : undefined) }],
+    build: {
+      write: false,
+      minify: true,
+      lib: { entry: APP, formats: ["es"], fileName: "out" },
+      rollupOptions: { external: [/^react($|\/)/, /^react-dom($|\/)/], treeshake: true },
+    },
+  });
+  return (Array.isArray(result) ? result[0] : result).output.filter((c) => c.type === "chunk");
+}
 const gz = (code) => gzipSync(code, { level: 9 }).length;
 const kb = (n) => (n / 1024).toFixed(2) + " KB";
-// Initial = the entry plus everything it imports statically (shared chunks included).
-const byName = new Map(output.map((c) => [c.fileName, c]));
-const initialNames = new Set();
-const visit = (name) => {
-  if (initialNames.has(name) || !byName.has(name)) return;
-  initialNames.add(name);
-  for (const dep of byName.get(name).imports) visit(dep);
-};
-for (const c of output) if (c.isEntry) visit(c.fileName);
-const initial = output.filter((c) => initialNames.has(c.fileName));
-const lazy = output.filter((c) => !initialNames.has(c.fileName));
+/** Initial = the entry plus everything it imports statically (shared chunks included). */
+function split(output) {
+  const byName = new Map(output.map((c) => [c.fileName, c]));
+  const names = new Set();
+  const visit = (name) => {
+    if (names.has(name) || !byName.has(name)) return;
+    names.add(name);
+    for (const dep of byName.get(name).imports) visit(dep);
+  };
+  for (const c of output) if (c.isEntry) visit(c.fileName);
+  return { initial: output.filter((c) => names.has(c.fileName)), lazy: output.filter((c) => !names.has(c.fileName)), names };
+}
+const { initial, lazy, names: initialNames } = split(await bundle("{ ParergonProvider, ParergonMessage }"));
 const initialGzip = initial.reduce((n, c) => n + gz(c.code), 0);
+const wholeGzip = split(await bundle("*")).initial.reduce((n, c) => n + gz(c.code), 0);
 const lazyGzip = lazy.reduce((n, c) => n + gz(c.code), 0);
 console.log("chunk".padEnd(34), "minified".padStart(12), "gzip".padStart(12));
 for (const c of [...initial, ...lazy]) console.log(`${initialNames.has(c.fileName) ? "initial" : "lazy   "} ${c.fileName}`.padEnd(34), kb(c.code.length).padStart(12), kb(gz(c.code)).padStart(12));
 console.log(`\ninitial (core + react, excl. React peer): ${kb(initialGzip)} gzip · lazy total: ${kb(lazyGzip)} gzip`);
 console.log(`PRD budget (initial <= 45 KB gzip): ${initialGzip <= PRD_BUDGET ? "PASS" : "FAIL"}`);
+console.log(`everything the package exports (<= 46 KB gzip): ${kb(wholeGzip)} ${wholeGzip <= WHOLE_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`Measured with vite ${(await import("vite")).version}, node ${process.version}. CSS (dist/styles.css) is separate.`);
-if (initialGzip > PRD_BUDGET) process.exitCode = 1;
+if (initialGzip > PRD_BUDGET || wholeGzip > WHOLE_BUDGET) process.exitCode = 1;

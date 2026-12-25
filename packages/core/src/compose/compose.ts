@@ -104,7 +104,7 @@ function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string,
       const unit = said?.unit ?? (entry.measures?.includes(f.name) ? entry.unit : undefined);
       // "Amount cents" over $19.99 would be wrong: a unit in hundredths has already said it.
       const label = said?.label ?? humanize(f.name).replace(unit?.endsWith("/100") ? " cents" : "", "");
-      return withUnit({ key: f.name, label, ...more?.(f) }, unit);
+      return withUnit({ key: f.name, label, ...more?.(f), ...(said?.group ? { group: true } : {}) }, unit);
     });
 }
 

@@ -43,6 +43,8 @@ interface Column {
   label: string;
   unit?: string;
   align?: "start" | "end";
+  /** Said once, over each group. */
+  group?: boolean;
 }
 
 function Table({ props, node, state: local }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string; groupBy?: string; selectKey?: string }>) {
@@ -54,8 +56,9 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
   const body = useRef<HTMLTableSectionElement>(null);
   const keys = rows.map((r, i) => String(rowKey && /^(string|number)$/.test(typeof r[rowKey]) ? r[rowKey] : i));
   const by = props.columns.length > 1 ? props.columns.find((c) => c.key === props.groupBy) : undefined;
-  const columns = props.columns.filter((c) => c !== by);
-  const heads = rows.map((_, i) => headOf(rows, i, by));
+  const own = (c: Column) => c !== by && !(by && c.group);
+  const columns = props.columns.filter(own);
+  const heads = rows.map((_, i) => headOf(rows, i, by, props.columns.filter((c) => c !== by && !own(c))));
   useNewRows(body, keys.flatMap((k, i) => (heads[i] ? [`${k} head`, k] : [k])));
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
@@ -165,7 +168,7 @@ export const dataEntries: Record<string, CatalogEntry<never>> = {
     definition: {
       type: "Table",
       role: "data",
-      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
+      props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional(), group: s.boolean().optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
       bindable: ["rows", "defaultSelected"],
       requiresBinding: ["rows"],
       a11y: { nameProp: "caption" },

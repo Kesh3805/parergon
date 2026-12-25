@@ -45,7 +45,7 @@ export const standardDefinitions = {
   Table: {
     type: "Table",
     role: "data",
-    props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
+    props: s.object({ caption: s.string(), rows: s.array(s.any()).optional(), columns: s.array(s.object({ key: s.string(), label: s.string(), unit: s.string().optional(), align: s.literal("start", "end").optional(), group: s.boolean().optional() })), rowKey: s.string().optional(), groupBy: s.string().optional(), ...pick }),
     bindable: ["rows", "defaultSelected"],
     requiresBinding: ["rows"],
     a11y: { nameProp: "caption" },

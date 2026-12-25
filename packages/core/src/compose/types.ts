@@ -4,7 +4,12 @@
 import type { Diagnostic } from "../protocol/diagnostics.js";
 
 /** One field, in the host's words. */
-export type FieldNote = false | { readonly label?: string; readonly unit?: string };
+export type FieldNote = false | {
+  readonly label?: string;
+  readonly unit?: string;
+  /** About the whole group and not about each row of it, so it is said once, in the heading of the group. */
+  readonly group?: boolean;
+};
 
 /** Host-supplied description of one structure in message data (PRD §8, verbatim). */
 export type DataDescriptor = {

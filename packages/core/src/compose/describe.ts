@@ -73,6 +73,13 @@ const epoch = (name: string, v: unknown): boolean => typeof v === "number" && v 
 const MOMENT = set("at time timestamp ts date start end created updated modified expires expiry attempt due since until");
 /** A moment sure enough to be written as a date: seconds or milliseconds between 2008 and 2039, under a name that ends as one. A length of time is not. */
 const moment = (name: string, v: unknown) => Number.isInteger(v) && MOMENT.has(wordsOf(name).at(-1) ?? "") && !/elapsed|duration|total|response|cpu|(up|down|run|wait)_?time/i.test(name) && [1, 1000].some((n) => (v as number) >= 1.2e9 * n && (v as number) < 2.2e9 * n);
+/** 1990 in "published_from" is a year. As an amount it would only lose its comma. */
+const yearIn = (name: string, v: unknown) => /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(name) && Number.isInteger(v) && (v as number) >= 1000 && (v as number) <= 2100;
+/** How a number that is not an amount is written, when every value says so. */
+const writtenAs = (name: string, values: readonly unknown[]): [string, FieldNote][] => {
+  const all = (test: typeof moment) => values.every((v) => v == null || test(name, v));
+  return values.some((v) => typeof v === "number") ? (all(moment) ? [[name, { unit: "epoch" }]] : all(yearIn) ? [[name, { unit: "year" }]] : []) : [];
+};
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
 /** Capitals only. Payment services that write "usd" send cents under a plain name, and a hundred times too much is worse than no sign. */
@@ -370,6 +377,19 @@ function merged(fixed: DataDescriptor["fields"], ...found: readonly (readonly [s
   return Object.keys(out).length ? out : fixed;
 }
 
+/** The fields that say one thing for each run of rows, when the others are what one outer row held: "lines.sku" beside "order". The first tells the runs apart. */
+function outerOf(rows: readonly Row[], names: readonly string[]): readonly string[] | undefined {
+  const [lead] = names;
+  if (rows.length < 2 || lead === undefined) return undefined;
+  const starts = rows.flatMap((r, i) => (i === 0 || r[lead] !== rows[i - 1]![lead] ? [i] : []));
+  if (starts.length === rows.length || new Set(starts.map((i) => rows[i]![lead])).size < starts.length) return undefined;
+  for (const field of new Set(names.filter((n) => n.includes(".")).map((n) => n.split(".")[0]!))) {
+    const outer = names.filter((n) => !n.startsWith(`${field}.`));
+    if (outer[0] === lead && rows.every((r, i) => starts.includes(i) || outer.every((n) => r[n] === rows[i - 1]![n]))) return outer;
+  }
+  return undefined;
+}
+
 /** What to say about single fields, or nothing when there is nothing to say. A unit that `refuses` is reported and left out. */
 function notes(fields: readonly string[], fixOf: (name: string) => Fix | undefined, refuses: (name: string) => FixProblem["reason"] | undefined, report: (name: string, reason: FixProblem["reason"]) => void): DataDescriptor["fields"] {
   const said = fields.flatMap((name): [string, FieldNote][] => {
@@ -436,14 +456,19 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const quotes = quotesOf(rows);
   // A currency its amounts already carry as a sign is not said again.
   const signed = (name: string): Fix | undefined => fixOf(name) ?? (currency !== undefined && isCurrencyField(name) && shown.some((f) => f.type === "number" && unitOf(f.name, currency, quotes) === currency && !(unsure && borrowed(f.name, currency, quotes))) ? false : undefined);
-  const short = called(all.map((f) => f.name));
+  // Rows that `tidy` brought out of the rows that held them. What is the outer row's own is its heading, or its total would stand beside each part.
+  const heading = outerOf(rows, fields.map((f) => f.name));
+  const within = (name: string) => (heading && !heading.includes(name) ? name.slice(name.indexOf(".") + 1) : name);
+  const inside = heading ? called(all.map((f) => f.name).filter((n) => !heading.includes(n)).map(within)) : undefined;
+  const short = new Map(called(all.map((f) => f.name)));
+  if (inside) for (const { name } of all) if (within(name) !== name) short.set(name, inside.get(within(name)) ?? humanize(within(name)));
   const fixed = notes(
     all.map((f) => f.name),
     signed,
     (name) => (mixed ? "mixed-currencies" : all.find((f) => f.name === name)!.type !== "number" ? "not-a-number" : undefined),
     (name, reason) => fixing.problem([...tokens, "*", name], reason),
   );
-  const moments = fields.filter((f) => f.type === "number" && (fixOf(f.name) || undefined)?.unit === undefined && rows.every((r) => r[f.name] == null || moment(f.name, r[f.name]))).map((f): [string, FieldNote] => [f.name, { unit: "epoch" }]);
+  const moments = fields.flatMap((f) => ((fixOf(f.name) || undefined)?.unit === undefined ? writtenAs(f.name, rows.map((r) => r[f.name])) : []));
   const about = merged(fixed, [...short].map(([name, label]) => [name, { label }]), moments);
 
   const distinct = (f: ManifestField) => !f.nullable && new Set(rows.map((r) => r[f.name])).size === rows.length;
@@ -453,7 +478,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const things = said.some((f) => text(f) && distinct(f));
   const time = shown.find((f) => !things && !has(f.name, EVENTS) && dated(f) && distinct(f));
   const counts = (f: ManifestField) => ORDINAL.has(wordsOf(f.name).at(-1) ?? "") && rows.length > 1 && rows.every((r, i) => r[f.name] === Number(rows[0]![f.name]) + i) && Number(rows[0]![f.name]) <= 1;
-  const numbers = said.filter((f) => f.type === "number" && f !== time && !counts(f) && !rows.some((r) => epoch(f.name, r[f.name])));
+  const numbers = said.filter((f) => f.type === "number" && f !== time && !counts(f) && !rows.some((r) => epoch(f.name, r[f.name]) || yearIn(f.name, r[f.name])));
   // "Harbour Foods" says more than "pay_81".
   const key = said.find((f) => text(f) && distinct(f)) ?? shown.find((f) => text(f) && distinct(f)) ?? shown.find((f) => names(f.name) && f !== time && f.type !== "boolean" && distinct(f));
   // A day over its fixtures: the first thing each row says, when rows that say the same are together and most say it again.
@@ -462,8 +487,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   const headed = lead && !lead.nullable && lead.type !== "boolean" && shown.length > 2 && runs > 1 && runs * 1.5 <= rows.length && runs === new Set(rows.map((r) => r[lead.name])).size && (lead.type !== "number" || has(lead.name, CLOCK)) ? lead : undefined;
   const table = (extra: { readonly [K in keyof DataDescriptor]?: DataDescriptor[K] | undefined }): DataDescriptor => defined({ path, kind: "table" as const, label, key: key?.name, group: headed?.name, whole: false, fields: about, ...left, ...extra }) as DataDescriptor;
 
+  const headedBy = (notes: DataDescriptor["fields"]) => table({ group: heading![0], measures: [], fields: merged(notes, heading!.map((name) => [name, { group: true }])) });
+
   // Money in two currencies on one axis would set 500 dollars below 90,000 yen.
-  if (mixed) return numbers.length && fixing.why(tokens, "bars", "mixed-currencies"), [table({ measures: [] })];
+  if (mixed) return numbers.length && fixing.why(tokens, "bars", "mixed-currencies"), [heading ? headedBy(about) : table({ measures: [] })];
 
   /** Whether drawing only these would lose something. A row's own id, and a unit the drawing already carries, are not lost. */
   const loses = (drawn: readonly ManifestField[], carried: readonly (string | undefined)[] = []) =>
@@ -510,6 +537,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
     const units = groups.flatMap((g) => g.fields.map((f): [string, FieldNote] => [f, defined({ ...(spoken([f], g.unit)?.[f] || undefined), unit: g.unit })])).filter(([, note]) => Object.keys(note as object).length);
     return units.length ? { ...about, ...Object.fromEntries(units) } : about;
   };
+  if (heading) return fixing.why(tokens, "bars", "rows-say-more"), [headedBy(every())];
 
   const noLine = (because: Reason["because"]) => fixing.why(tokens, "line", because);
   if (groups.length > 0) {
@@ -661,7 +689,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
       const short = [...called(facts.map(([k]) => k))].map(([k, label]): [string, FieldNote] => [k, { label }]);
-      const moments = facts.filter(([k, v]) => moment(k, v) && (at(k) || undefined)?.unit === undefined).map(([k]): [string, FieldNote] => [k, { unit: "epoch" }]);
+      const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined ? writtenAs(k, [v]) : []));
       out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: merged(fixed, short, moments), ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);
     }
     for (const [k, v] of nested) walk(v, [...tokens, k], around, scale);

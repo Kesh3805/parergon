@@ -3,6 +3,7 @@
  * column names elsewhere. The input is not changed, no value is converted, and every value can be traced
  * back to where it was.
  */
+import { isNameField } from "../catalog/format.js";
 import { formatPointer, parsePointer } from "../bindings/pointer.js";
 import { resolvePointer } from "../bindings/resolve.js";
 import { BLOCKED_KEYS, isPlainObject } from "../protocol/guards.js";
@@ -130,6 +131,33 @@ function open(rows: readonly Row[], tokens: readonly string[], report: Report) {
       return was ? [...reach(rows[row]!, was).path, ...rest.slice(1)] : rest;
     },
   };
+}
+
+/** What fits in a heading. */
+const MAX_HEADING = 6;
+const MAX_WORDS = 60;
+
+/**
+ * Rows that each hold a list of rows, such as orders and what is in them, as one row for each of the inner ones.
+ * What the outer row says is beside each of its inner rows here, and `describeData` has it said once, over them.
+ * Only when each outer row has a name of its own, or two of them would run together.
+ */
+function innerRows(rows: readonly Row[]): { rows: readonly Row[]; field: string; from: readonly (readonly [number, number])[] } | undefined {
+  const names = [...new Set(rows.slice(0, MAX_ROWS).flatMap((r) => Object.keys(r)))].filter((k) => !BLOCKED_KEYS.has(k));
+  const holds = names.filter((k) => rows.some((r) => Array.isArray(own(r, k)) && (own(r, k) as unknown[]).some(isPlainObject)));
+  const [field] = holds;
+  if (holds.length !== 1 || !field) return undefined;
+  const inner = rows.map((r) => own(r, field) ?? []);
+  if (!inner.every((v): v is Row[] => Array.isArray(v) && v.every(isPlainObject)) || !inner.some((v) => v.length > 1)) return undefined;
+  const outer = names.filter((k) => k !== field);
+  if (!outer.length || outer.length > MAX_HEADING || !rows.every((r) => outer.every((k) => r[k] === undefined || (isScalar(r[k]) && String(r[k]).length <= MAX_WORDS)))) return undefined;
+  const lead = outer.find((k) => rows.every((r) => typeof r[k] === "string" || (typeof r[k] === "number" && isNameField(k))) && new Set(rows.map((r) => r[k])).size === rows.length);
+  if (!lead || inner.reduce((n, v) => n + Math.max(1, v.length), 0) > MAX_ROWS) return undefined;
+  // A column that both have by the same name is still two columns.
+  if (names.some((k) => k.startsWith(`${field}.`))) return undefined;
+  const from = inner.flatMap((v, i) => (v.length ? v : [null]).map((_, j): readonly [number, number] => [i, j]));
+  const order = [lead, ...outer.filter((k) => k !== lead)];
+  return { field, from, rows: from.map(([i, j]) => Object.fromEntries([...order.map((k) => [k, rows[i]![k] ?? null]), [field, inner[i]![j] ?? null]])) };
 }
 
 /** An object whose names are all dates, as rows in date order. */
@@ -270,6 +298,16 @@ export function tidy(result: unknown, columns: ColumnNames = {}): Tidied {
       const pointer = formatPointer(tokens);
       const cells = fromCells(value, tokens, Object.hasOwn(columns, pointer) ? columns[pointer] : undefined, report);
       if (cells) return lists.set(pointer, cells.origin), cells.rows;
+      const inner = value.length && value.every(isPlainObject) ? innerRows(value) : undefined;
+      const spread = inner && open(inner.rows, tokens, report);
+      if (inner && spread) {
+        lists.set(pointer, (row, rest) => {
+          const [i, j] = inner.from[row]!;
+          const [first, ...below] = spread.before(row, rest);
+          return at([...tokens, String(i), ...(first === undefined ? [] : first === inner.field && below.length ? [first, String(j), ...below] : [first, ...below])]);
+        });
+        return spread.rows;
+      }
       const flat = value.length && value.every(isPlainObject) ? open(value, tokens, report) : undefined;
       if (!flat) return value;
       lists.set(pointer, (row, rest) => at([...tokens, String(row), ...flat.before(row, rest)]));

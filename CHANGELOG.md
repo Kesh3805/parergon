@@ -7,6 +7,8 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 ### Changed
 
 - **Every value in a result is shown, or reported** as `not-shown`. Lists of plain values, records inside rows and empty results used to be left out without a word. A random test over 2,000 shapes of result holds it.
+- **Rows inside rows are a table with headings.** Orders and their lines, or shifts and their machines, are one row for each inner row, and what belongs to the outer one, such as its total, is said once over them. `fields` in a descriptor and `columns` of a `Table` take `group: true` for it.
+- The size check measures what an app ships for `ParergonProvider` and `ParergonMessage`, 38.7 KB, as it always said. It used to count every export, which has a limit of its own now, 46 KB.
 - `readResult` reads records kept under their ids, such as `{ "u1": {...}, "u2": {...}, "u3": {...} }`, as rows. A moment in seconds or milliseconds is written as a date, and a fix can ask for it with the unit `epoch`. A result can have 24 parts, and could have 12.
 - **Rows in different currencies keep their currency column.** It was dropped, which left amounts nobody could tell apart.
 - **Small numbers are no longer rounded into others.** `0.9987` was "1" and a fee of `0.0175` was "0.02". A price below a cent is shown too.

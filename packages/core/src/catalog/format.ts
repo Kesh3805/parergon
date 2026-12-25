@@ -36,9 +36,9 @@ export function humanize(name: string): string {
 /** Decimals that keep a small number itself: 0.9987 is not 1. A figure that goes on for ever is cut once enough of it is there. */
 function decimals(value: number, least: number): number {
   const size = Math.abs(value);
-  if (size >= 10) return 2;
-  for (let n = 2; n < 6; n++) if (+value.toFixed(n) === +value.toFixed(12)) return n;
-  return size < least ? Math.min(20, Math.max(4, 1 - Math.floor(Math.log10(size)))) : 2;
+  let n = 2;
+  while (n < 6 && +value.toFixed(n) !== +value.toFixed(12)) n++;
+  return size < 10 && n < 6 ? n : size < least ? Math.min(20, Math.max(4, 1 - Math.floor(Math.log10(size)))) : 2;
 }
 
 /** Deterministic number formatting (fixed locale for hydration safety). */
@@ -107,10 +107,8 @@ export const formatPoint = (value: unknown): string => formatDate(value) ?? form
 export const isYearField = (key: string): boolean => /(^|[^a-z])year$/i.test(key) || /Year$/.test(key);
 /** A number that is a name, such as an id: never grouped by thousands, and never drawn as an amount. */
 export const isNameField = (key: string): boolean => /((^|[._-])i?id|[a-z0-9]I[dD])$/.test(key) || /(number|code|zip|phone|sku|founded|_account)$/i.test(key) || isYearField(key);
-/** 1990 in "published_from" is a year. As an amount it would only lose its comma. */
-const isYearIn = (key: string, value: unknown): boolean => /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(key) && Number.isInteger(value) && (value as number) >= 1000 && (value as number) <= 2100;
 /** A field's value as a table or a list of facts shows it. */
-export const formatField = (key: string, value: unknown, unit?: string, name = !unit && (isNameField(key) || isYearIn(key, value)), depth = 0): string => (name ? formatLabel(value) : formatCell(value, unit, depth));
+export const formatField = (key: string, value: unknown, unit?: string, name = unit ? unit === "year" : isNameField(key), depth = 0): string => (name ? formatLabel(value) : formatCell(value, unit, depth));
 
 /** Value state of a bound prop (e.g. "/value"); "present" for literals. */
 export function stateOf(node: FrameNode, propPointer: string): ValueState {
@@ -145,9 +143,10 @@ export function noRows(node: FrameNode, pointer: string, none: string): string {
 export const isLong = (text: string): boolean => text.length > 26;
 /** A last row that adds up the others is set apart from them. */
 export const isTotal = (text: string, last: boolean): boolean => last && /^((grand|sub)[ -]?)?total$/i.test(text);
-/** What stands over this row and those after it that share its value: said at the first of them only. */
-export function headOf(rows: readonly Record<string, unknown>[], i: number, by: { readonly key: string; readonly label: string; readonly unit?: string } | undefined): string | undefined {
+type Said = { readonly key: string; readonly label: string; readonly unit?: string };
+/** What stands over this row and those after it that share its value: said at the first of them only. `more` are the other things said once for the whole group, such as its own total. */
+export function headOf(rows: readonly Record<string, unknown>[], i: number, by: Said | undefined, more: readonly Said[] = []): string | undefined {
   if (!by || (i > 0 && rows[i]![by.key] === rows[i - 1]![by.key])) return undefined;
   const value = rows[i]![by.key];
-  return typeof value === "number" ? `${by.label} ${value}` : formatField(by.key, value, by.unit);
+  return [typeof value === "number" ? `${by.label} ${value}` : formatField(by.key, value, by.unit), ...more.map((c) => `${c.label}: ${formatField(c.key, rows[i]![c.key], c.unit)}`)].join(" \u00b7 ");
 }

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { formatCell, formatField, formatNumber } from "../src/catalog/format.js";
+import { formatCell, formatField, formatNumber, headOf } from "../src/catalog/format.js";
 import { compose, readResult, resolvePointer, tidy } from "../src/index.js";
 
 type Column = { key: string; label: string; unit?: string };
@@ -25,7 +25,7 @@ describe("every fact is shown", () => {
     expect(columnsIn([{ course: "Pottery", places: 4, days: ["Mon", "Wed"] }, { course: "Life drawing", places: 9, days: [] }, { course: "Etching", places: 2, days: ["Fri"] }])).toContain("days");
   });
   it("keeps records inside rows", () => {
-    expect(columnsIn([{ van: "V1", km: 210, stops: [{ town: "Bray", late: true }, { town: "Cobh", late: false }] }, { van: "V2", km: 90, stops: [] }])).toContain("stops");
+    expect(columnsIn([{ van: "V1", km: 210, stops: [{ town: "Bray", late: true }, { town: "Cobh", late: false }], fuel: [{ l: 9 }] }, { van: "V2", km: 90, stops: [], fuel: [] }])).toContain("stops");
   });
   it("writes lists and records as people read them", () => {
     expect(formatCell(["mustard", 2, null])).toBe("mustard, 2, —");
@@ -42,10 +42,9 @@ describe("a number is not rounded into another", () => {
     expect(formatNumber(0.5, "USD")).toBe("$0.50");
   });
   it("writes years in a range as years", () => {
-    expect(formatField("built_from", 1871)).toBe("1871");
-    expect(formatField("valid_to", 2031)).toBe("2031");
-    expect(formatField("copied_to", 12500)).toBe("12,500");
-    expect(formatField("price_from", 1950, "USD")).toBe("$1,950");
+    const { fields } = readResult({ hall: "Usher", built_from: 1871, valid_to: 2031, copied_to: 12500 }).descriptors[0]!;
+    expect(fields).toEqual({ built_from: { unit: "year" }, valid_to: { unit: "year" } });
+    expect(formatField("built_from", 1871, "year")).toBe("1871");
   });
 });
 
@@ -132,4 +131,34 @@ describe("records under ids, and moments in seconds", () => {
     expect(formatCell(1e300, "epoch")).toBe("—");
     expect(formatCell(1893456000000, "epoch")).toBe("Jan 1, 2030, 00:00 UTC");
   });
+});
+
+describe("rows inside rows", () => {
+  const kilns = [
+    { kiln: "North", fired: 31, pots: [{ glaze: "ash", cone: 9, marks: [{ by: "Io" }, { by: "Una" }] }, { glaze: "salt", cone: 10, marks: [] }] },
+    { kiln: "South", fired: 12, pots: [] },
+    { kiln: "East", fired: 8, pots: [{ glaze: "ash", cone: 6, marks: [] }] },
+  ];
+  it("are one row each, under a heading that says once what is the outer row's own", () => {
+    const { data, descriptors } = readResult({ kilns });
+    expect((data as never as { kilns: unknown[] }).kilns).toHaveLength(4);
+    expect(descriptors).toMatchObject([{ kind: "table", group: "kiln", measures: [], fields: { kiln: { group: true }, fired: { group: true } } }]);
+    const { surface } = compose({ messageId: "m", data, descriptors });
+    const table = Object.values(surface!.nodes).find((n) => n.type === "Table")!.props as unknown as { groupBy: string; columns: (Column & { group?: boolean })[] };
+    expect(table.groupBy).toBe("kiln");
+    expect(table.columns.filter((c) => !c.group).map((c) => c.label)).toEqual(["Glaze", "Cone", "Marks"]);
+    const rows = (data as never as { kilns: Record<string, unknown>[] }).kilns;
+    const more = table.columns.filter((c) => c.group && c.key !== "kiln");
+    expect(rows.map((_, i) => headOf(rows, i, table.columns[0], more))).toEqual(["North · Fired: 31", undefined, "South · Fired: 12", "East · Fired: 8"]);
+  });
+  it("can say where each value was", () => {
+    const { sourceOf } = tidy({ kilns });
+    expect(sourceOf("/kilns/1/pots.glaze")).toEqual({ path: "/kilns/0/pots/1/glaze", from: "value" });
+    expect(sourceOf("/kilns/3/fired")).toEqual({ path: "/kilns/2/fired", from: "value" });
+    expect(sourceOf("/kilns/3/pots.cone")).toEqual({ path: "/kilns/2/pots/0/cone", from: "value" });
+  });
+  it.each([
+    ["when two outer rows start alike", [{ day: "Mon", jobs: [{ a: 1 }, { a: 2 }] }, { day: "Mon", jobs: [{ a: 3 }] }]],
+    ["when there are two lists", [{ day: "Mon", jobs: [{ a: 1 }, { a: 2 }], calls: [{ b: 1 }] }]],
+  ])("stay in their row %s", (_, rows) => expect((tidy(rows).data as unknown[]).length).toBe(rows.length));
 });

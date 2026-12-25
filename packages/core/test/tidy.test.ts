@@ -65,7 +65,7 @@ describe("tidy: fields further down", () => {
     traces(keys);
   });
   it("never picks one of several", () => {
-    const rows = [{ id: 1, status: [{ says: "late" }] }, { id: 2, status: [{ says: "good" }, { says: "closed" }] }];
+    const rows = [{ total: 1, status: [{ says: "late" }] }, { total: 2, status: [{ says: "good" }, { says: "closed" }] }];
     expect(data(rows)).toBe(rows);
     expect(reasons(rows)).toEqual(["a-list /*/status"]);
     const tags = [{ id: 1, tags: ["x"] }, { id: 2, tags: ["y", "z"] }];

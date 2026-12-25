@@ -75,6 +75,8 @@ interface Column {
   readonly label: string;
   readonly unit?: string;
   readonly align?: "start" | "end";
+  /** Said once, over each group. */
+  readonly group?: boolean;
 }
 
 export function table(node: FrameNode) {
@@ -82,7 +84,9 @@ export function table(node: FrameNode) {
   const rows = rowsOf(p.rows);
   const state = stateOf(node, "/rows");
   const by = p.columns.length > 1 ? p.columns.find((c) => c.key === p.groupBy) : undefined;
-  const columns = p.columns.filter((c) => c !== by);
+  const own = (c: Column) => c !== by && !(by && c.group);
+  const columns = p.columns.filter(own);
+  const said = p.columns.filter((c) => c !== by && !own(c));
   const cell = (c: Column, r: Record<string, unknown>) => formatField(c.key, r[c.key], c.unit, c.key === p.rowKey || undefined);
   return {
     caption: p.caption,
@@ -91,7 +95,7 @@ export function table(node: FrameNode) {
       key: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : String(i),
       // What picking this row puts in shared state: its key, when it has one.
       pick: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : undefined,
-      head: headOf(rows, i, by),
+      head: headOf(rows, i, by, said),
       total: columns[0] !== undefined && isTotal(cell(columns[0], r), i === rows.length - 1),
       cells: columns.map((c) => ({
         key: c.key,
