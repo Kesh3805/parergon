@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`../agents/index.ts 1`] = `"agentCatalog agentPacks"`;
+
+exports[`../brand/index.ts 1`] = `"DEFAULT_COLORS brands checkBrand contrast"`;
+
+exports[`../cards/index.ts 1`] = `"PrgCard drawable"`;
+
+exports[`../describe/index.ts 1`] = `"describeData readResult readTools tidy toolDescriptors"`;
+
+exports[`../experience/index.ts 1`] = `"DEFAULT_EXPERIENCE EASINGS MAX_MOVING MOTION_EVENTS PRG_EXPERIENCE PROFILES ParergonExperience checkRecipe createMotionCoordinator experienceAttributes experienceStyle injectMotion keyframesFor motionFor planMotion resolveExperience systemClock"`;
+
+exports[`../extras/index.ts 1`] = `"analysisSet chartSet compareSet decisionSet extraCatalog insightSet planSet workSet"`;
+
+exports[`../feed/index.ts 1`] = `"changeRows createFeed"`;
+
+exports[`../gate/index.ts 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART PrgGateCard PrgGatedAction PrgGates browserGate changeWords createGate emptyGate gateCatalog gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews provideGates reduceGate restoreGate saveGate"`;
+
+exports[`../grid/index.ts 1`] = `"ParergonGrid askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
+
+exports[`../headless/index.ts 1`] = `"formatCell formatField formatNumber formatPoint ownCatalog replaceComponents rowsOf stateOf"`;
+
+exports[`../packs/index.ts 1`] = `"businessCatalog compose designCatalog packs suggest"`;
+
+exports[`../prompt/index.ts 1`] = `"READER answerWith checkPlan faultsIn objectionFor promptFor questionFor readPlan retryFor shapeOf"`;
+
+exports[`../runs/index.ts 1`] = `"DRAWER_MAX DRAWER_MIN MAIN_MIN MAX_PINS PRG_WORKSPACE ParergonRun ParergonWorkspace RUN_PROTOCOL_VERSION STEP_WORD compareNotes compileArtifact createRunStore drawerWidth emptyDock emptyRun endWords exportArtifact exportName freshness freshnessText hydrateDock hydrateRun kindOf lineageLine lineageRows liveOf parseRunEvent pinArtifact pinFreshness pinKey placeWords reduceRun replayRun resumeAfter runLine seconds serializeDock serializeRun shownOf shownPin splitProse stepNote subjectOf summarizeRun titleOf unpin"`;
+
+exports[`../src/public-api.ts 1`] = `"PRG_CONFIG PRG_CONTEXT PRG_LOCAL_STATE ParergonMessage PrgActionFeedback PrgCalculation PrgChart PrgChartTable PrgChildren PrgFigure PrgIcon PrgMarkdown PrgNode PrgPlainText PrgScope PrgSparkline PrgSurface createEngineStore defaultCatalog defineComponent describeSchema provideParergon registryFromCatalog replaceComponents s standardRegistry"`;
+
+exports[`../viz/index.ts 1`] = `"MEASURES PRG_VIZ_HIGHLIGHT ParergonChart PrgVizGroup PrgVizHighlight canvasPainter carryRows correspond easingOf formatValue frameFor lttb measure morphPlan niceDomain normalizeChart placer shortenLabels splitByUnit svgPainter updatePlan"`;

@@ -7,12 +7,11 @@ import { ICONS } from "./view.js";
 
 /** The data behind a chart, or a table that stands for it, saying why. */
 @Component({
-  selector: "prg-chart-table",
+  selector: "div[prgChartTable]",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: "display: contents" },
+  host: { class: "prg-scroll", tabindex: "0", role: "region", "[attr.aria-label]": "table().caption" },
   template: `
     @let t = table();
-    <div class="prg-scroll" tabindex="0" role="region" [attr.aria-label]="t.caption">
       <table class="prg-table">
         <caption><span>{{ t.caption }}</span></caption>
         <thead><tr>@for (h of t.head; track h.key) { <th scope="col" [attr.data-align]="h.end ? 'end' : null">{{ h.text }}</th> }</tr></thead>
@@ -27,7 +26,6 @@ import { ICONS } from "./view.js";
         </tbody>
       </table>
       @if (t.why) { <p class="prg-table-why">A table, because {{ t.why }}.</p> }
-    </div>
   `,
 })
 export class PrgChartTable {
@@ -41,17 +39,16 @@ export class PrgChartTable {
  * `selectKey`, its marks and legend names choose in the shared selection, as a table's rows do.
  */
 @Component({
-  selector: "prg-chart",
+  selector: "figure[prgChart]",
   imports: [NgTemplateOutlet, PrgChartTable, PrgPicks],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: "display: contents" },
+  host: { class: "prg-chart", "[attr.data-parts]": "drawn()?.parts ? '' : null", "[attr.data-picking]": "(drawn() && picking()) || null", "[attr.aria-labelledby]": "drawn() ? uid() + '-t' : null" },
   template: `
     <ng-template #named let-text let-i="i">@if (choice().can[i]) {<button type="button" class="prg-pick" [attr.aria-pressed]="on(i)" (click)="choose(i)">{{ text }}</button>} @else {{{ text }}}</ng-template>
     @let c = shape();
     @if (c.kind === "table") {
-      <figure class="prg-chart"><prg-chart-table [table]="c.table" /></figure>
+      <div prgChartTable [table]="c.table"></div>
     } @else {
-      <figure class="prg-chart" [attr.data-parts]="c.parts ? '' : null" [attr.data-picking]="picking() || null" [attr.aria-labelledby]="uid() + '-t'">
         <figcaption class="prg-chart-title" [id]="uid() + '-t'">{{ c.title }}</figcaption>
         @if (c.readout && !c.readout.labelled) {
           @let i = shownAt() ?? c.readout.at.length - 1;
@@ -125,9 +122,8 @@ export class PrgChartTable {
             <svg class="prg-icon" data-icon="table" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="icons.table" /></svg>
             <span><span class="prg-sr">Show </span>data<span class="prg-sr"> table</span></span>
           </summary>
-          <prg-chart-table [table]="c.table" />
+          <div prgChartTable [table]="c.table"></div>
         </details>
-      </figure>
     }
   `,
 })
@@ -161,6 +157,11 @@ export class PrgChart {
     if (type === "DonutChart") return donutChart(p, w);
     this.ticks = scaleTicks(type === "LineChart" ? lineRange(p) : barRange(p), isSliding() ? this.ticks : undefined);
     return type === "LineChart" ? lineChart(p, w, this.ticks) : barChart(p, w, this.ticks);
+  });
+  /** The chart, unless a table stands in its place. */
+  protected readonly drawn = computed(() => {
+    const c = this.shape();
+    return c.kind === "table" ? undefined : c;
   });
   /** The data can shrink under a resting pointer. */
   protected readonly shownAt = computed(() => {
@@ -235,19 +236,17 @@ export class PrgChart {
 
 /** A trend in a line of text: the label, a small line and the latest value. */
 @Component({
-  selector: "prg-sparkline",
+  selector: "span[prgSparkline]",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: "display: contents" },
+  host: { class: "prg-sparkline" },
   template: `
     @let s = shape();
     @if (s.d) {
-      <span class="prg-sparkline">
-        <span class="prg-sparkline-label">{{ s.label }}</span>
-        <svg viewBox="0 0 104 24" width="104" height="24" role="img" [attr.aria-label]="s.said"><path [attr.d]="s.d" class="prg-series" data-series="0" fill="none" /><circle class="prg-dot" data-series="0" cx="100" [attr.cy]="s.end" r="2.5" /></svg>
-        <span class="prg-sparkline-value">{{ s.value }}</span>
-      </span>
+      <span class="prg-sparkline-label">{{ s.label }}</span>
+      <svg viewBox="0 0 104 24" width="104" height="24" role="img" [attr.aria-label]="s.said"><path [attr.d]="s.d" class="prg-series" data-series="0" fill="none" /><circle class="prg-dot" data-series="0" cx="100" [attr.cy]="s.end" r="2.5" /></svg>
+      <span class="prg-sparkline-value">{{ s.value }}</span>
     } @else {
-      <span class="prg-sparkline">{{ s.text }}</span>
+      {{ s.text }}
     }
   `,
 })

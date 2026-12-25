@@ -545,6 +545,8 @@ Scores: + good, 0 neutral, − poor, for this project's constraints.
 
 **Checked.** Every card in both packages from the Studio's samples, awkward ones included, with its controls used. New apps on 22.2.0 and 22.3.4, from the files that would be published: strict templates, server rendering, and a browser that takes the page over.
 
-**What that found.** Two quick presses could both approve and decline. The server sent Markdown with its asterisks showing. Both are fixed and tested.
+Every component and card is also drawn by both packages in a browser, alone, in a grid and in a card, at two widths and in light and dark: 1,386 drawings, each element compared by place, size and look.
+
+**What that found.** Two quick presses could both approve and decline. The server sent Markdown with its asterisks showing. Charts and totals in a grid or a card were spaced differently, because Angular put an element round them that the styles did not expect. All are fixed and tested.
 
 **Not built.** `KeepPlace`: it needs to see the page just before a change, and Angular offers no such moment.

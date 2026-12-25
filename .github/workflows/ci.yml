@@ -59,6 +59,8 @@ jobs:
       - run: pnpm --filter @parergon/angular... run build
       - run: pnpm --filter @parergon/landing exec playwright install --with-deps chromium
       - run: pnpm consumer:angular
+      - run: pnpm --filter @parergon/react... run build
+      - run: pnpm angular:look
 
   e2e:
     name: End-to-end (Playwright, landing page, Studio, showcase and docs)

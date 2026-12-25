@@ -1,5 +1,5 @@
 import { isPlatformServer } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, NgZone, PLATFORM_ID, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, Directive, effect, ElementRef, inject, input, NgZone, PLATFORM_ID, signal, untracked } from "@angular/core";
 import { defaultCatalog, PRG_CONTEXT, type Catalog, type CatalogEntry, type PrgPart } from "@parergon/angular";
 import { html, mount, UNAVAILABLE, type CardView, type Drawing } from "@parergon/cards";
 import type { ComponentDefinition } from "@parergon/core";
@@ -7,14 +7,10 @@ import type { ComponentDefinition } from "@parergon/core";
 const drawings = new WeakMap<ComponentDefinition, Drawing>();
 
 /** One of the cards every renderer shares. It is drawn from the React package's source, by a small renderer that comes with it. */
-@Component({
-  selector: "prg-card",
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  // The server's drawing is drawn again by the browser, not taken over.
-  host: { style: "display: contents", ngSkipHydration: "true", "[attr.data-failed]": "check()" },
-  template: "",
-})
-export class PrgCard {
+@Directive()
+abstract class Card {
+  /** Whether the host is the card's own outer element, and not one around it. */
+  protected readonly whole: boolean = false;
   readonly part = input.required<PrgPart>();
   private readonly context = inject(PRG_CONTEXT);
   private readonly failure = signal<{ readonly error: unknown } | undefined>(undefined);
@@ -60,6 +56,12 @@ export class PrgCard {
           try {
             // Text and attributes are escaped as they are written; nothing in a card is raw HTML.
             el.innerHTML = html(drawing, view);
+            if (this.whole) {
+              const own = el.firstElementChild!;
+              for (const { name, value } of Array.from(own.attributes)) el.setAttribute(name, value);
+              while (own.firstChild) el.insertBefore(own.firstChild, own);
+              el.removeChild(own);
+            }
           } catch (error) {
             failed(error);
           }
@@ -68,7 +70,7 @@ export class PrgCard {
         zone.runOutsideAngular(() => {
           if (on?.drawing !== drawing) {
             on?.root.remove();
-            on = { drawing, root: mount(drawing, el, failed) };
+            on = { drawing, root: mount(drawing, el, failed, this.whole) };
           }
           on.root.draw(view);
           this.redraw = () => untracked(() => zone.runOutsideAngular(() => on?.root.draw(this.view())));
@@ -89,6 +91,27 @@ export class PrgCard {
   }
 }
 
+@Component({
+  selector: "prg-card",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // The server's drawing is drawn again by the browser, not taken over.
+  host: { style: "display: contents", ngSkipHydration: "true", "[attr.data-failed]": "check()" },
+  template: "",
+})
+export class PrgCard extends Card {}
+
+/** A card that is laid out like a figure when it is right inside a node, so nothing may stand between the two. */
+@Component({
+  selector: "div[prgCard]",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { ngSkipHydration: "true", "[attr.data-failed]": "check()" },
+  template: "",
+})
+export class PrgWholeCard extends Card {
+  protected override readonly whole = true;
+}
+const WHOLE: ReadonlySet<string> = new Set(["Total"]);
+
 type Cards = { readonly [type: string]: { readonly definition: ComponentDefinition; readonly component?: Drawing; readonly fallbackText?: (props: never) => string } };
 
 const made = new WeakMap<ComponentDefinition, CatalogEntry>();
@@ -101,7 +124,7 @@ export function drawable(cards: Cards): Catalog {
         let entry = made.get(definition);
         if (!entry) {
           drawings.set(definition, component);
-          entry = Object.freeze({ definition, component: PrgCard, ...(fallbackText ? { fallbackText } : {}) }) as unknown as CatalogEntry;
+          entry = Object.freeze({ definition, component: WHOLE.has(type) ? PrgWholeCard : PrgCard, ...(fallbackText ? { fallbackText } : {}) }) as unknown as CatalogEntry;
           made.set(definition, entry);
         }
         return [type, entry];

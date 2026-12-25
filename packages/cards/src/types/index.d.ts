@@ -21,7 +21,7 @@ export interface CardView {
 /** How a card is drawn. Only `mount` and `html` can use it. */
 export type Drawing = { readonly __drawing: never };
 /** Draws a card in an element. `failed` is told when it throws, as it is drawn or later. */
-export declare function mount(component: Drawing, host: Element, failed: (error: unknown) => void): { draw(view: CardView): void; remove(): void };
+export declare function mount(component: Drawing, host: Element, failed: (error: unknown) => void, whole?: boolean): { draw(view: CardView): void; remove(): void };
 /** The same card as text, for a server. */
 export declare function html(component: Drawing, view: CardView): string;
 /** The state of an action the app does not offer. */

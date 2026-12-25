@@ -8,6 +8,7 @@ Nothing has been published to npm yet. Until it is, this lists what changed on `
 
 - **Every card, in Angular.** `@parergon/angular` has `extras`, `packs` and `agents`, drawn from the same source as React's (`@parergon/cards`, new). It also has `prompt`, `feed`, `experience` and `headless` (ADR-058).
 - `ownCatalog` draws answers with your components only, and `replaceComponents` swaps one of ours for yours.
+- Charts, rankings and totals in a grid or a card are spaced as in React.
 - Markdown is formatted on the server, and stays so while the browser takes the page over.
 - It needs Angular 22.2 or newer. Older 22 versions lack `@boundary`, and the build failed on them.
 - An answer can be sent to an approval once, however fast a second press follows.

@@ -67,6 +67,6 @@ test("what is left out is named, with what would bring it in", () => {
   expect(left({ prices: [[1767225600000, 45.5]] })).toEqual([{ path: "/prices", why: "cells with no names. Say what they are:", fix: 'tidy(result, { "/prices": ["column 1", "column 2"] })' }]);
   expect(left({ orders: { edges: [{ cursor: "a", node: { total: 5 } }] } })).toEqual([]);
   expect(left({ latitude: 5, hourly: { time: ["a", "b"], temp: [4, 6] } }), "two lists are two facts").toEqual([]);
-  expect(left(Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`p${i}`, { name: "x", size: i }])))[0]).toMatchObject({ path: "/p12 and /p13" });
+  expect(left(Object.fromEntries(Array.from({ length: 26 }, (_, i) => [`p${i}`, { name: "x", size: i }])))[0]).toMatchObject({ path: "/p24 and /p25" });
   expect(left({ total: 5 })).toEqual([]);
 });

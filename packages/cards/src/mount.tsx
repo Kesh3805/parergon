@@ -29,9 +29,12 @@ const tree = (component: unknown, { node, state, action, idPrefix, policy, strea
   </PolicyContext.Provider>
 );
 
-/** `failed` is told when a card throws, as it is drawn or later, so that its words can take its place. */
-export function mount(component: unknown, host: Element, failed: (error: unknown) => void): { draw(view: CardView): void; remove(): void } {
-  const root = createRoot(host);
+/** An element that a card draws as its own root, for one that the page's styles look for right inside a node. Preact asks a parent only for these. */
+const itself = (host: Element) => ({ nodeType: 1, namespaceURI: host.namespaceURI, firstChild: host, childNodes: [host], contains: (n: Node) => host.contains(n), insertBefore: (n: Node) => n, removeChild: (n: Node) => n }) as unknown as Element;
+
+/** `failed` is told when a card throws, as it is drawn or later, so that its words can take its place. With `whole`, the host is the card's own outer element, of the same kind. */
+export function mount(component: unknown, host: Element, failed: (error: unknown) => void, whole = false): { draw(view: CardView): void; remove(): void } {
+  const root = createRoot(whole ? itself(host) : host);
   const arrival = { live: false, streaming: false, marked: [] as HTMLElement[] };
   return {
     draw(view) {

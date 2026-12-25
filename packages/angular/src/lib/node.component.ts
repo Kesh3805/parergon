@@ -7,10 +7,10 @@ import { NodeActions, PRG_ACTION_HOST } from "./actions.js";
 import { arrives, PRG_UNIT, type PrgUnit } from "./arrival.js";
 import { PrgCalculation } from "./calculation.component.js";
 import { defaultCatalog, fallbackText, type PrgPart } from "./catalog.js";
-import { PrgChart, PrgSparkline } from "./chart.component.js";
+import { PrgChart, PrgChartTable, PrgSparkline } from "./chart.component.js";
 import { PRG_CONTEXT } from "./context.js";
 import { PrgCheckbox, PrgChoices, PrgSegmented, PrgSelect, PrgSlider, PrgStepper, PrgSwitch, PrgTextField } from "./controls.component.js";
-import { PrgGauge, PrgRanking, PrgSteps, PrgTabs } from "./dynamic.component.js";
+import { PrgGauge, PrgRanking, ranking, PrgSteps, PrgTabs } from "./dynamic.component.js";
 import { PrgChecklist, PrgCitation, PrgCodeBlock, PrgImage, PrgTimeline } from "./media.component.js";
 import { PrgFigure } from "./motion.js";
 import { PRG_LOCAL_STATE, PRG_SOURCE_LINES } from "./state.js";
@@ -41,7 +41,7 @@ export class PrgFallback {
 @Component({
   selector: "prg-node",
   // It draws its own children; said outright, so every compiler finds it.
-  imports: [forwardRef(() => PrgNode), NgComponentOutlet, NgTemplateOutlet, PrgButton, PrgCalculation, PrgChart, PrgCheckbox, PrgChecklist, PrgChoices, PrgCitation, PrgCodeBlock, PrgFailed, PrgFallback, PrgFigure, PrgForm, PrgGauge, PrgImage, PrgRanking, PrgSegmented, PrgSelect, PrgSlider, PrgSparkline, PrgStepper, PrgSteps, PrgSwitch, PrgTable, PrgTabs, PrgText, PrgTextField, PrgTimeline],
+  imports: [forwardRef(() => PrgNode), NgComponentOutlet, NgTemplateOutlet, PrgButton, PrgCalculation, PrgChart, PrgChartTable, PrgCheckbox, PrgChecklist, PrgChoices, PrgCitation, PrgCodeBlock, PrgFailed, PrgFallback, PrgFigure, PrgForm, PrgGauge, PrgImage, PrgRanking, PrgSegmented, PrgSelect, PrgSlider, PrgSparkline, PrgStepper, PrgSteps, PrgSwitch, PrgTable, PrgTabs, PrgText, PrgTextField, PrgTimeline],
   providers: [{ provide: PRG_UNIT, useExisting: forwardRef(() => PrgNode) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "prg-node", "[attr.data-prg-node]": "id()", "[attr.data-prg-type]": "node()?.type" },
@@ -147,10 +147,10 @@ export class PrgFallback {
               </dl>
             </section>
           }
-          @case ("LineChart") { <prg-chart type="LineChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
-          @case ("BarChart") { <prg-chart type="BarChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
-          @case ("DonutChart") { <prg-chart type="DonutChart" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)" /> }
-          @case ("Calculation") { <prg-calculation [node]="n" [uid]="uid()" /> }
+          @case ("LineChart") { <figure prgChart [type]="'LineChart'" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)"></figure> }
+          @case ("BarChart") { <figure prgChart [type]="'BarChart'" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)"></figure> }
+          @case ("DonutChart") { <figure prgChart [type]="'DonutChart'" [props]="n.props" [uid]="uid()" [picked]="picked()" [selectKey]="selectKey()" (pick)="pick($event)"></figure> }
+          @case ("Calculation") { <section prgCalculation [node]="n" [uid]="uid()"></section> }
           @case ("Select") { <div prgSelect [node]="n" [frame]="frame()" [uid]="uid()"></div> }
           @case ("Slider") { <div prgSlider [node]="n" [frame]="frame()" [uid]="uid()"></div> }
           @case ("TextField") { <div prgTextField [node]="n" [frame]="frame()" [uid]="uid()"></div> }
@@ -177,10 +177,13 @@ export class PrgFallback {
               </div>
             </details>
           }
-          @case ("Ranking") { <prg-ranking [node]="n" [frame]="frame()" [picked]="picked()" [selectKey]="selectKey()" /> }
+          @case ("Ranking") {
+            @let r = ranked()!;
+            @if (r.table) { <div prgChartTable [table]="r.table"></div> } @else { <figure prgRanking [view]="r" [frame]="frame()" [selectKey]="selectKey()"></figure> }
+          }
           @case ("Gauge") { <div prgGauge [node]="n" [uid]="uid()" [streaming]="streaming()"></div> }
           @case ("Steps") { <section prgSteps [node]="n" [uid]="uid()"></section> }
-          @case ("Sparkline") { <prg-sparkline [props]="n.props" /> }
+          @case ("Sparkline") { <span prgSparkline [props]="n.props"></span> }
           @case ("Progress") {
             @let pr = progressView()!;
             <div class="prg-progress">
@@ -255,6 +258,7 @@ export class PrgNode implements PrgUnit {
     };
   });
   protected readonly kpiView = computed(() => (this.node()?.type === "Kpi" ? kpi(this.node()!, this.streaming()) : undefined));
+  protected readonly ranked = computed(() => (this.node()?.type === "Ranking" ? ranking(this.node()!, this.picked()) : undefined));
   protected readonly keyValueView = computed(() => (this.node()?.type === "KeyValue" ? keyValue(this.node()!) : undefined));
   protected readonly progressView = computed(() => (this.node()?.type === "Progress" ? progress(this.node()!, this.streaming()) : undefined));
   /** The key a shared selection lives under, and what is picked there now: a table picks, charts follow. */

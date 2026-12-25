@@ -69,13 +69,12 @@ export function calculation(node: FrameNode) {
  * stopped it. The result is said once more, politely, to whoever listens.
  */
 @Component({
-  selector: "prg-calculation",
+  selector: "section[prgCalculation]",
   imports: [PrgFigure],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: "display: contents" },
+  host: { class: "prg-x prg-calculation", "[attr.aria-labelledby]": "uid() + '-h'" },
   template: `
     @let c = view();
-    <section class="prg-x prg-calculation" [attr.aria-labelledby]="uid() + '-h'">
       <div class="prg-x-head"><h3 class="prg-section-title" [id]="uid() + '-h'">{{ c.label }}</h3></div>
       @if (c.result; as r) {
         <p class="prg-calculation-said">
@@ -95,7 +94,6 @@ export function calculation(node: FrameNode) {
       @if (c.given) { <p class="prg-calculation-given">{{ c.given }}</p> }
       @if (c.note) { <p class="prg-x-note">{{ c.note }}</p> }
       <p class="prg-sr" role="status" aria-live="polite">{{ c.status }}</p>
-    </section>
   `,
 })
 export class PrgCalculation {

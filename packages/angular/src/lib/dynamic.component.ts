@@ -3,7 +3,6 @@ import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal, viewChild, viewChildren, type TemplateRef } from "@angular/core";
 import type { Frame, FrameNode } from "@parergon/core";
 import { chartTable, formatCell, formatLabel, formatNumber, maxOf, noRows, rowsOf, STATE_LABEL } from "@parergon/core/catalog";
-import { PrgChartTable } from "./chart.component.js";
 import { isPlain } from "./controls.component.js";
 import { pillSlide, PrgFigure, reorder } from "./motion.js";
 import { PRG_LOCAL_STATE } from "./state.js";
@@ -42,16 +41,12 @@ export function ranking(node: FrameNode, picked: string | undefined) {
 
 /** Largest first. When the data changes, each row keeps its identity and travels to its new place. */
 @Component({
-  selector: "prg-ranking",
-  imports: [PrgChartTable, PrgFigure, PrgIcon],
+  selector: "figure[prgRanking]",
+  imports: [PrgFigure, PrgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: "display: contents" },
+  host: { class: "prg-chart prg-ranking", "[attr.data-picking]": "view().picking || null" },
   template: `
     @let r = view();
-    @if (r.table) {
-      <prg-chart-table [table]="r.table" />
-    } @else {
-      <figure class="prg-chart prg-ranking" [attr.data-picking]="r.picking || null">
         <figcaption class="prg-chart-title">{{ r.title }}</figcaption>
         @if (!r.rows.length) { <p class="prg-value-state">{{ r.none }}</p> }
         <ol #list>
@@ -64,19 +59,15 @@ export function ranking(node: FrameNode, picked: string | undefined) {
             </li>
           }
         </ol>
-      </figure>
-    }
   `,
 })
 export class PrgRanking {
-  readonly node = input.required<FrameNode>();
+  readonly view = input.required<ReturnType<typeof ranking>>();
   readonly frame = input.required<Frame>();
-  readonly picked = input<string>();
   readonly selectKey = input<string>();
   protected readonly noValue = STATE_LABEL.null;
   private readonly local = inject(PRG_LOCAL_STATE, { optional: true });
   private readonly list = viewChild<ElementRef<HTMLElement>>("list");
-  protected readonly view = computed(() => ranking(this.node(), this.picked()));
 
   constructor() {
     reorder(
