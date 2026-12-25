@@ -17,7 +17,7 @@ export const ASK_RULES = `Turn the question into one JSON object that says what 
   "from", "to": for change: both are needed. {"key": field} when the two ends are two fields, else each a stretch of time {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}, with "on": the date field when there is more than one,
   "rankBy": "percent" to order a change by how much of itself it moved,
   "order": "desc" | "asc", "top": n, when the question asks for an order or for the first few. "Which is the highest" is top 1,
-  "tally": true to answer with how many things "by" lists, as in "how many teams spent over 500",
+  "tally": true to answer with how many things "by" lists, as in "how many teams spent over 500". "tally": "average" to answer with what one of them has on average, as in "average spend per team": with "want": "value", "how": "sum" and "by": the team. That is not the average of the rows, which has no "by",
   "among": another of these objects: only the things it finds, as in "of last quarter's five biggest, how much this quarter" }
 
 Figures in conditions are in the field's own unit: over $100 on a field in cents is 10000.

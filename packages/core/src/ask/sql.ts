@@ -11,6 +11,8 @@ import { checkAsk } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
 import { nameAt, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
+import { otherOf, sayChoice } from "./beside.js";
+import type { Step } from "./steps.js";
 import { heldTurn, turnOf } from "./talk.js";
 import { termsOf, type Terms } from "./terms.js";
 import { addDays, type Span } from "./time.js";
@@ -70,6 +72,8 @@ export interface Source {
    * Answers an ask, wherever it came from: a model, or a press in a browser. It is checked against the table again, and
    * only the rows of `only` are looked at, so an ask is a question and never a permission.
    */
+  /** Whether it matters which meaning is picked, in a sentence. One query for each. */
+  weigh(next: readonly Step[]): Promise<string>;
   answer(question: string, ask: unknown, /** Said under the answer, as the check found them. */ notes?: readonly string[]): Promise<DeskAnswer>;
 }
 
@@ -405,18 +409,24 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
   const label = humanize(table.name);
   const sheet: Sheet = { path: `/${table.name}`, label, nouns: stems(table.name), columns: columns.map((c, i) => (held[i]!.more ? { ...c, more: true as const } : c)), rows, at: rows.map((_, i) => i), partial: false, held: count, terms, ...(today ? { today } : {}) };
   const sheets: Sheets = { data: undefined, sheets: [sheet], facts: [] };
-  const work = async (ask: Ask): Promise<readonly [Result, Result?]> => {
+  const work = async (ask: Ask): Promise<readonly [Result, Result | undefined]> => {
     const made = compile(ask, sheet, table, dialect, only);
-    if ("stop" in made) return [not(made)];
+    if ("stop" in made) return [not(made), undefined];
     const results = await go(made.statement);
     return [made.answer(results), made.answer(results, true)];
   };
-  const withWhole = async (ask: Ask): Promise<readonly [Result, Result | undefined]> => { const [found, whole] = await work(ask); return [found, whole]; };
   return {
     sheets,
+    async weigh(next) {
+      const each = next.filter((s) => s.reading !== undefined);
+      const found = await Promise.all(each.map((s) => work(s.ask)));
+      return sayChoice(each.map((s, i) => ({ name: s.reading!, ask: s.ask, found: found[i]![0] })));
+    },
     async answer(question, said, notes = []) {
       const read = checkAsk(said, sheets);
-      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, ...(await withWhole(read.ask)), notes) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
+      const second = read.ok ? otherOf(read.ask) : undefined;
+      const [[found, whole], other] = read.ok ? await Promise.all([work(read.ask), second && work(second)]) : [[undefined, undefined], undefined];
+      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0]) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
       const text = turn.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (!turn.ok) return { ok: false, question, message: turn.message, text };
       return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { parts: turn.parts, next: turn.next } };

@@ -65,6 +65,8 @@ export interface Ask {
   readonly figure?: string;
   /** Defined words that say which rows count. What they stand for is in `where`. */
   readonly terms?: readonly string[];
+  /** Another defined word, worked out next to the one it stands in for: gross sales beside net. */
+  readonly beside?: Beside;
   /** What the question calls the figure: "downtime" for an end less a start. A name, with no figure in it. */
   readonly called?: string;
   /** One figure for each value of this field. */
@@ -78,14 +80,24 @@ export interface Ask {
   readonly rankBy?: "value" | "change" | "percent";
   readonly order?: "desc" | "asc";
   readonly top?: number;
-  /** How many things there are in the list, and not their figures: "how many teams spent over 500". */
-  readonly tally?: boolean;
+  /** How many things there are in the list, and not their figures: "how many teams spent over 500". "average" is one figure for them all: what a team spent, on average. */
+  readonly tally?: boolean | "average";
   /** Rows only: the fields to show, when some were named. */
   readonly show?: readonly string[];
   /** These things and no others, kept from an earlier answer: the "same five" stay the same. */
   readonly only?: readonly unknown[];
   /** Only the things another ask finds: "of the five biggest in Q1, how much in Q2". One level deep. */
   readonly among?: Ask;
+}
+
+/** The other meaning, with what it stands for. A model writes its name alone. */
+export interface Beside {
+  readonly name: string;
+  /** The word of this ask that it is put for. */
+  readonly instead: string;
+  readonly of?: Figure;
+  readonly how: How;
+  readonly where?: readonly Condition[];
 }
 
 /** Why there is no figure, in a form a program can act on. */

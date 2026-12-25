@@ -34,11 +34,13 @@ function askOf(r: () => number): Ask {
     ...(r() < 0.2 ? [{ field: "day", [pick(["during", "outside"])]: { from: "2026-01-05", to: "2026-05-14" } }] : []),
   ];
   const how = pick(["sum", "sum", "avg", "min", "max", "count", "distinct"] as const);
-  const by = want === "trend" ? "day" : want === "value" ? undefined : want !== "change" || r() < 0.7 ? pick(["team", "kind", "done"]) : undefined;
+  const average = want === "value" && (how === "sum" || how === "count" || how === "distinct") && r() < 0.5;
+  const by = want === "trend" ? "day" : average ? pick(["team", "kind", "done"]) : want === "value" ? undefined : want !== "change" || r() < 0.7 ? pick(["team", "kind", "done"]) : undefined;
   return {
     over: "/sales", want, how,
     ...(how === "count" ? {} : { of: how === "distinct" ? pick(["team", "kind"]) : pick(["paid", "fee", "stock", { minus: ["paid", "fee"] }, { over: ["fee", "paid"] }, { plus: ["paid", "fee"] }, { times: ["fee", "stock"] }, { over: [{ minus: ["paid", "fee"] }, "paid"] }]) }),
     ...(by ? { by } : {}),
+    ...(average ? { tally: "average" } : {}),
     ...(want === "trend" ? { grain: how === "distinct" ? pick(["month", "year"]) : pick(["day", "week", "month", "quarter", "year"]) } : {}),
     ...(want === "change" ? { from: span(1 + Math.floor(r() * 4)), to: span(5 + Math.floor(r() * 3)) } : {}),
     ...(where.length ? { where } : {}),

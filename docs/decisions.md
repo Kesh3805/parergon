@@ -609,8 +609,23 @@ Every component and card is also drawn by both packages in a browser, alone, in 
 - **`terms`: a word, and what it stands for.** A figure (`of`, `how`), rows that count (`where`), or two or more `readings`. It is written in the parts an ask already has, so there is no second language. ADR-060 said no metric definitions. That stands for a metrics layer: these are words over one list or table, and who has dbt or Cube opens a view of it.
 - **The model writes the word and the engine writes the rest.** What it stands for is put in each time an ask is read, over whatever was there, on the server too. An app that has defined nothing accepts no claim to a definition.
 - **A word in the question has to be in the ask.** A word whose fields are missing is not answered with another field.
-- **Two meanings are the person's to choose.** The model writes the ask with either, and what is shown is a button for each. What was picked holds for the rest of the conversation: a small model wrote the other one right after.
+- **Two meanings are the person's to choose.** The model writes the ask with either, and what is shown is a button for each. What was picked holds for the rest of the conversation: a small model wrote the other one right after. Only a press picks. At first the last answer did too, and "for this question, gross sales" made every later "sales" gross; Astra found it.
+- **Whether it matters is said before the choice.** Each meaning is worked out, and one sentence says if another thing comes first. With a figure missing nothing is said, as nobody can know.
+- **Both can be shown.** `beside` holds the other word's meaning. The model writes its name alone. It has a chip like any part, so it is taken away like one.
 - **The answer says what was used**, from the ask and not from the app's description of it. If the two differ, the reader sees what was worked out.
 - **A doubt that is left is told.** Where the answer itself does not show it, a sentence says what in the question changed nothing.
 
 **What it does not do.** The word is found as it is written, with its plurals and other names. "Customers who bought lately" may or may not be taken for "active customers". And a definition that is wrong is used faithfully.
+
+## ADR-062 — What the closed test found · Accepted (26 Dec 2026)
+
+**Context.** 288 questions nobody here had read were put to the engine once (`tests/ask-exam`). With the small model it gave 126 right answers and 22 wrong ones. The same model writing SQL gave 147 and 34. The bar we had set was 95% of SQL's right answers, which is 140. **It was not met.** Most of what was lost was silence, and most of that had two causes.
+
+**Decision.** Fixed at the cause, each with a test:
+
+- **Results as `columns` with `values` or `data`**, as InfluxDB and pandas write them, were no table at all. They are read now, with objects inside their cells opened as they are elsewhere.
+- **What an app says of a field did not reach the fields inside it.** "`this_month` is March 2025" was given, and the model was shown `this_month.parcels` and told that today is in April. It said that March was missing, and was right to.
+- **"The average per depot" was the average of the rows.** `tally: "average"` is what one depot has on average. An ask that could be either is sent back with both ways to write it.
+- **A count nobody asked for** is questioned.
+
+**What this does not show.** The questions are read now, so a better score on them would prove nothing and is not given. Whether these changes help needs questions that are new.

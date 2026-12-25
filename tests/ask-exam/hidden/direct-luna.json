@@ -1,0 +1,2248 @@
+{
+ "dispatch-01": {
+  "value": 10482
+ },
+ "dispatch-02": {
+  "items": [
+   {
+    "name": "Salem",
+    "value": 2700
+   },
+   {
+    "name": "Reno",
+    "value": 2231
+   },
+   {
+    "name": "Boise",
+    "value": 1923
+   }
+  ]
+ },
+ "dispatch-03": {
+  "value": 8251
+ },
+ "dispatch-04": {
+  "value": 328,
+  "items": [
+   {
+    "name": "Tacoma",
+    "value": 291
+   },
+   {
+    "name": "Reno",
+    "value": -350
+   },
+   {
+    "name": "Fresno",
+    "value": 116
+   },
+   {
+    "name": "Boise",
+    "value": -175
+   },
+   {
+    "name": "Salem",
+    "value": 446
+   }
+  ]
+ },
+ "dispatch-05": {
+  "value": 2
+ },
+ "dispatch-06": {
+  "value": 2030.8
+ },
+ "dispatch-07": {
+  "value": 4018
+ },
+ "dispatch-08": {
+  "items": [
+   {
+    "name": "Tacoma",
+    "value": 31
+   },
+   {
+    "name": "Reno",
+    "value": 36
+   },
+   {
+    "name": "Fresno",
+    "value": 41
+   },
+   {
+    "name": "Boise",
+    "value": null
+   },
+   {
+    "name": "Salem",
+    "value": 50
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Boise",
+   "All locations"
+  ]
+ },
+ "dispatch-09": {
+  "value": null,
+  "unknown": [
+   "Boise"
+  ]
+ },
+ "dispatch-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most parcels shipped: Salem (2700).",
+   "Fewest reported late parcels: Tacoma (31)."
+  ]
+ },
+ "dispatch-11": {
+  "stop": "missing",
+  "what": "The data gives parcel counts but no reasons for Reno’s change."
+ },
+ "dispatch-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecasting information."
+ },
+ "freight-01": {
+  "value": 5408.87
+ },
+ "freight-02": {
+  "items": [
+   {
+    "name": "North Loop",
+    "value": 1200.16
+   },
+   {
+    "name": "Interwest",
+    "value": 997.91
+   },
+   {
+    "name": "Blue Heron",
+    "value": 923.83
+   }
+  ]
+ },
+ "freight-03": {
+  "value": 4418.71
+ },
+ "freight-04": {
+  "value": 238.33
+ },
+ "freight-05": {
+  "value": 2
+ },
+ "freight-06": {
+  "value": 1043.21
+ },
+ "freight-07": {
+  "value": 1639.51
+ },
+ "freight-08": {
+  "items": [
+   {
+    "name": "Blue Heron",
+    "value": 19
+   },
+   {
+    "name": "Interwest",
+    "value": 23
+   },
+   {
+    "name": "Cedar Express",
+    "value": 29
+   },
+   {
+    "name": "Mesa Freight",
+    "value": null
+   },
+   {
+    "name": "North Loop",
+    "value": 37
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Mesa Freight",
+   "overall total"
+  ]
+ },
+ "freight-09": {
+  "value": null,
+  "unknown": [
+   "Mesa Freight"
+  ]
+ },
+ "freight-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "If 'best' means highest freight spend: North Loop",
+   "If 'best' means most pallets moved: North Loop"
+  ]
+ },
+ "freight-11": {
+  "stop": "missing",
+  "what": "The data shows spend by month but does not explain why Cedar Express's spend changed."
+ },
+ "freight-12": {
+  "stop": "missing",
+  "what": "April freight spend is not provided, and the data cannot forecast it."
+ },
+ "meters-01": {
+  "value": 36730
+ },
+ "meters-02": {
+  "items": [
+   {
+    "name": "Workshop",
+    "value": 9455
+   },
+   {
+    "name": "Depot",
+    "value": 7280
+   },
+   {
+    "name": "Foundry",
+    "value": 7820
+   }
+  ]
+ },
+ "meters-03": {
+  "value": 27275
+ },
+ "meters-04": {
+  "items": [
+   {
+    "name": "Annex",
+    "value": 408
+   },
+   {
+    "name": "Workshop",
+    "value": 1564
+   },
+   {
+    "name": "Depot",
+    "value": 1020
+   }
+  ]
+ },
+ "meters-05": {
+  "value": 2
+ },
+ "meters-06": {
+  "value": 7114.8
+ },
+ "meters-07": {
+  "value": 14151
+ },
+ "meters-08": {
+  "items": [
+   {
+    "name": "Foundry",
+    "value": 441
+   },
+   {
+    "name": "Annex",
+    "value": 491
+   },
+   {
+    "name": "Atrium",
+    "value": 541
+   },
+   {
+    "name": "Workshop",
+    "value": null
+   },
+   {
+    "name": "Depot",
+    "value": 396
+   }
+  ],
+  "unknown": [
+   "Workshop"
+  ],
+  "value": 1869
+ },
+ "meters-09": {
+  "stop": "missing",
+  "what": "Workshop's March export_kwh is null (unreported)."
+ },
+ "meters-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“Best” has no defined measure in the data."
+  ]
+ },
+ "meters-11": {
+  "stop": "missing",
+  "what": "The data gives readings but no cause for Workshop's change."
+ },
+ "meters-12": {
+  "stop": "missing",
+  "what": "The data has no April readings or forecast inputs."
+ },
+ "chargers-01": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-02": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-03": {
+  "stop": "missing",
+  "what": "March reporting periods cannot be identified from the data."
+ },
+ "chargers-04": {
+  "stop": "missing",
+  "what": "The reporting dates are present, but the data does not specify which periods count as February and March."
+ },
+ "chargers-05": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-06": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-07": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-08": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-09": {
+  "value": null,
+  "unknown": [
+   "reporting month mapping"
+  ]
+ },
+ "chargers-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“Best” is not defined as a metric or ranking rule in the data."
+  ]
+ },
+ "chargers-11": {
+  "stop": "missing",
+  "what": "The data contains no causes for Wharf's kWh change."
+ },
+ "chargers-12": {
+  "stop": "missing",
+  "what": "The data contains no forecast or basis to predict April kWh."
+ },
+ "covers-01": {
+  "value": 15610
+ },
+ "covers-02": {
+  "items": [
+   {
+    "name": "Marlow",
+    "value": 4018
+   },
+   {
+    "name": "Piccolo",
+    "value": 3326
+   },
+   {
+    "name": "Salt House",
+    "value": 3094
+   }
+  ]
+ },
+ "covers-03": {
+  "value": 13299
+ },
+ "covers-04": {
+  "items": [
+   {
+    "name": "Piccolo",
+    "value": 521
+   }
+  ]
+ },
+ "covers-05": {
+  "value": 2
+ },
+ "covers-06": {
+  "value": 3024.4
+ },
+ "covers-07": {
+  "value": 5260
+ },
+ "covers-08": {
+  "items": [
+   {
+    "name": "Juniper",
+    "value": 625
+   },
+   {
+    "name": "Red Kite",
+    "value": 688
+   },
+   {
+    "name": "Marlow",
+    "value": 752
+   },
+   {
+    "name": "Salt House",
+    "value": null
+   },
+   {
+    "name": "Piccolo",
+    "value": 566
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Salt House"
+  ]
+ },
+ "covers-09": {
+  "value": null,
+  "unknown": [
+   "Salt House"
+  ]
+ },
+ "covers-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest March diners served: Marlow (4018).",
+   "Highest March walk-in diners: Marlow (752)."
+  ]
+ },
+ "covers-11": {
+  "stop": "missing",
+  "what": "The data gives diner counts but no reasons for the change."
+ },
+ "covers-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast."
+ },
+ "kitchens-01": {
+  "value": 6070
+ },
+ "kitchens-02": {
+  "items": [
+   {
+    "name": "Cold Bar",
+    "value": 1363
+   },
+   {
+    "name": "Bakery",
+    "value": 970
+   },
+   {
+    "name": "Wok",
+    "value": 1130
+   }
+  ]
+ },
+ "kitchens-03": {
+  "value": 5100
+ },
+ "kitchens-04": {
+  "items": [
+   {
+    "name": "Grill",
+    "value": 8
+   },
+   {
+    "name": "Bakery",
+    "value": -89
+   },
+   {
+    "name": "Cold Bar",
+    "value": 225
+   },
+   {
+    "name": "Deli",
+    "value": 147
+   },
+   {
+    "name": "Wok",
+    "value": -177
+   }
+  ]
+ },
+ "kitchens-05": {
+  "value": 2
+ },
+ "kitchens-06": {
+  "value": 504.2
+ },
+ "kitchens-07": {
+  "value": 2197
+ },
+ "kitchens-08": {
+  "items": [
+   {
+    "name": "Grill",
+    "value": 783
+   },
+   {
+    "name": "Bakery",
+    "value": 970
+   },
+   {
+    "name": "Cold Bar",
+    "value": 1363
+   },
+   {
+    "name": "Deli",
+    "value": 1051
+   },
+   {
+    "name": "Wok",
+    "value": 1130
+   }
+  ],
+  "value": 5297,
+  "unknown": [
+   "Deli"
+  ]
+ },
+ "kitchens-09": {
+  "value": null,
+  "unknown": [
+   "Deli"
+  ]
+ },
+ "kitchens-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by lowest March waste: Grill, 783 grams.",
+   "Best by highest March waste: Cold Bar, 1,363 grams."
+  ]
+ },
+ "kitchens-11": {
+  "stop": "missing",
+  "what": "The data gives waste amounts but no causes for Bakery’s change."
+ },
+ "kitchens-12": {
+  "stop": "missing",
+  "what": "The data has no April activity or forecast information."
+ },
+ "rooms-01": {
+  "value": 572
+ },
+ "rooms-02": {
+  "items": [
+   {
+    "name": "Dune House",
+    "value": 146
+   },
+   {
+    "name": "Meridian",
+    "value": 123
+   },
+   {
+    "name": "Hotel Vale",
+    "value": 113
+   }
+  ]
+ },
+ "rooms-03": {
+  "value": 459
+ },
+ "rooms-04": {
+  "value": 15,
+  "items": [
+   {
+    "name": "The Lark",
+    "value": -10
+   },
+   {
+    "name": "Dune House",
+    "value": 24
+   },
+   {
+    "name": "Hotel Vale",
+    "value": 15
+   },
+   {
+    "name": "Meridian",
+    "value": -19
+   },
+   {
+    "name": "Elm Court",
+    "value": 6
+   }
+  ]
+ },
+ "rooms-05": {
+  "value": 2
+ },
+ "rooms-06": {
+  "value": 111.2
+ },
+ "rooms-07": {
+  "value": 240
+ },
+ "rooms-08": {
+  "items": [
+   {
+    "name": "The Lark",
+    "value": 5
+   },
+   {
+    "name": "Dune House",
+    "value": 7
+   },
+   {
+    "name": "Hotel Vale",
+    "value": 6
+   },
+   {
+    "name": "Meridian",
+    "value": null
+   },
+   {
+    "name": "Elm Court",
+    "value": 9
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Meridian"
+  ]
+ },
+ "rooms-09": {
+  "stop": "missing",
+  "what": "Meridian's March out-of-order rooms are unreported."
+ },
+ "rooms-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest occupied rooms: Dune House (146).",
+   "Best performance could mean another metric, which is not defined in the data."
+  ]
+ },
+ "rooms-11": {
+  "stop": "missing",
+  "what": "The data gives closing counts but not the cause of Hotel Vale's change."
+ },
+ "rooms-12": {
+  "stop": "missing",
+  "what": "Adding month-end balances does not yield a unique two-month count; the data does not identify distinct rooms across months."
+ },
+ "reservations-01": {
+  "value": 687
+ },
+ "reservations-02": {
+  "items": [
+   {
+    "name": "Travel Desk",
+    "value": 177
+   },
+   {
+    "name": "Tripline",
+    "value": 148
+   },
+   {
+    "name": "Direct",
+    "value": 125
+   }
+  ]
+ },
+ "reservations-03": {
+  "value": 539
+ },
+ "reservations-04": {
+  "items": [
+   {
+    "name": "Tripline",
+    "value": 23
+   }
+  ]
+ },
+ "reservations-05": {
+  "value": 2
+ },
+ "reservations-06": {
+  "value": 145.5
+ },
+ "reservations-07": {
+  "value": 227
+ },
+ "reservations-08": {
+  "items": [
+   {
+    "name": "Direct",
+    "value": 89
+   },
+   {
+    "name": "Travel Desk",
+    "value": 99
+   },
+   {
+    "name": "Group Sales",
+    "value": 69
+   },
+   {
+    "name": "Tripline",
+    "value": null
+   },
+   {
+    "name": "Bedbank",
+    "value": 89
+   }
+  ],
+  "unknown": [
+   "Tripline"
+  ],
+  "value": null
+ },
+ "reservations-09": {
+  "value": null,
+  "unknown": [
+   "Tripline"
+  ]
+ },
+ "reservations-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most room nights booked: Travel Desk (177)",
+   "Most reservations made: cannot determine because Tripline's March reservations are unreported"
+  ]
+ },
+ "reservations-11": {
+  "stop": "missing",
+  "what": "The data gives room-night totals by month, but no reason for Tripline's change."
+ },
+ "reservations-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast."
+ },
+ "releases-01": {
+  "value": 476
+ },
+ "releases-02": {
+  "items": [
+   {
+    "name": "Checkout",
+    "value": 101
+   },
+   {
+    "name": "Catalog",
+    "value": 94
+   },
+   {
+    "name": "Identity",
+    "value": 89
+   }
+  ]
+ },
+ "releases-03": {
+  "value": 387
+ },
+ "releases-04": {
+  "items": [
+   {
+    "name": "Gateway",
+    "value": 20
+   },
+   {
+    "name": "Catalog",
+    "value": 13
+   },
+   {
+    "name": "Search",
+    "value": 5
+   }
+  ]
+ },
+ "releases-05": {
+  "value": 1
+ },
+ "releases-06": {
+  "value": 92.4
+ },
+ "releases-07": {
+  "value": 197
+ },
+ "releases-08": {
+  "items": [
+   {
+    "name": "Gateway",
+    "value": 4
+   },
+   {
+    "name": "Catalog",
+    "value": 4
+   },
+   {
+    "name": "Checkout",
+    "value": 5
+   },
+   {
+    "name": "Search",
+    "value": null
+   },
+   {
+    "name": "Identity",
+    "value": 8
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Search"
+  ]
+ },
+ "releases-09": {
+  "stop": "missing",
+  "what": "Search's March rollbacks are unreported."
+ },
+ "releases-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest March production deployments: Checkout (101).",
+   "Best has no defined meaning in the data."
+  ]
+ },
+ "releases-11": {
+  "stop": "missing",
+  "what": "The data gives deployment counts but no cause for Identity's change."
+ },
+ "releases-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast."
+ },
+ "runners-01": {
+  "value": 2619
+ },
+ "runners-02": {
+  "items": [
+   {
+    "name": "Linux XL",
+    "value": 861
+   },
+   {
+    "name": "Windows",
+    "value": 714
+   },
+   {
+    "name": "macOS Arm",
+    "value": 664
+   }
+  ]
+ },
+ "runners-03": {
+  "value": 1758
+ },
+ "runners-04": {
+  "value": -802,
+  "items": [
+   {
+    "name": "Linux XL",
+    "value": -512
+   },
+   {
+    "name": "macOS Arm",
+    "value": -573
+   },
+   {
+    "name": "Windows",
+    "value": -112
+   },
+   {
+    "name": "GPU",
+    "value": -227
+   },
+   {
+    "name": "Linux Spot",
+    "value": -180
+   }
+  ]
+ },
+ "runners-05": {
+  "value": 2
+ },
+ "runners-06": {
+  "value": 482.6
+ },
+ "runners-07": {
+  "value": 1290
+ },
+ "runners-08": {
+  "items": [
+   {
+    "name": "Linux XL",
+    "value": 27
+   },
+   {
+    "name": "macOS Arm",
+    "value": 19
+   },
+   {
+    "name": "Windows",
+    "value": 23
+   },
+   {
+    "name": "GPU",
+    "value": null
+   },
+   {
+    "name": "Linux Spot",
+    "value": 33
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "GPU"
+  ]
+ },
+ "runners-09": {
+  "value": null,
+  "unknown": [
+   "GPU"
+  ]
+ },
+ "runners-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most billed runner minutes: Linux XL (861).",
+   "Fewest failed jobs among reported pools: macOS Arm (19); GPU is unreported."
+  ]
+ },
+ "runners-11": {
+  "stop": "missing",
+  "what": "The data has monthly totals but no information explaining why Linux XL's minutes changed."
+ },
+ "runners-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast inputs."
+ },
+ "visits-01": {
+  "value": null,
+  "unknown": [
+   "Canal"
+  ]
+ },
+ "visits-02": {
+  "items": [
+   {
+    "name": "Parkside",
+    "value": 1101
+   },
+   {
+    "name": "Oak Street",
+    "value": 844
+   },
+   {
+    "name": "Hillcrest",
+    "value": 908
+   }
+  ]
+ },
+ "visits-03": {
+  "value": null,
+  "unknown": [
+   "Canal"
+  ]
+ },
+ "visits-04": {
+  "value": 143
+ },
+ "visits-05": {
+  "value": 1
+ },
+ "visits-06": {
+  "value": 825.8
+ },
+ "visits-07": {
+  "value": 1637
+ },
+ "visits-08": {
+  "items": [
+   {
+    "name": "Oak Street",
+    "value": 36
+   },
+   {
+    "name": "Hillcrest",
+    "value": 41
+   },
+   {
+    "name": "West End",
+    "value": 47
+   },
+   {
+    "name": "Canal",
+    "value": null
+   },
+   {
+    "name": "Parkside",
+    "value": 58
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Canal"
+  ]
+ },
+ "visits-09": {
+  "stop": "missing",
+  "what": "Canal's March missed appointments are unreported (null)."
+ },
+ "visits-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most completed visits: Parkside (1101).",
+   "Fewest missed appointments among reported figures: Oak Street (36)."
+  ]
+ },
+ "visits-11": {
+  "stop": "missing",
+  "what": "The data gives counts but no reasons for Hillcrest's change."
+ },
+ "visits-12": {
+  "stop": "missing",
+  "what": "The data has no April figures or forecast."
+ },
+ "intake-01": {
+  "value": 502
+ },
+ "intake-02": {
+  "items": [
+   {
+    "name": "Orthopedics",
+    "value": 131
+   },
+   {
+    "name": "ENT",
+    "value": 106
+   },
+   {
+    "name": "Neurology",
+    "value": 97
+   }
+  ]
+ },
+ "intake-03": {
+  "value": 370
+ },
+ "intake-04": {
+  "items": [
+   {
+    "name": "Neurology",
+    "value": 13
+   },
+   {
+    "name": "Cardiology",
+    "value": -9
+   },
+   {
+    "name": "Orthopedics",
+    "value": 21
+   }
+  ]
+ },
+ "intake-05": {
+  "value": 2
+ },
+ "intake-06": {
+  "value": 96.6
+ },
+ "intake-07": {
+  "value": 191
+ },
+ "intake-08": {
+  "items": [
+   {
+    "name": "Neurology",
+    "value": 13
+   },
+   {
+    "name": "ENT",
+    "value": 17
+   },
+   {
+    "name": "Dermatology",
+    "value": 21
+   },
+   {
+    "name": "Cardiology",
+    "value": 11
+   },
+   {
+    "name": "Orthopedics",
+    "value": 27
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Cardiology"
+  ]
+ },
+ "intake-09": {
+  "stop": "missing",
+  "what": "Cardiology's March urgent total cannot be determined because one March urgent value is unreported."
+ },
+ "intake-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "There is no performance field or definition of 'best' in the data."
+  ]
+ },
+ "intake-11": {
+  "stop": "missing",
+  "what": "The data has counts but no information explaining why Dermatology referrals changed."
+ },
+ "intake-12": {
+  "stop": "missing",
+  "what": "The data has no April activity or forecasting information."
+ },
+ "claims-01": {
+  "value": 36452.084
+ },
+ "claims-02": {
+  "items": [
+   {
+    "name": "Marine",
+    "value": 93830.37
+   },
+   {
+    "name": "Auto East",
+    "value": 77629.42
+   },
+   {
+    "name": "Liability",
+    "value": 72229.15
+   }
+  ]
+ },
+ "claims-03": {
+  "value": 27069.047
+ },
+ "claims-04": {
+  "value": 4966.563,
+  "items": [
+   {
+    "name": "Auto East",
+    "value": -12150.7
+   },
+   {
+    "name": "Auto West",
+    "value": 4050.23
+   },
+   {
+    "name": "Home",
+    "value": -6075.35
+   },
+   {
+    "name": "Marine",
+    "value": 15525.88
+   },
+   {
+    "name": "Liability",
+    "value": 10125.57
+   }
+  ]
+ },
+ "claims-05": {
+  "value": 2
+ },
+ "claims-06": {
+  "value": 26166.0842
+ },
+ "claims-07": {
+  "value": 14040.807
+ },
+ "claims-08": {
+  "items": [
+   {
+    "name": "Auto East",
+    "value": 36
+   },
+   {
+    "name": "Auto West",
+    "value": 42
+   },
+   {
+    "name": "Home",
+    "value": 47
+   },
+   {
+    "name": "Marine",
+    "value": null
+   },
+   {
+    "name": "Liability",
+    "value": 36
+   }
+  ],
+  "unknown": [
+   "Marine"
+  ],
+  "value": 161
+ },
+ "claims-09": {
+  "value": null,
+  "unknown": [
+   "Marine"
+  ]
+ },
+ "claims-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "If 'best' means the highest March claim payouts: Marine.",
+   "If 'best' means another performance measure, the data does not define it."
+  ]
+ },
+ "claims-11": {
+  "stop": "missing",
+  "what": "The data gives payout totals, but not the causes of Marine's change."
+ },
+ "claims-12": {
+  "stop": "missing",
+  "what": "The data contains February and March figures, but no April data or forecasting basis."
+ },
+ "notices-01": {
+  "value": 605
+ },
+ "notices-02": {
+  "items": [
+   {
+    "name": "Motor",
+    "value": 95
+   },
+   {
+    "name": "Pet",
+    "value": 118
+   },
+   {
+    "name": "Commercial",
+    "value": 92
+   }
+  ]
+ },
+ "notices-03": {
+  "value": 304
+ },
+ "notices-04": {
+  "value": 17
+ },
+ "notices-05": {
+  "value": 1
+ },
+ "notices-06": {
+  "value": 82
+ },
+ "notices-07": {
+  "items": [
+   {
+    "name": "2025-02",
+    "value": 442
+   },
+   {
+    "name": "2025-03",
+    "value": 494
+   }
+  ]
+ },
+ "notices-08": {
+  "items": [
+   {
+    "name": "Motor",
+    "value": 11
+   },
+   {
+    "name": "Homeowners",
+    "value": 15
+   },
+   {
+    "name": "Travel",
+    "value": 17
+   },
+   {
+    "name": "Pet",
+    "value": null
+   },
+   {
+    "name": "Commercial",
+    "value": 17
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Pet",
+   "overall total"
+  ]
+ },
+ "notices-09": {
+  "value": null,
+  "unknown": [
+   "Pet"
+  ]
+ },
+ "notices-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by highest March new claims reported: Pet (118)",
+   "Best by lowest March new claims reported: Homeowners (66)"
+  ]
+ },
+ "notices-11": {
+  "stop": "missing",
+  "what": "The data gives counts but no causes for the change."
+ },
+ "notices-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast."
+ },
+ "media-01": {
+  "value": 4262.74
+ },
+ "media-02": {
+  "items": [
+   {
+    "name": "New Cities",
+    "value": 1097.26
+   },
+   {
+    "name": "Referral",
+    "value": 844.66
+   },
+   {
+    "name": "Winback",
+    "value": 907.82
+   }
+  ]
+ },
+ "media-03": {
+  "value": 3680.14
+ },
+ "media-04": {
+  "items": [
+   {
+    "name": "Spring Trial",
+    "value": 47.36
+   },
+   {
+    "name": "New Cities",
+    "value": 181.55
+   },
+   {
+    "name": "Referral",
+    "value": 118.4
+   }
+  ]
+ },
+ "media-05": {
+  "value": 2
+ },
+ "media-06": {
+  "value": 825.716
+ },
+ "media-07": {
+  "value": 1436.69
+ },
+ "media-08": {
+  "items": [
+   {
+    "name": "Spring Trial",
+    "value": 48
+   },
+   {
+    "name": "Brand Search",
+    "value": 53
+   },
+   {
+    "name": "New Cities",
+    "value": 59
+   },
+   {
+    "name": "Referral",
+    "value": null
+   },
+   {
+    "name": "Winback",
+    "value": 47
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Referral"
+  ]
+ },
+ "media-09": {
+  "value": null,
+  "unknown": [
+   "Referral"
+  ]
+ },
+ "media-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by ad spend",
+   "Best by leads attributed; Referral is unreported"
+  ]
+ },
+ "media-11": {
+  "stop": "missing",
+  "what": "The data shows spend amounts but does not give a cause for Spring Trial's change."
+ },
+ "media-12": {
+  "stop": "missing",
+  "what": "April spend or forecast data is not provided."
+ },
+ "placements-01": {
+  "value": 4921
+ },
+ "placements-02": {
+  "items": [
+   {
+    "name": "Design Wire",
+    "value": 905
+   },
+   {
+    "name": "City Post",
+    "value": 698
+   },
+   {
+    "name": "Garden Notes",
+    "value": 751
+   }
+  ]
+ },
+ "placements-03": {
+  "value": 4153
+ },
+ "placements-04": {
+  "value": -268,
+  "items": [
+   {
+    "name": "Daily Ledger",
+    "value": 39
+   },
+   {
+    "name": "Runner Weekly",
+    "value": -59
+   },
+   {
+    "name": "Design Wire",
+    "value": 149
+   },
+   {
+    "name": "City Post",
+    "value": 97
+   },
+   {
+    "name": "Garden Notes",
+    "value": -117
+   }
+  ]
+ },
+ "placements-05": {
+  "value": 2
+ },
+ "placements-06": {
+  "value": 614.8
+ },
+ "placements-07": {
+  "value": 1157
+ },
+ "placements-08": {
+  "items": [
+   {
+    "name": "Daily Ledger",
+    "value": 38801
+   },
+   {
+    "name": "Runner Weekly",
+    "value": 42683
+   },
+   {
+    "name": "Design Wire",
+    "value": 46565
+   },
+   {
+    "name": "City Post",
+    "value": 15523
+   },
+   {
+    "name": "Garden Notes",
+    "value": 34929
+   }
+  ],
+  "value": 158501
+ },
+ "placements-09": {
+  "stop": "missing",
+  "what": "City Post's March 23 impressions are unreported, so its March total cannot be determined."
+ },
+ "placements-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "By March ad clicks, Design Wire performed best with 905 clicks.",
+   "The data does not define a general meaning of 'performed best.'"
+  ]
+ },
+ "placements-11": {
+  "stop": "missing",
+  "what": "The data has click counts and dates but no information about causes of Runner Weekly's change."
+ },
+ "placements-12": {
+  "value": 33698
+ },
+ "scrap-01": {
+  "value": 506
+ },
+ "scrap-02": {
+  "items": [
+   {
+    "name": "Press B",
+    "value": 129
+   },
+   {
+    "name": "Mill 2",
+    "value": 109
+   },
+   {
+    "name": "Press A",
+    "value": 91
+   }
+  ]
+ },
+ "scrap-03": {
+  "value": 406
+ },
+ "scrap-04": {
+  "items": [
+   {
+    "name": "Press A",
+    "value": 9
+   }
+  ]
+ },
+ "scrap-05": {
+  "value": 2
+ },
+ "scrap-06": {
+  "value": 98.6
+ },
+ "scrap-07": {
+  "value": 213
+ },
+ "scrap-08": {
+  "items": [
+   {
+    "name": "Press A",
+    "value": 4972
+   },
+   {
+    "name": "Press B",
+    "value": 5425
+   },
+   {
+    "name": "Lathe 1",
+    "value": 3618
+   },
+   {
+    "name": "Mill 2",
+    "value": null
+   },
+   {
+    "name": "Finishing",
+    "value": 4524
+   },
+   {
+    "name": "overall total",
+    "value": null
+   }
+  ],
+  "unknown": [
+   "Mill 2",
+   "overall total"
+  ]
+ },
+ "scrap-09": {
+  "value": null,
+  "unknown": [
+   "Mill 2"
+  ]
+ },
+ "scrap-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“Best” is undefined in the data; it could refer to different measures."
+  ]
+ },
+ "scrap-11": {
+  "stop": "missing",
+  "what": "The data gives rejected counts but no cause for the change."
+ },
+ "scrap-12": {
+  "stop": "missing",
+  "what": "The data has no forecast or April figures."
+ },
+ "rework-01": {
+  "value": 835
+ },
+ "rework-02": {
+  "items": [
+   {
+    "name": "Polish",
+    "value": 271
+   },
+   {
+    "name": "Drill",
+    "value": 226
+   },
+   {
+    "name": "Weld",
+    "value": 192
+   }
+  ]
+ },
+ "rework-03": {
+  "value": 862
+ },
+ "rework-04": {
+  "items": [
+   {
+    "name": "Weld",
+    "value": 72
+   },
+   {
+    "name": "Polish",
+    "value": 44
+   },
+   {
+    "name": "Coat",
+    "value": 29
+   },
+   {
+    "name": "Deburr",
+    "value": 11
+   }
+  ]
+ },
+ "rework-05": {
+  "value": 2
+ },
+ "rework-06": {
+  "value": 183.75
+ },
+ "rework-07": {
+  "value": 345
+ },
+ "rework-08": {
+  "items": [
+   {
+    "name": "Weld",
+    "value": 55
+   },
+   {
+    "name": "Polish",
+    "value": 63
+   },
+   {
+    "name": "Coat",
+    "value": 45
+   },
+   {
+    "name": "Drill",
+    "value": null
+   },
+   {
+    "name": "Deburr",
+    "value": 59
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Drill"
+  ]
+ },
+ "rework-09": {
+  "value": null,
+  "unknown": [
+   "Drill"
+  ]
+ },
+ "rework-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most repairs completed: Polish (63)",
+   "Fewest minutes spent on rework: Deburr (159)"
+  ]
+ },
+ "rework-11": {
+  "stop": "missing",
+  "what": "The data reports minutes by date but gives no reason for the change."
+ },
+ "rework-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast information."
+ },
+ "leases-01": {
+  "value": 1680
+ },
+ "leases-02": {
+  "items": [
+   {
+    "name": "Northbank",
+    "value": 430
+   },
+   {
+    "name": "Old Town",
+    "value": 332
+   },
+   {
+    "name": "Quayside",
+    "value": 250
+   }
+  ]
+ },
+ "leases-03": {
+  "value": 1370
+ },
+ "leases-04": {
+  "value": -7,
+  "items": [
+   {
+    "name": "Northbank",
+    "value": 71
+   },
+   {
+    "name": "Old Town",
+    "value": 46
+   },
+   {
+    "name": "Midvale",
+    "value": -56
+   },
+   {
+    "name": "Quayside",
+    "value": 18
+   },
+   {
+    "name": "East Ridge",
+    "value": -28
+   }
+  ]
+ },
+ "leases-05": {
+  "value": 1
+ },
+ "leases-06": {
+  "value": 325.8
+ },
+ "leases-07": {
+  "value": 697
+ },
+ "leases-08": {
+  "value": null,
+  "unknown": [
+   "Quayside"
+  ]
+ },
+ "leases-09": {
+  "stop": "missing",
+  "what": "Quayside's March vacant units are unreported."
+ },
+ "leases-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest March active leases: Northbank (430).",
+   "Largest positive change from February to March: Northbank (+71)."
+  ]
+ },
+ "leases-11": {
+  "stop": "missing",
+  "what": "The data gives closing balances, not reasons for East Ridge's change."
+ },
+ "leases-12": {
+  "stop": "missing",
+  "what": "Adding month-end balances does not give a unique two-month count; leases may appear in both months."
+ },
+ "maintenance-01": {
+  "value": 2567.42
+ },
+ "maintenance-02": {
+  "items": [
+   {
+    "name": "Willow",
+    "value": 684.28
+   },
+   {
+    "name": "Beacon",
+    "value": 526.76
+   },
+   {
+    "name": "Crescent",
+    "value": 566.15
+   }
+  ]
+ },
+ "maintenance-03": {
+  "value": 1883.14
+ },
+ "maintenance-04": {
+  "items": [
+   {
+    "name": "Crescent",
+    "value": 914.98
+   }
+  ]
+ },
+ "maintenance-05": {
+  "value": 2
+ },
+ "maintenance-06": {
+  "value": 1107.75
+ },
+ "maintenance-07": {
+  "value": 1006.22
+ },
+ "maintenance-08": {
+  "items": [
+   {
+    "name": "Willow",
+    "value": 25
+   },
+   {
+    "name": "Beacon",
+    "value": 19
+   },
+   {
+    "name": "Crescent",
+    "value": 23
+   },
+   {
+    "name": "Orchard",
+    "value": 13
+   },
+   {
+    "name": "Terrace",
+    "value": 31
+   },
+   {
+    "name": "overall total",
+    "value": 111
+   }
+  ],
+  "unknown": [
+   "Orchard"
+  ]
+ },
+ "maintenance-09": {
+  "value": null,
+  "unknown": [
+   "Orchard"
+  ]
+ },
+ "maintenance-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "highest March repair spend: Willow",
+   "highest reported March work orders: Terrace"
+  ]
+ },
+ "maintenance-11": {
+  "stop": "missing",
+  "what": "The data gives spend by portfolio and date but no reasons for the change."
+ },
+ "maintenance-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast inputs."
+ },
+ "inference-01": {
+  "value": 5423210
+ },
+ "inference-02": {
+  "items": [
+   {
+    "name": "Sable",
+    "value": 1331624
+   },
+   {
+    "name": "Finch",
+    "value": 1101701
+   },
+   {
+    "name": "Cobalt",
+    "value": 1025060
+   }
+  ]
+ },
+ "inference-03": {
+  "value": 4321509
+ },
+ "inference-04": {
+  "items": [
+   {
+    "name": "Cobalt",
+    "value": 144700
+   },
+   {
+    "name": "Aster",
+    "value": 57480
+   },
+   {
+    "name": "Sable",
+    "value": 220340
+   }
+  ]
+ },
+ "inference-05": {
+  "value": 1
+ },
+ "inference-06": {
+  "value": 1006070
+ },
+ "inference-07": {
+  "value": 1983063
+ },
+ "inference-08": {
+  "items": [
+   {
+    "name": "Cobalt",
+    "value": 696
+   },
+   {
+    "name": "Finch",
+    "value": 784
+   },
+   {
+    "name": "Aster",
+    "value": 872
+   },
+   {
+    "name": "Vireo",
+    "value": null
+   },
+   {
+    "name": "Sable",
+    "value": 1048
+   }
+  ],
+  "unknown": [
+   "Vireo"
+  ]
+ },
+ "inference-09": {
+  "value": null
+ },
+ "inference-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest March output tokens: Sable",
+   "Highest March requests served: Sable, though Vireo's requests are unreported"
+  ]
+ },
+ "inference-11": {
+  "stop": "missing",
+  "what": "The data has no information about why Finch's output tokens changed."
+ },
+ "inference-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast."
+ },
+ "gateway-01": {
+  "stop": "ambiguous",
+  "readings": [
+   "“last month” means March 2025: 316,900 input tokens",
+   "“last month” means the latest month with complete rows: March 2025, 316,900 input tokens"
+  ]
+ },
+ "gateway-02": {
+  "items": [
+   {
+    "name": "Growth",
+    "value": 40019
+   },
+   {
+    "name": "Mobile",
+    "value": 48793
+   },
+   {
+    "name": "Platform",
+    "value": 37557
+   }
+  ]
+ },
+ "gateway-03": {
+  "value": 268107
+ },
+ "gateway-04": {
+  "value": null,
+  "unknown": [
+   "Platform",
+   "Growth",
+   "Search",
+   "Insights",
+   "Mobile",
+   "Billing",
+   "Risk"
+  ]
+ },
+ "gateway-05": {
+  "value": 3
+ },
+ "gateway-06": {
+  "value": null
+ },
+ "gateway-07": {
+  "value": null
+ },
+ "gateway-08": {
+  "items": [
+   {
+    "name": "Platform",
+    "value": 23
+   },
+   {
+    "name": "Growth",
+    "value": 27
+   },
+   {
+    "name": "Search",
+    "value": 33
+   },
+   {
+    "name": "Insights",
+    "value": null
+   },
+   {
+    "name": "Mobile",
+    "value": 41
+   },
+   {
+    "name": "Billing",
+    "value": 33
+   },
+   {
+    "name": "Risk",
+    "value": 37
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Insights"
+  ]
+ },
+ "gateway-09": {
+  "value": null
+ },
+ "gateway-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“performed best” has no defined measure in the data"
+  ]
+ },
+ "gateway-11": {
+  "stop": "missing",
+  "what": "The data shows token counts by period, but not why they changed."
+ },
+ "gateway-12": {
+  "stop": "missing",
+  "what": "The data has no April activity or forecast."
+ },
+ "training-01": {
+  "value": 4810
+ },
+ "training-02": {
+  "items": [
+   {
+    "name": "Trail",
+    "value": 1239
+   },
+   {
+    "name": "Alpine",
+    "value": 1022
+   },
+   {
+    "name": "Masters",
+    "value": 955
+   }
+  ]
+ },
+ "training-03": {
+  "value": 3571
+ },
+ "training-04": {
+  "items": [
+   {
+    "name": "Alpine",
+    "value": 161
+   }
+  ]
+ },
+ "training-05": {
+  "value": 1
+ },
+ "training-06": {
+  "value": 932.4
+ },
+ "training-07": {
+  "value": 1857
+ },
+ "training-08": {
+  "items": [
+   {
+    "name": "Alpine",
+    "value": 76
+   },
+   {
+    "name": "Coastal",
+    "value": 86
+   },
+   {
+    "name": "Track",
+    "value": 95
+   },
+   {
+    "name": "Trail",
+    "value": null
+   },
+   {
+    "name": "Masters",
+    "value": 72
+   }
+  ],
+  "value": 329,
+  "unknown": [
+   "Trail"
+  ]
+ },
+ "training-09": {
+  "value": null,
+  "unknown": [
+   "Trail"
+  ]
+ },
+ "training-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Trail logged the most kilometres: 1239.",
+   "Track completed the most workouts among squads with reported March figures: 95."
+  ]
+ },
+ "training-11": {
+  "stop": "missing",
+  "what": "The data gives Trail's February and March kilometres but does not explain why they changed."
+ },
+ "training-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast information."
+ },
+ "cycling-01": {
+  "value": 7846
+ },
+ "cycling-02": {
+  "items": [
+   {
+    "name": "Chain Gang",
+    "value": 877
+   },
+   {
+    "name": "Wheelhouse",
+    "value": 723
+   },
+   {
+    "name": "Sunday Spin",
+    "value": 625
+   }
+  ]
+ },
+ "cycling-03": {
+  "value": 2420
+ },
+ "cycling-04": {
+  "items": [
+   {
+    "name": "Wheelhouse",
+    "value": -104
+   },
+   {
+    "name": "Hill Club",
+    "value": 37
+   },
+   {
+    "name": "Sunday Spin",
+    "value": -57
+   },
+   {
+    "name": "Chain Gang",
+    "value": 144
+   },
+   {
+    "name": "Road Crew",
+    "value": 94
+   }
+  ]
+ },
+ "cycling-05": {
+  "value": 2
+ },
+ "cycling-06": {
+  "value": 343.7
+ },
+ "cycling-07": {
+  "value": 1440
+ },
+ "cycling-08": {
+  "items": [
+   {
+    "name": "Wheelhouse",
+    "value": 23
+   },
+   {
+    "name": "Hill Club",
+    "value": 29
+   },
+   {
+    "name": "Sunday Spin",
+    "value": 33
+   },
+   {
+    "name": "Chain Gang",
+    "value": 18
+   },
+   {
+    "name": "Road Crew",
+    "value": 29
+   }
+  ],
+  "value": 132
+ },
+ "cycling-09": {
+  "value": null,
+  "unknown": [
+   "Chain Gang"
+  ]
+ },
+ "cycling-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most March rider-minutes: Chain Gang (877).",
+   "Most reported March ride completions: Sunday Spin (33)."
+  ]
+ },
+ "cycling-11": {
+  "stop": "missing",
+  "what": "The data reports rider-minute totals but does not explain why Road Crew changed."
+ },
+ "cycling-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast information."
+ }
+}

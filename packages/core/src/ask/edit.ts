@@ -7,7 +7,7 @@ import type { Ask } from "./ask.js";
 
 /** Parts of an ask that mean nothing once it wants something else. */
 const ONLY_FOR: Readonly<Record<string, readonly string[]>> = {
-  from: ["change"], to: ["change"], rankBy: ["change"], grain: ["trend", "change", "rank"],
+  beside: ["value", "rank"], from: ["change"], to: ["change"], rankBy: ["change"], grain: ["trend", "change", "rank"],
   by: ["rank", "share", "trend", "change"], top: ["rank", "change", "rows", "share"], order: ["rank", "change", "rows", "share"], tally: ["rank", "value", "change"], having: ["rank", "change", "value"], show: ["rows"],
 };
 const list = (x: unknown): readonly unknown[] => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x]);
@@ -29,6 +29,7 @@ export function editAsk(last: Ask, said: unknown): unknown {
   // Another figure is not the defined one any more. Words that say which rows count are added to those there are.
   if ((change["of"] !== undefined || change["how"] !== undefined) && change["figure"] === undefined) delete next["figure"];
   if (change["figure"] !== undefined) for (const k of ["of", "how", "called"]) delete next[k];
+  if (last.beside && gone.has(last.beside.name)) delete next["beside"];
   const words = [...new Set([...(last.terms ?? []), ...list(change["terms"])])].filter((t) => !gone.has(String(t)) && !gone.has("terms"));
   if (words.length) next["terms"] = words; else delete next["terms"];
   for (const [key, by] of [["where", "field"], ["having", "on"]] as const) {

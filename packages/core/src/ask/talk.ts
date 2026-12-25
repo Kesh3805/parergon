@@ -12,6 +12,7 @@ import type { MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
 import { run, type Found, type Result } from "./run.js";
 import { sheetsOf, type Measures, type Sheet, type Sheets } from "./sheet.js";
+import { otherOf, sayChoice } from "./beside.js";
 import { sayMeant } from "./say.js";
 import type { Terms } from "./terms.js";
 import { firstSteps, nextSteps, partsOfAsk, type Part, type Step } from "./steps.js";
@@ -73,15 +74,17 @@ export const choiceOf = (c: Checked & { readonly ok: false }): readonly [Stop, r
   return p && "readings" in p ? [{ stop: "ambiguous", about: p.said, readings: p.readings }, c.next ?? []] : undefined;
 };
 
-export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn {
-  return { id, question, ok: false, stop, ...(next?.length ? { next } : {}), message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayStop(stop) }], data: {} } };
+export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[], /** What each choice comes to. */ more = ""): Turn {
+  return { id, question, ok: false, stop, ...(next?.length ? { next } : {}), message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : `${sayStop(stop)}${more && ` ${more}`}` }], data: {} } };
 }
 /** An ask that was checked, worked out and drawn. */
-export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result, notes: readonly string[] = []): Turn {
+export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result, notes: readonly string[] = [], /** By what stands beside it. */ other: Result | undefined = sheet.held === undefined && otherOf(ask) ? run(otherOf(ask)!, sheet) : undefined): Turn {
   if (!found.ok) return heldTurn(id, question, found);
-  const drawn = drawAnswer(ask, sheet, found, "answer", whole);
+  const drawn = drawAnswer(ask, sheet, found, "answer", whole, other);
   return { id, question, ok: true, ask, found, sheet, ...(notes.length ? { notes } : {}), parts: partsOfAsk(ask, sheet), next: nextSteps(ask, sheet, 4, found), message: { id, parts: [{ type: "text", id: "words", plain: true, text: [drawn.text, ...sayMeant(ask, sheet), ...notes].join(" ") }, ...(drawn.surface ? [{ type: "surface" as const, id: drawn.surface.id, surface: drawn.surface }] : [])], data: drawn.data as { [key: string]: JsonValue } } };
 }
+/** What each meaning comes to, over rows that are here. */
+export const weigh = (next: readonly Step[], sheets: Sheets): string => sayChoice(next.flatMap((s) => { const sheet = s.reading === undefined ? undefined : sheets.sheets.find((x) => x.path === s.ask.over); return sheet ? [{ name: s.reading!, ask: s.ask, found: run(s.ask, sheet) }] : []; }));
 /** One ask answered on its own, with no conversation round it. */
 export function followAsk(id: string, question: string, ask: unknown, sheets: Sheets, notes?: readonly string[]): Turn {
   const read = readAsk(ask, sheets);
@@ -93,13 +96,14 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
   let turns: readonly Turn[] = [];
   const listeners = new Set<() => void>();
   let openings: readonly Step[] | undefined;
+  const picked: string[] = [];
   const add = (make: (id: string) => Turn): Turn => {
     const turn = make(`answer-${turns.length + 1}`);
     turns = [...turns, turn];
     for (const listener of [...listeners]) listener();
     return turn;
   };
-  const held = (question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn => add((id) => heldTurn(id, question, stop, next));
+  const held = (question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn => add((id) => heldTurn(id, question, stop, next, next && weigh(next, sheets)));
   const settle = (question: string, ask: Ask, sheet: Sheet, notes: readonly string[]): Turn => add((id) => turnOf(id, question, ask, sheet, undefined, undefined, notes));
   return {
     get turns() {
@@ -112,7 +116,12 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    follow: (text, ask) => add((id) => followAsk(id, text, ask, sheets)),
+    follow(text, ask) {
+      const before = turns.at(-1);
+      const reading = before && !before.ok ? before.next?.find((s) => JSON.stringify(s.ask) === JSON.stringify(ask))?.reading : undefined;
+      if (reading) picked.unshift(reading);
+      return add((id) => followAsk(id, text, ask, sheets));
+    },
     stop: (question, why) => held(question, why),
     async ask(question) {
       if (!options.say) throw new Error("createTalk needs `say` to read a question. Without a model, use `follow`.");
@@ -125,7 +134,7 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
         const said = parse(await options.say({ rules: ASK_RULES, prompt }));
         const stop = stopIn(said);
         if (stop) return held(question, stop);
-        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), answered: turns.flatMap((t) => (t.ok ? [t.ask] : [])).reverse(), ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
+        const checked = checkAsk(said, sheets, question, { ...options, earlier: turns.map((t) => t.question), picked, ...(earlier.length ? { last: earlier.at(-1)!.ask } : {}) });
         const meant = checked.ok ? JSON.stringify(checked.ask) : "";
         // With no try left, the narrowing is shown beside the answer, where a person can take it away.
         if (checked.ok && (!checked.doubts.length || meant === doubted || n === (options.tries ?? 1))) return settle(question, checked.ask, checked.sheet, checked.notes);

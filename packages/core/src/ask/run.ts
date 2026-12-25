@@ -476,6 +476,10 @@ export function settle(ask: Omit<Ask, "of" | "where">, { late: whole, early, gro
   if (ask.top !== undefined) items = items.slice(0, ask.top);
   const list = items.map(({ n: _, ...i }): Item => i);
   const rest = sums ? { value: changing ? (unsure.length ? null : diff(low?.value ?? null, top!.value)) : total, ...(changing ? { before: unsure.length ? null : (low?.value ?? null), after: total } : {}) } : {};
+  if (ask.tally === "average") {
+    const known = items.flatMap((i) => (i.value === null ? [] : [i.value]));
+    return { ok: true, value: known.length && known.length === of && !unknown.size && !mixed ? clean(sumOf(known) / of) : null, items: list, unknown: [...unknown], rows, of, ...(nameless ? { nameless } : {}), ...unplaced, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
+  }
   if (ask.tally) return { ok: true, value: unknown.size && ask.having ? null : of, items: list, unknown: [...unknown], rows, of };
   const stretches = changing ? ends : ask.want === "trend" && timed ? items.flatMap((i) => { const span = whenOf(i.name); return span ? [{ name: i.name, span }] : []; }) : [];
   return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...unplaced, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };

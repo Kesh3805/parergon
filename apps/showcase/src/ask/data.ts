@@ -1,4 +1,6 @@
 /** Three results as a tool would return them. Made up. */
+import type { Terms } from "@parergon/react/ask";
+
 const pick = <T,>(list: readonly T[], n: number): T => list[n % list.length]!;
 
 const bill = {
@@ -44,9 +46,11 @@ export interface Example {
   readonly today: string;
   readonly data: object;
   readonly questions: readonly string[];
+  /** What this team means by its own words. */
+  readonly terms?: Terms;
 }
 export const EXAMPLES: readonly Example[] = [
   { id: "bill", name: "Cloud bill", tool: "get_cloud_costs", today: "2026-11-30", data: bill, questions: ["What changed since last month?", "Leave out Storage", "Which team spends the most now?", "How is this month split between services?", "Why did Storage go up?"] },
-  { id: "orders", name: "Orders", tool: "list_orders", today: "2026-11-30", data: orders, questions: ["How did net sales go over the months?", "Net sales by market in October", "And compared with September?", "How many orders were fully refunded?", "Who is our best market?"] },
+  { id: "orders", name: "Orders", tool: "list_orders", today: "2026-11-30", data: orders, terms: { "net sales": { of: { minus: ["paid_cents", "refund_cents"] } }, "gross sales": { of: "paid_cents" }, sales: { readings: ["net sales", "gross sales"] } }, questions: ["How did net sales go over the months?", "Which market has the highest sales, leaving out Germany?", "Net sales by market in October", "And compared with September?", "How many orders were fully refunded?", "Who is our best market?"] },
   { id: "support", name: "Support tickets", tool: "search_tickets", today: "2026-11-30", data: support, questions: ["How long does a ticket take to close, by queue?", "Only the urgent ones", "How many are still open?", "Which agents closed more than 15 tickets?", "How many tickets will we get in December?"] },
 ];

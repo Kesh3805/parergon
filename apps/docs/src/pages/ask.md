@@ -52,8 +52,10 @@ const orders: Table = { name: "orders", columns, terms }; // For a table in a da
 
 - **The model writes the word, and Parergon puts in what it stands for.** What a model or a browser writes beside it is thrown away.
 - **The answer says what was used**, from what was worked out: "Net sales: paid less refund."
-- **A word with `readings` is never settled by the model.** Your reader sees a button for each meaning. The one they press is what the word means for the rest of the conversation.
+- **A word with `readings` is never settled by the model.** Your reader sees a button for each meaning, and is told whether it matters: "Poland is highest by net sales, and Spain is highest by gross sales." The one they press is what the word means for the rest of the conversation. Asking for the other one once does not change that.
+- **Two meanings can stand side by side.** "Show both", "Compare with gross sales", or a question that names both gives one answer with the two, and the sentence says who comes first by each. Leaving something out or regrouping changes both, without the model. This is for one figure or a list of them, and not yet for a change, a share or a line over time. In a database each meaning is a statement of its own, so a row written in between is in one of them only.
 - **A word made of a field the rows do not have** gets no answer from another field.
+- **A word with `last` is about now.** "Active customers in October" is answered with a sentence that says it is not defined for then.
 
 A word is found when the question has it, one of its `also`, or a plural of either. Said another way, the model may still see that it is meant, and nothing makes it. If your definitions are in dbt or Cube, open a view made from those, and you need none here.
 

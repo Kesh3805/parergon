@@ -19,6 +19,8 @@ const MAX_CELLS = 100_000;
 /** How many names a value may be below its row. */
 const MAX_LEVELS = 4;
 const HEADERS = ["columnHeaders", "columns", "headers", "cols"];
+/** Where the cells are, beside their headers: "values" from InfluxDB, "data" from pandas. */
+const CELLS = ["rows", "values", "data"];
 const DATE = /^\d{4}-\d\d(-\d\d)?$/;
 
 /** Where a value was in the original. "key" when it is the name of the property at `path`. */
@@ -223,10 +225,12 @@ function fromLists(value: Row, tokens: readonly string[], report: Report): { row
 }
 
 /** Column names and rows of cells, in one of the two layouts that say which is which, as rows of objects. */
-function fromColumns(value: Row, tokens: readonly string[], report: Report): { data: Row; origin: Origin } | undefined {
-  const rows = own(value, "rows");
-  if (!Array.isArray(rows) || !rows.length) return undefined;
+function fromColumns(value: Row, tokens: readonly string[], report: Report): { data: Row; key: string; origin: Origin } | undefined {
   const header = HEADERS.find((k) => Array.isArray(own(value, k)));
+  const filled = (k: string) => Array.isArray(own(value, k)) && (own(value, k) as unknown[]).length > 0;
+  const key = filled("rows") ? "rows" : header === undefined ? undefined : CELLS.find((k) => filled(k) && (own(value, k) as unknown[]).every(Array.isArray));
+  if (key === undefined) return undefined;
+  const rows = own(value, key) as unknown[];
   const schema = own(value, "schema");
   const fields = isPlainObject(schema) ? own(schema, "fields") : undefined;
   const only = (v: unknown, key: string): v is Row => isPlainObject(v) && Object.keys(v).join() === key;
@@ -248,11 +252,14 @@ function fromColumns(value: Row, tokens: readonly string[], report: Report): { d
   const headerPath = header === undefined ? [...tokens, "schema", "fields"] : [...tokens, header];
   const names = headers.filter((h): h is string => typeof h === "string" && h !== "" && !BLOCKED_KEYS.has(h));
   if (!names.length || new Set(names).size !== headers.length) return void report(headerPath, "bad-headers");
-  if (tooLarge(cells.length, names.length)) return void report([...tokens, "rows"], "too-large");
-  if (cells.some((row) => row.length !== names.length)) return void report([...tokens, "rows"], "uneven-rows");
+  if (tooLarge(cells.length, names.length)) return void report([...tokens, key], "too-large");
+  if (cells.some((row) => row.length !== names.length)) return void report([...tokens, key], "uneven-rows");
 
+  const named = cells.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]])));
+  // A cell may hold an object, as a field of a row may.
+  const flat = open(named, [...tokens, key], report);
   const entries = Object.entries(value).flatMap(([k, v]): [string, unknown][] => {
-    if (k === "rows") return [[k, cells.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]])))]];
+    if (k === key) return [[k, flat ? flat.rows : named]];
     if (k !== list) return [[k, v]];
     if (header !== undefined) return [];
     const rest = Object.entries(v as Row).filter(([key]) => key !== "fields");
@@ -260,8 +267,10 @@ function fromColumns(value: Row, tokens: readonly string[], report: Report): { d
   });
   return {
     data: Object.fromEntries(entries),
-    origin: (row, rest) => {
-      const path = [...tokens, "rows", String(row)];
+    key,
+    origin: (row, lifted) => {
+      const path = [...tokens, key, String(row)];
+      const rest = flat ? flat.before(row, lifted) : lifted;
       return at(rest.length ? [...path, ...below(String(names.indexOf(rest[0]!))), ...rest.slice(1)] : path);
     },
   };
@@ -323,11 +332,11 @@ export function tidy(result: unknown, columns: ColumnNames = {}): Tidied {
     const table = fromColumns(value, tokens, report);
     // Rows that were refused have had their reason.
     const told = table !== undefined || issues.length > before;
-    if (table) lists.set(formatPointer([...tokens, "rows"]), table.origin);
+    if (table) lists.set(formatPointer([...tokens, table.key]), table.origin);
     const out = table?.data ?? value;
     const changed = new Map<string, unknown>();
     for (const [k, v] of Object.entries(out)) {
-      if (BLOCKED_KEYS.has(k) || (told && k === "rows")) continue;
+      if (BLOCKED_KEYS.has(k) || (told && k === (table?.key ?? "rows"))) continue;
       const next = walk(v, [...tokens, k]);
       if (next !== v) changed.set(k, next);
     }

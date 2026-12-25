@@ -13,7 +13,7 @@ import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
 import { sheetsOf, type Sheets } from "./sheet.js";
 import type { Source } from "./sql.js";
 import type { Part, Step } from "./steps.js";
-import { choiceOf, followAsk, heldTurn, stopIn, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
+import { choiceOf, followAsk, heldTurn, stopIn, weigh, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
 
 export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
   /** What the person has asked in this conversation, the newest last. An ask is held against it. */
@@ -72,6 +72,7 @@ export const ASK_SCHEMA = {
     called: { type: "string" },
     figure: { type: "string", description: "A defined word for a figure, in place of of and how. Only when words are defined" },
     terms: { type: "array", items: { type: "string" }, description: "Defined words that say which rows count" },
+    beside: { type: "string", description: "A second defined word, shown next to the first" },
     by: { type: "string" },
     grain: { type: "string", enum: ["day", "week", "month", "quarter", "year"] },
     where: { type: "array", items: { type: "object", properties: { field: FIGURE, is: { type: "array", items: {} }, not: { type: "array", items: {} }, ...limits, during: SPAN, outside: SPAN, than: { type: "object", properties: { field: { type: "string" }, is: { type: "string", enum: ["more", "less", "same"] } } } }, required: ["field"] } },
@@ -81,7 +82,7 @@ export const ASK_SCHEMA = {
     rankBy: { type: "string", enum: ["percent"] },
     order: { type: "string", enum: ["desc", "asc"] },
     top: { type: "integer" },
-    tally: { type: "boolean" },
+    tally: { type: ["boolean", "string"], enum: [true, false, "average"] },
     among: { type: "object" },
     keep: { type: "boolean", description: "Change the last answer: only what is different is written" },
     drop: { type: "array", items: { type: "string" }, description: "With keep: fields to stop narrowing by, or parts of the ask to take away" },
@@ -104,8 +105,8 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
   const question = questions.at(-1) ?? "";
   /** Asks sent back once to be meant again. */
   const doubted = new Set<string>();
-  /** What the answers so far were to, the newest first. */
-  const answered: Ask[] = [];
+  /** Meanings the person picked, the newest first. */
+  const picked: string[] = [];
   /** The ask of the answer the person is looking at, and the call it was worked out from. */
   let last: { readonly ask: Ask; readonly source: string } | undefined;
 
@@ -126,12 +127,15 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     if (!at) return { ok: false, question, problems: [shown.size ? `"over" starts with one of: ${[...shown.keys()].map((n) => `"/${n}"`).join(", ")}.` : "No data has been looked up yet. Call the tool that has it first."] };
     const inside = (p: unknown) => (typeof p === "string" && (p === `/${at.name}` || p.startsWith(`/${at.name}/`)) ? p.slice(at.name.length + 1) : p);
     const ask = { ...wanted, ...(path || !isEdit(said) ? { over: inside(path) } : {}), ...(wanted?.among ? { among: { ...wanted.among, over: inside(wanted.among.over) } } : {}) };
-    const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1), answered, ...(last && last.source === at.id ? { last: last.ask } : {}) });
+    const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1), picked, ...(last && last.source === at.id ? { last: last.ask } : {}) });
     const choice = checked.ok ? undefined : choiceOf(checked);
     if (choice) {
-      const turn = heldTurn("answer-1", question, ...choice);
+      const held = (more: string): DeskAnswer => {
+      const turn = heldTurn("answer-1", question, ...choice, more);
       const next = choice[1].map((s) => (at.source ? { ...s, ask: { ...s.ask, over: `/${at.name}` } } : s));
       return { ok: false, question, message: turn.message, text: textOf(turn.message), source: at.id, next, ...(at.source ? { held: true as const } : {}), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) };
+      };
+      return at.source ? at.source.weigh(choice[1]).then(held) : held(weigh(choice[1], at.sheets));
     }
     if (!checked.ok) return { ok: false, question, problems: checked.problems.map((p: AskProblem) => sayProblem(p)) };
     const meant = JSON.stringify(checked.ask);
@@ -149,7 +153,8 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     const ask = a.now ?? (a.ok ? a.ask : undefined);
     if (!ask) return `The person has been told: ${a.text} They can press one of these, or say which.`;
     last = { ask, source: a.source };
-    answered.unshift(ask);
+    const reading = a.ok || ask.beside ? undefined : a.next.find((s) => s.reading !== undefined && (s.reading === ask.figure || ask.terms?.includes(s.reading)))?.reading;
+    if (reading) picked.unshift(reading);
     // Under the path the model knows it by, so it can be written again as it is.
     const from = [...shown.values()].find((s) => s.id === a.source);
     const whole = (ask: Ask): string => JSON.stringify(from && !from.source ? { ...ask, over: `/${from.name}${ask.over}`, ...(ask.among ? { among: { ...ask.among, over: `/${from.name}${ask.among.over}` } } : {}) } : ask);

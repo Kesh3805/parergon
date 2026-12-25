@@ -149,7 +149,7 @@ it("asks which is meant, and a press answers", () => {
   const onChange = vi.fn();
   render(<AskAnswer answer={choice} data={orders} onChange={onChange} />);
   const which = screen.getByRole("group", { name: "Which is meant" });
-  expect(within(which).getAllByRole("button").map((b) => b.textContent)).toEqual(["Net", "Orders"]);
+  expect(within(which).getAllByRole("button").map((b) => b.textContent)).toEqual(["Net", "Orders", "Show both"]);
   fireEvent.click(within(which).getByRole("button", { name: "Orders" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ figure: "orders", how: "count" }));
   expect(screen.queryByRole("group", { name: "Which is meant" })).toBeNull();

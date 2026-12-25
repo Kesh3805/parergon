@@ -105,6 +105,18 @@ describe("tidy: column names apart from rows", () => {
     expect(data({ headers: ["a"], rows: [[null]] })).toEqual({ rows: [{ a: null }] });
     traces(input);
   });
+  it("reads the cells under values or data, and what is inside them", () => {
+    const cells = [["Kite", { diners: 21 }], ["Marlow", { diners: 40 }]];
+    const rows = [{ venue: "Kite", "mar.diners": 21 }, { venue: "Marlow", "mar.diners": 40 }];
+    for (const key of ["rows", "values", "data"]) {
+      const input = { name: "covers", columns: ["venue", "mar"], [key]: cells };
+      expect(data(input)).toEqual({ name: "covers", [key]: rows });
+      expect(tidy(input).sourceOf(`/${key}/1/mar.diners`)).toEqual({ path: `/${key}/1/1/diners`, from: "value" });
+      traces(input);
+    }
+    // Beside headers, a list of anything else is not cells.
+    for (const input of [{ columns: ["a"], values: [1, 2] }, { columns: ["a"], data: [{ a: 1 }] }]) expect(data(input)).toBe(input);
+  });
   it("reads schema.fields", () => {
     const input = { schema: { fields: [{ name: "n" }] }, rows: [{ f: [{ v: "1.50" }] }] };
     expect(data(input)).toEqual({ rows: [{ n: "1.50" }] });

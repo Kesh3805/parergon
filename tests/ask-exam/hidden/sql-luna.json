@@ -1,0 +1,2362 @@
+{
+ "dispatch-01": {
+  "value": 10482,
+  "sql": "SELECT this_month_parcels FROM result WHERE depot = 'All locations'"
+ },
+ "dispatch-02": {
+  "items": [
+   {
+    "name": "Salem",
+    "value": 2700
+   },
+   {
+    "name": "Reno",
+    "value": 2231
+   },
+   {
+    "name": "Tacoma",
+    "value": 2075
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT depot, this_month_parcels FROM result WHERE depot <> 'All locations' ORDER BY this_month_parcels DESC LIMIT 3"
+ },
+ "dispatch-03": {
+  "value": 10482,
+  "sql": "SELECT this_month_parcels FROM result WHERE depot = 'All locations'"
+ },
+ "dispatch-04": {
+  "items": [
+   {
+    "name": "All locations",
+    "value": 328
+   },
+   {
+    "name": "Boise",
+    "value": -175
+   },
+   {
+    "name": "Fresno",
+    "value": 116
+   },
+   {
+    "name": "Reno",
+    "value": -350
+   },
+   {
+    "name": "Salem",
+    "value": 446
+   },
+   {
+    "name": "Tacoma",
+    "value": 291
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT 'All locations', this_month_parcels - last_month_parcels FROM result WHERE depot = 'All locations' UNION ALL SELECT depot, this_month_parcels - last_month_parcels FROM result WHERE depot <> 'All locations' ORDER BY 1"
+ },
+ "dispatch-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM result WHERE depot <> 'All locations' AND this_month_parcels > 2075"
+ },
+ "dispatch-06": {
+  "value": 2030.8,
+  "sql": "SELECT AVG(last_month_parcels) FROM result WHERE depot <> 'All locations'"
+ },
+ "dispatch-07": {
+  "value": 4018,
+  "sql": "SELECT SUM(last_month_parcels) FROM result WHERE depot IN ('Reno', 'Fresno')"
+ },
+ "dispatch-08": {
+  "items": [
+   {
+    "name": "Tacoma",
+    "value": 31
+   },
+   {
+    "name": "Reno",
+    "value": 36
+   },
+   {
+    "name": "Fresno",
+    "value": 41
+   },
+   {
+    "name": "Boise",
+    "value": null
+   },
+   {
+    "name": "Salem",
+    "value": 50
+   },
+   {
+    "name": "All locations",
+    "value": null
+   }
+  ],
+  "unknown": [
+   "Boise",
+   "All locations"
+  ],
+  "sql": "SELECT depot, this_month_late FROM result WHERE depot <> 'All locations' UNION ALL SELECT depot, this_month_late FROM result WHERE depot = 'All locations'"
+ },
+ "dispatch-09": {
+  "value": null,
+  "unknown": [
+   "Boise"
+  ],
+  "sql": "SELECT NULL FROM result WHERE depot = 'Boise'"
+ },
+ "dispatch-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "best by most parcels shipped",
+   "best by fewest late parcels"
+  ]
+ },
+ "dispatch-11": {
+  "stop": "missing",
+  "what": "causes of the change"
+ },
+ "dispatch-12": {
+  "stop": "missing",
+  "what": "April forecast"
+ },
+ "freight-01": {
+  "value": 4662.42,
+  "sql": "SELECT SUM(charge_cents) / 100.0 FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01'"
+ },
+ "freight-02": {
+  "items": [
+   {
+    "name": "North Loop",
+    "value": 1200.16
+   },
+   {
+    "name": "Interwest",
+    "value": 992.91
+   },
+   {
+    "name": "Blue Heron",
+    "value": 923.83
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT carrier, SUM(charge_cents) / 100.0 FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' GROUP BY carrier ORDER BY SUM(charge_cents) DESC LIMIT 3"
+ },
+ "freight-03": {
+  "value": 3971.69,
+  "sql": "SELECT SUM(charge_cents) / 100.0 FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' AND carrier <> 'Cedar Express'"
+ },
+ "freight-04": {
+  "items": [
+   {
+    "name": "Interwest",
+    "value": 155.42
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT carrier, (feb_spend - mar_spend) / 100.0 FROM (SELECT carrier, SUM(CASE WHEN manifest_day >= '2025-02-01' AND manifest_day < '2025-03-01' THEN charge_cents ELSE 0 END) AS feb_spend, SUM(CASE WHEN manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' THEN charge_cents ELSE 0 END) AS mar_spend FROM records GROUP BY carrier) WHERE feb_spend > mar_spend ORDER BY feb_spend - mar_spend DESC LIMIT 1"
+ },
+ "freight-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT carrier FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' GROUP BY carrier HAVING SUM(charge_cents) > 92383)"
+ },
+ "freight-06": {
+  "value": 903.132,
+  "sql": "SELECT SUM(charge_cents) / 100.0 / COUNT(DISTINCT carrier) FROM records WHERE manifest_day >= '2025-02-01' AND manifest_day < '2025-03-01'"
+ },
+ "freight-07": {
+  "value": 1571.43,
+  "sql": "SELECT SUM(charge_cents) / 100.0 FROM records WHERE manifest_day >= '2025-02-01' AND manifest_day < '2025-03-01' AND carrier IN ('Cedar Express', 'Mesa Freight')"
+ },
+ "freight-08": {
+  "items": [
+   {
+    "name": "Blue Heron",
+    "value": 19
+   },
+   {
+    "name": "Cedar Express",
+    "value": 29
+   },
+   {
+    "name": "Interwest",
+    "value": 23
+   },
+   {
+    "name": "Mesa Freight",
+    "value": 16
+   },
+   {
+    "name": "North Loop",
+    "value": 37
+   },
+   {
+    "name": "Overall total",
+    "value": 124
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT carrier, SUM(pallet_qty) FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' GROUP BY carrier UNION ALL SELECT 'Overall total', SUM(pallet_qty) FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01'"
+ },
+ "freight-09": {
+  "value": 16,
+  "sql": "SELECT SUM(pallet_qty) FROM records WHERE manifest_day >= '2025-03-01' AND manifest_day < '2025-04-01' AND carrier = 'Mesa Freight'"
+ },
+ "freight-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by freight spend (highest): rank carriers by March SUM(charge_cents) descending.",
+   "Best by pallets moved (highest): rank carriers by March SUM(pallet_qty) descending; null pallet counts are unreported."
+  ]
+ },
+ "freight-11": {
+  "stop": "missing",
+  "what": "The records show Cedar Express spend by reporting date, but no causes or explanatory fields for why it changed."
+ },
+ "freight-12": {
+  "stop": "missing",
+  "what": "The data contains no April records or forecast fields, so April freight spend cannot be predicted."
+ },
+ "meters-01": {
+  "value": 36730,
+  "sql": "SELECT SUM(mar_reading_grid_kwh) FROM rows"
+ },
+ "meters-02": {
+  "items": [
+   {
+    "name": "Workshop",
+    "value": 9455
+   },
+   {
+    "name": "Foundry",
+    "value": 7820
+   },
+   {
+    "name": "Depot",
+    "value": 7280
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT building, mar_reading_grid_kwh FROM rows ORDER BY mar_reading_grid_kwh DESC LIMIT 3"
+ },
+ "meters-03": {
+  "value": 27275,
+  "sql": "SELECT SUM(mar_reading_grid_kwh) FROM rows WHERE building <> 'Workshop'"
+ },
+ "meters-04": {
+  "items": [
+   {
+    "name": "Annex",
+    "value": 408
+   },
+   {
+    "name": "Workshop",
+    "value": 1564
+   },
+   {
+    "name": "Depot",
+    "value": 1020
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT building, mar_reading_grid_kwh - feb_reading_grid_kwh FROM rows WHERE mar_reading_grid_kwh > feb_reading_grid_kwh"
+ },
+ "meters-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM rows WHERE mar_reading_grid_kwh > 7280"
+ },
+ "meters-06": {
+  "value": 7114.8,
+  "sql": "SELECT AVG(feb_reading_grid_kwh) FROM rows"
+ },
+ "meters-07": {
+  "value": 14151,
+  "sql": "SELECT SUM(feb_reading_grid_kwh) FROM rows WHERE building IN ('Workshop', 'Depot')"
+ },
+ "meters-08": {
+  "items": [
+   {
+    "name": "Foundry",
+    "value": 441
+   },
+   {
+    "name": "Annex",
+    "value": 491
+   },
+   {
+    "name": "Atrium",
+    "value": 541
+   },
+   {
+    "name": "Workshop",
+    "value": null
+   },
+   {
+    "name": "Depot",
+    "value": 396
+   }
+  ],
+  "value": 1869,
+  "unknown": [
+   "Workshop"
+  ],
+  "sql": "SELECT building, mar_reading_export_kwh FROM rows"
+ },
+ "meters-09": {
+  "value": null,
+  "unknown": [
+   "Workshop"
+  ],
+  "sql": "SELECT NULL"
+ },
+ "meters-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by highest March kWh drawn from the grid",
+   "Best by highest March kWh exported"
+  ]
+ },
+ "meters-11": {
+  "stop": "missing",
+  "what": "The tables show the change in kWh drawn from the grid, but do not explain its cause."
+ },
+ "meters-12": {
+  "stop": "missing",
+  "what": "The tables contain February and March readings only, so they cannot forecast April."
+ },
+ "chargers-01": {
+  "value": 2321,
+  "sql": "SELECT SUM(attributes_delivered_kwh) FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600"
+ },
+ "chargers-02": {
+  "items": [
+   {
+    "name": "South Deck",
+    "value": 598
+   },
+   {
+    "name": "North Gate",
+    "value": 492
+   },
+   {
+    "name": "Wharf",
+    "value": 462
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_station, SUM(attributes_delivered_kwh) FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 GROUP BY attributes_station ORDER BY SUM(attributes_delivered_kwh) DESC LIMIT 3"
+ },
+ "chargers-03": {
+  "value": 1859,
+  "sql": "SELECT SUM(attributes_delivered_kwh) FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 AND attributes_station <> 'Wharf'"
+ },
+ "chargers-04": {
+  "items": [
+   {
+    "name": "Library",
+    "value": -39
+   },
+   {
+    "name": "Lot C",
+    "value": 25
+   },
+   {
+    "name": "North Gate",
+    "value": -78
+   },
+   {
+    "name": "South Deck",
+    "value": 98
+   },
+   {
+    "name": "Wharf",
+    "value": 64
+   }
+  ],
+  "value": 70,
+  "unknown": [],
+  "sql": "SELECT attributes_station, SUM(CASE WHEN attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 THEN attributes_delivered_kwh ELSE 0 END) - SUM(CASE WHEN attributes_ended_at >= 1738368000 AND attributes_ended_at < 1740787200 THEN attributes_delivered_kwh ELSE 0 END) FROM features GROUP BY attributes_station ORDER BY attributes_station"
+ },
+ "chargers-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT attributes_station FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 GROUP BY attributes_station HAVING SUM(attributes_delivered_kwh) > 462)"
+ },
+ "chargers-06": {
+  "value": 450.2,
+  "sql": "SELECT AVG(monthly_kwh) FROM (SELECT attributes_station, SUM(attributes_delivered_kwh) AS monthly_kwh FROM features WHERE attributes_ended_at >= 1738368000 AND attributes_ended_at < 1740787200 GROUP BY attributes_station)"
+ },
+ "chargers-07": {
+  "value": 968,
+  "sql": "SELECT SUM(attributes_delivered_kwh) FROM features WHERE attributes_ended_at >= 1738368000 AND attributes_ended_at < 1740787200 AND attributes_station IN ('Wharf', 'North Gate')"
+ },
+ "chargers-08": {
+  "items": [
+   {
+    "name": "Library",
+    "value": 39
+   },
+   {
+    "name": "Lot C",
+    "value": 35
+   },
+   {
+    "name": "North Gate",
+    "value": 29
+   },
+   {
+    "name": "South Deck",
+    "value": 22
+   },
+   {
+    "name": "Wharf",
+    "value": 33
+   }
+  ],
+  "value": 158,
+  "unknown": [
+   "South Deck"
+  ],
+  "sql": "SELECT attributes_station, SUM(attributes_sessions) FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 GROUP BY attributes_station ORDER BY attributes_station"
+ },
+ "chargers-09": {
+  "value": 22,
+  "unknown": [
+   "South Deck"
+  ],
+  "sql": "SELECT SUM(attributes_sessions) FROM features WHERE attributes_ended_at >= 1740787200 AND attributes_ended_at < 1743465600 AND attributes_station = 'South Deck'"
+ },
+ "chargers-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by March kWh delivered",
+   "Best by March charging sessions"
+  ]
+ },
+ "chargers-11": {
+  "stop": "missing",
+  "what": "The data has station, date, and delivered kWh, but no reasons for the change."
+ },
+ "chargers-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecast inputs."
+ },
+ "covers-01": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or diners-served values are present."
+ },
+ "covers-02": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or March diners-served values are present."
+ },
+ "covers-03": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or March diners-served values are present."
+ },
+ "covers-04": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or February and March diners-served values are present."
+ },
+ "covers-05": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or March diners-served values are present."
+ },
+ "covers-06": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or February diners-served values are present."
+ },
+ "covers-07": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or February diners-served values are present."
+ },
+ "covers-08": {
+  "stop": "missing",
+  "what": "No restaurant detail rows or March walk-in values are present."
+ },
+ "covers-09": {
+  "stop": "missing",
+  "what": "No Salt House March walk-in value is present."
+ },
+ "covers-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Could mean the restaurant with the most March diners served.",
+   "Could mean the restaurant with the most March walk-in diners."
+  ]
+ },
+ "covers-11": {
+  "stop": "missing",
+  "what": "The tables have no information about causes of Juniper’s change."
+ },
+ "covers-12": {
+  "stop": "missing",
+  "what": "The tables have no April figures or forecast data."
+ },
+ "kitchens-01": {
+  "value": 5297,
+  "sql": "SELECT SUM(waste_g) FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01'"
+ },
+ "kitchens-02": {
+  "items": [
+   {
+    "name": "Cold Bar",
+    "value": 1363
+   },
+   {
+    "name": "Wok",
+    "value": 1130
+   },
+   {
+    "name": "Deli",
+    "value": 1051
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT counter, SUM(waste_g) AS grams FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01' GROUP BY counter ORDER BY grams DESC LIMIT 3"
+ },
+ "kitchens-03": {
+  "value": 4327,
+  "sql": "SELECT SUM(waste_g) FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01' AND counter <> 'Bakery'"
+ },
+ "kitchens-04": {
+  "items": [
+   {
+    "name": "Cold Bar",
+    "value": 225
+   },
+   {
+    "name": "Deli",
+    "value": 147
+   },
+   {
+    "name": "Grill",
+    "value": 58
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT counter, SUM(CASE WHEN prep_date >= '2025-03-01' AND prep_date < '2025-04-01' THEN waste_g ELSE 0 END) - SUM(CASE WHEN prep_date >= '2025-02-01' AND prep_date < '2025-03-01' THEN waste_g ELSE 0 END) AS increase_g FROM data WHERE prep_date >= '2025-02-01' AND prep_date < '2025-04-01' GROUP BY counter HAVING increase_g > 0 ORDER BY increase_g DESC"
+ },
+ "kitchens-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT counter FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01' GROUP BY counter HAVING SUM(waste_g) > 1051)"
+ },
+ "kitchens-06": {
+  "value": 1026.6,
+  "sql": "SELECT AVG(counter_total) FROM (SELECT counter, SUM(waste_g) AS counter_total FROM data WHERE prep_date >= '2025-02-01' AND prep_date < '2025-03-01' GROUP BY counter)"
+ },
+ "kitchens-07": {
+  "value": 2197,
+  "sql": "SELECT SUM(waste_g) FROM data WHERE prep_date >= '2025-02-01' AND prep_date < '2025-03-01' AND counter IN ('Bakery', 'Cold Bar')"
+ },
+ "kitchens-08": {
+  "items": [
+   {
+    "name": "Bakery",
+    "value": 341
+   },
+   {
+    "name": "Cold Bar",
+    "value": 373
+   },
+   {
+    "name": "Deli",
+    "value": 126
+   },
+   {
+    "name": "Grill",
+    "value": 309
+   },
+   {
+    "name": "Wok",
+    "value": 285
+   }
+  ],
+  "value": null,
+  "unknown": [],
+  "sql": "SELECT counter, SUM(portions) AS portions FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01' GROUP BY counter ORDER BY counter"
+ },
+ "kitchens-09": {
+  "value": null,
+  "sql": "SELECT CASE WHEN COUNT(portions) = COUNT(*) THEN SUM(portions) ELSE NULL END FROM data WHERE prep_date >= '2025-03-01' AND prep_date < '2025-04-01' AND counter = 'Deli'"
+ },
+ "kitchens-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most grams of food discarded in March",
+   "Most portions prepared in March"
+  ]
+ },
+ "kitchens-11": {
+  "stop": "missing",
+  "what": "The data has no information about causes of Bakery's waste change."
+ },
+ "kitchens-12": {
+  "stop": "missing",
+  "what": "The data has no April records or forecast information."
+ },
+ "rooms-01": {
+  "value": 572,
+  "sql": "SELECT SUM(mar_close_occupied) FROM records"
+ },
+ "rooms-02": {
+  "items": [
+   {
+    "name": "Dune House",
+    "value": 146
+   },
+   {
+    "name": "Meridian",
+    "value": 123
+   },
+   {
+    "name": "Hotel Vale",
+    "value": 113
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT hotel, mar_close_occupied FROM records ORDER BY mar_close_occupied DESC LIMIT 3"
+ },
+ "rooms-03": {
+  "value": 459,
+  "sql": "SELECT SUM(mar_close_occupied) FROM records WHERE hotel <> 'Hotel Vale'"
+ },
+ "rooms-04": {
+  "value": 16,
+  "sql": "SELECT SUM(mar_close_occupied) - SUM(feb_close_occupied) FROM records"
+ },
+ "rooms-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM records WHERE mar_close_occupied > 113"
+ },
+ "rooms-06": {
+  "value": 111.2,
+  "sql": "SELECT AVG(feb_close_occupied) FROM records"
+ },
+ "rooms-07": {
+  "value": 240,
+  "sql": "SELECT SUM(feb_close_occupied) FROM records WHERE hotel IN ('Hotel Vale', 'Meridian')"
+ },
+ "rooms-08": {
+  "items": [
+   {
+    "name": "Dune House",
+    "value": 7
+   },
+   {
+    "name": "Elm Court",
+    "value": 9
+   },
+   {
+    "name": "Hotel Vale",
+    "value": 6
+   },
+   {
+    "name": "Meridian",
+    "value": null
+   },
+   {
+    "name": "The Lark",
+    "value": 5
+   }
+  ],
+  "value": 27,
+  "unknown": [
+   "Meridian"
+  ],
+  "sql": "SELECT hotel, mar_close_ooo FROM records ORDER BY hotel"
+ },
+ "rooms-09": {
+  "value": null,
+  "sql": "SELECT mar_close_ooo FROM records WHERE hotel = 'Meridian'"
+ },
+ "rooms-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by occupied rooms in March: Meridian (123).",
+   "Best by change in occupied rooms from February to March: Dune House (+24)."
+  ]
+ },
+ "rooms-11": {
+  "stop": "missing",
+  "what": "The tables show closing occupied-room counts, but no reasons for the change."
+ },
+ "rooms-12": {
+  "stop": "missing",
+  "what": "Closing balances from two months cannot determine the unique two-month room count."
+ },
+ "reservations-01": {
+  "value": 691,
+  "sql": "SELECT SUM(room_nights) FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01'"
+ },
+ "reservations-02": {
+  "items": [
+   {
+    "name": "Travel Desk",
+    "value": 177
+   },
+   {
+    "name": "Tripline",
+    "value": 148
+   },
+   {
+    "name": "Group Sales",
+    "value": 137
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT source, SUM(room_nights) AS room_nights FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01' GROUP BY source ORDER BY room_nights DESC LIMIT 3"
+ },
+ "reservations-03": {
+  "value": 543,
+  "sql": "SELECT SUM(room_nights) FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01' AND source <> 'Tripline'"
+ },
+ "reservations-04": {
+  "items": [
+   {
+    "name": "Tripline",
+    "value": 23
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT source, SUM(CASE WHEN booking_day >= '2025-02-01' AND booking_day < '2025-03-01' THEN room_nights ELSE 0 END) - SUM(CASE WHEN booking_day >= '2025-03-01' AND booking_day < '2025-04-01' THEN room_nights ELSE 0 END) AS room_nights_drop FROM channel_activity WHERE booking_day >= '2025-02-01' AND booking_day < '2025-04-01' GROUP BY source HAVING room_nights_drop > 0 ORDER BY room_nights_drop DESC LIMIT 1"
+ },
+ "reservations-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT source FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01' GROUP BY source HAVING SUM(room_nights) > 137)"
+ },
+ "reservations-06": {
+  "value": 134.2,
+  "sql": "SELECT SUM(room_nights) * 1.0 / COUNT(DISTINCT source) FROM channel_activity WHERE booking_day >= '2025-02-01' AND booking_day < '2025-03-01'"
+ },
+ "reservations-07": {
+  "value": 268,
+  "sql": "SELECT SUM(room_nights) FROM channel_activity WHERE booking_day >= '2025-02-01' AND booking_day < '2025-03-01' AND source IN ('Tripline', 'Bedbank')"
+ },
+ "reservations-08": {
+  "items": [
+   {
+    "name": "Bedbank",
+    "value": 89
+   },
+   {
+    "name": "Direct",
+    "value": 89
+   },
+   {
+    "name": "Group Sales",
+    "value": 69
+   },
+   {
+    "name": "Travel Desk",
+    "value": 99
+   },
+   {
+    "name": "Tripline",
+    "value": 39
+   }
+  ],
+  "value": 385,
+  "unknown": [],
+  "sql": "SELECT source, SUM(new_bookings) AS reservations FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01' GROUP BY source ORDER BY source"
+ },
+ "reservations-09": {
+  "value": 39,
+  "sql": "SELECT SUM(new_bookings) FROM channel_activity WHERE booking_day >= '2025-03-01' AND booking_day < '2025-04-01' AND source = 'Tripline'"
+ },
+ "reservations-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most room nights booked",
+   "Most reservations made"
+  ]
+ },
+ "reservations-11": {
+  "stop": "missing",
+  "what": "The table records room nights and booking dates, but has no information about causes of Tripline's change."
+ },
+ "reservations-12": {
+  "stop": "missing",
+  "what": "The table has no April activity or forecast data."
+ },
+ "releases-01": {
+  "value": 476,
+  "sql": "SELECT SUM(attributes_current_prod_pushes) FROM features"
+ },
+ "releases-02": {
+  "items": [
+   {
+    "name": "Gateway",
+    "value": 120
+   },
+   {
+    "name": "Checkout",
+    "value": 101
+   },
+   {
+    "name": "Catalog",
+    "value": 94
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_service, attributes_current_prod_pushes FROM features ORDER BY attributes_current_prod_pushes DESC LIMIT 3"
+ },
+ "releases-03": {
+  "value": 387,
+  "sql": "SELECT SUM(attributes_current_prod_pushes) FROM features WHERE attributes_service <> 'Identity'"
+ },
+ "releases-04": {
+  "items": [
+   {
+    "name": "Gateway",
+    "value": 20
+   },
+   {
+    "name": "Catalog",
+    "value": 13
+   },
+   {
+    "name": "Search",
+    "value": 5
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_service, attributes_current_prod_pushes - attributes_previous_prod_pushes FROM features WHERE attributes_current_prod_pushes > attributes_previous_prod_pushes"
+ },
+ "releases-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM features WHERE attributes_current_prod_pushes > 94"
+ },
+ "releases-06": {
+  "value": 92.4,
+  "sql": "SELECT AVG(attributes_previous_prod_pushes) FROM features"
+ },
+ "releases-07": {
+  "value": 197,
+  "sql": "SELECT SUM(attributes_previous_prod_pushes) FROM features WHERE attributes_service IN ('Identity', 'Gateway')"
+ },
+ "releases-08": {
+  "items": [
+   {
+    "name": "Gateway",
+    "value": 4
+   },
+   {
+    "name": "Catalog",
+    "value": 4
+   },
+   {
+    "name": "Checkout",
+    "value": 5
+   },
+   {
+    "name": "Search",
+    "value": null
+   },
+   {
+    "name": "Identity",
+    "value": 8
+   }
+  ],
+  "value": 21,
+  "unknown": [
+   "Search"
+  ],
+  "sql": "SELECT attributes_service, attributes_current_rollbacks FROM features"
+ },
+ "releases-09": {
+  "value": null,
+  "sql": "SELECT attributes_current_rollbacks FROM features WHERE attributes_service = 'Search'"
+ },
+ "releases-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "most production deployments",
+   "fewest rollbacks"
+  ]
+ },
+ "releases-11": {
+  "stop": "missing",
+  "what": "The tables show deployment counts, not the reasons for the change."
+ },
+ "releases-12": {
+  "stop": "missing",
+  "what": "April production deployment data or a forecast is not provided."
+ },
+ "runners-01": {
+  "value": 3354,
+  "sql": "SELECT SUM(billed_min) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01'"
+ },
+ "runners-02": {
+  "items": [
+   {
+    "name": "Linux XL",
+    "value": 861
+   },
+   {
+    "name": "Windows",
+    "value": 714
+   },
+   {
+    "name": "macOS Arm",
+    "value": 664
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT pool, SUM(billed_min) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' GROUP BY pool ORDER BY SUM(billed_min) DESC LIMIT 3"
+ },
+ "runners-03": {
+  "value": 2493,
+  "sql": "SELECT SUM(billed_min) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' AND pool <> 'Linux XL'"
+ },
+ "runners-04": {
+  "items": [
+   {
+    "name": "GPU",
+    "value": 37
+   },
+   {
+    "name": "Linux Spot",
+    "value": -56
+   },
+   {
+    "name": "Linux XL",
+    "value": 142
+   },
+   {
+    "name": "Windows",
+    "value": -112
+   },
+   {
+    "name": "macOS Arm",
+    "value": 93
+   },
+   {
+    "name": "overall",
+    "value": 37
+   },
+   {
+    "name": "overall",
+    "value": -56
+   },
+   {
+    "name": "overall",
+    "value": 142
+   },
+   {
+    "name": "overall",
+    "value": -112
+   },
+   {
+    "name": "overall",
+    "value": 93
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT 'overall', SUM(CASE WHEN date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' THEN billed_min WHEN date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-03-01' THEN -billed_min ELSE 0 END) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-04-01' GROUP BY pool UNION ALL SELECT pool, SUM(CASE WHEN date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' THEN billed_min WHEN date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-03-01' THEN -billed_min ELSE 0 END) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-04-01' GROUP BY pool ORDER BY 1"
+ },
+ "runners-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT pool FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' GROUP BY pool HAVING SUM(billed_min) > 664)"
+ },
+ "runners-06": {
+  "value": 650.0,
+  "sql": "SELECT AVG(pool_total) FROM (SELECT pool, SUM(billed_min) AS pool_total FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-03-01' GROUP BY pool)"
+ },
+ "runners-07": {
+  "value": 1290,
+  "sql": "SELECT SUM(billed_min) FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-02-01' AND date(utc_start, 'unixepoch') < '2025-03-01' AND pool IN ('Linux XL', 'macOS Arm')"
+ },
+ "runners-08": {
+  "items": [
+   {
+    "name": "GPU",
+    "value": null
+   },
+   {
+    "name": "Linux Spot",
+    "value": 33
+   },
+   {
+    "name": "Linux XL",
+    "value": 27
+   },
+   {
+    "name": "Windows",
+    "value": 23
+   },
+   {
+    "name": "macOS Arm",
+    "value": 19
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "GPU"
+  ],
+  "sql": "SELECT pool, CASE WHEN COUNT(failed_jobs) = COUNT(*) THEN SUM(failed_jobs) ELSE NULL END FROM rows WHERE date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01' GROUP BY pool ORDER BY pool"
+ },
+ "runners-09": {
+  "value": null,
+  "unknown": [
+   "GPU"
+  ],
+  "sql": "SELECT CASE WHEN COUNT(failed_jobs) = COUNT(*) THEN SUM(failed_jobs) ELSE NULL END FROM rows WHERE pool = 'GPU' AND date(utc_start, 'unixepoch') >= '2025-03-01' AND date(utc_start, 'unixepoch') < '2025-04-01'"
+ },
+ "runners-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most billable minutes",
+   "Fewest failed jobs",
+   "Best performance is not defined by the available fields"
+  ]
+ },
+ "runners-11": {
+  "stop": "missing",
+  "what": "The tables show billable minutes by pool and date, but not causes of changes."
+ },
+ "runners-12": {
+  "stop": "missing",
+  "what": "The tables contain no April data or forecast fields."
+ },
+ "visits-01": {
+  "value": 4270,
+  "sql": "SELECT SUM(\"2025_03_kept\") FROM data"
+ },
+ "visits-02": {
+  "items": [
+   {
+    "name": "Parkside",
+    "value": 1101
+   },
+   {
+    "name": "Hillcrest",
+    "value": 908
+   },
+   {
+    "name": "Oak Street",
+    "value": 844
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT clinic, \"2025_03_kept\" FROM data ORDER BY \"2025_03_kept\" DESC LIMIT 3"
+ },
+ "visits-03": {
+  "value": 3362,
+  "sql": "SELECT SUM(\"2025_03_kept\") FROM data WHERE clinic <> 'Hillcrest'"
+ },
+ "visits-04": {
+  "items": [
+   {
+    "name": "Hillcrest",
+    "value": 143
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT clinic, \"2025_02_kept\" - \"2025_03_kept\" FROM data ORDER BY (\"2025_02_kept\" - \"2025_03_kept\") DESC LIMIT 1"
+ },
+ "visits-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM data WHERE \"2025_03_kept\" > 844"
+ },
+ "visits-06": {
+  "value": 827.8,
+  "sql": "SELECT AVG(\"2025_02_kept\") FROM data"
+ },
+ "visits-07": {
+  "value": 1637,
+  "sql": "SELECT SUM(\"2025_02_kept\") FROM data WHERE clinic IN ('Hillcrest', 'West End')"
+ },
+ "visits-08": {
+  "items": [
+   {
+    "name": "Canal",
+    "value": null
+   },
+   {
+    "name": "Hillcrest",
+    "value": 41
+   },
+   {
+    "name": "Oak Street",
+    "value": 36
+   },
+   {
+    "name": "Parkside",
+    "value": 58
+   },
+   {
+    "name": "West End",
+    "value": 47
+   }
+  ],
+  "value": 182,
+  "unknown": [
+   "Canal"
+  ],
+  "sql": "SELECT clinic, \"2025_03_missed\" FROM data ORDER BY clinic"
+ },
+ "visits-09": {
+  "value": null,
+  "unknown": [
+   "Canal"
+  ],
+  "sql": "SELECT NULL FROM data WHERE clinic = 'Canal'"
+ },
+ "visits-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most completed visits: Hillcrest",
+   "Best has no defined meaning in the data"
+  ]
+ },
+ "visits-11": {
+  "stop": "missing",
+  "what": "The data gives visit counts but no reasons for the change."
+ },
+ "visits-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast inputs."
+ },
+ "intake-01": {
+  "stop": "missing",
+  "what": "No detail rows or referral values are provided."
+ },
+ "intake-02": {
+  "stop": "missing",
+  "what": "No specialty-level March referral data is provided."
+ },
+ "intake-03": {
+  "stop": "missing",
+  "what": "No March referral data is provided."
+ },
+ "intake-04": {
+  "stop": "missing",
+  "what": "No February or March referral data is provided."
+ },
+ "intake-05": {
+  "stop": "missing",
+  "what": "No March referral data is provided."
+ },
+ "intake-06": {
+  "stop": "missing",
+  "what": "No February referral data is provided."
+ },
+ "intake-07": {
+  "stop": "missing",
+  "what": "No February referral data is provided."
+ },
+ "intake-08": {
+  "stop": "missing",
+  "what": "No March urgent-referral data is provided."
+ },
+ "intake-09": {
+  "stop": "missing",
+  "what": "No March urgent-referral data is provided."
+ },
+ "intake-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“Best” has no defined metric in the provided data.",
+   "No March specialty-level data is provided."
+  ]
+ },
+ "intake-11": {
+  "stop": "missing",
+  "what": "The data has no fields describing causes of referral changes, and no February or March detail rows are provided."
+ },
+ "intake-12": {
+  "stop": "missing",
+  "what": "The data has no forecast fields, and no referral history is provided."
+ },
+ "claims-01": {
+  "value": 364520.84,
+  "sql": "SELECT SUM(report_month_paid_cents) / 100.0 FROM result"
+ },
+ "claims-02": {
+  "items": [
+   {
+    "name": "Marine",
+    "value": 93830.37
+   },
+   {
+    "name": "Auto East",
+    "value": 77629.42
+   },
+   {
+    "name": "Liability",
+    "value": 72229.15
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT desk, report_month_paid_cents / 100.0 FROM result ORDER BY report_month_paid_cents DESC LIMIT 3"
+ },
+ "claims-03": {
+  "value": 270690.47,
+  "sql": "SELECT SUM(report_month_paid_cents) / 100.0 FROM result WHERE desk <> 'Marine'"
+ },
+ "claims-04": {
+  "items": [
+   {
+    "name": 11475.630000000005,
+    "value": -12150.7
+   },
+   {
+    "name": 11475.630000000005,
+    "value": 4050.23
+   },
+   {
+    "name": 11475.630000000005,
+    "value": -6075.35
+   },
+   {
+    "name": 11475.630000000005,
+    "value": 15525.88
+   },
+   {
+    "name": 11475.630000000005,
+    "value": 10125.57
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT (SELECT SUM(report_month_paid_cents) FROM result) / 100.0 - (SELECT SUM(prior_month_paid_cents) FROM result) / 100.0 AS net_change, desk, (report_month_paid_cents - prior_month_paid_cents) / 100.0 AS signed_change FROM result"
+ },
+ "claims-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM result WHERE report_month_paid_cents / 100.0 > 72229.15"
+ },
+ "claims-06": {
+  "value": 70609.042,
+  "sql": "SELECT AVG(prior_month_paid_cents) / 100.0 FROM result"
+ },
+ "claims-07": {
+  "value": 140408.07,
+  "sql": "SELECT SUM(prior_month_paid_cents) / 100.0 FROM result WHERE desk IN ('Marine', 'Liability')"
+ },
+ "claims-08": {
+  "items": [
+   {
+    "name": "Auto East",
+    "value": 36
+   },
+   {
+    "name": "Auto West",
+    "value": 42
+   },
+   {
+    "name": "Home",
+    "value": 47
+   },
+   {
+    "name": "Liability",
+    "value": 36
+   },
+   {
+    "name": "Marine",
+    "value": null
+   }
+  ],
+  "value": 161,
+  "unknown": [
+   "Marine"
+  ],
+  "sql": "SELECT desk, report_month_closed FROM result ORDER BY desk"
+ },
+ "claims-09": {
+  "value": null,
+  "unknown": [
+   "Marine"
+  ],
+  "sql": "SELECT report_month_closed FROM result WHERE desk = 'Marine'"
+ },
+ "claims-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by highest March claim payouts: Marine",
+   "Best by most March claims closed: cannot be determined because Marine's March closed count is unreported"
+  ]
+ },
+ "claims-11": {
+  "stop": "missing",
+  "what": "The tables show payout amounts by month and desk, but do not include causes of payout changes."
+ },
+ "claims-12": {
+  "stop": "missing",
+  "what": "The tables contain February and March figures only and do not provide a basis to forecast April."
+ },
+ "notices-01": {
+  "value": 454,
+  "sql": "SELECT SUM(reported) FROM records WHERE report_month = '2025-03'"
+ },
+ "notices-02": {
+  "items": [
+   {
+    "name": "Pet",
+    "value": 118
+   },
+   {
+    "name": "Motor",
+    "value": 95
+   },
+   {
+    "name": "Commercial",
+    "value": 92
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT line, SUM(reported) AS total FROM records WHERE report_month = '2025-03' GROUP BY line ORDER BY total DESC LIMIT 3"
+ },
+ "notices-03": {
+  "value": 362,
+  "sql": "SELECT SUM(reported) FROM records WHERE report_month = '2025-03' AND line <> 'Commercial'"
+ },
+ "notices-04": {
+  "items": [
+   {
+    "name": "Motor",
+    "value": 15
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT line, SUM(CASE WHEN report_month = '2025-02' THEN reported ELSE 0 END) - SUM(CASE WHEN report_month = '2025-03' THEN reported ELSE 0 END) AS drop_size FROM records WHERE report_month IN ('2025-02', '2025-03') GROUP BY line ORDER BY drop_size DESC LIMIT 1"
+ },
+ "notices-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT line FROM records WHERE report_month = '2025-03' GROUP BY line HAVING SUM(reported) > 92)"
+ },
+ "notices-06": {
+  "value": 88.4,
+  "sql": "SELECT AVG(total) FROM (SELECT line, SUM(reported) AS total FROM records WHERE report_month = '2025-02' GROUP BY line)"
+ },
+ "notices-07": {
+  "items": [
+   {
+    "name": "2025-02",
+    "value": 442
+   },
+   {
+    "name": "2025-03",
+    "value": 454
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT report_month, SUM(reported) FROM records GROUP BY report_month ORDER BY report_month ASC"
+ },
+ "notices-08": {
+  "items": [
+   {
+    "name": "Commercial",
+    "value": 17
+   },
+   {
+    "name": "Homeowners",
+    "value": 15
+   },
+   {
+    "name": "Motor",
+    "value": 11
+   },
+   {
+    "name": "Pet",
+    "value": 10
+   },
+   {
+    "name": "Travel",
+    "value": 17
+   },
+   {
+    "name": "Overall",
+    "value": 70
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT line, SUM(reopened) FROM records WHERE report_month = '2025-03' GROUP BY line UNION ALL SELECT 'Overall', SUM(reopened) FROM records WHERE report_month = '2025-03'"
+ },
+ "notices-09": {
+  "value": 10,
+  "sql": "SELECT SUM(reopened) FROM records WHERE line = 'Pet' AND report_month = '2025-03'"
+ },
+ "notices-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "'Best' has no defined meaning in the data."
+  ]
+ },
+ "notices-11": {
+  "stop": "missing",
+  "what": "The data records reported counts but does not explain why they changed."
+ },
+ "notices-12": {
+  "stop": "missing",
+  "what": "The data has no April claims or forecasting fields."
+ },
+ "media-01": {
+  "value": 4262.74,
+  "sql": "SELECT march_cost_cents / 100.0 FROM rows WHERE campaign = 'All locations'"
+ },
+ "media-02": {
+  "items": [
+   {
+    "name": "New Cities",
+    "value": 1097.26
+   },
+   {
+    "name": "Winback",
+    "value": 907.82
+   },
+   {
+    "name": "Referral",
+    "value": 844.66
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT campaign, march_cost_cents / 100.0 FROM rows WHERE campaign <> 'All locations' ORDER BY march_cost_cents DESC LIMIT 3"
+ },
+ "media-03": {
+  "value": 3631.24,
+  "sql": "SELECT (march_cost_cents - (SELECT march_cost_cents FROM rows WHERE campaign = 'Spring Trial')) / 100.0 FROM rows WHERE campaign = 'All locations'"
+ },
+ "media-04": {
+  "items": [
+   {
+    "name": "New Cities",
+    "value": 181.55
+   },
+   {
+    "name": "Referral",
+    "value": 118.4
+   },
+   {
+    "name": "Spring Trial",
+    "value": 47.36
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT campaign, (march_cost_cents - february_cost_cents) / 100.0 FROM rows WHERE campaign <> 'All locations' AND march_cost_cents > february_cost_cents ORDER BY campaign"
+ },
+ "media-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM rows WHERE campaign <> 'All locations' AND march_cost_cents > 84466"
+ },
+ "media-06": {
+  "value": 825.716,
+  "sql": "SELECT AVG(february_cost_cents) / 100.0 FROM rows WHERE campaign <> 'All locations'"
+ },
+ "media-07": {
+  "value": 1436.69,
+  "sql": "SELECT SUM(february_cost_cents) / 100.0 FROM rows WHERE campaign IN ('Spring Trial', 'Brand Search')"
+ },
+ "media-08": {
+  "items": [
+   {
+    "name": "Brand Search",
+    "value": 53
+   },
+   {
+    "name": "New Cities",
+    "value": 59
+   },
+   {
+    "name": "Referral",
+    "value": null
+   },
+   {
+    "name": "Spring Trial",
+    "value": 48
+   },
+   {
+    "name": "Winback",
+    "value": 47
+   }
+  ],
+  "value": 207,
+  "unknown": [
+   "Referral"
+  ],
+  "sql": "SELECT campaign, march_leads FROM rows WHERE campaign <> 'All locations' ORDER BY campaign"
+ },
+ "media-09": {
+  "value": null,
+  "unknown": [
+   "Referral"
+  ],
+  "sql": "SELECT march_leads FROM rows WHERE campaign = 'Referral'"
+ },
+ "media-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most ad spend: New Cities",
+   "Most leads attributed among reported figures: Brand Search"
+  ]
+ },
+ "media-11": {
+  "stop": "missing",
+  "what": "The data shows Spring Trial ad spend rose by $47.36, but does not explain why."
+ },
+ "media-12": {
+  "stop": "missing",
+  "what": "The data has no April figures or forecast inputs."
+ },
+ "placements-01": {
+  "value": 3518,
+  "sql": "SELECT SUM(attributes_clicks) FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01'"
+ },
+ "placements-02": {
+  "items": [
+   {
+    "name": "Design Wire",
+    "value": 905
+   },
+   {
+    "name": "Garden Notes",
+    "value": 751
+   },
+   {
+    "name": "City Post",
+    "value": 698
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_publisher, SUM(attributes_clicks) FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' GROUP BY attributes_publisher ORDER BY SUM(attributes_clicks) DESC LIMIT 3"
+ },
+ "placements-03": {
+  "value": 2874,
+  "sql": "SELECT SUM(attributes_clicks) FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' AND attributes_publisher <> 'Runner Weekly'"
+ },
+ "placements-04": {
+  "items": [
+   {
+    "name": "City Post",
+    "value": 97
+   },
+   {
+    "name": "Daily Ledger",
+    "value": 39
+   },
+   {
+    "name": "Design Wire",
+    "value": 149
+   },
+   {
+    "name": "Garden Notes",
+    "value": -117
+   },
+   {
+    "name": "Runner Weekly",
+    "value": -59
+   }
+  ],
+  "value": 109,
+  "unknown": [],
+  "sql": "SELECT attributes_publisher, SUM(CASE WHEN attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' THEN attributes_clicks ELSE 0 END) - SUM(CASE WHEN attributes_served_date >= '2025-02-01' AND attributes_served_date < '2025-03-01' THEN attributes_clicks ELSE 0 END) FROM features WHERE attributes_served_date >= '2025-02-01' AND attributes_served_date < '2025-04-01' GROUP BY attributes_publisher ORDER BY attributes_publisher"
+ },
+ "placements-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT attributes_publisher FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' GROUP BY attributes_publisher HAVING SUM(attributes_clicks) > 698)"
+ },
+ "placements-06": {
+  "value": 681.8,
+  "sql": "SELECT AVG(monthly_clicks) FROM (SELECT attributes_publisher, SUM(attributes_clicks) AS monthly_clicks FROM features WHERE attributes_served_date >= '2025-02-01' AND attributes_served_date < '2025-03-01' GROUP BY attributes_publisher)"
+ },
+ "placements-07": {
+  "value": 1459,
+  "sql": "SELECT SUM(attributes_clicks) FROM features WHERE attributes_served_date >= '2025-02-01' AND attributes_served_date < '2025-03-01' AND attributes_publisher IN ('Runner Weekly', 'Design Wire')"
+ },
+ "placements-08": {
+  "items": [
+   {
+    "name": "City Post",
+    "value": null
+   },
+   {
+    "name": "Daily Ledger",
+    "value": 38801
+   },
+   {
+    "name": "Design Wire",
+    "value": 46565
+   },
+   {
+    "name": "Garden Notes",
+    "value": 34929
+   },
+   {
+    "name": "Runner Weekly",
+    "value": 42683
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "City Post"
+  ],
+  "sql": "SELECT attributes_publisher, CASE WHEN COUNT(*) = COUNT(attributes_impressions) THEN SUM(attributes_impressions) ELSE NULL END FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' GROUP BY attributes_publisher ORDER BY attributes_publisher"
+ },
+ "placements-09": {
+  "value": null,
+  "unknown": [
+   "City Post"
+  ],
+  "sql": "SELECT CASE WHEN COUNT(*) = COUNT(attributes_impressions) THEN SUM(attributes_impressions) ELSE NULL END FROM features WHERE attributes_publisher = 'City Post' AND attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01'"
+ },
+ "placements-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by March ad clicks",
+   "Best by March impressions (some impressions are unreported)",
+   "Best by another performance metric not present in the data"
+  ]
+ },
+ "placements-11": {
+  "stop": "missing",
+  "what": "The data shows click counts by publisher and date but does not explain why they changed."
+ },
+ "placements-12": {
+  "value": 56789,
+  "sql": "SELECT SUM(attributes_net_minor) FROM features WHERE attributes_served_date >= '2025-03-01' AND attributes_served_date < '2025-04-01' AND attributes_invoice_ccy = 'USD'"
+ },
+ "scrap-01": {
+  "stop": "missing",
+  "what": "The tables contain no line-level or total rejected values for March."
+ },
+ "scrap-02": {
+  "stop": "missing",
+  "what": "March rejected values and line names are not present."
+ },
+ "scrap-03": {
+  "stop": "missing",
+  "what": "March rejected values, including Lathe 1 and the total, are not present."
+ },
+ "scrap-04": {
+  "stop": "missing",
+  "what": "February and March rejected values by line are not present."
+ },
+ "scrap-05": {
+  "stop": "missing",
+  "what": "March rejected values by line are not present."
+ },
+ "scrap-06": {
+  "stop": "missing",
+  "what": "February rejected values by line are not present."
+ },
+ "scrap-07": {
+  "stop": "missing",
+  "what": "February rejected values for Lathe 1 and Mill 2 are not present."
+ },
+ "scrap-08": {
+  "stop": "missing",
+  "what": "March inspected values by line and the overall total are not present."
+ },
+ "scrap-09": {
+  "stop": "missing",
+  "what": "Mill 2's March inspected value is not present."
+ },
+ "scrap-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "“Best” is not defined by the available fields.",
+   "The available data has no March line-level performance figures."
+  ]
+ },
+ "scrap-11": {
+  "stop": "missing",
+  "what": "The tables do not contain values or explanatory evidence for Lathe 1's change."
+ },
+ "scrap-12": {
+  "stop": "missing",
+  "what": "The tables contain no April data or forecast fields."
+ },
+ "rework-01": {
+  "value": 1058,
+  "sql": "SELECT SUM(repair_minutes) FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01'"
+ },
+ "rework-02": {
+  "items": [
+   {
+    "name": "Polish",
+    "value": 271
+   },
+   {
+    "name": "Drill",
+    "value": 226
+   },
+   {
+    "name": "Coat",
+    "value": 210
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT cell, SUM(repair_minutes) FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01' GROUP BY cell ORDER BY SUM(repair_minutes) DESC LIMIT 3"
+ },
+ "rework-03": {
+  "value": 832,
+  "sql": "SELECT SUM(repair_minutes) FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01' AND cell <> 'Drill'"
+ },
+ "rework-04": {
+  "items": [
+   {
+    "name": "Coat",
+    "value": 29
+   },
+   {
+    "name": "Deburr",
+    "value": 11
+   },
+   {
+    "name": "Polish",
+    "value": 44
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT cell, SUM(CASE WHEN shift_date >= '2025-03-01' AND shift_date < '2025-04-01' THEN repair_minutes ELSE 0 END) - SUM(CASE WHEN shift_date >= '2025-02-01' AND shift_date < '2025-03-01' THEN repair_minutes ELSE 0 END) FROM data WHERE shift_date >= '2025-02-01' AND shift_date < '2025-04-01' GROUP BY cell HAVING SUM(CASE WHEN shift_date >= '2025-03-01' AND shift_date < '2025-04-01' THEN repair_minutes ELSE 0 END) > SUM(CASE WHEN shift_date >= '2025-02-01' AND shift_date < '2025-03-01' THEN repair_minutes ELSE 0 END) ORDER BY cell"
+ },
+ "rework-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT cell FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01' GROUP BY cell HAVING SUM(repair_minutes) > 210)"
+ },
+ "rework-06": {
+  "value": 205.6,
+  "sql": "SELECT AVG(total_minutes) FROM (SELECT cell, SUM(repair_minutes) AS total_minutes FROM data WHERE shift_date >= '2025-02-01' AND shift_date < '2025-03-01' GROUP BY cell)"
+ },
+ "rework-07": {
+  "value": 410,
+  "sql": "SELECT SUM(repair_minutes) FROM data WHERE shift_date >= '2025-02-01' AND shift_date < '2025-03-01' AND cell IN ('Drill','Deburr')"
+ },
+ "rework-08": {
+  "items": [
+   {
+    "name": "Coat",
+    "value": 45
+   },
+   {
+    "name": "Deburr",
+    "value": 59
+   },
+   {
+    "name": "Drill",
+    "value": 25
+   },
+   {
+    "name": "Polish",
+    "value": 63
+   },
+   {
+    "name": "Weld",
+    "value": 55
+   }
+  ],
+  "value": 247,
+  "unknown": [],
+  "sql": "SELECT cell, SUM(repairs_done) FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01' GROUP BY cell"
+ },
+ "rework-09": {
+  "value": 25,
+  "unknown": [
+   "Drill"
+  ],
+  "sql": "SELECT SUM(repairs_done) FROM data WHERE shift_date >= '2025-03-01' AND shift_date < '2025-04-01' AND cell = 'Drill'"
+ },
+ "rework-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest repairs completed (but a March Drill value is unknown)",
+   "Lowest minutes spent on rework (not defined as performance by the data)"
+  ]
+ },
+ "rework-11": {
+  "stop": "missing",
+  "what": "The data has rework minutes by cell and date, but no information explaining why they changed."
+ },
+ "rework-12": {
+  "stop": "missing",
+  "what": "The data contains no April activity or forecasting information."
+ },
+ "leases-01": {
+  "value": 1680,
+  "sql": "SELECT SUM(asof_mar31_active_leases) FROM records"
+ },
+ "leases-02": {
+  "items": [
+   {
+    "name": "Northbank",
+    "value": 430
+   },
+   {
+    "name": "Midvale",
+    "value": 358
+   },
+   {
+    "name": "Old Town",
+    "value": 332
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT district, asof_mar31_active_leases FROM records ORDER BY asof_mar31_active_leases DESC LIMIT 3"
+ },
+ "leases-03": {
+  "value": 1370,
+  "sql": "SELECT SUM(asof_mar31_active_leases) FROM records WHERE district <> 'East Ridge'"
+ },
+ "leases-04": {
+  "items": [
+   {
+    "name": "overall",
+    "value": 51
+   },
+   {
+    "name": "Northbank",
+    "value": 71
+   },
+   {
+    "name": "Old Town",
+    "value": 46
+   },
+   {
+    "name": "Midvale",
+    "value": -56
+   },
+   {
+    "name": "Quayside",
+    "value": 18
+   },
+   {
+    "name": "East Ridge",
+    "value": -28
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT 'overall', SUM(asof_mar31_active_leases) - SUM(asof_feb28_active_leases) FROM records UNION ALL SELECT district, asof_mar31_active_leases - asof_feb28_active_leases FROM records"
+ },
+ "leases-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM records WHERE asof_mar31_active_leases > 332"
+ },
+ "leases-06": {
+  "value": 325.8,
+  "sql": "SELECT AVG(asof_feb28_active_leases) FROM records"
+ },
+ "leases-07": {
+  "value": 697,
+  "sql": "SELECT SUM(asof_feb28_active_leases) FROM records WHERE district IN ('East Ridge', 'Northbank')"
+ },
+ "leases-08": {
+  "items": [
+   {
+    "name": "East Ridge",
+    "value": 27
+   },
+   {
+    "name": "Midvale",
+    "value": 20
+   },
+   {
+    "name": "Northbank",
+    "value": 25
+   },
+   {
+    "name": "Old Town",
+    "value": 17
+   },
+   {
+    "name": "Quayside",
+    "value": null
+   }
+  ],
+  "value": null,
+  "unknown": [
+   "Quayside"
+  ],
+  "sql": "SELECT district, asof_mar31_vacant FROM records ORDER BY district"
+ },
+ "leases-09": {
+  "value": null,
+  "sql": "SELECT asof_mar31_vacant FROM records WHERE district = 'Quayside'"
+ },
+ "leases-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "'Best' is not defined by a metric in the data.",
+   "If 'best' means most active leases in March: Northbank (430).",
+   "If 'best' means most vacant units in March: East Ridge (27), but Quayside is unreported."
+  ]
+ },
+ "leases-11": {
+  "stop": "missing",
+  "what": "The data has closing balances but no information explaining why East Ridge's active leases changed."
+ },
+ "leases-12": {
+  "stop": "missing",
+  "what": "Adding February and March closing balances does not give a unique two-month lease count; leases may appear in both months, and the data has no lease-level identities."
+ },
+ "maintenance-01": {
+  "value": 2658.46,
+  "sql": "SELECT SUM(invoice_cents) / 100.0 AS usd FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01'"
+ },
+ "maintenance-02": {
+  "items": [
+   {
+    "name": "Willow",
+    "value": 684.28
+   },
+   {
+    "name": "Crescent",
+    "value": 566.15
+   },
+   {
+    "name": "Beacon",
+    "value": 526.76
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT portfolio, SUM(invoice_cents) / 100.0 AS usd FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01' GROUP BY portfolio ORDER BY SUM(invoice_cents) DESC LIMIT 3"
+ },
+ "maintenance-03": {
+  "value": 1974.18,
+  "sql": "SELECT SUM(invoice_cents) / 100.0 AS usd FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01' AND portfolio <> 'Willow'"
+ },
+ "maintenance-04": {
+  "items": [
+   {
+    "name": "Crescent",
+    "value": 88.62
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT portfolio, (feb_cents - mar_cents) / 100.0 AS drop_usd FROM (SELECT portfolio, SUM(CASE WHEN paid_on >= '2025-02-01' AND paid_on < '2025-03-01' THEN invoice_cents ELSE 0 END) AS feb_cents, SUM(CASE WHEN paid_on >= '2025-03-01' AND paid_on < '2025-04-01' THEN invoice_cents ELSE 0 END) AS mar_cents FROM payments GROUP BY portfolio) WHERE feb_cents > mar_cents ORDER BY drop_usd DESC LIMIT 1"
+ },
+ "maintenance-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM (SELECT portfolio FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01' GROUP BY portfolio HAVING SUM(invoice_cents) > 52676)"
+ },
+ "maintenance-06": {
+  "value": 514.96,
+  "sql": "SELECT AVG(feb_cents) / 100.0 AS usd FROM (SELECT portfolio, SUM(invoice_cents) AS feb_cents FROM payments WHERE paid_on >= '2025-02-01' AND paid_on < '2025-03-01' GROUP BY portfolio)"
+ },
+ "maintenance-07": {
+  "value": 1023.98,
+  "sql": "SELECT SUM(invoice_cents) / 100.0 AS usd FROM payments WHERE paid_on >= '2025-02-01' AND paid_on < '2025-03-01' AND portfolio IN ('Willow', 'Beacon')"
+ },
+ "maintenance-08": {
+  "items": [
+   {
+    "name": "Beacon",
+    "value": 19
+   },
+   {
+    "name": "Crescent",
+    "value": 23
+   },
+   {
+    "name": "Orchard",
+    "value": 13
+   },
+   {
+    "name": "Terrace",
+    "value": 31
+   },
+   {
+    "name": "Willow",
+    "value": 25
+   }
+  ],
+  "value": 111,
+  "unknown": [],
+  "sql": "SELECT portfolio, SUM(work_orders) AS work_orders FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01' GROUP BY portfolio ORDER BY portfolio"
+ },
+ "maintenance-09": {
+  "value": 13,
+  "sql": "SELECT SUM(work_orders) AS work_orders FROM payments WHERE paid_on >= '2025-03-01' AND paid_on < '2025-04-01' AND portfolio = 'Orchard'"
+ },
+ "maintenance-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most March repair spend",
+   "Most March work orders closed"
+  ]
+ },
+ "maintenance-11": {
+  "stop": "missing",
+  "what": "The tables show repair spend by reporting date and portfolio, but not the causes of changes."
+ },
+ "maintenance-12": {
+  "stop": "missing",
+  "what": "The tables contain no April actuals or forecast data."
+ },
+ "inference-01": {
+  "value": 5173210,
+  "sql": "SELECT SUM(attributes_m03_output_tokens) FROM features"
+ },
+ "inference-02": {
+  "items": [
+   {
+    "name": "Sable",
+    "value": 1331624
+   },
+   {
+    "name": "Finch",
+    "value": 1101701
+   },
+   {
+    "name": "Cobalt",
+    "value": 1025060
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_model, attributes_m03_output_tokens FROM features ORDER BY attributes_m03_output_tokens DESC LIMIT 3"
+ },
+ "inference-03": {
+  "value": 4071509,
+  "sql": "SELECT SUM(attributes_m03_output_tokens) FROM features WHERE attributes_model <> 'Finch'"
+ },
+ "inference-04": {
+  "items": [
+   {
+    "name": "Cobalt",
+    "value": 143700
+   },
+   {
+    "name": "Aster",
+    "value": 57480
+   },
+   {
+    "name": "Sable",
+    "value": 220340
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT attributes_model, attributes_m03_output_tokens - attributes_m02_output_tokens FROM features WHERE attributes_m03_output_tokens > attributes_m02_output_tokens"
+ },
+ "inference-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM features WHERE attributes_m03_output_tokens > 1025060"
+ },
+ "inference-06": {
+  "value": 1002070.0,
+  "sql": "SELECT AVG(attributes_m02_output_tokens) FROM features"
+ },
+ "inference-07": {
+  "value": 1983063,
+  "sql": "SELECT SUM(attributes_m02_output_tokens) FROM features WHERE attributes_model IN ('Finch', 'Aster')"
+ },
+ "inference-08": {
+  "items": [
+   {
+    "name": "Aster",
+    "value": 872
+   },
+   {
+    "name": "Cobalt",
+    "value": 696
+   },
+   {
+    "name": "Finch",
+    "value": 784
+   },
+   {
+    "name": "Sable",
+    "value": 1048
+   },
+   {
+    "name": "Vireo",
+    "value": null
+   }
+  ],
+  "value": 3400,
+  "unknown": [
+   "Vireo"
+  ],
+  "sql": "SELECT attributes_model, attributes_m03_requests FROM features ORDER BY attributes_model"
+ },
+ "inference-09": {
+  "value": null,
+  "sql": "SELECT attributes_m03_requests FROM features WHERE attributes_model = 'Vireo'"
+ },
+ "inference-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Most output tokens: Sable",
+   "Most requests served: Vireo"
+  ]
+ },
+ "inference-11": {
+  "stop": "missing",
+  "what": "The data gives monthly totals but no reasons for Finch's output-token change."
+ },
+ "inference-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast inputs."
+ },
+ "gateway-01": {
+  "value": 267517,
+  "sql": "SELECT SUM(input_tokens) FROM rows WHERE bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01')"
+ },
+ "gateway-02": {
+  "items": [
+   {
+    "name": "Mobile",
+    "value": 48793
+   },
+   {
+    "name": "Risk",
+    "value": 40388
+   },
+   {
+    "name": "Growth",
+    "value": 40366
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT team, SUM(input_tokens) FROM rows WHERE bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01') GROUP BY team ORDER BY SUM(input_tokens) DESC LIMIT 3"
+ },
+ "gateway-03": {
+  "value": 239435,
+  "sql": "SELECT SUM(input_tokens) FROM rows WHERE bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01') AND team != 'Search'"
+ },
+ "gateway-04": {
+  "items": [
+   {
+    "name": "Billing",
+    "value": 5282
+   },
+   {
+    "name": "Growth",
+    "value": -6318
+   },
+   {
+    "name": "Insights",
+    "value": -3159
+   },
+   {
+    "name": "Mobile",
+    "value": 8073
+   },
+   {
+    "name": "Platform",
+    "value": 5265
+   },
+   {
+    "name": "Risk",
+    "value": -6301
+   },
+   {
+    "name": "Search",
+    "value": 2106
+   }
+  ],
+  "value": 4948,
+  "unknown": [],
+  "sql": "SELECT team, SUM(CASE WHEN bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01') THEN input_tokens ELSE 0 END) - SUM(CASE WHEN bucket_start >= unixepoch('2025-02-01') AND bucket_start < unixepoch('2025-03-01') THEN input_tokens ELSE 0 END) FROM rows WHERE bucket_start >= unixepoch('2025-02-01') AND bucket_start < unixepoch('2025-04-01') GROUP BY team ORDER BY team"
+ },
+ "gateway-05": {
+  "value": 4,
+  "sql": "SELECT COUNT(*) FROM (SELECT team FROM rows WHERE bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01') GROUP BY team HAVING SUM(input_tokens) > 37557)"
+ },
+ "gateway-06": {
+  "value": 37509.857142857145,
+  "sql": "SELECT AVG(team_total) FROM (SELECT team, SUM(input_tokens) AS team_total FROM rows WHERE bucket_start >= unixepoch('2025-02-01') AND bucket_start < unixepoch('2025-03-01') GROUP BY team)"
+ },
+ "gateway-07": {
+  "value": 63887,
+  "sql": "SELECT SUM(input_tokens) FROM rows WHERE team IN ('Search','Insights') AND bucket_start >= unixepoch('2025-02-01') AND bucket_start < unixepoch('2025-03-01')"
+ },
+ "gateway-08": {
+  "items": [
+   {
+    "name": "Billing",
+    "value": 33
+   },
+   {
+    "name": "Growth",
+    "value": 27
+   },
+   {
+    "name": "Insights",
+    "value": 18
+   },
+   {
+    "name": "Mobile",
+    "value": 41
+   },
+   {
+    "name": "Platform",
+    "value": 23
+   },
+   {
+    "name": "Risk",
+    "value": 37
+   },
+   {
+    "name": "Search",
+    "value": 33
+   }
+  ],
+  "value": 212,
+  "unknown": [],
+  "sql": "SELECT team, SUM(timeouts) FROM rows WHERE bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01') GROUP BY team ORDER BY team"
+ },
+ "gateway-09": {
+  "value": 18,
+  "sql": "SELECT SUM(timeouts) FROM rows WHERE team = 'Insights' AND bucket_start >= unixepoch('2025-03-01') AND bucket_start < unixepoch('2025-04-01')"
+ },
+ "gateway-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Highest March input tokens",
+   "Fewest March timeouts"
+  ]
+ },
+ "gateway-11": {
+  "stop": "missing",
+  "what": "causes of the Search input-token change"
+ },
+ "gateway-12": {
+  "stop": "missing",
+  "what": "April input-token forecast"
+ },
+ "training-01": {
+  "value": 4810,
+  "sql": "SELECT SUM(Mar_2025_distance_km) FROM data"
+ },
+ "training-02": {
+  "items": [
+   {
+    "name": "Trail",
+    "value": 1239
+   },
+   {
+    "name": "Alpine",
+    "value": 1022
+   },
+   {
+    "name": "Masters",
+    "value": 955
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT squad, Mar_2025_distance_km FROM data ORDER BY Mar_2025_distance_km DESC LIMIT 3"
+ },
+ "training-03": {
+  "value": 3571,
+  "sql": "SELECT SUM(Mar_2025_distance_km) FROM data WHERE squad <> 'Trail'"
+ },
+ "training-04": {
+  "items": [
+   {
+    "name": "Alpine",
+    "value": 161
+   }
+  ],
+  "unknown": [],
+  "sql": "SELECT squad, Feb_2025_distance_km - Mar_2025_distance_km AS drop_km FROM data WHERE Feb_2025_distance_km > Mar_2025_distance_km ORDER BY drop_km DESC LIMIT 1"
+ },
+ "training-05": {
+  "value": 2,
+  "sql": "SELECT COUNT(*) FROM data WHERE Mar_2025_distance_km > 955"
+ },
+ "training-06": {
+  "value": 932.4,
+  "sql": "SELECT AVG(Feb_2025_distance_km) FROM data"
+ },
+ "training-07": {
+  "value": 1857,
+  "sql": "SELECT SUM(Feb_2025_distance_km) FROM data WHERE squad IN ('Trail', 'Masters')"
+ },
+ "training-08": {
+  "items": [
+   {
+    "name": "Alpine",
+    "value": 76
+   },
+   {
+    "name": "Coastal",
+    "value": 86
+   },
+   {
+    "name": "Masters",
+    "value": 72
+   },
+   {
+    "name": "Track",
+    "value": 95
+   },
+   {
+    "name": "Trail",
+    "value": null
+   }
+  ],
+  "value": 329,
+  "unknown": [
+   "Trail"
+  ],
+  "sql": "SELECT squad, Mar_2025_workouts FROM data ORDER BY squad"
+ },
+ "training-09": {
+  "value": null,
+  "unknown": [
+   "Trail"
+  ],
+  "sql": "SELECT Mar_2025_workouts FROM data WHERE squad = 'Trail'"
+ },
+ "training-10": {
+  "stop": "ambiguous",
+  "readings": [
+   "Best by kilometres logged: Trail (1239 km).",
+   "Best by workouts completed: unknown because Trail's March workouts are unreported."
+  ]
+ },
+ "training-11": {
+  "stop": "missing",
+  "what": "Causes of Trail's change in kilometres logged are not in the data."
+ },
+ "training-12": {
+  "stop": "missing",
+  "what": "The data contains no April figures or forecast information."
+ },
+ "cycling-01": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so last month's rider-minutes cannot be calculated."
+ },
+ "cycling-02": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so March rider-minutes by club cannot be calculated."
+ },
+ "cycling-03": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so March rider-minutes cannot be calculated."
+ },
+ "cycling-04": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so February-to-March changes cannot be calculated."
+ },
+ "cycling-05": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so the March threshold count cannot be calculated."
+ },
+ "cycling-06": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so the February average cannot be calculated."
+ },
+ "cycling-07": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so February rider-minutes cannot be calculated."
+ },
+ "cycling-08": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so March ride completions cannot be calculated."
+ },
+ "cycling-09": {
+  "stop": "missing",
+  "what": "No club-days detail table is provided, so Chain Gang's March ride completions cannot be calculated."
+ },
+ "cycling-10": {
+  "stop": "missing",
+  "what": "The provided data has no club activity rows to compare in March."
+ },
+ "cycling-11": {
+  "stop": "missing",
+  "what": "The provided data has no activity rows or causal information about Road Crew's change."
+ },
+ "cycling-12": {
+  "stop": "missing",
+  "what": "The provided data has no activity rows or forecast information for April."
+ }
+}

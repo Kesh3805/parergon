@@ -50,3 +50,39 @@ python -I direct.py hidden gpt-6.3-astra low hidden-direct-astra.json
 node talk.mjs hidden gpt-6-luna low
 node report.mjs hidden
 ```
+
+---
+
+# Results
+
+Run on 26 December 2026. Everything above this line is as it was written before.
+
+## The small model
+
+216 of the 288 questions have an answer in the data. 72 have none, or more than one.
+
+| Arm | Right | Wrong | Silent | Held back rightly |
+|---|---|---|---|---|
+| By itself | 97 | 110 | 10 | 71 |
+| Writes SQL | **147** | 34 | 36 | 71 |
+| Parergon | 126 | **22** | 69 | 71 |
+
+Parergon less SQL: 21 fewer right (95% interval −49 to 3) and 12 fewer wrong (−22 to −2).
+
+**The bar was not met.** It was 95% of SQL's right answers, which is 140, and Parergon has 126. It was wrong less often, and the interval leaves out 0. Much of that is silence: it gave no answer to 69 questions that had one. So this shows no advantage over a model that writes SQL.
+
+Two calls of the arm by itself gave no JSON (`scrap`, `cycling`). Each was made once more, as the rules say, and gave it.
+
+### Where it went wrong
+
+- **Silent on whole datasets.** `covers`, `intake`, `scrap` and `cycling` came as `columns` with `values`, which was read as no table. The SQL arm was silent on the same four, since its loader reads the same shapes. On `dispatch` and `releases` the notes that say which month is which were not passed on to the nested fields. Our fault, not the model's. SQL was given all the notes and answered.
+- **"The average per depot"**, 9 of the 22. It gave the average of single rows, or a list.
+- **Something missing**, 9 of the 22 (some of the 12 on incomplete data). The answer said that the figure is not known, and did not name whose it was in the form the rules ask for. No false figure was shown. They count as wrong all the same, as do the 5 like it in the SQL arm.
+
+What was changed because of this is in ADR-062. The questions are used up: a score on them after those changes would show nothing, and is not given.
+
+## The large model and the conversations: not finished
+
+The account ran out of calls. The large model with Parergon got 16 of 24 datasets, by itself none, and no turn of any conversation reached a model. Those calls will be made with the same frozen build and added here. Calls that had an answer are not made again.
+
+`hidden/` has the questions and the answers of the small model.

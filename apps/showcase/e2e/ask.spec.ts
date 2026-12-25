@@ -25,6 +25,20 @@ test("an answer is changed where it stands, and changed back", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test("a word with two meanings says if it matters, and shows both", async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole("button", { name: "Orders", exact: true }).click();
+  await page.getByRole("button", { name: "Which market has the highest sales, leaving out Germany?" }).click();
+  await expect(reply(page)).toContainText("It changes the answer: Poland is highest by net sales, and Spain is highest by gross sales.");
+  await reply(page).getByRole("button", { name: "Show both" }).click();
+  await expect(reply(page)).toContainText("By net sales, Poland is highest");
+  await expect(reply(page)).toContainText("By gross sales, it is Spain instead");
+  // Taking a part away changes both.
+  await reply(page).getByRole("button", { name: "Take away: without Germany" }).click();
+  await expect(reply(page)).toContainText("By gross sales, Germany is highest too");
+  expect(errors).toEqual([]);
+});
+
 test("rows of your own open with an answer", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Your own JSON" }).click();

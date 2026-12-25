@@ -21,9 +21,9 @@ const terms: Terms = {
   margin: { of: { minus: ["paid_cents", "cost_cents"] } },
 };
 const sheets = sheetsOf(ORDERS, { terms, today });
-const check = (question: string, ask: unknown, last?: Ask) => checkAsk(ask, sheets, question, { today, ...(last ? { last } : {}) });
+const check = (question: string, ask: unknown, last?: Ask, picked?: readonly string[]) => checkAsk(ask, sheets, question, { today, ...(last ? { last } : {}), ...(picked ? { picked } : {}) });
 const codes = (question: string, ask: unknown) => { const c = check(question, ask); return c.ok ? [] : c.problems.map((p) => p.code); };
-const good = (question: string, ask: unknown, last?: Ask) => { const c = check(question, ask, last); if (!c.ok) throw new Error(JSON.stringify(c.problems)); return c; };
+const good = (question: string, ask: unknown, last?: Ask, picked?: readonly string[]) => { const c = check(question, ask, last, picked); if (!c.ok) throw new Error(JSON.stringify(c.problems)); return c; };
 const words = (t: Turn | DeskAnswer) => ("message" in t ? t.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("") : t.problems.join(" "));
 const talk = (...said: unknown[]) => { let n = 0; return createTalk(ORDERS, { terms, today, say: async () => said[Math.min(n++, said.length - 1)] }); };
 
@@ -78,20 +78,29 @@ describe("words a team has defined", () => {
     const it = talk({ want: "rank", figure: "net sales", by: "market" });
     const t = await it.ask("Sales by market?");
     expect(t.ok).toBe(false);
-    expect(words(t)).toBe("\u201csales\u201d can be read in more than one way: net sales, or gross sales.");
-    expect(t.next!.map((s) => s.text)).toEqual(["Net sales", "Gross sales"]);
-    expect(t.next!.map((s) => { const a = it.follow("Sales by market?", s.ask); return a.ok && a.found.items!.map((i) => i.value); })).toEqual([[27599, 10000], [27699, 17400]]);
-    // Once chosen, it is what "sales" means in the next question.
-    expect(good("And sales in Spain?", { keep: true, where: [{ field: "market", is: ["Spain"] }] }, t.next![1]!.ask).ask.figure).toBe("gross sales");
-    // Whatever the model writes, and after a question about something else.
-    expect(good("And sales in Spain?", { want: "value", figure: "net sales", where: [{ field: "market", is: ["Spain"] }] }, t.next![1]!.ask).ask).toMatchObject({ figure: "gross sales", of: "paid_cents" });
-    const later = talk({ want: "value", how: "count" }, { want: "rank", figure: "net sales", by: "status" });
-    later.follow("Gross sales", t.next![1]!.ask);
-    await later.ask("How many orders?");
-    const then = await later.ask("Sales by status?");
-    expect(then.ok && then.ask.figure).toBe("gross sales");
+    expect(words(t)).toBe("\u201csales\u201d can be read in more than one way: net sales, or gross sales. Either way, Germany is highest.");
+    expect(t.next!.map((s) => s.text)).toEqual(["Net sales", "Gross sales", "Show both"]);
+    expect(t.next!.map((s) => { const a = it.follow("Sales by market?", s.ask); return a.ok && a.found.items!.map((i) => i.value); })).toEqual([[27599, 10000], [27699, 17400], [27599, 10000]]);
+    // Once picked it holds, whatever the model writes.
+    expect(good("And sales in Spain?", { keep: true, where: [{ field: "market", is: ["Spain"] }] }, t.next![1]!.ask, ["gross sales"]).ask.figure).toBe("gross sales");
+    expect(good("And sales in Spain?", { want: "value", figure: "net sales", where: [{ field: "market", is: ["Spain"] }] }, undefined, ["gross sales"]).ask).toMatchObject({ figure: "gross sales", of: "paid_cents" });
     // Said in full, there is nothing to choose.
     expect(good("Net sales, not total sales?", { want: "value", figure: "net sales" }).ask.figure).toBe("net sales");
+  });
+
+  it("asking for the other one once does not change what was picked", async () => {
+    const spain = { want: "rank", by: "market", order: "desc" };
+    const net = { ...spain, figure: "net sales" };
+    const it = talk(net, { ...spain, figure: "gross sales" }, net, { want: "value", how: "count" }, { ...spain, figure: "gross sales" });
+    const first = await it.ask("Sales by market?");
+    it.follow("Net sales", first.next![0]!.ask);
+    const figure = async (q: string) => { const t = await it.ask(q); return t.ok ? t.ask.figure : words(t); };
+    expect(await figure("For this question only, gross sales by market")).toBe("gross sales");
+    expect(await figure("Which market had the highest sales?")).toBe("net sales");
+    expect(await figure("How many orders?")).toBeUndefined();
+    expect(await figure("Sales by market")).toBe("net sales");
+    // Nobody picked anything here.
+    expect(codes("And sales?", net)).toEqual(["choose"]);
   });
 
   it("follow a change to the answer, and go when they are dropped", () => {
@@ -104,6 +113,19 @@ describe("words a team has defined", () => {
     expect([other.figure, other.called, other.of, other.where!.map((c) => c.term)]).toEqual([undefined, undefined, "refund_cents", ["large order"]]);
     const gross = good("Gross sales instead", { keep: true, figure: "gross sales" }, last).ask;
     expect([gross.of, gross.called]).toEqual(["paid_cents", "gross sales"]);
+  });
+
+  it("one about now is not worked out for another time", () => {
+    const october = { field: "placed_on", during: { from: "2026-10-01", to: "2026-10-31" } };
+    expect(codes("Active customers in October?", { want: "value", figure: "active customers", where: [october] })).toEqual(["now"]);
+    expect(codes("Active customers by month?", { want: "trend", figure: "active customers", by: "placed_on", grain: "month" })).toEqual(["now"]);
+    expect(codes("Recent orders by market?", { want: "rank", how: "count", terms: ["recent"], by: "market" })).toEqual([]);
+  });
+
+  it("a name in the data is not taken for one", () => {
+    const team = { costs: [{ team: "Sales", spent: 5 }, { team: "Support", spent: 7 }] };
+    const c = checkAsk({ want: "value", how: "sum", of: "spent", where: [{ field: "team", is: ["Sales"] }] }, sheetsOf(team, { terms: { net: { of: "spent" }, gross: { how: "count" }, sales: { readings: ["net", "gross"] } } }), "What did Sales spend?");
+    expect(c.ok).toBe(true);
   });
 
   it("say when the setup is wrong, before anyone asks", () => {
@@ -143,12 +165,74 @@ describe("a doubt that is left", () => {
   });
 });
 
+describe("two meanings next to each other", () => {
+  const REGIONS = { orders: [{ region: "East", kind: "Web", paid: 1000, refund: 400 }, { region: "West", kind: "Web", paid: 800, refund: 0 }, { region: "North", kind: "Shop", paid: 100, refund: 0 }] };
+  const two: Terms = { "net sales": { of: { minus: ["paid", "refund"] } }, "gross sales": { of: "paid" }, sales: { readings: ["net sales", "gross sales"] } };
+  const over = createTalk(REGIONS, { terms: two });
+  const say = (ask: object) => over.follow("", { over: "/orders", how: "sum", ...ask } as Ask);
+  const items = (t: Turn) => (t.message.data as { items?: unknown }).items;
+
+  it("says that it matters before anyone picks", async () => {
+    const t = await createTalk(REGIONS, { terms: two, say: async () => ({ want: "rank", figure: "net sales", by: "region", order: "desc" }) }).ask("Which region has the highest sales?");
+    expect(words(t)).toContain("It changes the answer: West is highest by net sales, and East is highest by gross sales.");
+    const v = await createTalk(REGIONS, { terms: two, say: async () => ({ want: "value", figure: "net sales" }) }).ask("What are our sales?");
+    expect(words(v)).toContain("By net sales it is 1,500, and by gross sales it is 1,900.");
+  });
+
+  it("says nothing of it when a figure is missing", async () => {
+    const t = await createTalk({ orders: [...REGIONS.orders, { region: "South", kind: "Web", paid: 9000, refund: null }] }, { terms: two, say: async () => ({ want: "rank", figure: "net sales", by: "region" }) }).ask("Sales by region?");
+    expect(words(t)).toMatch(/or gross sales\.$/);
+  });
+
+  it("shows both, says who comes first by each, and changes both", () => {
+    const t = say({ want: "rank", figure: "net sales", by: "region", order: "desc", beside: "gross sales" });
+    expect(words(t)).toBe("By net sales, West is highest at 800, then East at 600. All together: 1,500. By gross sales, it is East instead, at 1,000. Net sales: paid less refund. Gross sales: paid.");
+    expect(items(t)).toEqual([{ name: "West", value: 800, other: 800 }, { name: "East", value: 600, other: 1000 }, { name: "North", value: 100, other: 100 }]);
+    if (!t.ok) return;
+    expect(t.parts.map((p) => p.text)).toEqual(["beside gross sales"]);
+    const only = over.follow("", { ...t.ask, where: [{ field: "kind", is: ["Shop"] }] });
+    expect(words(only)).toContain("By gross sales, North is highest too, at 100.");
+    const byKind = over.follow("", t.next.find((s) => s.text === "By kind")!.ask);
+    expect(items(byKind)).toEqual([{ name: "Web", value: 1400, other: 1800 }, { name: "Shop", value: 100, other: 100 }]);
+    const total = say({ want: "value", figure: "net sales", beside: "gross sales" });
+    expect(words(total)).toContain("By gross sales, it is 1,900: 400 more.");
+  });
+
+  it("the first by the other meaning is there, though it is not among those asked for", () => {
+    const t = say({ want: "rank", figure: "net sales", by: "region", order: "desc", top: 1, where: [{ field: "region", not: ["North"] }], beside: "gross sales" });
+    expect(items(t)).toEqual([{ name: "West", value: 800, other: 800 }, { name: "East", value: 600, other: 1000 }]);
+  });
+
+  it("is offered on an answer, asked for in words, and taken away", () => {
+    const t = say({ want: "rank", figure: "net sales", by: "region" });
+    expect(t.ok && t.next[0]!.text).toBe("Compare with gross sales");
+    const c = checkAsk({ want: "rank", figure: "net sales", beside: "gross sales", by: "region" }, sheetsOf(REGIONS, { terms: two }), "Net and gross sales by region?");
+    expect(c.ok && [c.doubts, c.ask.beside?.name]).toEqual([[], "gross sales"]);
+    const without = checkAsk({ keep: true, drop: ["gross sales"] }, sheetsOf(REGIONS, { terms: two }), "Only net", { last: c.ok ? c.ask : undefined! });
+    expect(without.ok && without.ask.beside).toBeUndefined();
+  });
+
+  it("goes for words that say which rows count", () => {
+    const rows: Terms = { "web order": { where: [{ field: "kind", is: ["Web"] }] }, "large order": { where: [{ field: "paid", atLeast: 900 }] }, "key order": { readings: ["web order", "large order"] } };
+    const t = createTalk(REGIONS, { terms: rows }).follow("", { over: "/orders", want: "value", how: "count", terms: ["web order"], beside: "large order" } as never);
+    expect(words(t)).toBe("2 orders (web order). By large order, it is 1: 1 less. Web order: Web only. Large order: paid at least 900.");
+  });
+
+  it("cannot be given another meaning by a page or a model", () => {
+    const t = say({ want: "value", figure: "net sales", beside: { name: "gross sales", instead: "net sales", how: "sum", of: "refund" } });
+    expect(t.ok && t.ask.beside).toEqual({ name: "gross sales", instead: "net sales", of: "paid", how: "sum", where: [] });
+    // Without definitions it is read as strictly as any ask.
+    const page = createTalk(REGIONS).follow("", { over: "/orders", want: "value", how: "sum", of: "paid", figure: "x", beside: { name: "y", instead: "x", how: "sum", of: "no_such" } } as never);
+    expect(page.ok && page.ask.beside).toBeUndefined();
+  });
+});
+
 describe("a choice in a chat", () => {
   it("is a press, on rows and on a page that has no definitions", () => {
     const desk = createDesk({ questions: ["Sales by market?"], terms, today });
     desk.shows("orders")({ toolCallId: "c1", output: ORDERS });
     const a = desk.tool.execute({ over: "/orders/orders", want: "rank", figure: "net sales", by: "market" });
-    expect(a).toMatchObject({ ok: false, source: "c1", next: [{ text: "Net sales" }, { text: "Gross sales" }] });
+    expect(a).toMatchObject({ ok: false, source: "c1", next: [{ text: "Net sales" }, { text: "Gross sales" }, { text: "Show both" }] });
     expect(desk.done({ steps: [{ toolResults: [{ output: a }] }] })).toBe(true);
     const open = openAnswer(JSON.parse(JSON.stringify(a)) as DeskAnswer, ORDERS)!;
     const then = open.go(open.turn.next![1]!) as typeof open;
@@ -176,6 +260,9 @@ describe("a choice in a chat", () => {
     const then = await open.go(open.turn.next![0]!);
     const said = (then.turn.message.parts[0] as { text: string }).text;
     expect(said).toContain("Net sales: paid less refund, without Test.");
+    expect(words(a)).toContain("Either way, Germany is highest.");
+    const both = await open.go(open.turn.next![2]!);
+    expect((both.turn.message.parts[0] as { text: string }).text).toContain("By gross sales, Germany is highest too, at 27,699.");
     // The browser sends the ask: it cannot make a word mean something else.
     const forged = await source.answer("?", { over: "/orders", want: "value", figure: "net sales", of: "paid_cents", how: "sum" });
     expect(forged.ok && forged.ask.of).toEqual({ minus: ["paid_cents", "refund_cents"] });

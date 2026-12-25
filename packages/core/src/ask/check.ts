@@ -6,9 +6,11 @@
  * been said, and a thing left out must have been asked to be. An ask can be sound and still answer something else.
  */
 import { humanize } from "../catalog/format.js";
+import { besideOf, otherOf } from "./beside.js";
+import { stems } from "./words.js";
 import { editAsk, isEdit } from "./edit.js";
 import { isPlainObject } from "../protocol/guards.js";
-import type { Ask, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
+import type { Ask, Beside, Calc, Condition, End, Figure, Having, How, Stop, Want } from "./ask.js";
 import { gistOf, isNot, mentions, whensIn, type MentionOptions } from "./read.js";
 import { partsOf, unlike, worked } from "./run.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
@@ -24,6 +26,7 @@ export type AskProblem =
   | { readonly code: "no-last" }
   /** Each row was to weigh the same, and a rate is worked out over all of them. */
   | { readonly code: "weighted" }
+  | { readonly code: "average"; readonly by: string }
   | { readonly code: "ends" }
   /** Two times to compare, and no field that says when a row was. */
   | { readonly code: "no-dates"; readonly fields: readonly string[] }
@@ -43,6 +46,8 @@ export type AskProblem =
   | { readonly code: "no-term"; readonly said: string; readonly terms: readonly string[] }
   /** The question has a defined word that is made of fields these rows do not have. */
   | { readonly code: "lacks"; readonly said: string; readonly fields: readonly string[] }
+  /** The question has a word that is about the days up to today, and asks for another time. */
+  | { readonly code: "now"; readonly said: string }
   /** The question has a word with more than one meaning, and only the person can say which. */
   | { readonly code: "choose"; readonly said: string; readonly readings: readonly string[] };
 export type Checked = { readonly ok: true; readonly ask: Ask; readonly sheet: Sheet; /** What looks unlike the question and may be meant all the same, in words for the model. Ask once whether it is. */ readonly doubts: readonly string[]; /** The same for the person, for when it is answered all the same. */ readonly notes: readonly string[] } | { readonly ok: false; readonly problems: readonly AskProblem[]; /** For a word with more than one meaning: an ask for each. */ readonly next?: readonly Step[] };
@@ -58,8 +63,8 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 export interface CheckOptions extends MentionOptions {
   /** What was asked before in the same conversation: a figure or a name said there may be meant still. */
   readonly earlier?: readonly string[];
-  /** The asks answered so far, the newest first. A meaning the person has picked holds for the rest of the conversation. */
-  readonly answered?: readonly Ask[];
+  /** Meanings the person has picked for words that have more than one, the newest first. They hold for the rest of the conversation. */
+  readonly picked?: readonly string[];
   /** The ask that was answered last, which a change to it is made to. */
   readonly last?: Ask;
 }
@@ -71,8 +76,25 @@ export function readAsk(value: unknown, { sheets }: Sheets): { readonly ok: true
   if (!isPlainObject(value)) return { ok: false, problems: [{ code: "shape", at: "" }] };
   const sheet = sheets.find((s) => s.path === value["over"]) ?? (sheets.length === 1 ? sheets[0] : sheets.find((s) => s.label === value["over"]));
   if (!sheet) return { ok: false, problems: [{ code: "shape", at: "over" }] };
-  const ask = clean(value, sheet, problems, bad, true);
+  const one = clean(value, sheet, problems, bad, true);
+  const ask = one && !problems.length ? withBeside(one, value["beside"], sheet, problems) : one;
   return ask && !problems.length ? { ok: true, ask, sheet } : { ok: false, problems };
+}
+/** What stands beside it is made anew from its name, or, on a page that has no definitions, read as strictly as the ask itself. */
+function withBeside(ask: Ask, said: unknown, sheet: Sheet, problems: AskProblem[]): Ask {
+  const name = typeof said === "string" ? said : isPlainObject(said) ? said["name"] : undefined;
+  if (typeof name !== "string") return ask;
+  if (sheet.terms) {
+    const known = sheet.terms.find((t) => [t.name, ...t.also].some((n) => n.toLowerCase() === name.toLowerCase()));
+    if (!known) problems.push({ code: "no-term", said: name, terms: sheet.terms.filter((t) => !t.lacks.length).map((t) => t.name) });
+    const beside = known && besideOf(ask, known.name, sheet.terms);
+    return beside ? { ...ask, beside } : ask;
+  }
+  const other = otherOf({ ...ask, beside: said as Beside });
+  const read = other && clean(other as unknown as Readonly<Record<string, unknown>>, sheet, [], () => {}, true);
+  if (!read) return ask;
+  const where = (read.where ?? []).filter((c) => c.term === name);
+  return { ...ask, beside: { name, instead: String((said as Beside).instead), ...(read.figure && read.of !== undefined ? { of: read.of } : {}), how: read.how, ...(where.length ? { where } : {}) } };
 }
 export function checkAsk(value: unknown, sheets: Sheets, question?: string, options: CheckOptions = {}): Checked {
   if (isEdit(value) && !options.last) return { ok: false, problems: [{ code: "no-last" }] };
@@ -98,8 +120,10 @@ export function checkAsk(value: unknown, sheets: Sheets, question?: string, opti
   if (choose) {
     const next = choose.readings.flatMap((r): Step[] => {
       const one = as(r, choose.readings);
-      return one.ok ? [{ text: r[0]!.toUpperCase() + r.slice(1), ask: one.ask }] : [];
+      return one.ok ? [{ text: r[0]!.toUpperCase() + r.slice(1), ask: one.ask, reading: r }] : [];
     });
+    const both = next.length === 2 ? besideOf(next[0]!.ask, next[1]!.reading!, read.sheet.terms!) : undefined;
+    if (both) next.push({ text: "Show both", ask: { ...next[0]!.ask, beside: both } });
     return { ok: false, problems: [{ code: "choose", said: choose.said, readings: choose.readings }], next };
   }
   if (picked) {
@@ -120,25 +144,37 @@ interface Doubt {
 function defined(ask: Ask, sheet: Sheet, question: string, options: CheckOptions, problems: AskProblem[]): { readonly bare: string; readonly choose?: { readonly said: string; readonly readings: readonly string[] }; readonly picked?: { readonly reading: string; readonly readings: readonly string[] }; readonly doubts: readonly Doubt[] } {
   const terms = sheet.terms ?? [];
   if (!terms.length) return { bare: question, doubts: [] };
-  const { said, bare } = termsIn(question, terms, isNot);
-  const used = [ask, ...(ask.among ? [ask.among] : [])].flatMap((a) => [...(a.figure ? [a.figure] : []), ...(a.terms ?? [])]);
+  const own = [ask, ...(ask.among ? [ask.among] : [])];
+  const names = own.flatMap((a) => (a.where ?? []).flatMap((c) => (c.term ? [] : [...(c.is ?? []), ...(c.not ?? [])].filter((v) => typeof v === "string"))));
+  const { said, bare } = termsIn(question, terms, isNot, names);
+  // Active in the last 30 days, and in October: together they are nobody, and that is no answer about October.
+  for (const a of own) for (const t of terms) if (t.now.length && (a.figure === t.name || a.terms?.includes(t.name))) {
+    const dated = a.want === "change" && [a.from, a.to].some((e) => e && "span" in e);
+    if (dated || (a.by !== undefined && t.now.includes(a.by)) || (a.where ?? []).some((c) => !c.term && typeof c.field === "string" && t.now.includes(c.field))) problems.push({ code: "now", said: t.name });
+  }
+  const used = own.flatMap((a) => [...(a.figure ? [a.figure] : []), ...(a.terms ?? []), ...(a.beside ? [a.beside.name] : [])]);
   const doubts: Doubt[] = [];
   let choose: { said: string; readings: readonly string[] } | undefined;
   let picked: { reading: string; readings: readonly string[] } | undefined;
-  const before = [...(options.last ? [options.last] : []), ...(options.answered ?? [])].flatMap((a) => [...(a.figure ? [a.figure] : []), ...(a.terms ?? [])]);
+
   for (const { term: t, not } of said) {
     if (t.lacks.length) problems.push({ code: "lacks", said: t.name, fields: t.lacks });
     // The other way round it is not defined, so whatever stands for it is a guess and is told as one.
     else if (not) doubts.push({ ask: `The question leaves out "${t.name}", which is a defined word, and there is no way to name its opposite. If what you wrote is the opposite of it, send exactly the same again.`, note: `Which are not \u201c${t.name}\u201d was worked out for this question, and is not a definition of yours.` });
     else if (t.readings) {
       if (said.some((s) => t.readings!.includes(s.term.name))) continue;
-      const reading = before.find((n) => t.readings!.includes(n));
+      // Both, next to each other, leave nothing to choose.
+      if (ask.beside && t.readings.includes(ask.beside.name) && t.readings.includes(ask.beside.instead)) continue;
+      // Only what they said themselves: that a question asked for gross sales once does not make "sales" gross.
+      const reading = options.picked?.find((n) => t.readings!.includes(n));
       if (!reading) choose = { said: t.name, readings: t.readings };
       else if (!used.includes(reading)) picked = { reading, readings: t.readings };
-    } else if (!used.includes(t.name) && t.figure && said.some((s) => s.term.figure && used.includes(s.term.name))) doubts.push({ ask: `The question also says "${t.name}", and an answer holds one figure. If the other is the one it asks for, send exactly the same again.`, note: `This does not say anything about \u201c${t.name}\u201d.` });
+    } else if (!used.includes(t.name) && t.figure && said.some((s) => s.term.figure && used.includes(s.term.name))) doubts.push({ ask: `The question also says "${t.name}", and this has one figure. To show both next to each other, add "beside": ${JSON.stringify(t.name)}. If only this one is asked for, send exactly the same again.`, note: `This does not say anything about \u201c${t.name}\u201d.` });
     else if (!used.includes(t.name)) problems.push({ code: "term", said: t.name, figure: t.figure });
   }
   const heard = new Set([...said, ...(options.earlier ?? []).flatMap((q) => termsIn(q, terms, isNot).said)].flatMap((s) => [s.term.name, ...(s.term.readings ?? [])]));
+  // "Net and gross sales" has one of the names in full, and means both.
+  if (ask.beside) for (const t of terms) if (t.readings?.some((r) => heard.has(r))) for (const r of t.readings) heard.add(r);
   const unsaid = used.filter((n) => !heard.has(n) && options.last?.figure !== n && !options.last?.terms?.includes(n));
   if (unsaid.length) doubts.push({ ask: `Nobody has said ${unsaid.map((n) => JSON.stringify(n)).join(" or ")}. If the question means that in other words, send exactly the same again.` });
   return { bare, doubts, ...(choose ? { choose } : {}), ...(picked ? { picked } : {}) };
@@ -182,7 +218,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   const span = (x: unknown, at: string) => (isPlainObject(x) && DAY.test(String(x["from"])) && DAY.test(String(x["to"])) && String(x["from"]) <= String(x["to"]) ? { from: String(x["from"]), to: String(x["to"]) } : (bad(at), undefined));
 
   if (sheet.terms) for (const said of defs!.unknown) problems.push({ code: "no-term", said, terms: sheet.terms.filter((t) => !t.lacks.length).map((t) => t.name) });
-  const want = (v["want"] ?? (v["from"] && v["to"] ? "change" : v["by"] ? "rank" : v["of"] || v["how"] ? "value" : v["where"] ? "rows" : undefined)) as Want;
+  const want = (v["want"] === "tally" && v["tally"] ? "value" : v["want"] ?? (v["from"] && v["to"] ? "change" : v["by"] ? "rank" : v["of"] || v["how"] ? "value" : v["where"] ? "rows" : undefined)) as Want;
   if (!WANTS.includes(want)) bad("want");
   if (want !== "change" && (v["from"] != null || v["to"] != null)) problems.push({ code: "ends" });
   const how = (v["how"] ?? "sum") as How;
@@ -287,12 +323,16 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   }
   if (problems.length) return undefined;
   // A figure for each of one thing is that thing's figure. A place in an order needs the others.
-  const alone = want === "change" && !!by && v["tally"] !== true && !having.length && kept.some((c) => c.field === by && c.is?.length === 1);
-  const meant = want === "value" && by && v["tally"] !== true ? "rank" : want;
+  const average = v["tally"] === "average";
+  if (average && (!by || want === "change" || (of === undefined && how !== "count") || how === "min" || how === "max" || how === "median")) return bad("tally"), undefined;
+  // One figure, and a thing to have one for each of: the average of its rows for each, or the average one of them.
+  if (how === "avg" && by && v["want"] === "value" && !v["tally"]) return problems.push({ code: "average", by }), undefined;
+  const alone = want === "change" && !!by && !v["tally"] && !having.length && kept.some((c) => c.field === by && c.is?.length === 1);
+  const meant = average ? "value" : want === "value" && by && v["tally"] !== true ? "rank" : want;
   return {
     over: sheet.path,
     want: meant,
-    how,
+    how: average && how === "avg" ? "sum" : how,
     ...(of !== undefined ? { of } : from && "key" in from ? { of: from.key } : {}),
     ...(figure ? { figure } : {}),
     ...(list(v["terms"] ?? []).length ? { terms: list(v["terms"]).map(String) } : {}),
@@ -306,7 +346,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
     // The largest first, unless it was said otherwise: nobody reads a list of figures to find it.
     ...(order || top !== undefined || meant === "rank" || (want === "change" && by && !alone) ? { order: order ?? "desc" } : {}),
     ...(top !== undefined && !alone ? { top } : {}),
-    ...(v["tally"] === true && by ? { tally: true } : {}),
+    ...(average ? { tally: "average" as const } : v["tally"] === true && by ? { tally: true } : {}),
     ...(show?.length ? { show } : {}),
     ...(among ? { among } : {}),
   };
@@ -381,6 +421,11 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
     }),
     ...(ask.having ?? []).flatMap((h) => (h.on === "change" || h.on === "percent" ? [[h, 1] as const] : [])),
   ].map(([c, sign]) => sign * ((c.above ?? c.atLeast ?? -1) >= 0 ? 1 : (c.below ?? c.atMost ?? 1) <= 0 ? -1 : 0));
+  if (ask.tally === true && !ask.having?.length && !/\b(how many|number of|count)\b/i.test(question)) doubts.push({ ask: `"tally" answers with how many things there are, and not with their figures. Leave it out unless that is asked. ${again}` });
+  // Rows of one thing: their average is not what one thing has.
+  const each = ask.how === "avg" && !ask.by ? /\b(?:average|mean|typical)\b.*?\b(?:per|for each|for every) (\p{L}+(?: \p{L}+)?)/iu.exec(question)?.[1] : undefined;
+  const whose = each && sheet.columns.find((c) => c.role === "name" && !c.more && c.stems.length > 0 && c.stems.some((w) => stems(each).includes(w)) && new Set(sheet.rows.map((r) => r[c.key])).size < sheet.rows.length);
+  if (whose) doubts.push({ ask: `This is the average of single rows, and one ${JSON.stringify(whose.key)} has several. For what one of them has on average, write "how": "sum", "by": ${JSON.stringify(whose.key)}, "tally": "average". ${again}` });
   if (went && ways.length === 1 && ways[0] === (went === "up" ? -1 : 1)) doubts.push({ ask: `The question asks what went ${went}, and this keeps what went ${went === "up" ? "down" : "up"}. ${again}` });
 
   // "Over ten minutes" of a field in seconds is 600.
@@ -405,6 +450,7 @@ export function sayProblem(p: AskProblem): string {
   switch (p.code) {
     case "ends": return `"from" and "to" are only for "change". To compare two times or two fields, want "change". For one stretch of time, leave them out and put {"field": the date, "during": {"from", "to"}} in "where".`;
     case "no-figure": return `${sayStop(p.why)} For a length of time, take the start from the end with "minus".`;
+    case "average": return `"value" is one figure, and "by" has one for each. For what one ${JSON.stringify(p.by)} has on average, write "how": "sum" and "tally": "average". For the average of its rows for each of them, write "want": "rank".`;
     case "weighted": return `"over" gives one rate for all rows together. An average in which each row weighs the same cannot be worked out here: answer {"stop":"missing","what":"an average in which each row weighs the same"}.`;
     case "no-last": return `There is no answer to change. Write the whole object, without "keep" and "drop".`;
     case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
@@ -418,6 +464,7 @@ export function sayProblem(p: AskProblem): string {
     case "term": return `"${p.said}" is a defined word. Put ${JSON.stringify(p.said)} in ${p.figure ? '"figure", and leave out "of", "how" and "called"' : '"terms", and leave out conditions that say the same'}.`;
     case "no-term": return !p.terms.length ? `No words are defined here. Leave out "figure" and "terms", and write what is meant.` : `${JSON.stringify(p.said)} is not a defined word. These are: ${p.terms.map((t) => JSON.stringify(t)).join(", ")}.`;
     case "lacks": return `"${p.said}" is defined by ${p.fields.map((f) => `"${f}"`).join(" and ")}, which this data does not have, and no other field stands for it. Answer {"stop":"missing","what":${JSON.stringify(`what "${p.said}" is made of`)}}, or look up data that has it.`;
+    case "now": return `"${p.said}" is about the days up to today, and is not defined for another time or for one stretch of time after another. Answer {"stop":"missing","what":${JSON.stringify(`"${p.said}" for another time than now`)}}, unless the question asks for no other time: then leave the dates out.`;
     case "choose": return `"${p.said}" can mean ${p.readings.map((r) => `"${r}"`).join(" or ")}, and only the person can say which.`;
     case "turned": return `"${p.said}" is kept where the question leaves it out, or the other way round.`;
   }

@@ -64,6 +64,14 @@
    }
   },
   "orders": {
+   "Who is our best market?": {
+    "stop": "ambiguous",
+    "about": "best market",
+    "readings": [
+     "the market with the most net sales",
+     "the market whose net sales grew the most"
+    ]
+   },
    "How did net sales go over the months?": {
     "over": "/orders",
     "want": "trend",
@@ -74,9 +82,27 @@
       "refund_cents"
      ]
     },
+    "figure": "net sales",
     "called": "net sales",
     "by": "placed_at",
     "grain": "month"
+   },
+   "Which market has the highest sales, leaving out Germany?": {
+    "over": "/orders",
+    "want": "rank",
+    "figure": "net sales",
+    "called": "net sales",
+    "by": "market",
+    "where": [
+     {
+      "field": "market",
+      "not": [
+       "Germany"
+      ]
+     }
+    ],
+    "order": "desc",
+    "top": 1
    },
    "Net sales by market in October": {
     "over": "/orders",
@@ -88,6 +114,7 @@
       "refund_cents"
      ]
     },
+    "figure": "net sales",
     "called": "net sales",
     "by": "market",
     "where": [
@@ -111,8 +138,8 @@
       "refund_cents"
      ]
     },
+    "figure": "net sales",
     "called": "net sales",
-    "by": "market",
     "from": {
      "span": {
       "from": "2026-09-01",
@@ -126,8 +153,7 @@
       "to": "2026-10-31"
      },
      "said": "2026-10-01 to 2026-10-31"
-    },
-    "order": "desc"
+    }
    },
    "How many orders were fully refunded?": {
     "over": "/orders",
@@ -142,14 +168,6 @@
        "is": "same"
       }
      }
-    ]
-   },
-   "Who is our best market?": {
-    "stop": "ambiguous",
-    "about": "best market",
-    "readings": [
-     "the market with the most net sales",
-     "the market whose net sales grew the most"
     ]
    }
   },

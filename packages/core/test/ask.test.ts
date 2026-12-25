@@ -618,3 +618,55 @@ describe("data at its worst", () => {
     expect(said(talk({ services: rows }, { want: "rows", where: [{ field: "cost", above: 0 }] }))).toBe("5 of 8 services (cost over 0).");
   });
 });
+
+describe("the average one of several", () => {
+  const SESSIONS = { sessions: [
+    { station: "North Gate", kwh: 300, visits: 3 }, { station: "North Gate", kwh: 270, visits: 2 }, { station: "Wharf", kwh: 200, visits: 1 }, { station: "Wharf", kwh: 198, visits: null }, { station: "Lot C", kwh: 100, visits: 4 },
+  ] };
+  const ask = { want: "value", of: "kwh", how: "sum", by: "station", tally: "average" };
+  const over = createTalk(SESSIONS);
+
+  it("is what one of them has, and not the average of the rows", () => {
+    expect(found(SESSIONS, ask).value).toBe(356);
+    const t = over.follow("Average per station?", { over: "/sessions", ...ask } as never);
+    expect(said(t)).toBe("Average kwh per station is 356 kWh. That is 1,068 kWh over 3 stations.");
+    expect(cards(t)).toContain("Kpi");
+    expect(t.ok && t.next.map((s) => s.text)).toContain("By station");
+    expect(found(SESSIONS, { want: "value", how: "count", by: "station", tally: "average" }).value).toBeCloseTo(5 / 3);
+  });
+
+  it("is not known when one of them is not", () => {
+    const f = found(SESSIONS, { ...ask, of: "visits" });
+    expect([f.value, f.unknown]).toEqual([null, ["Wharf"]]);
+    expect(said(over.follow("", { over: "/sessions", ...ask, of: "visits" } as never))).toContain("Average visits per station is not known. Wharf has no figure");
+  });
+
+  it("is told apart from a list of averages, and from the average of rows", () => {
+    expect(problems(SESSIONS, { ...ask, how: "avg", tally: undefined }, "What was the average per station for kWh?")).toEqual(["average"]);
+    const c = checkAsk({ want: "value", of: "kwh", how: "avg" }, sheetsOf(SESSIONS), "What was the average per station for kWh?");
+    expect(c.ok && c.doubts.join()).toContain("\"tally\": \"average\"");
+    const plain = checkAsk({ want: "value", of: "kwh", how: "avg" }, sheetsOf(SESSIONS), "What was the average kWh?");
+    expect(plain.ok && plain.doubts).toEqual([]);
+    expect(problems(SESSIONS, { ...ask, how: "max" }, "")).toEqual(["shape"]);
+  });
+
+  it("a count is questioned when nobody asked how many", () => {
+    const doubts = (q: string) => { const c = checkAsk({ want: "rank", of: "kwh", how: "sum", by: "station", tally: true }, sheetsOf(SESSIONS), q); return c.ok && c.doubts.length; };
+    expect([doubts("kWh per station and the overall total?"), doubts("How many stations delivered kWh?")]).toEqual([1, 0]);
+  });
+});
+
+describe("what an app says of a field inside others", () => {
+  const DEPOTS = [{ depot: "Reno", last_month: { parcels: 25, cost: 310 }, this_month: { parcels: 22, cost: 290 } }, { depot: "Boise", last_month: { parcels: 20, cost: 120 }, this_month: { parcels: 19, cost: 100 } }];
+  const sheets = sheetsOf(DEPOTS, { measures: { last_month: { about: "February 2025." }, this_month: { about: "March 2025." }, parcels: { about: "Parcels shipped." }, cost: { unit: "EUR/100", label: "Cost" } } });
+
+  it("is told to the model on each field it is about", () => {
+    const prompt = askPrompt("Parcels in March?", sheets, { today: "2025-04-08" });
+    expect(prompt).toMatch(/"this_month\.parcels": .*Parcels shipped\. March 2025\./);
+    expect(prompt).toMatch(/"last_month\.cost": figure, hundredths of EUR.*February 2025\./);
+  });
+  it("gives no two fields the same name", () => {
+    const labels = sheets.sheets[0]!.columns.map((c) => c.label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});

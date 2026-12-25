@@ -1,5 +1,5 @@
 import { ParergonProvider, type Theme } from "@parergon/react";
-import { AskAnswer, createTalk, type Ask, type Step, type Talk, type Turn } from "@parergon/react/ask";
+import { AskAnswer, createTalk, type Ask, type Step, type Talk, type TalkOptions, type Turn } from "@parergon/react/ask";
 import { brands } from "@parergon/react/brand";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -14,7 +14,8 @@ import { EXAMPLES, type Example } from "./data";
 const RECORDED = asks.asks as Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 const OWN = "own";
 
-const talkFor = (x: Example): Talk => createTalk(x.data, { today: x.today, say: async ({ prompt }) => RECORDED[x.id]?.[/\n\nQuestion: (.*)$/s.exec(prompt)?.[1] ?? ""] });
+const optionsOf = (x: Example | undefined): Pick<TalkOptions, "today" | "terms"> | undefined => x && { today: x.today, ...(x.terms ? { terms: x.terms } : {}) };
+const talkFor = (x: Example): Talk => createTalk(x.data, { ...optionsOf(x), say: async ({ prompt }) => RECORDED[x.id]?.[/\n\nQuestion: (.*)$/s.exec(prompt)?.[1] ?? ""] });
 
 export function Page() {
   const [theme, setTheme] = useState<Theme>(chosen);
@@ -123,7 +124,7 @@ function Conversation({ talk, data, example, onReset }: { talk: Talk; data: unkn
       </header>
       <div className="log" ref={log}>
         <div className="log-inner">
-          {turns.map((t) => <Work key={t.id} turn={t} data={data} wrote={example?.questions.includes(t.question) ? "What the model wrote" : "The question as data"} />)}
+          {turns.map((t) => <Work key={t.id} turn={t} data={data} options={optionsOf(example)} wrote={example?.questions.includes(t.question) ? "What the model wrote" : "The question as data"} />)}
         </div>
       </div>
       <div className="ask-foot">
@@ -141,19 +142,19 @@ function Conversation({ talk, data, example, onReset }: { talk: Talk; data: unkn
   );
 }
 
-function Work({ turn, data, wrote }: { turn: Turn; data: unknown; wrote: string }) {
+function Work({ turn, data, options, wrote }: { turn: Turn; data: unknown; options: Pick<TalkOptions, "today" | "terms"> | undefined; wrote: string }) {
   const [ask, setAsk] = useState<Ask>();
   return (
     <article className="turn" aria-label={turn.question}>
       <div className="frame">
         <h2 className="ask">{turn.question}</h2>
         <div className="reply">
-          <AskAnswer answer={turn} data={data} onChange={setAsk} />
+          <AskAnswer answer={turn} data={data} {...(options ? { options } : {})} onChange={setAsk} />
         </div>
-        {turn.ok ? (
+        {turn.ok || ask ? (
           <details className="wrote">
-            <summary>{!ask || ask === turn.ask ? wrote : "The question as data"}</summary>
-            <pre>{JSON.stringify(ask ?? turn.ask, null, 2)}</pre>
+            <summary>{turn.ok && (!ask || ask === turn.ask) ? wrote : "The question as data"}</summary>
+            <pre>{JSON.stringify(ask ?? (turn.ok ? turn.ask : undefined), null, 2)}</pre>
           </details>
         ) : null}
       </div>

@@ -1,6 +1,7 @@
 /** What was understood, part by part, and where one could go from there. Each is a whole ask: no model is needed to follow it. */
 import type { Ask } from "./ask.js";
 import { run, whenOf, type Result } from "./run.js";
+import { besideOf } from "./beside.js";
 import { beforeOf, figureLabel, lower, sayCondition, title, sayHaving, sayTime, unitOf } from "./say.js";
 import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
 import { daysIn } from "./time.js";
@@ -13,6 +14,8 @@ export interface Part {
 export interface Step {
   readonly text: string;
   readonly ask: Ask;
+  /** The meaning it picks, for a word that has more than one. */
+  readonly reading?: string;
 }
 const drop = <K extends keyof Ask>(ask: Ask, ...keys: K[]): Ask => {
   const rest = { ...ask };
@@ -31,6 +34,7 @@ export function partsOfAsk(ask: Ask, sheet: Sheet): Part[] {
     ...terms.map((t) => { const left = less((ask.where ?? []).filter((c) => c.term !== t)); return { text: t, without: terms.length === 1 ? drop(left, "terms") : { ...left, terms: terms.filter((x) => x !== t) } }; }),
     ...own.map((c) => ({ text: sayCondition(c, sheet), without: less((ask.where ?? []).filter((x) => x !== c)) })),
     ...lists("having", ask.having ?? [], (h) => sayHaving(h, unitOf(ask.of, sheet), lower(sheet.label === "Results" ? "rows" : sheet.label))),
+    ...(ask.beside ? [{ text: `beside ${ask.beside.name}`, without: drop(ask, "beside") }] : []),
     ...(ask.among ? [{ text: `only ${ask.among.top ? `the ${ask.among.order === "asc" ? "lowest" : "highest"} ${ask.among.top}` : "some"}`, without: drop(ask, "among") }] : []),
     // The first of a ranking is drawn among the rest, so there is nothing to take away.
     ...(ask.top !== undefined && ask.top > 1 && ask.by ? [{ text: `${ask.order === "asc" ? "lowest" : "highest"} ${ask.top === 1 ? "one" : ask.top}`, without: drop(ask, "top") }] : []),
@@ -75,6 +79,13 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
   const pairs = sheet.columns.filter((c) => c.period?.at === "before").flatMap((a) => sheet.columns.filter((b) => b.period?.at === "after" && b.figure === a.figure).map((b) => [a, b] as const));
   const groups = sheet.columns.filter((c) => c.role === "name" && !c.more && !isCode(c.key) && c.key !== ask.by && !(ask.where ?? []).some((w) => w.field === c.key && w.is?.length === 1)).filter((c) => { const n = new Set(sheet.rows.map((r) => r[c.key]).filter((v) => !isAbsent(v))).size; return n > 1 && n <= MOST_GROUPS; });
   const plain = drop(ask, "top", "having", "tally", "rankBy");
+
+  // The other meaning of a word that has two, for whoever wants to know if it matters.
+  const twin = ask.beside ? undefined : sheet.terms?.flatMap((t) => (t.readings?.includes(ask.figure ?? "") ? t.readings.filter((r) => r !== ask.figure) : []))[0];
+  const beside = twin === undefined ? undefined : besideOf(ask, twin, sheet.terms!);
+  if (beside) steps.push({ text: `Compare with ${beside.name}`, ask: { ...ask, beside } });
+
+  if (ask.tally === "average" && ask.by) offer(`By ${lower(figureLabel(ask.by, sheet))}`, { ...plain, want: "rank", order: "desc" });
 
   // From a figure to what it is made of, the widest grouping first.
   const wide = [...groups].sort((a, b) => new Set(sheet.rows.map((r) => r[a.key])).size - new Set(sheet.rows.map((r) => r[b.key])).size);

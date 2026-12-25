@@ -15,7 +15,7 @@ export interface Term {
   readonly of?: Figure;
   /** `sum` when it is left out. For `count`, leave `of` out. */
   readonly how?: How;
-  /** Rows that count. `last: 30` on a date is the last 30 days, today among them. */
+  /** Rows that count. `last: 30` on a date is the last 30 days, today among them. Such a word is about now: it is not worked out for another time. */
   readonly where?: readonly (Condition | { readonly field: string; readonly last: number })[];
   /** Names of other terms it can mean. The person is asked which, and nobody picks one for them. */
   readonly readings?: readonly string[];
@@ -37,6 +37,8 @@ export interface Known {
   readonly readings?: readonly string[];
   readonly also: readonly string[];
   readonly about?: string;
+  /** Dates it holds to the days up to today. */
+  readonly now: readonly string[];
   /** Fields it needs and that are not here. */
   readonly lacks: readonly string[];
 }
@@ -52,15 +54,15 @@ export function termsOf(terms: Terms, columns: readonly Column[], today: string 
       return { field: c.field, during: { from: addDays(today, 1 - c.last), to: today } };
     });
     const needs = [...(t.of ? fieldsOf(t.of) : []), ...where.flatMap((c) => [...fieldsOf(c.field), ...(c.than ? [c.than.field] : [])])];
-    return { name, figure: !!(t.of || t.how), ...(t.of ? { of: t.of } : {}), how: t.how ?? "sum", where, ...(t.readings ? { readings: t.readings } : {}), also: t.also ?? [], ...(t.about ? { about: t.about } : {}), lacks: [...new Set(needs)].filter((k) => !columns.some((c) => c.key === k)) };
+    return { name, figure: !!(t.of || t.how), ...(t.of ? { of: t.of } : {}), how: t.how ?? "sum", where, ...(t.readings ? { readings: t.readings } : {}), also: t.also ?? [], ...(t.about ? { about: t.about } : {}), now: (t.where ?? []).flatMap((c) => ("last" in c ? [c.field] : [])), lacks: [...new Set(needs)].filter((k) => !columns.some((c) => c.key === k)) };
   });
 }
 
 /** The words of a question that are defined, the longest first, and the question without them. */
-export function termsIn(question: string, terms: readonly Known[], not: (word: string) => boolean): { readonly said: readonly { readonly term: Known; readonly not: boolean }[]; readonly bare: string } {
+export function termsIn(question: string, terms: readonly Known[], not: (word: string) => boolean, /** Names the ask keeps rows by. "Sales" can be a team. */ held: readonly string[] = []): { readonly said: readonly { readonly term: Known; readonly not: boolean }[]; readonly bare: string } {
   const words = [...question.matchAll(/[\p{L}\p{N}%'\u2019]+/gu)].map((m) => ({ at: m.index, end: m.index + m[0].length, stem: stem(m[0]), used: false }));
   const said: { term: Known; not: boolean }[] = [];
-  const names = terms.flatMap((term) => [term.name, ...term.also].map((n) => ({ term, stems: stems(n) }))).filter((n) => n.stems.length).sort((a, b) => b.stems.length - a.stems.length);
+  const names = terms.flatMap((term) => [term.name, ...term.also].map((n) => ({ term, stems: stems(n) }))).filter((n) => n.stems.length && !held.some((v) => stems(v).join(" ") === n.stems.join(" "))).sort((a, b) => b.stems.length - a.stems.length);
   for (const { term, stems: name } of names) {
     for (let i = 0; i + name.length <= words.length; i++) {
       const run = words.slice(i, i + name.length);
@@ -101,5 +103,5 @@ export function sayTerms(terms: readonly Known[]): string {
   const usable = terms.filter((t) => !t.lacks.length);
   if (!usable.length) return "";
   const say = (t: Known) => `- ${JSON.stringify(t.name)}${t.also.length ? ` (${t.also.map((a) => JSON.stringify(a)).join(", ")})` : ""}: ${t.readings ? `can mean ${t.readings.map((r) => JSON.stringify(r)).join(" or ")}. Write the object with the first of them, and the person is asked which` : t.figure ? "a figure" : "which rows count"}${t.about ? `. ${t.about}` : ""}`;
-  return `These words are defined, and mean this and nothing else. Do not write out what they stand for. Name a figure in "figure", in place of "of" and "how". Name those that say which rows count in "terms": ["..."], a list. To stop using one of an earlier answer, put its name in "drop".\n${usable.map(say).join("\n")}`;
+  return `These words are defined, and mean this and nothing else. Do not write out what they stand for. Name a figure in "figure", in place of "of" and "how". Name those that say which rows count in "terms": ["..."], a list. To show another defined word next to the one you name, as in "net and gross sales by region", put it in "beside". To stop using one of an earlier answer, put its name in "drop".\n${usable.map(say).join("\n")}`;
 }
