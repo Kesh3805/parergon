@@ -3,7 +3,7 @@
  * An answer that can be changed where it stands: what narrowed it can be taken away, and one can go on from it. Neither
  * asks a model. The look is in `@parergon/react/ask.css`, after `styles.css`.
  */
-import { keyOf, openAnswer, type Ask, type Choice, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
+import { answerIn, cameToNothing, keepAsk, keyOf, openAnswer, resultOf, type Ask, type Choice, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ParergonMessage } from "../message.js";
 import { useParergon } from "../provider.js";
@@ -103,6 +103,26 @@ export function AskAnswer({ answer, data, load, options, onChange, className }: 
       <p className="prg-sr" role="status">{wait === "waiting" ? "Looking it up" : pressed && words?.type === "text" ? words.text : ""}</p>
     </div>
   );
+}
+
+/** What `useChat()` gives back, as far as this needs it. */
+export interface AskChat<M extends { readonly parts: readonly unknown[] }> {
+  readonly messages: readonly M[];
+  readonly setMessages: (change: (all: M[]) => M[]) => void;
+  readonly status?: string;
+}
+export interface AskPartProps<M extends { readonly parts: readonly unknown[] }> extends Pick<AskAnswerProps, "load" | "options" | "className"> {
+  /** A part of a message. Any that is not an answer draws nothing. */
+  readonly part: M["parts"][number];
+  /** What `useChat()` gave back. */
+  readonly chat: AskChat<M>;
+}
+/** An answer in a chat: finds the rows it stands on, and keeps what it is changed to for the next question. */
+export function AskPart<M extends { readonly parts: readonly unknown[] }>({ part, chat, ...rest }: AskPartProps<M>) {
+  const answer = answerIn(part);
+  if (!answer) return null;
+  if ("problems" in answer) return cameToNothing(chat.messages, part, chat.status) ? <p className="prg-ask-none" role="status">No answer came of that. Try asking it another way.</p> : null;
+  return <AskAnswer {...rest} answer={answer} data={"source" in answer ? resultOf(chat.messages, answer.source) : undefined} onChange={(ask) => chat.setMessages((all) => keepAsk(all, part, ask))} />;
 }
 
 /** The browser's own list, laid over the words, so that a phone, a keyboard and a screen reader have what they are used to. */

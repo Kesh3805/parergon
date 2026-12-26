@@ -4,6 +4,8 @@
  */
 import { isPlainObject } from "../protocol/guards.js";
 import type { Ask } from "./ask.js";
+import { whenOf } from "./run.js";
+import type { Span } from "./time.js";
 
 /** Parts of an ask that mean nothing once it wants something else. */
 const ONLY_FOR: Readonly<Record<string, readonly string[]>> = {
@@ -36,8 +38,9 @@ export function editAsk(last: Ask, said: unknown): unknown {
     const given = list(change[key]);
     const mine = new Set(given.map((x) => nameOf(x, by)));
     // What is dropped is what stood there, and not what is written in its place.
-    // Another month leaves out the same day as before.
-    const stays = (x: unknown) => isPlainObject(x) && x["outside"] !== undefined && given.every((g) => !isPlainObject(g) || nameOf(g, by) !== nameOf(x, by) || (g["during"] !== undefined && g["outside"] === undefined));
+    // Another month leaves out the same day as before, and not if that month is what was left out.
+    const out = (x: Record<string, unknown>, d: Partial<Span>) => [x["outside"], ...list(x["not"]).map(whenOf)].filter((s): s is Span => isPlainObject(s) && !(String(s["from"]) <= String(d.from) && String(s["to"]) >= String(d.to))).length > 0;
+    const stays = (x: unknown) => isPlainObject(x) && given.every((g) => !isPlainObject(g) || nameOf(g, by) !== nameOf(x, by) || (isPlainObject(g["during"]) && !g["outside"] && !g["not"] && out(x, g["during"])));
     const kept = gone.has(key) ? [] : list(last[key]).filter((x) => (!mine.has(nameOf(x, by)) || stays(x)) && !(isPlainObject(x) && gone.has(String(x[by]))) && !(isPlainObject(x) && x["term"] !== undefined && x["term"] !== next["figure"] && !words.includes(x["term"])));
     // In the place of what it is instead of, so that the first date stays the first.
     const all: unknown[] = [];

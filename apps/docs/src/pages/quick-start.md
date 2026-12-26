@@ -1,17 +1,20 @@
 ## Install
 
-Parergon is not on npm yet, so you run it from a copy of the repository. You need Node 20 or newer and pnpm.
+Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files. You need Node 20 or newer and pnpm:
 
 ```sh
-git clone https://github.com/Kesh3805/parergon
+git clone --depth 1 https://github.com/Kesh3805/parergon
 cd parergon
 pnpm install
-pnpm build
+pnpm packs react
 ```
 
-Then start one of the apps and edit it, or add `@parergon/react` and `@parergon/core` from this workspace to an app of your own inside `apps/`.
+It ends with the line to run in your app: `npm install` with the paths of three files, which need each other. Your app needs React 18 or 19.
+
+To look around first, start one of the apps of the repository:
 
 ```sh
+pnpm build
 pnpm -C apps/showcase dev   # http://localhost:5180
 ```
 

@@ -1,7 +1,8 @@
 /** An answer that changes where it stands: its parts come off, its steps lead on, and Back undoes both. No model is asked. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
-import { AskAnswer, createDesk, resultOf, type Ask, type DeskAnswer } from "../src/ask/index.js";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { AskAnswer, AskPart, createDesk, resultOf, type Ask, type DeskAnswer } from "../src/ask/index.js";
 
 const orders = { currency: "EUR", orders: Array.from({ length: 24 }, (_, i) => ({ order: i + 1, market: ["Germany", "France", "Spain"][i % 3], channel: i % 2 ? "Web" : "Shop", paid: 100 + i })) };
 const answered = (question: string, ask: object): DeskAnswer => {
@@ -161,4 +162,44 @@ it("asks which is meant, and a press answers", () => {
   expect(screen.queryByRole("group", { name: "Which is meant" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(screen.getByRole("group", { name: "Which is meant" })).toBeTruthy();
+});
+
+describe("AskPart, an answer in a chat", () => {
+  const rows = [{ shop: "a", item: "tea", paid: 5 }, { shop: "a", item: "cake", paid: 7 }, { shop: "b", item: "tea", paid: 9 }];
+  const start = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Paid by shop, only tea?" }] }];
+  const desk = createDesk({ messages: start });
+  desk.shows("sales")({ toolCallId: "c1", output: rows });
+  const reply = (output: unknown) => ({ id: "m1", role: "assistant", parts: [{ type: "tool-list", toolCallId: "c1", state: "output-available", output: rows }, { type: "tool-anything", toolCallId: "c2", state: "output-available", output }] as object[] });
+  const answer = desk.tool.execute({ over: "/sales", want: "rank", how: "sum", of: "paid", by: "shop", where: [{ field: "item", is: ["tea"] }] });
+  function Page({ first, status = "ready", seen }: { first: typeof start | object[]; status?: string; seen?: (m: readonly object[]) => void }) {
+    const [messages, setMessages] = useState(first as { id: string; role: string; parts: object[] }[]);
+    seen?.(messages);
+    return <>{messages.flatMap((m) => m.parts.map((p, i) => <AskPart key={m.id + i} part={p} chat={{ messages, setMessages, status }} />))}</>;
+  }
+
+  it("finds the rows by itself, and the next question is about what it was changed to", () => {
+    let now: readonly object[] = [];
+    render(<Page first={[...start, reply(answer)]} seen={(m) => { now = m; }} />);
+    expect(screen.getAllByRole("group", { name: "Paid by shop, only tea?" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Take away: tea only/i }));
+    expect(document.body.textContent).toContain("12");
+    // The next request: its desk reads the messages again, as `convertToModelMessages` has it do.
+    const asked = [...(now as typeof start), { id: "u2", role: "user", parts: [{ type: "text", text: "Only b" }] }];
+    const next = createDesk({ messages: asked });
+    const kept = (now.at(-1) as ReturnType<typeof reply>).parts.at(-1) as { output: DeskAnswer };
+    next.shows("sales")({ toolCallId: "c1", output: rows });
+    next.tool.toModelOutput({ output: kept.output });
+    const b = next.tool.execute({ keep: true, where: [{ field: "shop", is: ["b"] }] });
+    expect(b.ok && b.ask.where).toEqual([{ field: "shop", is: ["b"] }]);
+  });
+
+  it("says so when no answer came, once the reply is over and only then", () => {
+    const wrong = desk.tool.execute({ over: "/sales", want: "rank", how: "sum", of: "nothing", by: "shop" });
+    const none = "No answer came of that. Try asking it another way.";
+    const { unmount } = render(<Page first={[...start, reply(wrong)]} status="streaming" />);
+    expect(screen.queryByText(none)).toBeNull();
+    unmount();
+    render(<Page first={[...start, reply(wrong)]} />);
+    expect(screen.getByText(none)).toBeTruthy();
+  });
 });

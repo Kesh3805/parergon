@@ -556,9 +556,9 @@ describe("a question that leans on an answer keeps its thread", () => {
   });
   it("what does not add up is known by its name, however the name is written", () => {
     const adds = (...keys: string[]) => { const sheets = sheetsOf({ rows: [1, 2, 3].map((i) => ({ id: `r${i}`, ...Object.fromEntries(keys.map((k, j) => [k, i * 7 + j])) })) }).sheets[0]!; return Object.fromEntries(sheets.columns.flatMap((c) => (c.role === "measure" ? [[c.key, c.adds]] : []))); };
-    for (const k of ["score", "average_wait", "duration_avg", "temperature", "market_share", "roas", "churn_rate", "unit_price", "list_price"]) expect([k, adds(k)[k]]).toEqual([k, "rate"]);
+    for (const k of ["score", "average_wait", "duration_avg", "temperature", "market_share", "roas", "churn_rate", "unit_price", "list_price", "marketShareSpain"]) expect([k, adds(k)[k]]).toEqual([k, "rate"]);
     for (const k of ["employees", "available", "available_seats", "active_users", "account_balance"]) expect([k, adds(k)[k]]).toEqual([k, "level"]);
-    for (const k of ["price", "total_price", "shares", "active_minutes", "amount", "open_tickets"]) expect([k, adds(k)[k]]).toEqual([k, "sum"]);
+    for (const k of ["price", "total_price", "shares", "postShares", "community_price", "interactive_sessions", "active_minutes", "amount", "open_tickets"]) expect([k, adds(k)[k]]).toEqual([k, "sum"]);
     expect(adds("price", "quantity", "total_price")).toMatchObject({ price: "rate", total_price: "sum" });
   });
   it("back in is with the others", () => {

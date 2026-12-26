@@ -13,7 +13,7 @@ import type { DataDescriptor } from "../compose/types.js";
 import { CODES, countsThings, MONEY as AMOUNTS } from "../compose/describe.js";
 import { readResult, type ReadOptions } from "../compose/read.js";
 import { termsOf, type Known, type Terms } from "./terms.js";
-import { stems } from "./words.js";
+import { stems, wordsIn } from "./words.js";
 import { fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
 /** `sum`: adds up. `level`: adds up over things and not over time, as a balance does. `rate`: adds up over nothing. */
@@ -86,6 +86,7 @@ const set = (words: string) => new Set([...words.split(" "), ...stems(words)]);
 const RATE = set("rate ratio average mean median ctr cpc cpm cpa roas roi margin score rat grade gpa utilization utilisation occupancy uptim availability latency p50 p90 p95 p99 percentil speed pac temperature humidity age tenur probability confidenc per accuracy position rank yield efficiency adr revpar aov arpu cvr share latitud longitud");
 const LEVEL = set("balanc stock inventory headcount onhand hand available outstand employe member seat subscriber mrr arr backlog reserv capacity follower asset liability debt");
 const WHOLE = set("total grand subtotal sum amount");
+const PIECE = set("unit list each quantity qty piece");
 const MINOR = set("cent minor penny paisa pence");
 const MONEY = set([...AMOUNTS].join(" ") + " pay bill charg salary payroll total valu payment rent gross net wag bonu payout premium");
 /** Whether a field is no money by its unit or its name, and so adds up whatever currency its row is in. Any other is taken to be. */
@@ -160,10 +161,10 @@ export function periodOf(key: string, all: readonly string[]): { period: Period;
 /** How a figure adds up, from its name. "Average order value" is a rate, whatever "value" is. */
 export function addsUp(key: string, unit: string | undefined, beside: readonly string[] = []): Adds {
   const words = stems(key);
-  const pieces = /price/i.test(key) && !words.some((w) => WHOLE.has(w)) && /unit|list|each|quantity|qty|pieces/i.test([key, ...beside].join());
+  const pieces = words.includes("pric") && !words.some((w) => WHOLE.has(w)) && [key, ...beside].flatMap(stems).some((w) => PIECE.has(w));
   // A price beside a quantity is of one piece. "Shares" of a post are counted, and a share is a part.
-  if (pieces || unit === "%" || unit === "ratio" || unit?.startsWith("\u00b0") || words.some((w) => RATE.has(w) && !(w === "shar" && /shares/i.test(key)))) return "rate";
-  return words.some((w) => LEVEL.has(w)) || (/active/i.test(key) && !/minute|hour|time|calori/i.test(key)) ? "level" : "sum";
+  if (pieces || unit === "%" || unit === "ratio" || unit?.startsWith("\u00b0") || words.some((w) => RATE.has(w) && !(w === "shar" && wordsIn(key).some((x) => /^shares$/i.test(x))))) return "rate";
+  return words.some((w) => LEVEL.has(w)) || (words.includes("activ") && !/minute|hour|time|calori/i.test(key)) ? "level" : "sum";
 }
 
 /** "hours_to_close", "handling_minutes": what a length of time is counted in. "hourly" and "per_hour" are not lengths. */

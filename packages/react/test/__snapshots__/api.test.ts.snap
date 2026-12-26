@@ -4,7 +4,7 @@ exports[`@parergon/core 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION B
 
 exports[`@parergon/core/adapters 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION PARERGON_A2UI_CATALOG createA2UISession createAGUISession fromA2UI fromAGUI fromUIMessage sanitizeId"`;
 
-exports[`@parergon/core/ask 1`] = `"ASK_RULES ASK_SCHEMA askPrompt checkAsk createDesk createTalk drawAnswer firstSteps keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
+exports[`@parergon/core/ask 1`] = `"ASK_RULES ASK_SCHEMA answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
 
 exports[`@parergon/core/ask/sql 1`] = `"compile openTable"`;
 
@@ -46,7 +46,7 @@ exports[`@parergon/react 1`] = `"ParergonMessage ParergonProvider PlainText Surf
 
 exports[`@parergon/react/agents 1`] = `"agentCatalog agentPacks approvalPack automationPack filePack memoryPack researchPack workPack"`;
 
-exports[`@parergon/react/ask 1`] = `"ASK_RULES ASK_SCHEMA AskAnswer askPrompt checkAsk createDesk createTalk drawAnswer firstSteps keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
+exports[`@parergon/react/ask 1`] = `"ASK_RULES ASK_SCHEMA AskAnswer AskPart answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
 
 exports[`@parergon/react/brand 1`] = `"DEFAULT_COLORS brands checkBrand contrast"`;
 

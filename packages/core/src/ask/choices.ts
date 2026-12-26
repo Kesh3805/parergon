@@ -8,7 +8,7 @@ import { editAsk } from "./edit.js";
 import { run, whenOf } from "./run.js";
 import { figureLabel, lower, sayCondition, sayTime, title } from "./say.js";
 import type { Sheet } from "./sheet.js";
-import { groupsOf, partsOfAsk, type Step } from "./steps.js";
+import { groupsOf, partsOfAsk, shadowed, type Step } from "./steps.js";
 import { around, coarsest, daysIn, GRAINS, shift } from "./time.js";
 
 export interface Choice {
@@ -55,9 +55,11 @@ export function choicesOfAsk(ask: Ask, sheet: Sheet): Choice[] {
   const ends = ask.want === "change" && ask.from && "key" in ask.from;
 
   // A limit on the figure would be a limit on another one.
-  if (!ends && !ask.having?.length) {
+  const raw = ask.figure === undefined && typeof ask.of === "string" ? sheet.columns.find((c) => c.key === ask.of) : undefined;
+  // Nor is there a list for a field that goes by the name of another figure.
+  if (!ends && !ask.having?.length && !(raw && shadowed(raw, sheet))) {
     const named = (sheet.terms ?? []).filter((t) => t.figure && !t.lacks.length);
-    const plain = sheet.columns.filter((c) => c.role === "measure" && !named.some((t) => t.of === c.key && t.how === "sum" && !t.where.length));
+    const plain = sheet.columns.filter((c) => c.role === "measure" && !shadowed(c, sheet) && !named.some((t) => t.of === c.key && t.how === "sum" && !t.where.length));
     const count = { how: "count", of: null };
     say("figure", "Figure", nameOf(ask, sheet), [
       ...named.map((t) => [t.name[0]!.toUpperCase() + t.name.slice(1), { figure: t.name }] as const),

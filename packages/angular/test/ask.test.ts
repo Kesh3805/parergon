@@ -1,6 +1,6 @@
 /** An answer that changes where it stands, held to React's after each press. */
 import { TestBed } from "@angular/core/testing";
-import { createDesk, ParergonAskAnswer, type Ask } from "@parergon/angular/ask";
+import { createDesk, ParergonAskAnswer, ParergonAskPart, type Ask } from "@parergon/angular/ask";
 import { provideParergon } from "../src/public-api";
 import { button, inStep, violations } from "./helpers";
 import { partByReact } from "./react.mjs";
@@ -82,4 +82,23 @@ it("asks which is meant, as React does", async () => {
   await inStep(react.host.firstElementChild!, el, () => f.whenStable(), [["click", ".prg-ask-step"], ["click", ".prg-ask-back"]]);
   expect(await violations(el)).toEqual([]);
   react.unmount();
+});
+
+it("in a chat, finds the rows by itself and keeps what it is changed to", async () => {
+  TestBed.configureTestingModule({ providers: [provideParergon({ motion: "none" })] });
+  const f = TestBed.createComponent(ParergonAskPart);
+  document.body.append(f.nativeElement);
+  const part = { type: "tool-answer", toolCallId: "c2", output: web };
+  const chat = { status: "ready", messages: [{ id: "m1", parts: [{ type: "tool-list_orders", toolCallId: "c1", output: orders }, part] as object[] }] };
+  f.componentRef.setInput("part", part);
+  f.componentRef.setInput("chat", chat);
+  await f.whenStable();
+  button(f.nativeElement, "Take away: Web only").click();
+  await f.whenStable();
+  const now = chat.messages[0]!.parts[1] as { output: { now?: Ask; ok: boolean } };
+  expect(now.output.ok).toBe(true);
+  expect(now.output.now).not.toHaveProperty("where");
+  f.componentRef.setInput("part", chat.messages[0]!.parts[0]);
+  await f.whenStable();
+  expect((f.nativeElement as HTMLElement).style.display).toBe("none");
 });

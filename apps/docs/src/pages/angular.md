@@ -25,24 +25,16 @@ It has not been used in a real app outside this project.
 
 ## Install
 
-Parergon is not on npm yet. Build it from a copy of the repository and pack it into files (you need pnpm):
+Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files (you need pnpm):
 
 ```sh
-git clone https://github.com/Kesh3805/parergon
+git clone --depth 1 https://github.com/Kesh3805/parergon
 cd parergon
 pnpm install
-pnpm build
-pnpm -C packages/core pack --pack-destination "$PWD/../parergon-packs"
-pnpm -C packages/markdown pack --pack-destination "$PWD/../parergon-packs"
-pnpm -C packages/cards pack --pack-destination "$PWD/../parergon-packs"
-pnpm -C packages/angular pack --pack-destination "$PWD/../parergon-packs"
+pnpm packs angular
 ```
 
-Then, in your app, install all four at once, since they need each other. These paths are for an app in a folder beside the repository:
-
-```sh
-npm install ../parergon-packs/parergon-core-0.1.0-alpha.0.tgz ../parergon-packs/parergon-markdown-0.1.0-alpha.0.tgz ../parergon-packs/parergon-cards-0.1.0-alpha.0.tgz ../parergon-packs/parergon-angular-0.1.0-alpha.0.tgz
-```
+It ends with the line to run in your app: `npm install` with the paths of four files, which need each other.
 
 Add the styles in `angular.json`, beside your own:
 
@@ -272,10 +264,12 @@ Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [bu
 ## Answers to questions about your data
 
 ```html
-<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />
+@for (part of message.parts; track $index) {
+  @if (part.type === "text") { <p>{{ part.text }}</p> } @else { <parergon-ask-part [part]="part" [chat]="chat" /> }
+}
 ```
 
-It comes from `@parergon/angular/ask`, with `ask.css`. `data` is the whole tool result the answer was worked out from, not only its rows: in a chat, `resultOf(messages, answer.source)`. A model says what a question means, and the figures are worked out from your rows. [How that works](/ask), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
+It comes from `@parergon/angular/ask`, with `ask.css`. `chat` is a `Chat` of `@ai-sdk/angular`. It finds the rows an answer stands on in the chat, and keeps what your reader changed for the next question. A part that is not an answer draws nothing. Without such a chat, `<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />` takes the whole tool result as `data`. A model says what a question means, and the figures are worked out from your rows. [The five lines on the server](/ask#add-it-to-a-chat-you-have), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
 
 ## Tell a model what it may use
 

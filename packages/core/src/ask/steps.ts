@@ -3,7 +3,7 @@ import type { Ask } from "./ask.js";
 import { run, whenOf, type Result } from "./run.js";
 import { besideOf } from "./beside.js";
 import { beforeOf, figureLabel, lower, sayCondition, title, sayHaving, sayTime, unitOf } from "./say.js";
-import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
+import { isAbsent, type Column, type Sheet, type Sheets } from "./sheet.js";
 import { MOST_LINES, namesOf } from "./split.js";
 import { daysIn } from "./time.js";
 
@@ -117,6 +117,8 @@ export function nextSteps(ask: Ask, sheet: Sheet, most = 4, now: Result = run(as
 }
 
 /** Somewhere to start in a result nobody has asked about: what changed, what makes up the first figures, how they went. */
+/** Whether an app has given the name of this field to another figure, so that it cannot go by it. */
+export const shadowed = (c: Column, sheet: Sheet): boolean => (sheet.terms ?? []).some((t) => t.figure && t.name.toLowerCase() === lower(c.label).toLowerCase() && !(t.of === c.key && t.how === "sum" && !t.where.length));
 export function firstSteps({ sheets }: Sheets, most = 5): Step[] {
   const steps: Step[] = [];
   for (const sheet of [...sheets].sort((a, b) => b.rows.length - a.rows.length)) {
@@ -132,7 +134,7 @@ export function firstSteps({ sheets }: Sheets, most = 5): Step[] {
     const early = sheet.columns.find((c) => c.period?.at === "before");
     const late = sheet.columns.find((c) => c.period?.at === "after" && c.figure === early?.figure);
     if (early && late && groups[0]) offer({ over, want: "change", how: "sum", of: late.key, by: groups.at(-1)!.key, from: { key: early.key }, to: { key: late.key }, order: "desc" });
-    const figures = sheet.columns.filter((c) => c.role === "measure" && c !== early).slice(0, 2);
+    const figures = sheet.columns.filter((c) => c.role === "measure" && c !== early && !shadowed(c, sheet)).slice(0, 2);
     for (const f of figures) {
       const how = f.adds === "rate" ? "avg" : "sum";
       if (groups[0]) offer({ over, want: "rank", how, of: f.key, by: groups[0].key, order: "desc" });

@@ -25,14 +25,14 @@ const inDatabase = process.argv.includes("--database");
 const INSTRUCTIONS = "You help the people who run a small outdoor shop. For a question about its data, look the data up if it is not here yet, then call answer. For anything else, reply in a sentence.";
 
 async function answerFromTable(messages: UIMessage[]) {
-  const desk = createDesk({ questions: questionsIn(messages), today: "2026-12-01", tables: [await openOrders()] });
+  const desk = createDesk({ messages, today: "2026-12-01", tables: [await openOrders()] });
   const tools = { answer: tool({ ...desk.tool, inputSchema: jsonSchema(desk.tool.inputSchema) }) };
   const result = streamText({ model, instructions: `${INSTRUCTIONS}\n\n${desk.about}`, messages: await convertToModelMessages(messages, { tools }), tools, stopWhen: [desk.done, isStepCount(6)], prepareStep: desk.again });
   return { steps: result.steps, stream: toUIMessageStream({ stream: result.stream, onError }) };
 }
 
 async function answer(messages: UIMessage[]) {
-  const desk = createDesk({ questions: questionsIn(messages), today: "2026-12-01", terms: TERMS });
+  const desk = createDesk({ messages, today: "2026-12-01", terms: TERMS });
   const tools = {
     list_orders: tool({ description: "Every order since January 2025.", inputSchema: z.object({}), execute: listOrders, toModelOutput: desk.shows("orders") }),
     list_stock: tool({ description: "What is in stock now, and when more could arrive.", inputSchema: z.object({}), execute: listStock, toModelOutput: desk.shows("stock") }),

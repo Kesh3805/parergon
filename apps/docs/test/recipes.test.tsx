@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { RECIPES } from "../src/recipes";
 import { Chat, Reply } from "../src/recipes/ai-sdk/Chat";
 import { answer as route } from "../src/recipes/ai-sdk/route";
-import { Reply as AskReply } from "../src/recipes/ask-data/Chat";
+import { AskPart } from "@parergon/react/ask";
+import { Chat as AskChat } from "../src/recipes/ask-data/Chat";
 import { answer as askRoute } from "../src/recipes/ask-data/route";
 import { Answer as Planned, receive } from "../src/recipes/model-plan/Answer";
 import { answer } from "../src/recipes/model-plan/server";
@@ -75,7 +76,7 @@ describe("ask-data", () => {
     const stream = await transport.sendMessages({ trigger: "submit-message", chatId: "c", messageId: undefined, messages: [asked], abortSignal: undefined });
     let last: UIMessage | undefined;
     for await (const message of readUIMessageStream({ stream })) last = message;
-    const html = renderToString(<ParergonProvider><AskReply message={last!} all={[asked, last!]} /></ParergonProvider>);
+    const html = renderToString(<>{last!.parts.map((p, i) => <AskPart key={i} part={p} chat={{ messages: [asked, last!], setMessages: () => {}, status: "ready" }} />)}</>);
     expect(html).toContain("Germany is highest at €510, then Spain at €260");
     expect(html.match(/class="prg-message prg-ask"/g)).toHaveLength(1); // The refused one is not drawn.
     // Its first answer went back with the reason, and no prompt had the list of orders in it.
@@ -85,6 +86,8 @@ describe("ask-data", () => {
     expect(prompts.join()).not.toContain('order\\":1');
   });
 });
+
+it("ask-data draws an empty chat", () => expect(renderToString(<AskChat />)).toContain("Question"));
 
 describe("model-plan", () => {
   const plan = (value: unknown) => JSON.stringify({ text: "Here is the quarter.", show: { type: "Kpi", props: { label: "Revenue so far", unit: "USD", value } } });

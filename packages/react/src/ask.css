@@ -1,5 +1,8 @@
 /* An answer that can be changed where it stands. The answer itself is drawn by styles.css, which also has the colours. */
 .prg-ask { min-width: 0; outline: none; border-radius: 12px; }
+/* In a bubble that is as wide as what it holds, a chart has no width of its own. This asks for one, and gives way where there is less. */
+.prg-ask.prg-ask { container-type: normal; }
+.prg-ask::before { content: ""; display: grid; grid-template-columns: minmax(0, 640px); height: 0; }
 .prg-ask:focus-visible { outline: 2px solid var(--prg-focus); outline-offset: 8px; }
 /* Brought back into sight with the parts above it, and clear of a bar at the top of the page. */
 .prg-ask .prg-markdown { scroll-margin-block: 128px 24px; }
@@ -46,6 +49,7 @@
 .prg-ask > .prg-message { transition: opacity 200ms var(--prg-ease); }
 .prg-ask[aria-busy="true"] > .prg-message { opacity: 0.5; transition-delay: 150ms; }
 .prg-ask-failed { margin: 12px 0 0; color: var(--prg-danger); }
+.prg-ask-none { margin: 0; color: var(--prg-muted); }
 [dir="rtl"] .prg-ask .prg-ask-back svg { scale: -1 1; }
 
 @media (prefers-reduced-motion: reduce) {

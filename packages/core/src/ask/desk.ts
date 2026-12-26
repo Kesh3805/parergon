@@ -17,7 +17,9 @@ import type { Part, Step } from "./steps.js";
 import { choiceOf, followAsk, goOn, heldTurn, stopIn, weigh, type TalkOptions, type Turn, type TurnMessage } from "./talk.js";
 
 export interface DeskOptions extends Omit<TalkOptions, "say" | "tries"> {
-  /** What the person has asked in this conversation, the newest last. An ask is held against it. */
+  /** The conversation, as `useChat` sends it. An ask is held against what the person asked in it. */
+  readonly messages?: readonly { readonly role: string; readonly parts?: readonly unknown[] }[];
+  /** The questions themselves, the newest last, where a chat keeps no such messages. */
   readonly questions?: readonly string[];
   /** Tables in a database, opened for the person who asks. They need no lookup: tell the model of them with `desk.about`. */
   readonly tables?: readonly Source[];
@@ -108,7 +110,7 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 
 export function createDesk(options: DeskOptions & { readonly tables: readonly Source[] }): Desk<Promise<DeskAnswer>>;
 export function createDesk(options?: Omit<DeskOptions, "tables">): Desk;
-export function createDesk({ questions = [], tables = [], ...options }: DeskOptions = {}): Desk<DeskAnswer | Promise<DeskAnswer>> {
+export function createDesk({ messages = [], questions = messages.filter((m) => m.role === "user").map((m) => textOf({ parts: m.parts ?? [] })), tables = [], ...options }: DeskOptions = {}): Desk<DeskAnswer | Promise<DeskAnswer>> {
   const shown = new Map<string, Shown & { readonly id: string }>();
   const question = questions.at(-1) ?? "";
   /** Asks sent back once to be meant again. */
@@ -205,13 +207,27 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     again: ({ steps }) => { const results = steps.at(-1)?.toolResults ?? []; return results.some((r) => { const out = outputOf(r); return !!out && "problems" in out; }) ? { toolChoice: "required" } : {}; },
   };
 }
-const textOf = (m: TurnMessage): string => m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+const textOf = (m: { readonly parts: readonly unknown[] }): string => (m.parts as readonly { type?: unknown; text?: string }[]).map((p) => (p.type === "text" ? p.text : "")).join("");
 
 /** What a call gave back, from the messages a chat keeps: the rows that a `DeskAnswer` was worked out from. */
 export function resultOf(messages: readonly { readonly parts?: readonly unknown[] }[], toolCallId: string): unknown {
   for (const m of messages) for (const p of (m.parts ?? []) as readonly { readonly toolCallId?: unknown; readonly output?: unknown }[]) if (p.toolCallId === toolCallId) return p.output;
   return undefined;
 }
+
+/** The desk's answer in a part of a message, whatever its tool is called. */
+export const answerIn = (part: unknown): DeskAnswer | undefined => {
+  const out = (part as { readonly output?: Partial<DeskAnswer> } | undefined)?.output;
+  return out && typeof out === "object" && typeof out.ok === "boolean" && "question" in out && ("message" in out || "problems" in out) ? (out as DeskAnswer) : undefined;
+};
+/** The messages, with what an answer was changed to on the page: the next question is about that. */
+export const keepAsk = <M extends { readonly parts: readonly unknown[] }>(messages: readonly M[], part: unknown, now: Ask): M[] => {
+  const id = (part as { readonly toolCallId?: unknown }).toolCallId;
+  return messages.map((m) => (m.parts.some((p) => (p as typeof part & { toolCallId?: unknown }).toolCallId === id) ? { ...m, parts: m.parts.map((p) => ((p as { toolCallId?: unknown }).toolCallId === id ? { ...(p as object), output: { ...answerIn(p), now } } : p)) } : m));
+};
+/** Whether a reply ended with an ask that could not be put right, so that there is nothing to see. */
+export const cameToNothing = (messages: readonly { readonly parts: readonly unknown[] }[], part: unknown, status: string | undefined): boolean =>
+  (status === undefined || status === "ready") && messages.at(-1)?.parts.at(-1) === part && "problems" in (answerIn(part) ?? {});
 
 /** An answer that is on the page: what it shows now, and the ones it showed before. Both renderers draw this. */
 export interface OpenAnswer {

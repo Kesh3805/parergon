@@ -12,23 +12,71 @@ Here is how the work is shared:
 
 The model is shown the names of the fields and some of what they hold. It is not sent the rows, and it writes no figure. For a list of orders with six fields it reads about 700 characters, the same for 200 rows as for 50,000. [Try it with recorded questions, or paste JSON of your own](https://parergon.ostriumlabs.org/showcase/ask/).
 
-## In a chat on the AI SDK
+## Add it to a chat you have
 
-A desk is two things you add to tools you already have: `desk.shows("orders")` on a tool that looks something up, and one more tool, `answer`.
+You need a chat on [AI SDK](https://ai-sdk.dev) 7 with React, and one tool that looks up a list. [Install the packages](/quick-start) first.
+
+**On the server**, make a desk for each request, and add five lines to what you pass to `streamText`:
+
+```ts
+import { createDesk } from "@parergon/core/ask";
+
+const desk = createDesk({ messages, today: "2026-12-01" }); // The messages useChat sent, and the day it is for your reader.
+
+const tools = {
+  findInvoices: tool({ ...yours, toModelOutput: desk.shows("invoices") }), // 1. A name of your choice for the rows. The model uses it.
+  answer: tool({ ...desk.tool, inputSchema: jsonSchema(desk.tool.inputSchema) }), // 2. The tool that answers.
+};
+
+streamText({
+  model,
+  instructions: "... For a question about the invoices, look them up if they are not here yet, then call answer.",
+  messages: await convertToModelMessages(messages, { tools }), // 3. With `tools`, or the model is sent all the rows on the next turn.
+  tools,
+  stopWhen: [desk.done, isStepCount(6)], // 4. Nothing is left to say after an answer.
+  prepareStep: desk.again, // 5. If an answer was sent back to the model, it tries again.
+});
+```
+
+**On the page**, draw every part that is not text with `AskPart`. It draws nothing for a part that is not an answer:
+
+```tsx
+import { AskPart } from "@parergon/react/ask";
+import "@parergon/react/styles.css";
+import "@parergon/react/ask.css";
+
+const chat = useChat();
+
+message.parts.map((part, i) => (part.type === "text" ? <p key={i}>{part.text}</p> : <AskPart key={i} part={part} chat={chat} />));
+```
+
+That is all of it. Your own text parts stay as they are. Ask "Which customer did we bill the most?", change the grouping above the answer, then type "only October": the next question is about what you see. There is nothing here for any one question.
+
+`AskPart` finds the rows in the chat's messages and writes what an answer was changed to back into them. If you keep your messages elsewhere, `AskAnswer` is the same without the chat: give it `answer`, `data` and `onChange`.
+
+### The whole of it
 
 ::code recipes/ask-data/route.ts
 
-On the page, draw that tool's part with `AskAnswer`:
-
 ::code recipes/ask-data/Chat.tsx
 
-There is nothing here for any one question. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs it over 4,000 orders with a real model, and [the same chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular) uses `<parergon-ask-answer>` from `@parergon/angular/ask`.
+[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs it over 4,000 orders with a real model. [In Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular) it is `<parergon-ask-part [part]="part" [chat]="chat" />` from `@parergon/angular/ask`.
+
+### If it does not work
+
+| You see | Because |
+|---|---|
+| The model writes a list of rows as text | It did not call `answer`. Say in `instructions` that it should |
+| An answer without its look | One of the two stylesheets is missing, or `ask.css` comes before `styles.css` |
+| A dark answer on a page that is always light | Answers follow the reader's system. Put `<ParergonProvider theme="light">` from `@parergon/react` round the chat |
+| An answer with nothing to press | The result of the lookup is not in the chat's messages. Send tool results to the page, or [ask the database](#rows-that-stay-in-your-database) |
+| "No answer came of that" | The model's object was sent back each time. The reasons are in the output of the `answer` part, under `problems` |
 
 ## The sentence above an answer
 
 An answer starts with what it stands on: **Net sales**, **by market**, **Mar 2026**, **without App**. Each part is changed where it stands. The first three open a list of what else they could be: other figures, other groupings, other months. The last is taken away with a press. One press changes one thing, the rest stays, and no model is called.
 
-It is the same change as a typed one: "And February?" and picking February lead to the same answer. A figure or a grouping is offered only if it has an answer here. Over a database, or more than 5,000 rows, it is not tried first, so one may turn out to have none. Figures that are defined in `terms` are in the list by their own names if you give `AskAnswer` the same `options` as the desk.
+It is the same change as a typed one: "And February?" and picking February lead to the same answer. A figure or a grouping is offered only if it has an answer here. Over a database, or more than 5,000 rows, it is not tried first, so one may turn out to have none. Figures that are defined in `terms` are in the list by their own names if you give `AskPart` the same `options` as the desk.
 
 The lists are the browser's own `select`, so a phone opens its picker and a keyboard works as it does elsewhere. To draw them yourself, use `turn.choices`: each has a `label`, the `options`, and which one is shown `now`.
 
@@ -58,7 +106,7 @@ const terms: Terms = {
   "large order": { where: [{ field: "paid", atLeast: 500 }] },
 };
 
-createDesk({ questions, today, terms });        // For what tools look up.
+createDesk({ messages, today, terms });        // For what tools look up.
 const orders: Table = { name: "orders", columns, terms }; // For a table in a database.
 ```
 
@@ -127,7 +175,7 @@ export const openOrders = (tenant: number) =>
 In your chat route, give it to the desk. No tool looks anything up first:
 
 ```ts
-const desk = createDesk({ questions, tables: [await openOrders(session.tenant)] });
+const desk = createDesk({ messages, tables: [await openOrders(session.tenant)] });
 // Add desk.about to your model's instructions, and desk.tool as its `answer` tool.
 ```
 
@@ -139,7 +187,7 @@ return Response.json(await (await openOrders(session.tenant)).answer(question, a
 ```
 
 ```tsx
-<AskAnswer answer={answer} load={async (question, ask) => (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) })).json()} />
+<AskPart part={part} chat={chat} load={async (question, ask) => (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) })).json()} />
 ```
 
 [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs both ways: `pnpm dev:database`.

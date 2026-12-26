@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { checkAsk, createTalk, sheetsOf, type Ask, type Terms, type Turn } from "../src/ask/index.js";
 import { openTable } from "../src/ask/sql.js";
+import { editAsk } from "../src/ask/edit.js";
 
 const MARKETS = ["Poland", "Spain", "Italy"], CHANNELS = ["Web", "App"], KINDS = ["Shoes", "Coats"];
 const orders = Array.from({ length: 180 }, (_, i) => ({
@@ -115,6 +116,20 @@ describe("what a press may not lose or mistake, traced by Astra", () => {
     const when = t.choices.find((c) => c.part === "when")!;
     expect([when.options[when.now]!.text, t.found.value]).toEqual(["Q2 2025", 20]);
     expect(go(pick(t, "when", "Q1 2025")).found.value).toBe(10);
+  });
+  it("a day that is left out by its value stays out, and a month that was left out can be asked for", () => {
+    const rows = [{ date: "2026-01-02", paid: 10 }, { date: "2026-03-01", paid: 20 }, { date: "2026-03-02", paid: 30 }];
+    const march = { from: "2026-03-01", to: "2026-03-31" };
+    const [t, go] = open(rows, { ...total, where: [{ field: "date", not: ["2026-03-01"] }] });
+    expect(go(editAsk(t.ask, { keep: true, where: [{ field: "date", during: march }] }) as object).found.value).toBe(30);
+    const [n, on] = open(rows, { ...total, where: [{ field: "date", outside: march }] });
+    expect([n.found.value, on(editAsk(n.ask, { keep: true, where: [{ field: "date", during: march }] }) as object).found.value]).toEqual([10, 50]);
+  });
+  it("a field does not open by the name of another figure", () => {
+    const talk = createTalk({ rows: [{ id: "a", sales: 100, refund: 12 }, { id: "b", sales: 80, refund: 8 }] }, { terms: { sales: { of: { minus: ["sales", "refund"] } } } });
+    for (const s of talk.openings) { const t = talk.follow(s.text, s.ask); expect(t.ok && s.text === "Sales" ? t.found.value : 160).toBe(160); }
+    const raw = talk.follow("", { over: "/rows", want: "value", how: "sum", of: "sales" });
+    expect(raw.ok && raw.choices.some((c) => c.part === "figure")).toBe(false);
   });
   it("a limit is not lost with the grouping", () => {
     const rows = [{ date: "2026-01-03", market: "UK", shop: "x", paid: 20 }, { date: "2026-02-03", market: "US", shop: "y", paid: 40 }, { date: "2026-03-03", market: "UK", shop: "x", paid: 140 }];

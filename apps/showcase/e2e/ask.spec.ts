@@ -76,3 +76,22 @@ test("fits a phone @responsive", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test("keeps its width in a bubble that is as wide as what it holds, and gives way in a narrow one", async ({ page }) => {
+  await page.goto("ask/");
+  const answer = page.locator(".prg-ask").last();
+  await expect(answer).toBeVisible();
+  const widths = await answer.evaluate((el) =>
+    ["900px", "300px"].map((room) => {
+      const [outer, bubble] = [document.createElement("div"), document.createElement("div")];
+      outer.style.width = room;
+      bubble.style.cssText = "width: fit-content";
+      bubble.append(el.cloneNode(true));
+      outer.append(bubble);
+      document.body.append(outer);
+      return Math.round(bubble.getBoundingClientRect().width);
+    }),
+  );
+  expect(widths[0]).toBeGreaterThanOrEqual(600);
+  expect(widths[1]).toBeLessThanOrEqual(300);
+});
