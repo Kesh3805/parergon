@@ -1,5 +1,5 @@
 /** Stands in for your database: two years of orders, far more than belongs in a prompt. Made up. */
-import type { Terms } from "@parergon/core/ask";
+import type { Terms } from "@parergon/react/ask/server";
 const pick = <T,>(list: readonly T[], n: number): T => list[n % list.length]!;
 const mixed = (i: number) => ((i + 11) * 7919) % 9973;
 

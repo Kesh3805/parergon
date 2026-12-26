@@ -14,6 +14,7 @@ What the first alpha will contain:
 - Streaming that holds up when events are lost, repeated or late.
 - Ask your data: questions about rows, in answers the reader can change.
 - Your own components in place of ours, one at a time or all of them.
+- One package to install and import from. `/ask/server`, `/ask/sql`, `/adapters` and `/decide` are in the React and Angular packages, so nothing has to be imported from `@parergon/core`, which pnpm would not find.
 - Messages from the AI SDK, and parts of A2UI 1.0 and AG-UI 1.0.
 - Four brands, light and dark, with a contrast check.
 - A large grid, larger charts, runs and gated actions, as imports of their own.

@@ -7,7 +7,7 @@
  * With `--database` the orders are a table, and no tool looks them up: a question is one query for a line per group.
  */
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createDesk } from "@parergon/core/ask";
+import { createDesk } from "@parergon/react/ask/server";
 import { convertToModelMessages, isStepCount, jsonSchema, pipeUIMessageStreamToResponse, streamText, tool, toUIMessageStream, type UIMessage } from "ai";
 import { createServer } from "node:http";
 import { createServer as createVite } from "vite";

@@ -1,5 +1,5 @@
 import { useChat } from "@ai-sdk/react";
-import { fromUIMessage } from "@parergon/core/adapters";
+import { fromUIMessage } from "@parergon/react/adapters";
 import { defaultCatalog, ParergonMessage, ParergonProvider } from "@parergon/react";
 import { insightSet, workSet } from "@parergon/react/extras";
 import "@parergon/react/extras.css";

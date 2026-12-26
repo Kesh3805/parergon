@@ -19,7 +19,7 @@ You need a chat on [AI SDK](https://ai-sdk.dev) 7 with React, and one tool that 
 **On the server**, make a desk for each request, and add five lines to what you pass to `streamText`:
 
 ```ts
-import { createDesk } from "@parergon/core/ask";
+import { createDesk } from "@parergon/react/ask/server";
 import { convertToModelMessages, isStepCount, jsonSchema, streamText, tool } from "ai";
 
 // The messages useChat sent, and the day it is where your reader is. This is the day in UTC.
@@ -152,7 +152,7 @@ These catch mistakes. They do not prove that a question was read as it was meant
 When there are too many rows to look up, open the table itself. The same objects are asked of it, and one query brings back a line for each group, never the rows. PostgreSQL and SQLite are supported.
 
 ```ts
-import { openTable, type Table } from "@parergon/core/ask/sql";
+import { openTable, type Table } from "@parergon/react/ask/sql";
 
 const orders: Table = {
   name: "orders",
@@ -210,7 +210,7 @@ We compare its answers with those of the rows themselves on random questions ove
 `createTalk(result, { say })` needs one function that sends text to a model and returns what it wrote.
 
 ```ts
-import { createTalk } from "@parergon/core/ask";
+import { createTalk } from "@parergon/react/ask/server";
 
 const talk = createTalk(result, { today: "2026-12-01", say: ({ rules, prompt }) => myModel(rules, prompt) });
 const turn = await talk.ask("Which market sold the most last month?");

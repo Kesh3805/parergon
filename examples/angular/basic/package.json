@@ -7,8 +7,7 @@
     "check": "vite build"
   },
   "dependencies": {
-    "@parergon/angular": "link:../../../packages/angular/dist",
-    "@parergon/core": "workspace:*"
+    "@parergon/angular": "link:../../../packages/angular/dist"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "3.2.0",

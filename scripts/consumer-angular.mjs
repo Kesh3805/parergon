@@ -75,6 +75,8 @@ async function stranger(angular, registryUrl, own, port) {
   say("installs by name, and wants real versions of the others", ["core", "markdown", "cards"].every((n) => has.dependencies[`@parergon/${n}`] === version));
   await run("npx ngc -p tsconfig.json --noEmit", app);
   say(`types of all ${entries.length} entries hold`, true);
+  write("desk.mjs", `import { createDesk } from "@parergon/angular/ask/server";\nimport { openTable } from "@parergon/angular/ask/sql";\nimport { fromUIMessage } from "@parergon/angular/adapters";\nconsole.log(typeof createDesk({ messages: [], today: "2026-12-26" }).tool.execute, typeof openTable, typeof fromUIMessage);\n`);
+  say("a plain server can make a desk, with only this package asked for", (await run("node desk.mjs", app)).trim() === "function function function");
   const built = await run("npx ng build", app);
   say("builds with strict templates and no library check skipped", !/WARNING|ERROR|▲/.test(built), /WARNING|ERROR|▲/.test(built) ? built : "");
   const page = readFileSync(join(app, "dist/app/browser/index.html"), "utf8");

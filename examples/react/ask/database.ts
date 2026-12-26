@@ -1,5 +1,5 @@
 /** The shop's orders as a table. SQLite is in Node; `query` is the only line that knows which driver it is. */
-import { openTable, type Table } from "@parergon/core/ask/sql";
+import { openTable, type Table } from "@parergon/react/ask/sql";
 import { DatabaseSync } from "node:sqlite";
 import { listOrders, TERMS } from "./src/shop.ts";
 

@@ -16,5 +16,5 @@
     "paths": { "@parergon/angular": ["./src/public-api.ts"], "@parergon/angular/*": ["./*/index.ts"] }
   },
   "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true },
-  "include": ["src", "test", "describe", "brand", "grid", "viz", "gate", "runs", "experience", "headless", "prompt", "feed", "ask", "cards", "extras", "packs", "agents"]
+  "include": ["src", "test", "adapters", "decide", "describe", "brand", "grid", "viz", "gate", "runs", "experience", "headless", "prompt", "feed", "ask", "cards", "extras", "packs", "agents"]
 }

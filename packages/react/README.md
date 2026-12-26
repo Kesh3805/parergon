@@ -69,6 +69,9 @@ Primary imports are `@parergon/react`, `/headless`, `/describe`, `/brand` and `/
 | `@parergon/react/gate` | Gated actions: your server prepares a plan, the reader sees what would change, and only that plan is approved. Styles in `gate.css`, after `agents.css` |
 | `@parergon/react/describe` | `readResult` works out a layout from your data, with no model, and `readTools` does it for tool results. Both say what stood in the way |
 | `@parergon/react/prompt` | What to tell a model: `promptFor`, `questionFor`, `readPlan`, `checkPlan` and `retryFor` for its reply, and `answerWith`, which does all of it around your own model call |
+| `@parergon/react/adapters` | `fromUIMessage` for the AI SDK, and the same for A2UI and AG-UI |
+| `@parergon/react/ask` | `AskPart` and `AskAnswer`: answers to questions about your rows. Styles in `ask.css`. Your server takes `createDesk` from `/ask/server`, or `openTable` from `/ask/sql` for rows in a database |
+| `@parergon/react/decide` | `attributeBetween` and the other sums behind a change, for your own cards |
 | `@parergon/react/markdown` | The Markdown renderer, for drawing on a server |
 | `@parergon/react/brand` | `checkBrand` and `contrast` |
 | `@parergon/react/styles.css` | The styles. Import them once |

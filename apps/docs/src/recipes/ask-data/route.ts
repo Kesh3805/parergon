@@ -1,4 +1,4 @@
-import { createDesk } from "@parergon/core/ask";
+import { createDesk } from "@parergon/react/ask/server";
 import { convertToModelMessages, createUIMessageStreamResponse, isStepCount, jsonSchema, streamText, tool, toUIMessageStream, type LanguageModel, type UIMessage } from "ai";
 import { z } from "zod";
 

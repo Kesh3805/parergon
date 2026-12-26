@@ -1,4 +1,4 @@
-import { fromUIMessage } from "@parergon/core/adapters";
+import { fromUIMessage } from "@parergon/react/adapters";
 import { ParergonMessage, ParergonProvider } from "@parergon/react";
 import { toolDescriptors, type ToolDescriptions } from "@parergon/react/describe";
 

@@ -1,7 +1,8 @@
 "use client";
 /**
  * An answer that can be changed where it stands: what narrowed it can be taken away, and one can go on from it. Neither
- * asks a model. The look is in `@parergon/react/ask.css`, after `styles.css`.
+ * asks a model. The look is in `@parergon/react/ask.css`, after `styles.css`. A server takes `createDesk` from
+ * `@parergon/react/ask/server`: from here, Next.js would only let the browser call it.
  */
 import { answerIn, cameToNothing, keepAsk, keyOf, openAnswer, resultOf, type Ask, type Choice, type DeskAnswer, type LoadAnswer, type OpenAnswer, type Part, type Step, type TalkOptions, type Turn } from "@parergon/core/ask";
 import { useEffect, useMemo, useRef, useState } from "react";

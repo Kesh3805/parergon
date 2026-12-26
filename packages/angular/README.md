@@ -48,6 +48,9 @@ export const descriptors = describeData(result);
 | `@parergon/angular/extras`, `/packs`, `/agents` | Cards for decisions, for businesses and for agents, as catalogs to spread into yours. Styles in `extras.css`, `packs.css` and `agents.css` |
 | `@parergon/angular/headless` | `ownCatalog`: answers drawn by your components only |
 | `@parergon/angular/prompt` | What to tell a model, and how to read what it says |
+| `@parergon/angular/adapters` | `fromUIMessage` for the AI SDK, and the same for A2UI and AG-UI |
+| `@parergon/angular/ask` | `<parergon-ask-part>` and `<parergon-ask-answer>`: answers to questions about your rows. Styles in `ask.css`. Your server takes `createDesk` from `/ask/server`, or `openTable` from `/ask/sql` for rows in a database |
+| `@parergon/angular/decide` | `attributeBetween` and the other sums behind a change, for your own cards |
 | `@parergon/angular/feed` | An app's own events, folded into answers |
 | `@parergon/angular/experience` | `<parergon-experience>`: how it feels and moves. Styles in `experience.css` |
 

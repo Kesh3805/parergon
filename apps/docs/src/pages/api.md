@@ -51,7 +51,7 @@ const store = createEngineStore({ registry, policy: { actions: ["change_plan"] }
 | `getDiagnostics(id)` | What was refused in a message, the last 100 |
 | `getLog()` | Every event and data change so far, for a replay. Empty unless you pass `record: true` |
 
-The store belongs to no framework. It comes from `@parergon/core`, which has no dependencies.
+The store belongs to no framework. It comes from `@parergon/react` or `@parergon/angular`, and is made in `@parergon/core`, which has no dependencies.
 
 ## Catalog helpers
 
@@ -110,10 +110,10 @@ A forecast is yours: `Projection` draws one and never makes one.
 - **Refused, in words.** A name in two rows, or rows in more than one currency.
 - **Up is not good.** Steps are coloured as better or worse only with `goodWhen`.
 
-The sums are in `@parergon/core/decide`, with no framework: `attribute(rows, fields, options)` for rows that hold both ends, `attributeBetween(before, after, fields)` for a list from each period, `partsOf(effects)` for the change by price, volume, new and gone, and `rank(drivers, most)` for the largest and what the rest come to.
+The sums are in `@parergon/react/decide`, with no framework: `attribute(rows, fields, options)` for rows that hold both ends, `attributeBetween(before, after, fields)` for a list from each period, `partsOf(effects)` for the change by price, volume, new and gone, and `rank(drivers, most)` for the largest and what the rest come to.
 
 ```ts
-import { attributeBetween } from "@parergon/core/decide";
+import { attributeBetween } from "@parergon/react/decide";
 
 const result = attributeBetween(q1, q2, { key: "product", value: "revenue", price: "price", volume: "units" });
 if (!result.ok) console.log(result.reason); // "duplicate-keys", "mixed-units", …
@@ -228,4 +228,4 @@ A descriptor's `fields` says the same about single fields of a row or a record, 
 
 ## Adapters
 
-From `@parergon/core/adapters`: `fromUIMessage` for the AI SDK, `fromA2UI` and `createA2UISession` for A2UI, and `fromAGUI` and `createAGUISession` for AG-UI. They are separate, so apps that do not use them do not load them.
+From `@parergon/react/adapters`, or `@parergon/angular/adapters`: `fromUIMessage` for the AI SDK, `fromA2UI` and `createA2UISession` for A2UI, and `fromAGUI` and `createAGUISession` for AG-UI. They are separate, so apps that do not use them do not load them.

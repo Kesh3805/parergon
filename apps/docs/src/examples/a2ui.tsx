@@ -1,4 +1,4 @@
-import { fromA2UI, PARERGON_A2UI_CATALOG } from "@parergon/core/adapters";
+import { fromA2UI, PARERGON_A2UI_CATALOG } from "@parergon/react/adapters";
 import { defaultCatalog, ParergonMessage, ParergonProvider, registryFromCatalog } from "@parergon/react";
 
 // What the agent sends. The second figure is one it made up.

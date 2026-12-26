@@ -1,4 +1,4 @@
-import type { Surface } from "@parergon/core";
+import type { Surface } from "@parergon/react";
 import type { UIMessage } from "ai";
 import type { Shop } from "./data.ts";
 

@@ -50,6 +50,8 @@ import type { ReactNode } from "react";
 export default function Layout({ children }: { children: ReactNode }) { return <html lang="en"><body><nav><Link href="/orders">Orders</Link> <Link href="/ours">Ours</Link> <Link href="/whole">Whole</Link></nav>{children}</body></html>; }\n`);
   write("app/page.tsx", `export default function Page() { return <h1>Home</h1>; }\n`);
   write("app/ours/page.tsx", `import { getOrders } from "../orders/orders";\nimport { Ours } from "../orders/ours";\nexport const dynamic = "force-dynamic";\nexport default async function Page() { return <Ours result={await getOrders()} />; }\n`);
+  // A route on the server makes a desk. From an entry with components in it, Next.js would refuse.
+  write("app/api/ask/route.ts", `import { createDesk } from "@parergon/react/ask/server";\nexport const dynamic = "force-dynamic";\nexport const GET = () => Response.json({ answers: typeof createDesk({ messages: [], today: "2026-12-26" }).tool.execute });\n`);
   // Everything readResult says, handed from the server to the browser in one piece.
   write("app/whole/page.tsx", `import { readResult } from "@parergon/react/describe";\nimport { getOrders } from "../orders/orders";\nimport { Show } from "./show";\nexport const dynamic = "force-dynamic";\nexport default async function Page() { return <Show read={readResult(await getOrders())} />; }\n`);
   write("app/whole/show.tsx", `"use client";\nimport type { ReadResult } from "@parergon/react/describe";\nimport { Answer } from "../orders/answer";\nexport const Show = ({ read }: { read: ReadResult }) => <Answer data={read.data} descriptors={read.descriptors} />;\n`);
@@ -67,6 +69,7 @@ export default function Layout({ children }: { children: ReactNode }) { return <
     server.stdout.on("data", (d) => { text += d; const at = /http:\/\/localhost:\d+/.exec(text); if (at && /Ready/.test(text)) r(at[0]); });
     server.once("exit", () => no(new Error(`Next.js stopped\n${said.join("")}`)));
   });
+  check("a route on the server can make a desk", (await (await fetch(`${base}/api/ask`)).json()).answers === "function");
   browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome" });
   const page = await (await browser.newContext({ locale: "de-DE", timezoneId: "Asia/Kolkata" })).newPage();
   const wrong = [];

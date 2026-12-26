@@ -187,7 +187,7 @@ const llms = () => `# Parergon
 ${INSTALL}
 
 - To draw a tool result with no model writing any layout, use \`describeData(result)\` from \`@parergon/react/describe\`, and pass what it returns to \`<ParergonMessage data={result} descriptors={...} />\`. When values are nested inside each row, open them first with \`tidy(result)\` from the same entry.
-- To answer questions about rows without sending them to the model, use \`createDesk\` from \`@parergon/core/ask\` with your tools, and draw its answer with \`AskAnswer\` from \`@parergon/react/ask\`. The page "Questions about data" has the code.
+- To answer questions about rows without sending them to the model, use \`createDesk\` from \`@parergon/react/ask/server\` with your tools, and draw its answer with \`AskAnswer\` from \`@parergon/react/ask\`. The page "Questions about data" has the code.
 - When a model plans the interface, it sends JSON that names components from a catalog. In charts, tables and KPIs, a figure is a pointer into your data, such as \`{ "path": "/revenue" }\`. A plan with a typed figure there is refused.
 - Parergon does not call a model, and it does not check the figures a model writes in plain sentences.
 

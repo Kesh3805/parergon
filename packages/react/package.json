@@ -106,6 +106,22 @@
       "types": "./dist/ask/index.d.ts",
       "default": "./dist/ask/index.js"
     },
+    "./ask/server": {
+      "types": "./dist/ask/server.d.ts",
+      "default": "./dist/ask/server.js"
+    },
+    "./ask/sql": {
+      "types": "./dist/ask/sql.d.ts",
+      "default": "./dist/ask/sql.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters.d.ts",
+      "default": "./dist/adapters.js"
+    },
+    "./decide": {
+      "types": "./dist/decide.d.ts",
+      "default": "./dist/decide.js"
+    },
     "./experience": {
       "types": "./dist/experience/index.d.ts",
       "default": "./dist/experience/index.js"

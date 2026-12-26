@@ -269,7 +269,7 @@ Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [bu
 }
 ```
 
-It comes from `@parergon/angular/ask`, with `ask.css`. `chat` is a `Chat` of `@ai-sdk/angular`. It finds the rows an answer stands on in the chat, and keeps what your reader changed for the next question. A part that is not an answer draws nothing. Without such a chat, `<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />` takes the whole tool result as `data`. A model says what a question means, and the figures are worked out from your rows. [The five lines on the server](/ask#add-it-to-a-chat-you-have), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/angular/ask).
+It comes from `@parergon/angular/ask`, with `ask.css`. `chat` is a `Chat` of `@ai-sdk/angular`. It finds the rows an answer stands on in the chat, and keeps what your reader changed for the next question. A part that is not an answer draws nothing. Without such a chat, `<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />` takes the whole tool result as `data`. A model says what a question means, and the figures are worked out from your rows. [The five lines on the server](/ask#add-it-to-a-chat-you-have), with `createDesk` from `@parergon/angular/ask/server`, and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/angular/ask).
 
 ## Tell a model what it may use
 
@@ -338,12 +338,11 @@ Your server must still check who is asking. The payload comes from the model and
 
 ## While it streams
 
-Feed events to a store from `@parergon/core` and give the component the store:
+Feed events to a store and give the component the store:
 
 ```ts
 import { Component } from "@angular/core";
-import { ParergonMessage, standardRegistry, type HostActions } from "@parergon/angular";
-import { createEngineStore } from "@parergon/core";
+import { createEngineStore, ParergonMessage, standardRegistry, type HostActions } from "@parergon/angular";
 
 const actions: HostActions = {
   hold_rooms: { handler: async () => ({ message: "Held for five days" }) },
@@ -370,8 +369,7 @@ A store checks each surface as it arrives, so it needs the names of your actions
 `standardRegistry` knows the built-in components only, so a store refuses yours. With a catalog of your own, make the store's registry from it, and give the message the same catalog with `[catalog]`:
 
 ```ts
-import { registryFromCatalog, type Catalog } from "@parergon/angular";
-import { createEngineStore } from "@parergon/core";
+import { createEngineStore, registryFromCatalog, type Catalog } from "@parergon/angular";
 
 export const storeFor = (catalog: Catalog) => createEngineStore({ registry: registryFromCatalog(catalog) });
 ```

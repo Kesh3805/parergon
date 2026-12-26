@@ -1,8 +1,7 @@
 import "@parergon/angular/styles.css";
 import { Component, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { ParergonMessage, provideParergon, standardRegistry, type HostActions } from "@parergon/angular";
-import { createEngineStore } from "@parergon/core";
+import { createEngineStore, ParergonMessage, provideParergon, standardRegistry, type HostActions } from "@parergon/angular";
 import { Answers } from "./answers.js";
 import { Entries } from "./entries.js";
 

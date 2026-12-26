@@ -1,10 +1,20 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`../adapters/index.ts 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION PARERGON_A2UI_CATALOG createA2UISession createAGUISession fromA2UI fromAGUI fromUIMessage sanitizeId"`;
+
 exports[`../agents/index.ts 1`] = `"agentCatalog agentPacks"`;
+
+exports[`../ask/index.ts 1`] = `"ASK_RULES ASK_SCHEMA ParergonAskAnswer ParergonAskPart answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
+
+exports[`../ask/server/index.ts 1`] = `"ASK_RULES ASK_SCHEMA answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
+
+exports[`../ask/sql/index.ts 1`] = `"compile openTable"`;
 
 exports[`../brand/index.ts 1`] = `"DEFAULT_COLORS brands checkBrand contrast"`;
 
 exports[`../cards/index.ts 1`] = `"PrgCard drawable"`;
+
+exports[`../decide/index.ts 1`] = `"JOINT PRODUCT_TOLERANCE RELATIVE_TOLERANCE attribute attributeBetween partsOf rank sumOf"`;
 
 exports[`../describe/index.ts 1`] = `"describeData readResult readTools tidy toolDescriptors"`;
 

@@ -4,7 +4,8 @@
  *   node scripts/consumer-audit.mjs        after `pnpm build`
  *
  * `pnpm audit` cannot say this: overrides in this repository do not reach the apps that install the packages.
- * Fails on an advisory of any severity, on a script that runs at install, and when npm gives no answer.
+ * Fails on an advisory of any severity, on a script that runs at install, on a version its makers have withdrawn,
+ * and when npm gives no answer.
  */
 import { exec } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -39,10 +40,11 @@ try {
     if (!metadata) throw new Error(`npm gave no answer about ${name}. ${message ?? ""}`);
     const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
     const scripts = Object.entries(lock.packages).filter(([, p]) => p.hasInstallScript).map(([path]) => path);
+    const withdrawn = Object.entries(lock.packages).filter(([, p]) => p.deprecated).map(([path, p]) => `${path}@${p.version} is deprecated: ${p.deprecated}`);
     const found = Object.values(vulnerabilities).map((v) => `${v.severity}: ${v.name} ${v.range}`);
-    console.log(`${found.length || scripts.length ? "FAIL" : "  ok"}  ${name}: ${metadata.dependencies.total} packages, ${found.length} with an advisory, ${scripts.length} that run a script at install`);
-    for (const line of [...found, ...scripts]) console.log(`      ${line}`);
-    failed ||= found.length > 0 || scripts.length > 0;
+    console.log(`${found.length || scripts.length || withdrawn.length ? "FAIL" : "  ok"}  ${name}: ${metadata.dependencies.total} packages, ${found.length} with an advisory, ${scripts.length} that run a script at install, ${withdrawn.length} deprecated`);
+    for (const line of [...found, ...scripts, ...withdrawn]) console.log(`      ${line}`);
+    failed ||= found.length > 0 || scripts.length > 0 || withdrawn.length > 0;
   }));
   if (failed) process.exitCode = 1;
 } finally {

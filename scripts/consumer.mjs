@@ -5,8 +5,9 @@
  *
  * For React 18 and 19: every export is type-checked under both module resolutions with no library check skipped,
  * loaded by plain Node, and drawn on the server. Then a small app is built, to see that its styles come along and
- * that what it does not import stays out. Last, the AI SDK example runs from the packed copies against a stand-in
- * for the model, through the real transport.
+ * that what it does not import stays out. Then pnpm, which lets an app import only what it asked for by name: every
+ * import our pages show has to be found. Last, the AI SDK example runs from the packed copies against a stand-in for
+ * the model, through the real transport.
  */
 import { execSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -92,11 +93,24 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
     check("the first load", true, `${(gzipSync(text).length / 1000).toFixed(1)} KB compressed, React included`);
   }
 
+  console.log("pnpm");
+  const strict = join(work, "pnpm");
+  mkdirSync(strict);
+  npmrc(strict);
+  writeFileSync(join(strict, "package.json"), JSON.stringify({ name: "a-stranger", private: true, type: "module", dependencies: { "@parergon/react": "alpha", react: "19.3.1", "react-dom": "19.3.1" } }));
+  run("pnpm install --ignore-workspace", strict);
+  const pages = ["README.md", "packages/react/README.md", ...["apps/docs/src/pages", "apps/docs/src/recipes", "apps/docs/src/examples", "examples/react/ai-sdk", "examples/react/ask"].flatMap((dir) => readdirSync(join(root, dir), { recursive: true }).filter((f) => /\.(md|tsx?)$/.test(f) && !/node_modules/.test(f)).map((f) => join(dir, f)))];
+  // Angular's own entries are tried by consumer-angular.mjs, and the samples do not go out.
+  const shown = new Map(pages.flatMap((page) => [...readFileSync(join(root, page), "utf8").matchAll(/(?:from|import) "(@parergon\/[^"]+)"/g)].map((m) => [m[1], page])).filter(([entry]) => !/^@parergon\/(angular|cards)|examples|samples/.test(entry)));
+  writeFileSync(join(strict, "find.mjs"), `const lost = [];\nfor (const entry of ${JSON.stringify([...shown.keys()])}) try { import.meta.resolve(entry); } catch { lost.push(entry); }\nfor (const entry of ${JSON.stringify(modules.filter((m) => m.startsWith("@parergon/react")))}) await import(entry);\nconsole.log(JSON.stringify(lost));\n`);
+  const lost = JSON.parse(run("node find.mjs", strict));
+  check("every import our pages show is found, with only @parergon/react asked for", shown.size > 10 && lost.length === 0, lost.length ? lost.map((entry) => `${entry} in ${shown.get(entry)}`).join(", ") : `${shown.size} of them`);
+
   console.log("The AI SDK example");
   const example = join(work, "ai-sdk");
   cpSync(join(root, "examples/react/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
   const pkg = JSON.parse(readFileSync(join(example, "package.json"), "utf8"));
-  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, "@parergon/core": "alpha", "@parergon/react": "alpha" } }, null, 2));
+  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, "@parergon/react": "alpha" } }, null, 2));
   npmrc(example);
   run("npm install --no-audit --no-fund --loglevel=error", example);
   run("npx tsc", example);

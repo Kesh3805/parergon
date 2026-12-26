@@ -44,13 +44,21 @@ exports[`@parergon/markdown 1`] = `"attributesOf languageOf loadMath markdownBlo
 
 exports[`@parergon/react 1`] = `"ParergonMessage ParergonProvider PlainText SurfaceView createEngineStore defaultCatalog defineComponent describeSchema registryFromCatalog replaceComponents s useParergon"`;
 
+exports[`@parergon/react/adapters 1`] = `"A2UI_BASIC_CATALOG A2UI_HOST_PATH A2UI_VERSION PARERGON_A2UI_CATALOG createA2UISession createAGUISession fromA2UI fromAGUI fromUIMessage sanitizeId"`;
+
 exports[`@parergon/react/agents 1`] = `"agentCatalog agentPacks approvalPack automationPack filePack memoryPack researchPack workPack"`;
 
 exports[`@parergon/react/ask 1`] = `"ASK_RULES ASK_SCHEMA AskAnswer AskPart answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
 
+exports[`@parergon/react/ask/server 1`] = `"ASK_RULES ASK_SCHEMA answerIn askPrompt cameToNothing checkAsk createDesk createTalk drawAnswer firstSteps keepAsk keyOf mentions nextSteps openAnswer partsOfAsk resultOf run sayAnswer sayProblem sayStop sheetsOf"`;
+
+exports[`@parergon/react/ask/sql 1`] = `"compile openTable"`;
+
 exports[`@parergon/react/brand 1`] = `"DEFAULT_COLORS brands checkBrand contrast"`;
 
 exports[`@parergon/react/catalog 1`] = `"DataTable defaultCatalog describeSchema formatCell formatNumber s"`;
+
+exports[`@parergon/react/decide 1`] = `"JOINT PRODUCT_TOLERANCE RELATIVE_TOLERANCE attribute attributeBetween partsOf rank sumOf"`;
 
 exports[`@parergon/react/describe 1`] = `"describeData readResult readTools tidy toolDescriptors"`;
 

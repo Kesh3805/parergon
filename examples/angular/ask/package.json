@@ -12,7 +12,6 @@
   "dependencies": {
     "@ai-sdk/angular": "3.0.210",
     "@parergon/angular": "link:../../../packages/angular/dist",
-    "@parergon/core": "workspace:*",
     "ai": "7.1.20"
   },
   "devDependencies": {

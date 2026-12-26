@@ -13,7 +13,6 @@
   "dependencies": {
     "@ai-sdk/google": "4.0.143",
     "@ai-sdk/react": "4.0.206",
-    "@parergon/core": "workspace:*",
     "@parergon/react": "workspace:*",
     "ai": "7.1.10",
     "react": "19.3.1",

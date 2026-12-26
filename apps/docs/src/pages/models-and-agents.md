@@ -90,7 +90,7 @@ This is part of A2UI 1.0, not all of it. Every one of its 43 official basic exam
 [AG-UI](https://docs.ag-ui.com) is an open format for the events of a running agent. Make one session for each answer, and give it every event:
 
 ```ts
-import { createAGUISession } from "@parergon/core/adapters";
+import { createAGUISession } from "@parergon/react/adapters";
 
 const session = createAGUISession({ messageId: "answer-1", trustedTools: ["getRevenue"] });
 

@@ -26,7 +26,7 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "ai-sdk",
-    version: "1.1.1",
+    version: "1.1.2",
     title: "Tool results in a chat on the AI SDK",
     use: "Your chat uses `useChat`, and its tools return data worth showing.",
     files: ["route.ts", "Chat.tsx"],
@@ -35,7 +35,7 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "ask-data",
-    version: "2.0.1",
+    version: "2.0.2",
     title: "Questions about data, answered from its rows",
     use: "People ask your chat about data that is too large or too important for a model to work out itself.",
     files: ["route.ts", "Chat.tsx"],
