@@ -426,6 +426,7 @@ describe("short field names", () => {
   it.each([
     [{ cust_nm: "Acme", due_dt: "2026-01-10", amt: 1200 }, ["Customer name", "Due date", "Amount"]],
     [{ custNm: "Acme", ACCT_ID: "a1", first_nm: "Ann" }, ["Customer name", "Account ID", "First name"]],
+    [{ dist_km: 3, dur_ms: 40, wt_kg: 2, tel: "555" }, ["Distance", "Duration", "Weight", "Telephone"]],
     // More than one reading, so nothing is guessed.
     [{ wavelength_nm: 500, inv_no: "x", prod_desc: "y", dv_dt: 2, dt_start: "z" }, ["Wavelength nm", "Inv no", "Prod desc", "Dv dt", "Dt start"]],
     // Two columns never end up with one name.

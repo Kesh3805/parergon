@@ -270,7 +270,7 @@ function sumsUp(rows: readonly Row[], fields: readonly string[]): boolean {
 }
 
 /** Short forms that stand for one word whatever is around them. "inv", "prod", "desc" and "no" do not, so they stay as they are. */
-const SHORT = new Map(Object.entries({ amt: "amount", qty: "quantity", cust: "customer", acct: "account", addr: "address", dept: "department", emp: "employee", mgr: "manager", txn: "transaction", pmt: "payment", usr: "user", yr: "year" }));
+const SHORT = new Map(Object.entries({ amt: "amount", qty: "quantity", cust: "customer", acct: "account", addr: "address", dept: "department", emp: "employee", mgr: "manager", txn: "transaction", pmt: "payment", usr: "user", yr: "year", dist: "distance", dur: "duration", wt: "weight", tel: "telephone" }));
 /** What has a name. After anything else "nm" may be nanometres or nautical miles. */
 const NAMED = set("customer account department employee manager user first last middle full company vendor supplier product item city state country file");
 
