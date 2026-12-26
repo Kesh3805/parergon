@@ -143,9 +143,9 @@ export function Lanes() {
   return (
     <section className="lanes" aria-labelledby="less">
       <div className="top">
-        <h2 id="less">Stop making your model retype your data</h2>
+        <h2 id="less">Your model doesn’t need to retype your data</h2>
         <div>
-          <p className="lead">Your app already has the result. Each ribbon is as wide as what the model has to write. Give it more data and see which one grows.</p>
+          <p className="lead">Your app already has the result. The wider the ribbon, the more the model has to write. Add months of data and compare the two.</p>
           <Choices label="How much data" of={SPANS} now={span} onPick={setSpan} />
         </div>
       </div>
@@ -165,7 +165,7 @@ export function Lanes() {
           </div>
         ))}
       </div>
-      <p className="hint">A simulation, not a speed test. Both answers were written ahead. If your model also writes the layout, it writes more than this.</p>
+      <p className="hint">A simulation, not a speed test. If your model also writes the layout, it writes more than this.</p>
     </section>
   );
 }
@@ -234,7 +234,7 @@ export function Hall() {
         <div className="top">
           <h2 id="cards">Cards for the records your app already has</h2>
           <div>
-            <p className="lead">Give one a flight or an order and it finds the fields. This receipt was sent with a total $20 too high, and it says so. Swap any card for your own.</p>
+            <p className="lead">Give one a flight or an order and it finds the fields. The receipt here arrived with a total $20 higher than its own lines add up to, so the card warns the reader. You can swap any card for your own.</p>
             <a className="quiet" href="showcase/">
               See every component
             </a>

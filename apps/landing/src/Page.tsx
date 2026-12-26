@@ -34,7 +34,7 @@ export function Page() {
           <Cut />
         </Suspense>
         <Suspense>
-          <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked. The answers on this page were written ahead: it calls no model.</p>}>
+          <Section id="follow" title="Follow-ups update the answer" intro={<p>Pick a region, then ask for more. A follow-up sends only what changes, so your region stays picked.</p>}>
             <FollowUp />
           </Section>
         </Suspense>
@@ -424,7 +424,7 @@ function Start() {
       title="One call describes your data"
       intro={
         <>
-          <p>describeData reads a result and works out its labels, units and dates. ParergonMessage picks a layout from that. The labels come from your field names. Where one is wrong, write that descriptor yourself.</p>
+          <p>describeData reads a result and works out its labels, units and dates. ParergonMessage picks a layout from that. The labels come from your field names. If one is wrong, you can set it yourself.</p>
           <p>There is <a href="docs/angular/">an Angular version</a> too, with the same components and cards. It takes messages from the AI SDK, and parts of AG-UI and A2UI. It works with React 18 and 19 and its first load is under 45&nbsp;KB of compressed JavaScript, besides React. It is early and not on npm yet, so for now you run it from GitHub.</p>
           <p className="go">
             <a className="button" href="docs/quick-start/">

@@ -336,7 +336,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
       {bar}
       <h1>Turn AI responses into interfaces.</h1>
       <div className="pitch">
-        <p className="lead">Your model writes the words. Your app has the data. Parergon is an open-source SDK for React and Angular that draws the charts, tables and cards, with every figure in them taken from your data.</p>
+        <p className="lead">Your model writes the words. Your app has the data. Parergon is an open-source SDK for React and Angular that draws the charts, tables and cards, with every figure in them taken from your data. It does not check the model’s sentences.</p>
         <p className="go">
           <a className="button" href="docs/quick-start/">
             Get started
@@ -419,7 +419,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
       </div>
       <p className="hint" role="status">
         {asked !== "sales" ? (
-          "A sample answer, written ahead. Point at any part to see where it came from."
+          "Point at any part to see where it came from."
         ) : changed ? (
           <>
             {wrong ? "Now the model’s sentence is wrong, and the chart is still right. This page checks that one sentence; Parergon checks figures, not sentences." : "You changed the data, so the figures changed. The model’s sentence did not: it was written before."}{" "}
@@ -428,7 +428,7 @@ export function Hero({ bar }: { readonly bar: ReactNode }) {
             </button>
           </>
         ) : (
-          "Drag February above January, and see what happens to the sentence. A sample answer, written ahead."
+          "Drag February above January, and see what happens to the sentence."
         )}
       </p>
     </header>
