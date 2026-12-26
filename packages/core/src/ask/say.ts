@@ -2,7 +2,7 @@
 import { formatNumber, formatPoint, humanize } from "../catalog/format.js";
 import { fieldsOf, metOf, type Ask, type Condition, type End, type Figure, type Having } from "./ask.js";
 import { isShareOf, labelOf, stretchOf, whenOf, worked, type Found, type Item } from "./run.js";
-import type { Column, Sheet } from "./sheet.js";
+import { datesOf, type Column, type Sheet } from "./sheet.js";
 import { around, shift, type Span } from "./time.js";
 import { stems } from "./words.js";
 
@@ -65,6 +65,9 @@ export function sayTime(span: Span): string {
   }
   return `${span.from.slice(0, 4) === span.to.slice(0, 4) ? formatPoint(span.from).replace(/, \d{4}$/, "") : formatPoint(span.from)} to ${formatPoint(span.to)}`;
 }
+/** Which date is meant, as "placed" or "order date". Nothing where a row has one date only: then there is nothing to mix up. */
+export const dateName = (key: unknown, sheet: Sheet): string => (datesOf(sheet).length > 1 && datesOf(sheet).some((c) => c.key === key) ? lower(figureLabel(key as string, sheet)).replace(/(.) (on|at)$/, "$1") : "");
+const dated = (key: unknown, sheet: Sheet, said: string): string => `${dateName(key, sheet)} ${said}`.trim();
 const sayEnd = (e: End, sheet: Sheet): string => ("key" in e ? figureLabel(e.key, sheet) : sayTime(e.span));
 const sayValue = (v: unknown, column: Column | undefined): string => (v === null ? "missing" : column?.role === "time" ? (whenOf(v) ? sayTime(whenOf(v)!) : String(v)) : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
 
@@ -77,11 +80,11 @@ export function sayCondition(c: Condition, sheet: Sheet): string {
   const column = typeof c.field === "string" ? sheet.columns.find((x) => x.key === c.field) : undefined;
   const label = figureLabel(c.field, sheet);
   if (c.is?.every((v) => v === null)) return `no ${lower(label)}`;
-  if (c.is && column?.role === "time") return listed(c.is.map((v) => sayValue(v, column)));
+  if (c.is && column?.role === "time") return dated(c.field, sheet, listed(c.is.map((v) => sayValue(v, column))));
   if (c.is) return column?.role === "flag" ? `${label}: ${c.is.map((v) => sayValue(v, column)).join(", ")}` : c.is.includes(null) ? `no ${lower(label)}` : `${listed(c.is.map((v) => sayValue(v, column)))} only`;
   if (c.not) return c.not.every((v) => v === null) ? `has ${lower(label)}` : `without ${listed(c.not.map((v) => sayValue(v, column)))}`;
-  if (c.during) return sayTime(c.during);
-  if (c.outside) return `not ${sayTime(c.outside)}`;
+  if (c.during) return dated(c.field, sheet, sayTime(c.during));
+  if (c.outside) return `not ${dated(c.field, sheet, sayTime(c.outside))}`;
   if (c.than) return `${lower(label)} ${c.than.is === "same" ? "equal to" : `${c.than.is} than`} ${lower(figureLabel(c.than.field, sheet))}`;
   const size = sized(unitOf(c.field, sheet), LIMITS.map(([k]) => c[k]));
   return `${lower(label)} ${sayLimits(c, size.unit, size.by)}`;
@@ -112,11 +115,17 @@ export function sayHaving(h: Having, unit: string | undefined, rows = "rows"): s
 }
 
 /** "April 2026, without Platform" */
-export const sayWhere = (ask: Ask, sheet: Sheet): string => [...new Set((ask.where ?? []).filter((c) => !c.term || c.term !== ask.figure).map((c) => sayCondition(c, sheet)))].join(", ");
+export const sayWhere = (ask: Ask, sheet: Sheet): string => {
+  // The date it goes by is said, unless what it is narrowed to says it already.
+  const end = [ask.from, ask.to].find((e) => e && "span" in e);
+  const on = end && "span" in end ? end.on : ask.by;
+  const by = (ask.where ?? []).some((c) => c.field === on && !c.term) ? "" : dateName(on, sheet);
+  return [...new Set([...(ask.where ?? []).filter((c) => !c.term || c.term !== ask.figure).map((c) => sayCondition(c, sheet)), ...(by ? [/\b(date|day)$/.test(by) ? `by ${by}` : `by date ${by}`] : [])])].join(", ");
+};
 
 /** What the defined words in an ask stand for, from what is worked out and not from what anybody wrote about them: "Net sales: paid less refund." */
 export function sayMeant(ask: Ask, sheet: Sheet): string[] {
-  const rows = (t: string) => [...(ask.where ?? []), ...metOf(ask.of)].filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return c.during || c.outside ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
+  const rows = (t: string) => [...(ask.where ?? []), ...metOf(ask.of)].filter((c) => c.term === t).map((c) => { const { term: _, ...plain } = c; const said = sayCondition(plain, sheet); return (c.during || c.outside) && !dateName(c.field, sheet) ? `${lower(figureLabel(c.field, sheet))} ${said}` : said; }).join(", ");
   const say = (name: string, parts: readonly string[]) => `${name[0]!.toUpperCase()}${name.slice(1)}: ${parts.filter(Boolean).join(", ")}.`;
   const { figure, terms, called: _, by: __, grain: ___, where: ____, beside: _____, tally: ______, of, ...rest } = ask;
   const plain = { ...rest, ...(figure && of !== undefined ? { of } : {}) };
@@ -145,7 +154,8 @@ export function title(ask: Ask, sheet: Sheet): string {
   const what = ask.tally === "average" ? `Average ${ask.how === "count" ? `number of ${rows}` : lower(label.replace(/^(average|mean) /i, ""))} per ${ask.grain ?? one(lower(by?.label ?? "row"))}` : ask.tally ? `Number of ${plural(lower(by?.label ?? "row"))}` : ask.how === "count" ? `Number of ${rows}` : over || ask.figure ? label : ask.how === "sum" ? label : NAMED[ask.how]?.test(label) ? label : ask.how === "distinct" ? `Number of different ${plural(lower(label))}` : `${HOW[ask.how]} ${lower(label)}`;
   const said = (e: End) => ("key" in e ? lower(sayEnd(e, sheet)) : sayEnd(e, sheet));
   const base = ask.want === "rows" ? (sheet.label === "Results" ? "Rows" : sheet.label) : ask.want === "change" && ask.from && ask.to ? / to /.test(said(ask.from) + said(ask.to)) && !("key" in ask.to) ? `${what}, ${said(ask.to)} against ${said(ask.from)}` : `${"key" in ask.to ? "Change" : `${what}, change`} from ${said(ask.from)} to ${said(ask.to)}` : what;
-  const each = ask.tally ? undefined : (ask.grain ?? (by && lower(by.label)));
+  const which = ask.grain && dateName(ask.by, sheet);
+  const each = ask.tally ? undefined : ask.grain ? `${ask.grain}${which ? ` (${which})` : ""}` : by && lower(by.label);
   // "By merged at" is no way to say it.
   if (by?.role === "time" && !ask.grain && ask.want !== "rows" && !/\b(day|date|week|month|quarter|year|hour)$/i.test(by.label)) return `${base} over time${ask.split && ask.want === "trend" ? ` by ${lower(figureLabel(ask.split, sheet))}` : ""}`;
   const split = ask.split && ask.want === "trend" ? ` and ${lower(figureLabel(ask.split, sheet))}` : "";

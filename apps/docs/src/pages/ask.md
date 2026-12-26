@@ -1,6 +1,6 @@
 A person asks "Which market sold the most last month?" and then "leave out the app". The rows are in your database, and there may be thousands.
 
-Parergon turns a question about your data into an answer your users can look into, change and work out again, without asking the model once more.
+Give your chatbot answers people can edit. Users change the figure, the filters, the grouping and the dates in the answer itself, and Parergon works out the figures and the sentence again without another model call.
 
 Here is how the work is shared:
 
@@ -76,7 +76,7 @@ That is all of it. An answer is taller than a sentence, so let your chat scroll 
 
 ## The sentence above an answer
 
-An answer starts with what it stands on: **Net sales**, **by market**, **Mar 2026**, **without App**. Each part is changed where it stands. The first three open a list of what else they could be: other figures, other groupings, other months. The last is taken away with a press. One press changes one thing, the rest stays, and no model is called.
+When a row has more than one date, the answer says which one it goes by: **placed Mar 2026** and **paid Mar 2026** are two different things. An answer starts with what it stands on: **Net sales**, **by market**, **Mar 2026**, **without App**. Each part is changed where it stands. The first three open a list of what else they could be: other figures, other groupings, other months. The last is taken away with a press. One press changes one thing, the rest stays, and no model is called.
 
 It is the same change as a typed one: "And February?" and picking February lead to the same answer. A figure or a grouping is offered only if it has an answer here. Over a database, or more than 5,000 rows, it is not tried first, so one may turn out to have none. Figures that are defined in `terms` are in the list by their own names if you give `AskPart` the same `options` as the desk.
 
@@ -226,7 +226,7 @@ const turn = await talk.ask("Which market sold the most last month?");
 
 A strong model that is given a small result answers well by itself. On 288 closed questions over results of 4 to 40 rows it made no mistake, and with Parergon in between it got fewer right. A small model that writes SQL also got more right than the same model with Parergon, and more wrong. [All the figures are here](https://github.com/Kesh3805/parergon/tree/main/tests/ask-exam).
 
-So use this for what those do not give you: an answer the reader can change by pressing, that shows what it left out and stands on rows the model was never sent. If a sentence is enough, let the model write it.
+So use this for what those do not give you: an answer the reader can change by pressing, that shows what it left out and works from the rows and not from what the model wrote down. If a sentence is enough, let the model write it.
 
 ## What it cannot do
 

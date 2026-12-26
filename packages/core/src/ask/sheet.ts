@@ -339,3 +339,6 @@ export function sheetsOf(result: unknown, options: ReadOptions & { readonly meas
   }
   return { data, sheets, facts };
 }
+
+/** Every field that says when. */
+export const datesOf = (sheet: Sheet): Column[] => sheet.columns.filter((c) => c.role === "time");

@@ -95,6 +95,36 @@ describe("what a press may not lose or mistake, traced by Astra", () => {
   const open = (rows: object[], ask: object, options: object = {}) => { const talk = createTalk({ rows }, options); const go = (a: object): Ok => { const t = talk.follow("", { over: "/rows", ...a }); if (!t.ok) throw new Error(JSON.stringify(t.stop)); return t; }; return [go(ask), go] as const; };
   const texts = (t: Ok, part: string) => t.choices.find((c) => c.part === part)?.options.map((o) => o.text) ?? [];
   const total = { want: "value", how: "sum", of: "paid" };
+  it("says which of two dates it goes by, whatever comes first in a row", () => {
+    const rows = [["2026-02-01", "2026-03-02", 900], ["2026-03-15", "2026-04-15", 100], ["2026-03-05", "2026-03-06", 50]].map(([placed_on, paid_on, paid]) => ({ placed_on, paid_on, paid }));
+    const [t] = open(rows, total);
+    const [u] = open(rows.map(({ paid, paid_on, placed_on }) => ({ paid_on, placed_on, paid })), total);
+    for (const x of [t, u]) {
+      expect(texts(x, "when").sort()).toEqual(["at any time", "paid Apr 2026", "paid Mar 2026", "placed Feb 2026", "placed Mar 2026"].sort());
+      const go = createTalk({ rows });
+      expect(text(go.follow("", pick(x, "when", "placed Mar 2026")))).toContain("Paid (placed Mar 2026): 150.");
+      expect(text(go.follow("", pick(x, "when", "paid Mar 2026")))).toContain("Paid (paid Mar 2026): 950.");
+    }
+  });
+  it("means the same by the same words in any order of the fields", () => {
+    const base = Array.from({ length: 90 }, (_, i) => ({ id: `r${i}`, team: "ABC"[i % 3]!, placed_on: `2026-0${1 + (i % 4)}-${10 + (i % 17)}`, order_date: `2025-1${i % 3}-${10 + (i % 11)}`, paid_at: i % 9 ? `2026-0${2 + (i % 5)}-${10 + (i % 13)}` : null, paid: 5 + ((i * 7) % 60), units: 1 + (i % 5) }));
+    const seen = new Map<string, string>();
+    let twice = 0;
+    for (const order of [["id", "team", "placed_on", "order_date", "paid_at", "paid", "units"], ["units", "paid_at", "paid", "order_date", "placed_on", "team", "id"], ["order_date", "id", "paid", "paid_at", "units", "team", "placed_on"]]) {
+      const talk = createTalk({ rows: base.map((r) => Object.fromEntries(order.map((k) => [k, r[k as keyof typeof r]]))) });
+      const look = (path: string, ask: object, depth: number) => {
+        const t = talk.follow("", ask);
+        const is = t.ok ? `${text(t)} ${JSON.stringify([...(t.found.items ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name))))}` : JSON.stringify(t.stop);
+        if (seen.has(path)) { twice++; expect(is, path).toBe(seen.get(path)); }
+        seen.set(path, is);
+        if (!t.ok || !depth) return;
+        for (const s of [...t.choices.flatMap((c) => c.options), ...t.next]) look(`${path} > ${s.text}`, s.ask, depth - 1);
+      };
+      for (const s of talk.openings) look(s.text, s.ask, 1);
+      look("total", { over: "/rows", ...total }, 2);
+    }
+    expect(twice).toBeGreaterThan(300);
+  }, 60_000);
   it("months are not put in weeks, pressed or typed", () => {
     const [t, go] = open([{ month: "2026-01", paid: 100 }, { month: "2026-02", paid: 200 }, { month: "2026-04", paid: 50 }], total);
     expect(texts(t, "by")).toEqual(["in total", "by month", "by quarter"]);

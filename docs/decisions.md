@@ -723,3 +723,15 @@ What it costs: 1.9 KB compressed. The limit goes from 45 to 47 KB, on purpose an
 What it costs: 0.3 KB compressed on the page, in place of what each app wrote. The limit is 47.5 KB.
 
 **Not done.** A hand-over in which a strong model answers first and Parergon makes that answer editable waits until a developer asks for it.
+
+## ADR-067 — The order of the fields decides nothing — Accepted (26 Dec 2026)
+**Context.** Another model ran the lists above an answer over orders with a day they were placed and a day they were paid. "Mar 2026" gave 150 or 950 for the same rows, by which of the two fields came first in the JSON, under the same words. A backend that writes its fields in another order would have changed a report and nothing on the page would have said so. The same guess stood in seven places: the lists, the buttons, comparisons, the note on a month that is only partly there, and both engines.
+
+**Decision.** Two controls with the same words never stand for two calculations.
+- **Where rows have more than one date, the one that is meant is said**: "placed Mar 2026", "by month (paid)", "Paid (by date paid)". With one date there is nothing to mix up, and nothing is added.
+- **With no date settled, the list offers each** under its own name.
+- **A comparison of two stretches without a date is sent back** to the model, which has to name one. It was a doubt before, and went by the first field when the model said the same again.
+- **What needs a date and was given none** (a stock that is not added up over time) goes by names and never by place.
+- **The test turns the fields round** and presses every way two deep. The same words must give the same answer. It found the partly-there month by itself.
+
+**Not shown.** That a model picks the date somebody meant. It is now on the page, where they can see it.

@@ -415,8 +415,8 @@ describe("everyday questions about other things than orders", () => {
   });
   it("a date can be a limit", () => {
     const before = answer({ want: "value", how: "count", where: [{ field: "opened_on", below: "2026-11-02" }] });
-    expect(words(before)).toBe("2 tickets (up to Nov 1, 2026).");
-    expect(words(answer({ want: "value", how: "count", where: [{ field: "opened_on", atLeast: "2026-11-02" }] }))).toBe("2 tickets (since Nov 2, 2026).");
+    expect(words(before)).toBe("2 tickets (opened up to Nov 1, 2026).");
+    expect(words(answer({ want: "value", how: "count", where: [{ field: "opened_on", atLeast: "2026-11-02" }] }))).toBe("2 tickets (opened since Nov 2, 2026).");
     expect(words(answer({ want: "value", how: "count", where: [{ field: "closed_on", is: [null] }] }))).toBe("2 tickets (no closed on).");
   });
   it("new ones are those that came in that time", () => {
@@ -434,7 +434,7 @@ describe("everyday questions about other things than orders", () => {
     const source = await open();
     const during = { from: "2026-10-01", to: "2026-10-31" };
     for (const [ask, said] of [
-      [{ want: "value", how: "count", where: [{ field: "closed_on", during }] }, "1 ticket (Oct 2026). 2 others have no closed on, and are not in this."],
+      [{ want: "value", how: "count", where: [{ field: "closed_on", during }] }, "1 ticket (closed Oct 2026). 2 others have no closed on, and are not in this."],
       [{ want: "value", of: { met: [{ field: "closed_on", during }] } }, "Share of tickets where closed on is in Oct 2026: 25%."],
       // Kept to those that were closed then, all of them would be.
       [{ want: "value", of: { met: [{ field: "closed_on", not: [null] }] }, where: [{ field: "closed_on", during }] }, "Share of tickets where closed on is in Oct 2026: 25%."],
@@ -502,7 +502,7 @@ describe("what Astra traced on 26 December", () => {
     const t = talk.follow("How much was paid in March?", { over: "/orders", want: "value", how: "sum", of: "paid", where: [{ field: "paid_on", during: { from: "2026-03-01", to: "2026-03-31" } }] });
     const [sheet] = sheetsOf({ orders: rows }).sheets;
     const step = t.ok ? nextSteps(t.ask, sheet!).find((s) => s.text === "Compare with Feb 2026") : undefined;
-    expect(words(talk.follow("", step!.ask as object))).toMatch(/^Paid is down 70 \(\u221270%\), from 100 to 30\./);
+    expect(words(talk.follow("", step!.ask as object))).toMatch(/^Paid \(by date paid\) is down 70 \(\u221270%\), from 100 to 30\./);
   });
   it("a market that was found does not say what overdue is", () => {
     const sheets = sheetsOf({ orders: [{ id: 1, market: "Poland", paid: 10 }, { id: 2, market: "Poland", paid: 30 }, { id: 3, market: "Spain", paid: 60 }] });

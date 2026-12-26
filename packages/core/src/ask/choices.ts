@@ -6,8 +6,8 @@ import type { Ask } from "./ask.js";
 import { readAsk } from "./check.js";
 import { editAsk } from "./edit.js";
 import { run, whenOf } from "./run.js";
-import { figureLabel, lower, sayCondition, sayTime, title } from "./say.js";
-import type { Sheet } from "./sheet.js";
+import { dateName, figureLabel, lower, sayCondition, title } from "./say.js";
+import { datesOf, type Sheet } from "./sheet.js";
 import { groupsOf, partsOfAsk, shadowed, type Step } from "./steps.js";
 import { around, coarsest, daysIn, GRAINS, shift } from "./time.js";
 
@@ -69,30 +69,35 @@ export function choicesOfAsk(ask: Ask, sheet: Sheet): Choice[] {
   }
 
   const by = ask.by ? sheet.columns.find((c) => c.key === ask.by) : undefined;
-  const time = by?.role === "time" ? by : sheet.columns.find((c) => c.role === "time");
-  // How far the dates reach, and not how many there are.
-  const spans = time ? sheet.rows.flatMap((r) => whenOf(r[time.key]) ?? []).sort((a, b) => a.from.localeCompare(b.from)) : [];
-  const long = spans.length > 1 && daysIn({ from: spans[0]!.from, to: spans.at(-1)!.to }) > 31;
+  // Orders placed in March and orders paid in March are not the same. With no date settled, each is offered under its own name.
+  const settled = kept?.field ?? (by?.role === "time" ? by.key : undefined);
+  const times = datesOf(sheet).filter((c) => settled === undefined || c.key === settled).map((c) => {
+    // How far the dates reach, and not how many there are.
+    const spans = sheet.rows.flatMap((r) => whenOf(r[c.key]) ?? []).sort((a, b) => a.from.localeCompare(b.from));
+    const name = dateName(c.key, sheet);
+    return { key: c.key, spans, in: name && ` (${name})`, long: spans.length > 1 && daysIn({ from: spans[0]!.from, to: spans.at(-1)!.to }) > 31 };
+  });
   if (!(ask.want === "share" && !by)) {
     const list = ask.want === "trend" || ask.want === "value" ? { want: "rank", order: "desc", grain: null, split: null } : {};
-    say("by", "Grouped by", ask.want === "trend" ? `by ${ask.grain ?? "day"}` : by ? `by ${ask.grain ?? lower(figureLabel(by.key, sheet))}` : "in total", [
+    const mine = times.find((t) => t.key === by?.key)?.in ?? "";
+    say("by", "Grouped by", ask.want === "trend" ? `by ${ask.grain ?? "day"}${mine}` : by ? `by ${ask.grain ? ask.grain + mine : lower(figureLabel(by.key, sheet))}` : "in total", [
       ...(ask.want === "share" ? [] : [["in total", { want: ask.want === "change" ? "change" : "value", by: null, order: null, top: null }] as const]),
       ...groupsOf(sheet).map((c) => [`by ${lower(figureLabel(c.key, sheet))}`, { ...list, by: c.key }] as const),
-      ...(time && ask.want !== "change" && long ? GRAINS.filter((g) => g !== "day" || (kept && daysIn(kept.during!) <= 92)).map((grain) => [`by ${grain}`, { want: "trend", by: time.key, grain, order: null, top: null }] as const) : []),
+      ...(ask.want === "change" ? [] : times.filter((t) => t.long).flatMap((t) => GRAINS.filter((g) => g !== "day" || (kept && daysIn(kept.during!) <= 92)).map((grain) => [`by ${grain}${t.in}`, { want: "trend", by: t.key, grain, order: null, top: null }] as const))),
     ]);
   }
 
-  if (ask.want === "change" || during.length > 1) return out;
-  const on = kept ? sheet.columns.find((c) => c.key === kept.field) : by?.role === "time" ? undefined : time;
-  if (!on) return out;
-  const grain = kept ? GRAINS.find((g) => around(g, kept.during!.from).to === kept.during!.to && around(g, kept.during!.from).from === kept.during!.from) : long ? coarsest(spans.map((s) => s.grain), "month") : undefined;
-  const dates = on === time ? spans : sheet.rows.flatMap((r) => whenOf(r[on.key]) ?? []);
-  if (!grain || !dates.length) return out;
-  const there = new Set(dates.map((s) => around(grain, s.from).from));
-  const [first, last] = [[...there].sort()[0]!, [...there].sort().at(-1)!];
-  const ways: (readonly [string, object])[] = [["at any time", { drop: [on.key], where: (ask.where ?? []).filter((c) => c.field === on.key && c !== kept && !c.term) }]];
-  for (let s = around(grain, last); s.from >= first && ways.length <= MOST; s = shift(grain, s, -1)) if (held || there.has(s.from)) ways.push([sayTime(s), { where: [{ field: on.key, during: s }] }]);
-  say("when", "Time", kept ? sayCondition(kept, sheet) : "at any time", ways);
+  if (ask.want === "change" || during.length > 1 || (!kept && by?.role === "time")) return out;
+  const ways: (readonly [string, object])[] = [["at any time", { drop: kept ? [kept.field] : [], where: (ask.where ?? []).filter((c) => c.field === kept?.field && c !== kept && !c.term) }]];
+  for (const { key, spans, long } of times) {
+    const grain = kept ? GRAINS.find((g) => around(g, kept.during!.from).to === kept.during!.to && around(g, kept.during!.from).from === kept.during!.from) : long ? coarsest(spans.map((s) => s.grain), "month") : undefined;
+    if (!grain || !spans.length) continue;
+    const there = new Set(spans.map((s) => around(grain, s.from).from));
+    const [first, last] = [[...there].sort()[0]!, [...there].sort().at(-1)!];
+    const most = ways.length + MOST;
+    for (let s = around(grain, last); s.from >= first && ways.length < most; s = shift(grain, s, -1)) if (held || there.has(s.from)) ways.push([sayCondition({ field: key, during: s }, sheet), { where: [{ field: key, during: s }] }]);
+  }
+  if (ways.length > 1) say("when", "Time", kept ? sayCondition(kept, sheet) : "at any time", ways);
   return out;
 }
 const nameOf = ({ over, called, figure, of, how }: Pick<Ask, "over" | "called" | "figure" | "of" | "how">, sheet: Sheet): string => title({ over, want: "value", how, ...(called ? { called } : {}), ...(figure ? { figure } : {}), ...(of === undefined ? {} : { of }) }, sheet);

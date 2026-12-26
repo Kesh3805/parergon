@@ -3,7 +3,7 @@
  * figures, then order, then the first few. What is not known is never taken as 0, and is named.
  */
 import { metOf, TODAY, type Ask, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop } from "./ask.js";
-import { figure, isAbsent as absent, isAbsent, isPlain, type Column, type Row, type Sheet } from "./sheet.js";
+import { datesOf, figure, isAbsent as absent, isAbsent, isPlain, type Column, type Row, type Sheet } from "./sheet.js";
 import { around, daysIn, fromEpoch, monthOf, timeOf, type Grain, type Span } from "./time.js";
 
 export interface Item {
@@ -313,8 +313,7 @@ export function run(asked: Ask, from: Sheet): Result {
   const unknown = new Set(unsure.map((i) => callOf(sheet, i)));
 
   const measure = column(ask.of ?? (ask.from && "key" in ask.from ? ask.from.key : undefined));
-  const on = [ask.from, ask.to].flatMap((e) => (e && "span" in e && e.on ? [e.on] : []))[0];
-  const time = (on && column(on)) || sheet.columns.find((c) => c.role === "time");
+  const time = dateOf(ask, sheet);
   const unit = measure?.unit;
   // A money figure in two currencies is two figures.
   const codes = typeof asked.of === "string" && measure && isPlain(measure) ? undefined : sheet.columns.find((c) => c.role === "unit");
@@ -560,6 +559,16 @@ export function settle(ask: Omit<Ask, "of">, { late: whole, early, groups, unsur
   return { ok: true, ...(mixed ? { mixed: true } : {}), ...parted(stretches), ...(here?.length ? { short: here } : {}), ...(over ? { over: { name: over.name, value: over.value! } } : {}), ...(nameless ? { nameless } : {}), ...(baseless.length ? { baseless } : {}), ...(tied.length ? { tied } : {}), ...unplaced, ...without, ...rest, items: list, unknown: [...unknown], rows, of, ...(ask.how !== "count" && ask.how !== "distinct" && shared ? { unit: shared } : {}) };
 }
 
+/**
+ * The date an ask goes by: the one it compares by, or is put together by. With neither, the one that is
+ * only a day, as "date" beside "paid_on" says when the row itself is of. Never the first there is: the order of the fields says nothing.
+ */
+export function dateOf(ask: Ask, sheet: Sheet): Column | undefined {
+  const dates = datesOf(sheet);
+  const on = [ask.from, ask.to].flatMap((e) => (e && "span" in e && e.on ? [e.on] : []))[0] ?? ask.by;
+  const rank = (c: Column) => `${/^(as_?of|snapshot|date|day|week|month|quarter|year)/i.test(c.key) ? 0 : 1}${c.key}`;
+  return dates.find((c) => c.key === on) ?? dates.sort((a, b) => (rank(a) < rank(b) ? -1 : 1))[0];
+}
 /** A stretch of time under the name data would give it. */
 export function labelOf(grain: Grain, span: Span): string {
   const [y, m] = [span.from.slice(0, 4), Number(span.from.slice(5, 7))];

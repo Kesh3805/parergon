@@ -25,7 +25,8 @@ function salesOf(r: () => number, clock = false): Sale[] {
 function askOf(r: () => number): Ask {
   const pick = <T,>(l: readonly T[]) => l[Math.floor(r() * l.length)]!;
   const want = pick(["value", "rank", "share", "trend", "change"] as const);
-  const span = (m: number) => ({ span: { from: `2026-0${m}-01`, to: `2026-0${m}-28` }, said: `month ${m}` });
+  const on = pick([{}, { on: "day" }, { on: "shut" }]);
+  const span = (m: number) => ({ ...on, span: { from: `2026-0${m}-01`, to: `2026-0${m}-28` }, said: `month ${m}` });
   const limit = () => ({ [pick(["above", "below", "atLeast", "atMost"])]: pick([0, 5, 99.99]) });
   const where = [
     ...(r() < 0.25 ? [{ field: "team", [pick(["is", "not"])]: pick([["North"], ["South", "O'Neil"], [null], ["x' OR 1=1 --", null]]) }] : []),

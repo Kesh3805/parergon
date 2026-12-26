@@ -4,7 +4,7 @@
  * It does not say what the question means. A reader made of rules alone was built and measured, and was wrong in four
  * of the ten answers it gave (ADR-059). It says what an ask for this question cannot leave out.
  */
-import { isAbsent, type Column, type Sheet } from "./sheet.js";
+import { datesOf, isAbsent, type Column, type Sheet } from "./sheet.js";
 import { around, addDays, monthOf, MONTHS, shift, spanOf, type Grain, type Span } from "./time.js";
 import { whenOf } from "./run.js";
 import { apart, stem, stems } from "./words.js";
@@ -115,12 +115,14 @@ function valuesIn(tokens: readonly Token[], sheet: Sheet, aliases: MentionOption
 }
 const understood = (w: string) => UP.has(w) || DOWN.has(w) || MOST.has(w) || LEAST.has(w) || CHANGE.has(w) || NOT.has(w) || w in GRAINS || w in NUMBER || ["average", "mean", "median", "share", "percent", "trend", "above", "below", "under"].includes(w);
 
+/** Every time there is in the rows, whichever field it is in. */
+const whensOf = (sheet: Sheet) => datesOf(sheet).flatMap((c) => sheet.rows.flatMap((r) => whenOf(r[c.key]) ?? []));
+
 /** Stretches of time the question names. `need` says a day to count from is missing. */
 function timesIn(tokens: Token[], today: string | undefined, sheet: Sheet): { spans: (Hit & { span: Span; said: string; grain: Grain })[]; need?: string } {
   const spans: (Hit & { span: Span; said: string; grain: Grain })[] = [];
   let need: string | undefined;
-  const time = sheet.columns.find((c) => c.role === "time");
-  const whens = time ? sheet.rows.map((r) => whenOf(r[time.key])).filter((x) => x !== undefined) : [];
+  const whens = whensOf(sheet);
   const years = new Set(whens.map((w) => w.from.slice(0, 4)));
   /** The only year in the data, or else the last one that is not in the future. */
   const yearFor = (month: number): number | undefined => {
@@ -188,10 +190,9 @@ function timesIn(tokens: Token[], today: string | undefined, sheet: Sheet): { sp
 /** Dates the question names, where the data has more than one to choose from. */
 /** Months said with no year, as "2026-11": the last one there was. Only where the data has that month in more than one year. */
 export function monthsIn(question: string, sheet: Sheet, today: string | undefined): readonly { readonly said: string; readonly month: string }[] {
-  const time = sheet.columns.find((c) => c.role === "time");
+  const dates = whensOf(sheet);
   // Another year is in what was said, so which one is meant is not for us to say.
-  if (!time || !today || /\b(?:19|20)\d\d\b|'\d\d\b|\b(?:year|years|ago)\b/i.test(question)) return [];
-  const dates = sheet.rows.flatMap((r) => { const w = whenOf(r[time.key]); return w ? [w] : []; });
+  if (!dates.length || !today || /\b(?:19|20)\d\d\b|'\d\d\b|\b(?:year|years|ago)\b/i.test(question)) return [];
   const first = dates.map((d) => d.from).sort()[0];
   const said = question.matchAll(/\b(?:in|since|for|during|from|to|of|and|vs|until|through|than|with)\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/gi);
   const quarters = [...question.matchAll(/\b(?:q([1-4])|(first|second|third|fourth) quarter)\b/gi)].flatMap(([word, n, name]) => {
@@ -209,8 +210,7 @@ export function monthsIn(question: string, sheet: Sheet, today: string | undefin
 }
 
 export function whensIn(question: string, sheet: Sheet, today?: string): readonly string[] {
-  const time = sheet.columns.find((c) => c.role === "time");
-  if (!time || new Set(sheet.rows.map((r) => String(r[time.key]).slice(0, 7))).size < 2) return [];
+  if (!datesOf(sheet).some((c) => new Set(sheet.rows.map((r) => String(r[c.key]).slice(0, 7))).size > 1)) return [];
   return timesIn(tokensOf(question), today, sheet).spans.map((s) => s.said);
 }
 

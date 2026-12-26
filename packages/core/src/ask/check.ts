@@ -13,7 +13,7 @@ import { isPlainObject } from "../protocol/guards.js";
 import { fieldsOf, metOf, TODAY, type Ask, type Beside, type Calc, type Condition, type End, type Figure, type Having, type How, type Stop, type Want } from "./ask.js";
 import { gistOf, isNot, mentions, monthsIn, whensIn, type MentionOptions } from "./read.js";
 import { nameAt, unlike, whenOf, worked } from "./run.js";
-import { isAbsent, type Sheet, type Sheets } from "./sheet.js";
+import { datesOf, isAbsent, type Sheet, type Sheets } from "./sheet.js";
 import { figureLabel, lower, rowsIn, unitOf } from "./say.js";
 import { MOST_LINES, namesOf } from "./split.js";
 import type { Step } from "./steps.js";
@@ -37,6 +37,7 @@ export type AskProblem =
   | { readonly code: "ends" }
   /** Two times to compare, and no field that says when a row was. */
   | { readonly code: "no-dates"; readonly fields: readonly string[] }
+  | { readonly code: "which-date"; readonly fields: readonly string[] }
   /** One of two times compared lies outside what "where" keeps, and would come out as nothing. */
   | { readonly code: "cut"; readonly said: string }
   /** The name says the figure was worked out, and it is a field as it stands. */
@@ -356,14 +357,17 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   };
   const [from, to] = [end(v["from"], "from"), end(v["to"], "to")];
   if (want === "change" && (!from || !to)) bad(from ? "to" : "from");
-  if (want === "change" && from && "span" in from && !sheet.columns.some((c) => c.role === "time")) problems.push({ code: "no-dates", fields: sheet.columns.filter((c) => c.period).map((c) => c.key) });
+  const dates = datesOf(sheet).map((c) => c.key);
+  if (want === "change" && from && "span" in from && !dates.length) problems.push({ code: "no-dates", fields: sheet.columns.filter((c) => c.period).map((c) => c.key) });
+  // Orders placed in March and orders paid in March are not the same, and the first field there is would be a guess.
+  if (want === "change" && dates.length > 1 && [from, to].some((e) => e && "span" in e && !e.on)) problems.push({ code: "which-date", fields: dates });
   if (want === "change" && of === undefined && from && "span" in from) bad("of");
   if (want === "change" && from && to && "key" in from !== "key" in to) bad("from");
   // What is in both would be compared with itself.
   if (want === "change" && from && to && "span" in from && "span" in to && from.span.from <= to.span.to && to.span.from <= from.span.to) problems.push({ code: "both", from: `${from.span.from} to ${from.span.to}`, to: `${to.span.from} to ${to.span.to}` });
   // Orders placed in one month against orders paid in another are two questions.
   if (from && to && "on" in from && "on" in to && from.on !== to.on) bad("to.on");
-  if (grain && by && sheet.columns.find((c) => c.key === by)?.role !== "time" && sheet.columns.some((c) => c.role === "time") && !sheet.rows.some((r) => whenOf(r[by]))) problems.push({ code: "grain", by, date: sheet.columns.find((c) => c.role === "time")!.key, grain });
+  if (grain && by && !dates.includes(by) && dates.length && !sheet.rows.some((r) => whenOf(r[by]))) problems.push({ code: "grain", by, date: dates[0]!, grain });
   if (grain === "weekday" && want === "trend") bad("want");
   // Within October a figure for each month is one figure, and goes nowhere.
   const stretch = want === "trend" ? where.find((c) => c.field === by && c.during)?.during : undefined;
@@ -386,8 +390,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   const spans = want === "change" ? [from, to].flatMap((e) => (e && "span" in e ? [e] : [])) : [];
   const kept = where.filter((c) => {
     // About another date it narrows, and says something else.
-    const on = spans.find((e) => e.on)?.on ?? sheet.columns.find((x) => x.role === "time")?.key;
-    if (!c.during || !spans.length || c.field !== on) return true;
+    if (!c.during || !spans.length || c.field !== (spans.find((e) => e.on)?.on ?? dates[0])) return true;
     const cut = spans.find((e) => e.span.from < c.during!.from || e.span.to > c.during!.to);
     if (cut) problems.push({ code: "cut", said: cut.said });
     return !!cut;
@@ -415,7 +418,7 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
   // One figure, and a thing to have one for each of: the average of its rows for each, or the average one of them.
   if (how === "avg" && by && v["want"] === "value" && !v["tally"] && !metOf(of).length) return problems.push({ code: "average", by }), undefined;
   // November against October has nothing in it that is in both, when it is split by month.
-  const within = want === "change" && !!by && grain !== "weekday" && spans.length === 2 && by === (spans.find((e) => e.on)?.on ?? sheet.columns.find((x) => x.role === "time")?.key);
+  const within = want === "change" && !!by && grain !== "weekday" && spans.length === 2 && by === (spans.find((e) => e.on)?.on ?? dates[0]);
   const alone = within || (want === "change" && !!by && !v["tally"] && !having.length && kept.some((c) => c.field === by && c.is?.length === 1));
   const meant = average ? "value" : want === "value" && by && v["tally"] !== true ? "rank" : want;
   return {
@@ -511,10 +514,6 @@ function doubtsOf(ask: Ask, sheet: Sheet, question: string, options: CheckOption
 
   const blank = (ask.where ?? []).find((c) => c.field === ask.of && c.is?.every((v) => v === null));
   if (blank && ask.how !== "count" && ask.want !== "rows") doubts.push({ ask: `This keeps only rows in which ${JSON.stringify(blank.field)} is missing. For another field, write it in "of". ${again}` });
-
-  const dates = sheet.columns.filter((c) => c.role === "time");
-  const chosen = [ask.from, ask.to].find((e) => e && "span" in e);
-  if (chosen && "span" in chosen && !chosen.on && dates.length > 1) doubts.push({ ask: `Each row has ${dates.length} dates: ${dates.map((c) => c.key).join(", ")}. This compares by "${dates[0]!.key}". For another, add "on": that field to "from" and "to". ${again}`, note: `Compared by ${dates[0]!.label.toLowerCase()}.` });
 
   // "In November" is the last one there was, unless the talk is of another year.
   const spansOf = (a: Ask | undefined): string[] => (a ? [...(a.where ?? []).flatMap((c) => (c.during ? [c.during] : [])), ...[a.from, a.to].flatMap((e) => (e && "span" in e ? [e.span] : []))].flatMap((s) => [s.from.slice(0, 7), s.to.slice(0, 7)]) : []);
@@ -668,6 +667,7 @@ export function sayProblem(p: AskProblem): string {
     case "weighted": return `"over" gives one rate for all rows together. An average in which each row weighs the same cannot be worked out here: answer {"stop":"missing","what":"an average in which each row weighs the same"}.`;
     case "no-last": return `There is no answer to change. Write the whole object, without "keep" and "drop".`;
     case "no-dates": return `No field says when a row was, so two stretches of time cannot be compared.${p.fields.length ? ` The two ends are fields: ${p.fields.map((f) => `{"key":"${f}"}`).join(", ")}.` : ""}`;
+    case "which-date": return `Each row has ${p.fields.length} dates: ${p.fields.join(", ")}. Add "on" to "from" and "to", with the one the question is about.`;
     case "cut": return `"where" keeps a stretch of time that leaves out ${p.said}, which is one of the two ends. "from" and "to" are enough.`;
     case "misnamed": return `"called" says "${p.said}", and the figure is "${p.field}" as it stands. Work it out from two fields, as in {"minus":["paid","refund"]}, or call it what it is.`;
     case "shape": return p.at === "trend" ? `"trend" goes through time, and "by" is no date here. Put the date in "by", or want "rank" for one figure each.` : p.at === "of" ? `"of" is a field, or one of "minus", "plus", "times" and "over" with two of them, as in {"minus":["paid","refund"]}, or "met" with conditions.` : p.at === "having" ? `"having" is about the figure of each thing, so it needs "by" and "want": "rank" or "change". In a change to an answer, leave "want" out.` : p.at ? `"${p.at}" is missing or not as the rules say.` : "That is not one JSON object.";

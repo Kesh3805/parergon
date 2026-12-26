@@ -471,13 +471,14 @@ describe("is not sure of what is wrong", () => {
   it("how many different ones at each end", () => {
     expect(ask([{ n: 1, old_owner: "Ada", new_owner: "Ben" }, { n: 2, old_owner: "Ada", new_owner: "Cara" }], { want: "change", how: "distinct", from: { key: "old_owner" }, to: { key: "new_owner" } }).found).toMatchObject({ before: 1, after: 2 });
   });
-  it("a second date narrows, and the first compares", () => {
+  it("a second date narrows, and which one compares is said", () => {
     const rows = [{ ordered_at: "2025-01-01", shipped_at: "2025-01-01", units: 2 }, { ordered_at: "2025-01-02", shipped_at: "2025-01-02", units: 4 }, { ordered_at: "2025-01-02", shipped_at: "2025-01-03", units: 9 }];
     const day = (d: number, on?: string) => ({ from: `2025-01-0${d}`, to: `2025-01-0${d}`, ...(on ? { on } : {}) });
-    const a = { want: "change", how: "sum", of: "units", from: day(1), to: day(2) };
+    const a = { want: "change", how: "sum", of: "units", from: day(1, "ordered_at"), to: day(2, "ordered_at") };
     expect(ask(rows, { ...a, where: [{ field: "shipped_at", during: { from: "2025-01-01", to: "2025-01-02" } }] }).found?.value).toBe(2);
     expect(ask(rows, { ...a, from: day(2, "shipped_at"), to: day(3, "shipped_at") }).found?.value).toBe(5);
-    expect(ask(rows, a, "Units on Jan 1 against Jan 2").doubts.join()).toContain("2 dates");
+    const c = checkAsk({ ...a, from: day(1), to: day(2) }, sheetsOf({ rows }), "Units on Jan 1 against Jan 2");
+    expect(!c.ok && c.problems).toEqual([{ code: "which-date", fields: ["ordered_at", "shipped_at"] }]);
   });
   it("an order's total on each of its lines", () => {
     const rows = [{ order: "A", item: "Keyboard", order_total: 100 }, { order: "A", item: "Mouse", order_total: 100 }, { order: "B", item: "Monitor", order_total: 200 }];
