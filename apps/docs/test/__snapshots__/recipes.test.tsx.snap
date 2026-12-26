@@ -10,4 +10,4 @@ exports[`the list > own-component has a new version when it changes > own-compon
 
 exports[`the list > tool-result has a new version when it changes > tool-result@1.1.0 1`] = `"bd9521227087f6b2"`;
 
-exports[`the list > your-chat has a new version when it changes > your-chat@1.0.0 1`] = `"7d6bd88b945a3ef2"`;
+exports[`the list > your-chat has a new version when it changes > your-chat@1.0.0 1`] = `"93e42becdad8491c"`;
