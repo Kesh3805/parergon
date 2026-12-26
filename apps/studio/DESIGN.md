@@ -1,12 +1,12 @@
 # Parergon Studio: design
 
-The Studio is the playground for Parergon (PRD P11). It is a developer tool for watching generative UI get built: every scenario is turned into a protocol event trace and replayed through the real engine store. So time travel, binding provenance and node diffs work the same way for every example, and nothing is simulated.
+The Studio is the playground for Parergon. It is a developer tool for watching generative UI get built: every scenario is turned into a protocol event trace and replayed through the real engine store. So time travel, binding provenance and node diffs work the same way for every example, and nothing is simulated.
 
 ## Direction (v5): plain frame, quiet wall
 
 The Studio shares the showcase's wall, type and oxblood. It has three habits of its own.
 
-- **The mark is a ribbon folded once into a P** (`docs/assets/logo.svg`, 23 Dec 2026). It is drawn plain in oxblood beside the name, and in white on an oxblood rounded tile where it stands alone. Two earlier marks were rejected by the product owner: a frame with chart blocks in it, and an empty frame with its opening off centre.
+- **The mark is a ribbon folded once into a P** (`docs/assets/logo.svg`). It is drawn plain in oxblood beside the name, and in white on an oxblood rounded tile where it stands alone. A frame with chart blocks in it, and an empty frame with its opening off centre, were tried first.
 - **It opens on an explanation.** The first tab shows where one figure came from: the app's rows, the ones left out, each step, and what is drawn. It is worked out by the engine from the answer on screen, so what the reader picks in the answer changes it too.
 - **One frame, and it means something.** A thin (3 px) oxblood frame marks the answer the devtools are reading; the others lie on the wall without one. Round a catalog example the frame turns grey while the JSON is broken and orange when the engine refuses it. The state is also said in words.
 - **Lists are lists.** The catalog, its text and the questions on the start screen lie straight on the wall. A name and what belongs to it are joined by dotted leaders where they used to sit in boxes. Only what can be edited or inspected is a sheet.
@@ -14,11 +14,11 @@ The Studio shares the showcase's wall, type and oxblood. It has three habits of 
 
 ### History
 
-- **v1** was a three-column inspector with hard grey borders. It was rejected in review as cluttered. Stylesheet: [archive/studio-v1.css](archive/studio-v1.css).
-- **v2a, "Instrument":** IBM Plex, a green accent, solid 1px control borders, and five regions (scenarios, tree, preview, inspector, dock). It was built and then rejected as "sloppy": it had too many regions, hard chrome and no motion. Its stylesheet is kept at [archive/studio-v2a-instrument.css](archive/studio-v2a-instrument.css), as a failed experiment, per the Genesis brief. The archived stylesheets are not built or imported.
-- **v2b, "Calm instrument":** two hairline cards, Geist, 8–12 px radii, ink buttons and a blue accent, after the A2UI playground. It worked, and was rejected in review on 15 Dec 2026 as looking like every other developer tool. Its stylesheet is kept at [archive/studio-v2-calm.css](archive/studio-v2-calm.css). The layout and behaviour it settled are still in use.
-- **v3, "The back room of the gallery":** the showcase's wall, with a plain oxblood frame on the active answer and grey frames on the others. It was replaced on 17 Dec 2026: the request was for something different, and a plain frame said only which answer was active. Its stylesheet is kept at [archive/studio-v3-gallery.css](archive/studio-v3-gallery.css).
-- **v4, "The frame is the stream":** the frame was the answer's own events written out as characters on a canvas, loose until the engine accepted them and solid after. The timeline drew its marks the same way. It was built, put on the landing page too, and rejected by the product owner on 17 Dec 2026: the characters read as noise round the work. The component is kept, not built, at [archive/ring-v4.tsx.txt](archive/ring-v4.tsx.txt). What was liked stayed: the leaders, the headings and the wall.
+- **v1** was a three-column inspector with hard grey borders. Too cluttered.
+- **v2a, "Instrument":** IBM Plex, a green accent, solid 1px control borders, and five regions (scenarios, tree, preview, inspector, dock). It had too many regions, hard chrome and no motion.
+- **v2b, "Calm instrument":** two hairline cards, Geist, 8–12 px radii, ink buttons and a blue accent, after the A2UI playground. It worked, and looked like every other developer tool. The layout and behaviour it settled are still in use.
+- **v3, "The back room of the gallery":** the showcase's wall, with a plain oxblood frame on the active answer and grey frames on the others. A plain frame said only which answer was active.
+- **v4, "The frame is the stream":** the frame was the answer's own events written out as characters on a canvas, loose until the engine accepted them and solid after. The timeline drew its marks the same way. The characters read as noise round the work, so they went. What worked stayed: the leaders, the headings and the wall.
 - **An external design proposal** ("Protocol Observatory", with Plex and a Newsreader serif on a bone palette) contributed the interaction list: time travel, X-ray, binding provenance, rejection lab, exports. Its cream and serif visual direction was not adopted.
 
 ### Reference studied (for v2; its motion timings remain)
@@ -75,7 +75,7 @@ Parergon's own layout, tokens and components were written for this project.
   - Issues.
   - Actions log: calls made from that answer. It is there only when the answer can make one.
   - Code: the least React that draws the answer, the same with its events replayed, the events as JSONL, or a Vitest test.
-- **Timeline (Events tab).** Step chevrons, "Event N of M", the refusal count (N and P jump between refusals), "Streaming" while the answer streams or "Jump to end" after scrubbing, and the answer streaming speed (0.25×, 1×, 4×, instant; S cycles; PRD §12 "configurable speed"). Four 26 px tracks carry 12 px labels with colour keys and tooltips. Wide marks print their event type, refused marks print "refused", and host action calls appear as diamonds on Lifecycle. A caption names the current event. Dragging, or ← and →, moves that answer back in time; the chat shows "Viewing event N of M" under it.
+- **Timeline (Events tab).** Step chevrons, "Event N of M", the refusal count (N and P jump between refusals), "Streaming" while the answer streams or "Jump to end" after scrubbing, and the answer streaming speed (0.25×, 1×, 4×, instant; S cycles). Four 26 px tracks carry 12 px labels with colour keys and tooltips. Wide marks print their event type, refused marks print "refused", and host action calls appear as diamonds on Lifecycle. A caption names the current event. Dragging, or ← and →, moves that answer back in time; the chat shows "Viewing event N of M" under it.
 - **Refusals leave a trace.** A refused surface renders an orange placeholder inside the answer ("Surface #bad refused · 3 reasons", with Why), and the answer's footer shows "1 surface refused", which opens Issues. Its nodes appear in the list of parts, faded and marked "not rendered", and are selectable. Issues nests each refused surface's causes under it, with a one-line fix per diagnostic code (`hints.ts`) and "Reveal in source" for nodes that never rendered.
 - **Inspect.** On a wide screen a click on a figure, chart or table explains it; controls keep their own clicks. With Inspect on, controls can be picked too: hovering an answer shows an X-ray box and tag; clicking a node selects it, moves the devtools to that answer and explains it in the first tab, or in a bottom sheet on a phone. It holds:
   - an ancestor breadcrumb (every crumb a 24 px button);
@@ -85,7 +85,7 @@ Parergon's own layout, tokens and components were written for this project.
 - **Message ids.** Each answer is streamed under its own message id (`t1`, `t2`, …) so two answers to the same question never share DOM ids; Source shows the scenario as written, while Events and Export show the events as streamed.
 - **Split.** The chat/devtools split is resizable from 36–70 % by pointer or keyboard: it is a focusable `separator` (arrow keys in 2 % steps, Home and End, double-click resets).
 - **Compact (≤ 980 px).** The chat and the devtools take turns filling the screen, switched in the header. At 660 px and below the theme button leaves the header; it is in Search. The drawer becomes a bottom sheet at 46 % of the viewport with a grip that expands it to 86 %, and the selected node scrolls into view above it. Touch tags a node on press in inspect mode. The split handle is hidden and the track labels become a row above the timeline. Tabs, icon buttons, theme buttons and Send are 44 px to the touch, though switches are painted 36 px tall so they stay pills; the catalog list is put away behind Browse; the tab strip fades at an edge that has more tabs. Below 420 px the brand name is visually hidden and only the logo shows.
-- **Four spaces, one Studio.** PRD §12 describes four spaces: Examples, Playground, Catalog, Diagnostics. The Studio folds them into one workspace. Examples is the chat's suggested questions and the palette's Ask list. Playground is the chat plus Source and the timeline. Diagnostics is the Issues tab plus the inspector. The Rich/Text toggle covers "compare text fallback and rich presentation". Catalog is the Catalog space. The consolidation is proposed as PC-10 in `docs/genesis/PRD_CHANGE_PROPOSALS.md`; the PRD is unchanged.
+- **One workspace.** Examples, playground, catalog and diagnostics are not four separate places. Examples is the chat's suggested questions and the palette's Ask list. Playground is the chat plus Source and the timeline. Diagnostics is the Issues tab plus the inspector. The Rich/Text toggle covers "compare text fallback and rich presentation". Catalog is the Catalog space.
 
 ## Tokens
 
@@ -102,7 +102,7 @@ Parergon's own layout, tokens and components were written for this project.
 - Refusals are orange, not red: next to an oxblood frame a red would read as decoration.
 - The tracks are muted so the timeline does not outshout the oxblood frame, and were checked with the palette validator. A still quieter set suggested in review failed it: text and surface could not be told apart.
 - There is one "selected" style: a filled pill that slides.
-- Corners nest: a 34px frame, 22px sheets, 12px controls, 8px rows, and full pills for switches. Square corners were used until 16 Dec 2026 and rejected in review as dated.
+- Corners nest: a 34px frame, 22px sheets, 12px controls, 8px rows, and full pills for switches. Square corners looked dated.
 - The type is Familjen Grotesk at 14 px, with Geist Mono at 11–12 px for code, ids and events. Both are self-hosted through `@fontsource-variable`.
 - Paper lies on the wall with one small shadow. Only what can be edited or inspected is paper.
 
@@ -135,5 +135,5 @@ The Brand picker (chat header, each catalog example, and the palette as "Brand: 
 - **Palette.** A `<dialog>` with a combobox and listbox.
 - **Scrollable code.** Code regions that scroll are focusable and labelled.
 - **Global keys.** These are ignored while typing: Ctrl/⌘K, Space (play), ←/→ (step), I (inspect), Escape.
-- **axe-core 4.14.1.** The last run found 0 violations across 100 runs; the exact coverage is in `docs/genesis/TRACEABILITY.md`.
+- **axe-core 4.14.1.** The last run found 0 violations across 100 runs.
 - **Not done.** No one has tested the Studio with a screen reader.

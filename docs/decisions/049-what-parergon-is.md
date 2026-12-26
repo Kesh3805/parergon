@@ -14,4 +14,4 @@ Accepted, 23 December 2026
 
 **A new feature must answer three questions.** Who needs it, what they do today instead, and why they would switch.
 
-**Not known yet.** Whether developers want this. No app outside this repository uses it, it is not on npm, and it has not been compared with writing the components by hand, the AI SDK or json-render. The first real test is one app with real queries, timed against building the same screen by hand.
+**Not known yet.** Whether developers want this. No app outside this repository uses it, and it is not on npm. Two trials on coding agents have compared it with ordinary React since, and neither found that it saves work: [a first page](../../experiments/research/plain-react-contest.md) and [a live answer](../../experiments/research/live-answer-trial.md). No person has tried it yet.

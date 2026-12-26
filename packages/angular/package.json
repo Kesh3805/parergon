@@ -3,7 +3,7 @@
   "version": "0.1.0-alpha.0",
   "private": true,
   "type": "module",
-  "description": "Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.",
+  "description": "Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit. This is the Angular package.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/angular/",
   "repository": {

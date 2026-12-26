@@ -1,8 +1,8 @@
 # @parergon/angular
 
-Not on npm yet. [How to install it](https://parergon.ostriumlabs.org/docs/angular/).
+Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit.
 
-Show AI answers as figures, tables and callouts in Angular. The model picks the components, and your app supplies every figure.
+Not on npm yet. [How to install it](https://parergon.ostriumlabs.org/docs/angular/).
 
 It draws every component and card of `@parergon/react`, from the same definitions and with the same stylesheets.
 

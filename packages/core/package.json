@@ -2,7 +2,7 @@
   "name": "@parergon/core",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "The layer between an AI model and a trusted interface: checks what a model asks to show, and takes every figure from your data. No framework needed.",
+  "description": "Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit. This is the engine: it checks what a model asks to show and takes every figure from your data.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {

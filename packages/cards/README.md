@@ -1,5 +1,7 @@
 # @parergon/cards
 
+Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit.
+
 Not on npm yet.
 
 The cards beside Parergon's built-in catalog, for renderers other than React: seven sets of figures and charts, 26 business cards, a card a model can design, and the agent cards. `@parergon/angular` uses them, and an Angular app needs only `@parergon/angular/extras`, `/packs` and `/agents`.

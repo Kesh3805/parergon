@@ -1,6 +1,6 @@
 # Docs design
 
-Same world as the [showcase](../../docs/showcase/DESIGN.md): the wall, the paper, oxblood and Familjen Grotesk.
+Same world as the [showcase](../showcase/DESIGN.md): the wall, the paper, oxblood and Familjen Grotesk.
 
 - **The frame means live.** An oxblood frame goes around things that run, and nothing else. Code, tables and tiles have no frame.
 - **Navigation is on the wall, words are on the paper.** One rounded sheet holds the article; nothing inside it is boxed except code and live work.

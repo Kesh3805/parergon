@@ -52,7 +52,7 @@ const lazyGzip = lazy.reduce((n, c) => n + gz(c.code), 0);
 console.log("chunk".padEnd(34), "minified".padStart(12), "gzip".padStart(12));
 for (const c of [...initial, ...lazy]) console.log(`${initialNames.has(c.fileName) ? "initial" : "lazy   "} ${c.fileName}`.padEnd(34), kb(c.code.length).padStart(12), kb(gz(c.code)).padStart(12));
 console.log(`\ninitial (core + react, excl. React peer): ${kb(initialGzip)} gzip · lazy total: ${kb(lazyGzip)} gzip`);
-console.log(`PRD budget (initial <= 45 KB gzip): ${initialGzip <= PRD_BUDGET ? "PASS" : "FAIL"}`);
+console.log(`Budget (initial <= 45 KB gzip): ${initialGzip <= PRD_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`everything the package exports (<= 46 KB gzip): ${kb(wholeGzip)} ${wholeGzip <= WHOLE_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`what ask adds to a page (<= 47.75 KB gzip): ${kb(askGzip)} ${askGzip <= ASK_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`Measured with vite ${(await import("vite")).version}, node ${process.version}. CSS (dist/styles.css) is separate.`);

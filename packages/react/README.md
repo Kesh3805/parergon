@@ -1,6 +1,6 @@
 # @parergon/react
 
-Turn tool results into interfaces, using your own React components.
+Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit.
 
 Give Parergon the JSON your app already gets back from a tool. It works out what to show, takes every figure from that data, and draws the answer with your components. Start with the table you have. Connect charts and metrics when you want them.
 
@@ -63,7 +63,7 @@ Primary imports are `@parergon/react`, `/headless`, `/describe`, `/brand` and `/
 |---|---|
 | `@parergon/react` | The provider, the message, the default components |
 | `@parergon/react/headless` | `createAnswer`: answers drawn by your own components, with none of our styles or charts |
-| `@parergon/react/extras` | 34 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning, insight and analysis. Styles in `extras.css` |
+| `@parergon/react/extras` | 35 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning, insight and analysis. Styles in `extras.css` |
 | `@parergon/react/packs` | 26 business cards in 11 packs, `suggest`, `compose`, and `Design`, a card the model lays out. Styles in `packs.css` |
 | `@parergon/react/agents` | 15 cards for an agent's work in 6 packs: sources, evidence, plans, runs, approvals, memory and files. Styles in `agents.css`, after `extras.css` and `packs.css` |
 | `@parergon/react/gate` | Gated actions: your server prepares a plan, the reader sees what would change, and only that plan is approved. Styles in `gate.css`, after `agents.css` |

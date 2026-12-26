@@ -2,7 +2,7 @@
   "name": "@parergon/react",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Turn AI responses into interfaces: charts, tables, cards and forms in React, drawn from your data while the answer streams.",
+  "description": "Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit. This is the React package.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {

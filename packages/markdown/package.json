@@ -2,7 +2,7 @@
   "name": "@parergon/markdown",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Parergon's Markdown, for any renderer: text to a sanitized tree, in blocks that re-parse only when they change. No raw HTML, maths only where it is meant.",
+  "description": "Turn AI responses into interfaces. An SDK for React and Angular that draws charts, tables, cards and forms from your app's own data, in answers people can edit. This is its Markdown parser and sanitizer.",
   "license": "Apache-2.0",
   "homepage": "https://parergon.ostriumlabs.org/docs/",
   "repository": {
