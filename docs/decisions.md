@@ -740,7 +740,7 @@ What it costs: 0.5 KB compressed. The limit goes from 47.5 to 47.75 KB, for this
 **Not shown.** That a model picks the date somebody meant. It is now on the page, where they can see it.
 
 ## ADR-068 — Search engines are offered the pages somebody wrote — Accepted (26 Dec 2026)
-**Context.** Google ran five spam updates and four core updates between March and December 2026. Its policy names many pages made without adding value, whatever made them, and practitioners report whole sites cut down to their front page: mostly young or little-known sites with many pages from one template. Our site map had 155 addresses, and 117 of them were the pages of single components, made from their definitions. Up to two thirds of the text of one stood on another. On 26 December Google listed none of our pages, so nothing was lost and there was nothing to recover.
+**Context.** Google ran five spam updates and four core updates between March and December 2026. Its policy names many pages made without adding value, whatever made them, and practitioners report whole sites cut down to their front page: mostly young or little-known sites with many pages from one template. Our site map had 155 addresses, and 116 of them were the pages of single components, made from their definitions. Up to two thirds of the text of one stood on another. On 26 December Google listed none of our pages, so nothing was lost and there was nothing to recover.
 
 **Decision.**
 - **The page of a single component asks not to be listed** (`noindex, follow`) and is not in the site map. Its Markdown copy says the same in a header. `/docs/components/`, which shows them all, is listed.
