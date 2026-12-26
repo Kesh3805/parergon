@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@assistant-ui/react": "0.16.0",
-    "@parergon/core": "workspace:*",
     "@parergon/react": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"

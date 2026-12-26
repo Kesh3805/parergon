@@ -417,9 +417,6 @@ importers:
       '@assistant-ui/react':
         specifier: 0.16.0
         version: 0.16.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ai@7.1.20(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@parergon/core':
-        specifier: workspace:*
-        version: link:../../../packages/core
       '@parergon/react':
         specifier: workspace:*
         version: link:../../../packages/react
