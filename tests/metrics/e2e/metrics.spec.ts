@@ -124,18 +124,20 @@ test("stability: nothing moves when the Markdown module replaces the plain text"
 });
 
 // These are drawn by a part that loads after the page. Until it is here each holds its place in its own shape.
-test("stability: nothing moves when a component's part arrives late", async ({ page }) => {
+test("stability: nothing moves when a component's part arrives late", async ({ browser }) => {
   // Wide and narrow, in two fonts: a line's height comes from the font, and one that happens to fit can hide a shift.
   for (const [width, font] of [[360, "Verdana, DejaVu Sans"], [1200, "Georgia, DejaVu Serif"], [360, ""], [1200, ""]] as const) {
-    await page.setViewportSize({ width, height: 900 });
     for (const name of ["Slider", "Stepper", "Choices", "Ranking", "Gauge", "Steps", "Calculation"]) {
+      // A browser that has kept nothing: on a reload WebKit may use its copy of the part without asking, and then nothing is held.
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
       let release = () => {};
       const held = new Promise<void>((resolve) => (release = resolve));
       await page.route(/dynamic-parts[^/]*\.js/, async (route) => {
         await held;
         await route.continue();
       });
-      await page.reload();
+      await page.goto("/");
       await page.waitForFunction(() => "metrics" in window);
       if (font) await page.addStyleTag({ content: `.prg-message { --prg-font: ${font}; }` });
       await page.evaluate((n) => void window.metrics.render("catalog", n), name);
@@ -150,7 +152,7 @@ test("stability: nothing moves when a component's part arrives late", async ({ p
       // Under a pixel is rounding between text baselines, not a move.
       const after = await size();
       for (const i of [0, 1]) expect(Math.abs(after[i]! - before[i]!), `${name} at ${width}px ${font}: ${before} became ${after}`).toBeLessThan(1);
-      await page.unroute(/dynamic-parts[^/]*\.js/);
+      await context.close();
     }
   }
 });
