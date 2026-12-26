@@ -738,3 +738,15 @@ What it costs: 0.3 KB compressed on the page, in place of what each app wrote. T
 What it costs: 0.5 KB compressed. The limit goes from 47.5 to 47.75 KB, for this only.
 
 **Not shown.** That a model picks the date somebody meant. It is now on the page, where they can see it.
+
+## ADR-068 — Search engines are offered the pages somebody wrote — Accepted (26 Dec 2026)
+**Context.** Google ran five spam updates and four core updates between March and December 2026. Its policy names many pages made without adding value, whatever made them, and practitioners report whole sites cut down to their front page: mostly young or little-known sites with many pages from one template. Our site map had 155 addresses, and 117 of them were the pages of single components, made from their definitions. Up to two thirds of the text of one stood on another. On 26 December Google listed none of our pages, so nothing was lost and there was nothing to recover.
+
+**Decision.**
+- **The page of a single component asks not to be listed** (`noindex, follow`) and is not in the site map. Its Markdown copy says the same in a header. `/docs/components/`, which shows them all, is listed.
+- **Nothing changes for a reader or a coding agent.** The pages stay, with their links, the search in the docs, `llms.txt` and `components.json`. robots.txt lets everybody in, which a crawler needs to see the request.
+- **No page is made for a search term.** Google says llms.txt, special markup and text written for models do nothing for it. We keep ours for coding agents.
+
+**When to look again.** When Search Console shows the written pages listed. Then a component whose page has a guide of its own can be let in, one at a time.
+
+**Not shown.** That these pages would have done harm. Component pages are ordinary in docs, and Google does not say where its line is. This is the careful choice for a site with no standing yet.

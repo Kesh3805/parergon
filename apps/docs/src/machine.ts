@@ -18,10 +18,15 @@ import { AT_ROOT, GROUPS, REPO, SITE, type Page } from "./site";
 /** Where a page is for good. Its Markdown version is beside it. */
 export const urlOf = (path: string) => (AT_ROOT.includes(path) ? `${SITE}${path}/` : `${SITE}docs/${path ? `${path}/` : ""}`);
 const typeOf = (page: Page) => TYPES.find((t) => componentPage(t).path === page.path);
+/**
+ * Whether a search engine is asked to list a page. The page of a single component is made from its definition, so all of
+ * them read alike, and there are four of them for each page somebody wrote. The page that shows them all is listed. ADR-068.
+ */
+export const listed = (page: Page) => !typeOf(page);
 export const titleOf = (page: Page) => (page.path === "" ? "Parergon docs: turn AI responses into interfaces" : `${page.heading ?? page.title}${typeOf(page) ? " component" : ""} | Parergon docs`);
 const SUMMARY = "Parergon is an open-source SDK for React and Angular that turns AI responses into interfaces. It draws charts, tables, cards and forms while an answer streams, and takes the figures in them from your app's own data.";
 /** What anyone who would install it has to know first. */
-const INSTALL = `Parergon is an alpha (${react.version}) and is not on npm. Clone ${REPO}, run \`pnpm install\` and \`pnpm packs react\` (or \`angular\`; Node 20 or newer), then run the \`npm install\` line it prints in your app. The package names may change before release.`;
+const INSTALL = `Parergon is an alpha (${react.version}) and is not on npm. Clone ${REPO}, run \`pnpm install\` and \`pnpm packs react\` (or \`angular\`; Node 24.15 or newer), then run the \`npm install\` line it prints in your app. The package names may change before release.`;
 
 /* Markdown ------------------------------------------------------------------------------- */
 
@@ -107,7 +112,7 @@ export function headOf(page: Page): string {
   if (type) steps.push(["Components", urlOf("components")]);
   if (page.path) steps.push([page.title, url]);
   const questions = type ? [] : questionsOf(page.path);
-  return `  ${social(url)}
+  return `  ${listed(page) ? "" : `<meta name="robots" content="noindex, follow" />\n    `}${social(url)}
     <meta property="og:type" content="article" />
     <meta property="og:image:alt" content="Turn AI responses into interfaces. A sales question answered with a total and a line chart." />
     <meta name="twitter:card" content="summary_large_image" />
@@ -170,7 +175,7 @@ Sitemap: ${SITE}sitemap.xml
 `;
 const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[SITE, `${SITE}showcase/`, `${SITE}showcase/ask/`, `${SITE}studio/`, ...ALL.map((p) => urlOf(p.path))].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+${[SITE, `${SITE}showcase/`, `${SITE}showcase/ask/`, `${SITE}studio/`, ...ALL.filter(listed).map((p) => urlOf(p.path))].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
 </urlset>
 `;
 

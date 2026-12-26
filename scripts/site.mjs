@@ -55,7 +55,9 @@ const kept = ["", "/docs", "/showcase", "/studio"].map((at) => `${at}/files/*\n 
 // A Markdown version is a copy, and says so to a search engine. Without the type, a browser would take a recipe's .ts for video.
 const site = "https://parergon.ostriumlabs.org";
 const copies = [["/docs", ""], ["/docs", "/:splat"], ["/agents", ""]].map(([at, page]) => `${at}${page && "/*"}/index.md\n  Content-Type: text/markdown; charset=utf-8\n  Link: <${site}${at}${page}/>; rel="canonical"\n`);
-writeFileSync(`${root}_site/_headers`, [`/*\n${always}`, ...kept, ...copies, "/agents/recipes/*\n  Content-Type: text/plain; charset=utf-8\n"].join("\n"));
+// The page of a single component asks not to be listed (ADR-068), and its copy cannot say so in a head of its own.
+const unlisted = "/docs/components/*/index.md\n  X-Robots-Tag: noindex\n";
+writeFileSync(`${root}_site/_headers`, [`/*\n${always}`, ...kept, ...copies, unlisted, "/agents/recipes/*\n  Content-Type: text/plain; charset=utf-8\n"].join("\n"));
 
 // Every file that a page asks for is there. A page in a folder that asks from the wrong place looks right in the build and has no styles on the site.
 const pages = readdirSync(`${root}_site`, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));

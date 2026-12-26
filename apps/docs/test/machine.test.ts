@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL } from "../src/content";
-import { headOf, machineFiles, markdownOf, questionsOf, titleOf, urlOf } from "../src/machine";
+import { headOf, listed, machineFiles, markdownOf, questionsOf, titleOf, urlOf } from "../src/machine";
 import { inline, markdown } from "../src/markdown";
 import { PAGES, SITE } from "../src/site";
 
@@ -36,10 +36,14 @@ describe("the head of a page", () => {
 });
 
 describe("the files", () => {
-  it("the site map names every page once", () => {
+  it("a page is in the site map, or asks not to be listed, and never both", () => {
     const urls = [...files["sitemap.xml"]!.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
     expect(urls).toEqual([...new Set(urls)]);
-    for (const page of ALL) expect(urls).toContain(urlOf(page.path));
+    for (const page of ALL) {
+      expect(urls.includes(urlOf(page.path)), page.path).toBe(listed(page));
+      expect(headOf(page).includes('name="robots" content="noindex, follow"'), page.path).toBe(!listed(page));
+    }
+    for (const page of PAGES) expect(listed(page), page.path).toBe(true);
   });
 
   it("llms.txt links to every page of the docs, and says it is not on npm", () => {
