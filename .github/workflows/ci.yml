@@ -44,6 +44,7 @@ jobs:
       - run: pnpm --filter @parergon/react... --filter @parergon/angular... run build
       - run: pnpm consumer
       - run: pnpm consumer:next
+      - run: pnpm consumer:audit
 
   consumer-angular:
     name: Install the packed packages in new Angular apps, the oldest and the newest supported

@@ -38,6 +38,7 @@ export function release(to) {
       const { directory: _made, ...publish } = publishConfig ?? {};
       const manifest = { ...rest, publishConfig: publish, exports: Object.fromEntries(Object.entries(exports).filter(([path]) => !OURS.test(path))) };
       const text = JSON.stringify(manifest, null, 2);
+      must(!Object.keys(scripts ?? {}).some((s) => /^(pre|post)?install$/.test(s)), `${name} would run a script when it is installed`);
       must(!/workspace:|"private"/.test(text), `${name} still points into this repository`);
       must(publishConfig?.access === "public" && publishConfig.tag === "alpha", `${name} would not be published as a public alpha`);
       writeFileSync(join(dir, "package.json"), `${text}\n`);
@@ -46,6 +47,7 @@ export function release(to) {
       must(readme.includes("Not on npm yet."), `${name}'s README has nowhere to say how to install it`);
       writeFileSync(join(dir, "README.md"), readme.replace("Not on npm yet.", `Install it with \`npm install ${manifest.name}@alpha\`. It is an alpha: names and props may still change.`));
       const [{ filename, size, integrity, files }] = JSON.parse(run(`npm pack --json --pack-destination "${resolve(to)}"`, dir));
+      for (const file of ["LICENSE", "NOTICE", "README.md"]) must(files.some((f) => f.path === file), `${name} would go out without its ${file}`);
       return { name: manifest.name, version: manifest.version, file: join(resolve(to), filename.replace("@", "").replace("/", "-")), size, integrity, files: files.map((f) => f.path), manifest };
     } finally {
       rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

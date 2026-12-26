@@ -17,6 +17,7 @@
     "packs": "node scripts/pack.mjs",
     "consumer": "node scripts/consumer.mjs",
     "consumer:next": "node scripts/consumer-next.mjs",
+    "consumer:audit": "node scripts/consumer-audit.mjs",
     "angular:look": "pnpm --filter @parergon/example-angular exec vite build --config look/vite.config.ts && node examples/angular/look/compare.mjs",
     "consumer:angular": "node scripts/consumer-angular.mjs",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
