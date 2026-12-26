@@ -6,7 +6,7 @@ import type { ReadOptions } from "../compose/read.js";
 import type { JsonValue } from "../protocol/types.js";
 import type { NormalizedMessageInput } from "../stream/message.js";
 import type { Ask, Stop } from "./ask.js";
-import { checkAsk, readAsk, sayProblem, sayStop, type AskProblem, type Checked } from "./check.js";
+import { checkAsk, readAsk, sayNone, sayProblem, sayStop, type AskProblem, type Checked } from "./check.js";
 import { drawAnswer } from "./draw.js";
 import { isNot, type MentionOptions } from "./read.js";
 import { ASK_RULES, askPrompt } from "./rules.js";
@@ -86,8 +86,8 @@ export const choiceOf = (c: Checked & { readonly ok: false }): readonly [Stop, r
   return p && "readings" in p ? [{ stop: "ambiguous", about: p.said, readings: p.readings }, c.next ?? []] : undefined;
 };
 
-export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[], /** What each choice comes to. */ more = ""): Turn {
-  return { id, question, ok: false, stop, ...(next?.length ? { next } : {}), message: { id, parts: [{ type: "text", id: "words", plain: true, text: stop.stop === "not-read" ? "I could not turn that into something this data can answer." : `${sayStop(stop)}${more && ` ${more}`}` }], data: {} } };
+export function heldTurn(id: string, question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[], /** What is said of it, for a stop that is no missing figure. */ text = stop.stop === "not-read" ? "I could not turn that into something this data can answer." : sayNone(stop)): Turn {
+  return { id, question, ok: false, stop, ...(next?.length ? { next } : {}), message: { id, parts: [{ type: "text", id: "words", plain: true, text }], data: {} } };
 }
 /** An ask that was checked, worked out and drawn. */
 export function turnOf(id: string, question: string, ask: Ask, sheet: Sheet, found: Result = run(ask, sheet), whole?: Result, notes: readonly string[] = [], /** By what stands beside it. */ other: Result | undefined = sheet.held === undefined && otherOf(ask) ? run(otherOf(ask)!, sheet) : undefined, lines: readonly Line[] | undefined = sheet.held === undefined && ask.split ? asksOf(ask, sheet).map((l) => ({ name: l.name, found: run(l.ask, sheet) })) : undefined): Turn {
@@ -116,7 +116,7 @@ export function createTalk(result: unknown, options: TalkOptions = {}): Talk {
     for (const listener of [...listeners]) listener();
     return turn;
   };
-  const held = (question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn => add((id) => heldTurn(id, question, stop, next, next && weigh(next, sheets)));
+  const held = (question: string, stop: (Turn & { ok: false })["stop"], next?: readonly Step[]): Turn => add((id) => heldTurn(id, question, stop, next, stop.stop === "not-read" ? undefined : [sayStop(stop), next ? weigh(next, sheets) : ""].filter(Boolean).join(" ")));
   const settle = (question: string, ask: Ask, sheet: Sheet, notes: readonly string[]): Turn => add((id) => turnOf(id, question, ask, sheet, undefined, undefined, notes));
   return {
     get turns() {

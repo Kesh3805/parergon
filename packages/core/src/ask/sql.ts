@@ -7,7 +7,7 @@
  */
 import { humanize } from "../catalog/format.js";
 import { fieldsOf, metOf, TODAY, type Ask, type Condition, type End, type Figure, type Stop } from "./ask.js";
-import { checkAsk } from "./check.js";
+import { checkAsk, sayStop } from "./check.js";
 import type { DeskAnswer } from "./desk.js";
 import { datedBy, isShareOf, nameAt, ONE_OF, settle, shortOf, unlike, whenOf, worked, type Item, type Result, type Side } from "./run.js";
 import { addsUp, isPlain, periodOf, type Adds, type Column, type Row, type Sheet, type Sheets } from "./sheet.js";
@@ -449,7 +449,7 @@ export async function openTable({ dialect, query, today, ...given }: SourceOptio
       const read = checkAsk(said, sheets);
       const second = read.ok ? otherOf(read.ask) : undefined;
       const [[found, whole], other, lines] = read.ok ? await Promise.all([work(read.ask), second && work(second), read.ask.split ? Promise.all(asksOf(read.ask, sheet).map(async (l) => ({ name: l.name, found: (await work(l.ask))[0] }))) : undefined]) : [[undefined, undefined], undefined, undefined];
-      const turn = read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0], lines) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
+      const turn = found && !found.ok ? heldTurn("answer-1", question, found, undefined, sayStop(found)) : read.ok ? turnOf("answer-1", question, read.ask, sheet, found, whole, notes, other?.[0], lines) : heldTurn("answer-1", question, { stop: "not-read", problems: read.problems });
       const text = turn.message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
       if (!turn.ok) return { ok: false, question, message: turn.message, text };
       return { ok: true, question, ask: turn.ask, source: table.name, message: turn.message, text, ...(notes.length ? { notes } : {}), ...(today ? { today } : {}), kept: { choices: turn.choices, parts: turn.parts, next: turn.next } };

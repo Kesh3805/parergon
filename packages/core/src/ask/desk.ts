@@ -6,7 +6,7 @@
  * Made for the AI SDK's `tool()`, and with nothing of it in here: a tool is a description, a schema and two functions.
  * Make one desk for each request. It fills itself as the conversation is turned into messages for the model.
  */
-import { checkAsk, sayProblem, type AskProblem } from "./check.js";
+import { checkAsk, sayProblem, sayStop, type AskProblem } from "./check.js";
 import type { Ask, Stop } from "./ask.js";
 import { isEdit } from "./edit.js";
 import { ASK_RULES, describeSheets, FOLLOW_RULES } from "./rules.js";
@@ -131,7 +131,7 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
       return { ok: false, question, problems: [on] };
     }
     if (stop) {
-      const turn = heldTurn("answer-1", question, stop);
+      const turn = heldTurn("answer-1", question, stop, undefined, sayStop(stop));
       return { ok: false, question, message: turn.message, text: textOf(turn.message) };
     }
     const wanted = said as { over?: unknown; among?: { over?: unknown } } | undefined;
@@ -143,7 +143,7 @@ export function createDesk({ questions = [], tables = [], ...options }: DeskOpti
     const checked = checkAsk(ask, at.sheets, question || undefined, { ...options, earlier: questions.slice(0, -1), picked, ...(last && last.source === at.id ? { last: last.ask } : {}) });
     /** Left to the person, each way a press away. */
     const leave = (choice: readonly [Stop, readonly Step[]], more: string): DeskAnswer => {
-      const turn = heldTurn("answer-1", question, ...choice, more);
+      const turn = heldTurn("answer-1", question, ...choice, [sayStop(choice[0]), more].filter(Boolean).join(" "));
       const next = choice[1].map((s) => (at.source ? { ...s, ask: { ...s.ask, over: `/${at.name}` } } : s));
       return { ok: false, question, message: turn.message, text: textOf(turn.message), source: at.id, next, ...(at.source ? { held: true as const } : {}), ...(options.today ? { today: options.today } : {}), ...(at.input === undefined ? {} : { input: at.input }) };
     };

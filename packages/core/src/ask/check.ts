@@ -307,6 +307,9 @@ function clean(raw: Readonly<Record<string, unknown>>, sheet: Sheet, problems: A
     if (Object.keys(out).length < 2 || [c["is"], c["not"]].some((x) => Array.isArray(x) && !x.length)) bad(at);
     // One condition for each way of saying it: the engine takes the first of these it finds.
     const { field: name, ...rest } = out;
+    // "Is 2025-Q1" is that quarter, and is said and changed as one. A time of day stays what it is.
+    const only = rest.is?.length === 1 && !during && !sheet.held && column.role === "time" && !/\d{5}|:/.test(String(rest.is[0])) ? whenOf(rest.is[0]) : undefined;
+    if (only) Object.assign(rest, { is: undefined, during: { from: only.from, to: only.to } });
     const amounts = Object.fromEntries(LIMITS.flatMap((k) => (rest[k] === undefined ? [] : [[k, rest[k]]])));
     return [...(["is", "not", "during", "outside", "than"] as const).flatMap((k) => (rest[k] === undefined ? [] : [{ field: name, [k]: rest[k], ...term } as Condition])), ...(Object.keys(amounts).length ? [{ field: name, ...amounts, ...term } as Condition] : [])];
   });
@@ -685,13 +688,16 @@ export function sayProblem(p: AskProblem): string {
 export function sayStop(s: Stop): string {
   switch (s.stop) {
     case "ambiguous": return `${s.about === "The question" ? s.about : `\u201c${s.about}\u201d`} can be read ${s.readings.length > 1 ? "in more than one way" : "another way"}${s.readings.length ? `: ${s.readings.join(", or ")}` : ""}.`;
-    case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : `The data does not hold ${s.what}.`;
+    case "missing": return /^(the |a )?(cause|reason|explanation)s?\b/i.test(s.what) ? "The data does not say why." : /\b(forecasts?|predictions?|projections?|future)\b/i.test(s.what) ? "The data holds what has been, and not what is still to come." : sayNone(s);
     case "too-many": return `There are more than ${s.most.toLocaleString("en-US")} of these (${s.field}), which is too many to compare. Narrow it down first.`;
     case "unused": return `I could not tell what ${s.said.map((w) => `\u201c${w}\u201d`).join(" and ")} means in this data, so there is no count of those.`;
     case "not-asked": return `This data is added up where it is kept, and ${s.what} cannot be worked out there.`;
-    case "no-sum": {
-      const name = /^\w+$/.test(s.field) ? humanize(s.field) : s.field;
-      return s.why === "repeated" ? `${name} belongs to a whole ${s.per?.replace(/_?(id|no|number|code)$/i, "").replace(/_/g, " ") || "group"} and stands again on each of its rows, so it cannot be split or put together with a figure of one row.` : s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${name} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${name} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${name} is in more than one currency.` : `${name} puts together figures in different units.`;
-    }
+    default: return sayNone(s);
   }
+}
+/** Why rows that are here have no answer. Apart from `sayStop`, so that a page which only changes answers does not load what is said to a question. */
+export function sayNone(s: Stop): string {
+  if (s.stop !== "no-sum") return `The data does not hold ${"what" in s ? s.what : "that"}.`;
+  const name = /^\w+$/.test(s.field) ? humanize(s.field) : s.field;
+  return s.why === "repeated" ? `${name} belongs to a whole ${s.per?.replace(/_?(id|no|number|code)$/i, "").replace(/_/g, " ") || "group"} and stands again on each of its rows, so it cannot be split or put together with a figure of one row.` : s.why === "parts" ? "Only a total can be shared out: an average, a lowest or a highest has no parts." : s.why === "rate" ? `${name} is a rate or an average, and those do not add up.` : s.why === "over-time" ? `${name} is a level at a time. Adding it over dates counts the same thing twice.` : s.why === "currencies" ? `${name} is in more than one currency.` : `${name} puts together figures in different units.`;
 }

@@ -110,6 +110,12 @@ describe("what a press may not lose or mistake, traced by Astra", () => {
     expect(march.found.value).toBe(30);
     expect(go(pick(march, "when", "at any time")).found.value).toBe(40);
   });
+  it("a quarter that is picked by its name is the time there is", () => {
+    const [t, go] = open([{ quarter: "2025-Q1", paid: 10 }, { quarter: "2025-Q2", paid: 20 }], { ...total, where: [{ field: "quarter", is: ["2025-Q2"] }] });
+    const when = t.choices.find((c) => c.part === "when")!;
+    expect([when.options[when.now]!.text, t.found.value]).toEqual(["Q2 2025", 20]);
+    expect(go(pick(t, "when", "Q1 2025")).found.value).toBe(10);
+  });
   it("a limit is not lost with the grouping", () => {
     const rows = [{ date: "2026-01-03", market: "UK", shop: "x", paid: 20 }, { date: "2026-02-03", market: "US", shop: "y", paid: 40 }, { date: "2026-03-03", market: "UK", shop: "x", paid: 140 }];
     const [t] = open(rows, { want: "rank", how: "sum", of: "paid", by: "market", order: "desc", having: [{ on: "value", above: 30 }] });
