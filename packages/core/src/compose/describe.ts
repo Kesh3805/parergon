@@ -65,7 +65,9 @@ const VAGUE = set("total paid spent");
 /** Makes a figure out of money that is not money: "percent of sales". */
 const RATIO = set("pct percent percentage ratio rate share count number units");
 export const CODES = set("usd eur gbp inr jpy cad aud chf cny sek nok dkk nzd sgd brl mxn");
-const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kwh: "kWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
+const SUFFIXES: Readonly<Record<string, string>> = { ms: "ms", pct: "%", percent: "%", percentage: "%", kg: "kg", km: "km", kw: "kW", cm: "cm", m2: "m²", kmh: "km/h", mph: "mph", c: "°C", f: "°F", kwh: "kWh", kb: "kB", mb: "MB", gb: "GB", tb: "TB" };
+/** One letter is a unit only after one of these: "temp_c" is degrees, and "plan_c" is not. */
+const DEGREES = set("temp temperature");
 const SIZES = set("kb mb gb tb");
 /** Counts of things that come with an amount: not amounts themselves, so nothing about them needs a currency. */
 const COUNTED = set("items count quantity qty units number nights days hours minutes guests people seats orders users customers visits sessions population clicks impressions views leads tickets downloads calls messages parcels");
@@ -180,6 +182,7 @@ function isMoney(name: string, quotes = NO_QUOTES): boolean {
 function suffixOf(name: string): string | undefined {
   const words = wordsOf(name);
   const last = words.at(-1) ?? "";
+  if (last.length === 1 && !DEGREES.has(words.at(-2) ?? "")) return undefined;
   return !Object.hasOwn(SUFFIXES, last) || words.includes("per") || (SIZES.has(last) && (has(name, MONEY) || has(name, COUNTED))) ? undefined : SUFFIXES[last];
 }
 
