@@ -1,0 +1,24 @@
+name: A result that is drawn badly
+description: Your tool returned this, and Parergon laid it out in a way that does not help. No code needed.
+labels: [bug]
+body:
+  - type: textarea
+    id: result
+    attributes:
+      label: The tool result
+      description: As JSON, with the same shape and made-up values. Please leave out real names, keys and customer data.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What did you want to see?
+      description: A sentence is enough. A screenshot or a sketch helps.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What did it show?
+      description: Paste the JSON at https://parergon.ostriumlabs.org/#own if you have not installed it.

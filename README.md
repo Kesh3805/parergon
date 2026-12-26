@@ -134,7 +134,7 @@ It does not call a model, host anything, or check what a model writes in plain s
 
 ## Install
 
-Parergon is **not on npm yet**, and the package names may change before it is. To use it today you need Node 20 or newer and pnpm:
+Parergon is **not on npm yet**, and the package names may change before it is. To use it today you need Node 24.15 or newer and pnpm:
 
 ```sh
 git clone --depth 1 https://github.com/Kesh3805/parergon
@@ -312,7 +312,7 @@ For `pnpm e2e`, set `PW_CHANNEL=msedge` or `chrome` to use an installed browser,
 
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a way past the checks, see [SECURITY.md](SECURITY.md). What changed lately is in the [changelog](CHANGELOG.md).
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a way past the checks, see [SECURITY.md](SECURITY.md). Everybody who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). What changed lately is in the [changelog](CHANGELOG.md).
 
 ## License
 

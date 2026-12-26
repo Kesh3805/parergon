@@ -22,4 +22,4 @@ body:
   - type: input
     id: where
     attributes:
-      label: Commit, React version and browser
+      label: Commit, React or Angular version, and browser
