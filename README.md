@@ -137,13 +137,13 @@ It does not call a model, host anything, or check what a model writes in plain s
 Parergon is **not on npm yet**, and the package names may change before it is. To use it today you need Node 20 or newer and pnpm:
 
 ```sh
-git clone https://github.com/Kesh3805/parergon
+git clone --depth 1 https://github.com/Kesh3805/parergon
 cd parergon
 pnpm install
-pnpm build
+pnpm packs react   # or: pnpm packs angular
 ```
 
-Then edit one of the apps in `apps/`, or depend on `@parergon/react` or `@parergon/angular` from this workspace in an app of your own.
+It ends with the `npm install` line to run in your own app. To work on Parergon itself, run `pnpm build` and start one of the apps in `apps/`.
 
 ## Quick start
 

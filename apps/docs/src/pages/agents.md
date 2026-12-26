@@ -2,7 +2,7 @@ Read this first if you are writing code that uses Parergon, or helping someone w
 
 ## Before you start
 
-- **It is not on npm.** `npm install @parergon/react` will not work. Clone [the repository](https://github.com/Kesh3805/parergon), run `pnpm install` and `pnpm build`, and use the packages from that workspace. It is an alpha, so names may change.
+- **It is not on npm.** `npm install @parergon/react` will not work. Clone [the repository](https://github.com/Kesh3805/parergon), run `pnpm install` and `pnpm packs react`, then run the `npm install` line it prints in the app you work on. It is an alpha, so names may change.
 - **Do not write figures into components.** In a chart, a table or a KPI, a figure is a pointer such as `{ "path": "/revenue" }` into data the app supplies. A plan with a typed one is refused.
 - **Start with `describeData`.** If the task is to show a tool result, no model has to plan anything.
 - **Import the styles.** `@parergon/react/styles.css`, once.

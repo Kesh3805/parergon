@@ -20,8 +20,10 @@ You need a chat on [AI SDK](https://ai-sdk.dev) 7 with React, and one tool that 
 
 ```ts
 import { createDesk } from "@parergon/core/ask";
+import { convertToModelMessages, isStepCount, jsonSchema, streamText, tool } from "ai";
 
-const desk = createDesk({ messages, today: "2026-12-01" }); // The messages useChat sent, and the day it is for your reader.
+// The messages useChat sent, and the day it is where your reader is. This is the day in UTC.
+const desk = createDesk({ messages, today: new Date().toISOString().slice(0, 10) });
 
 const tools = {
   findInvoices: tool({ ...yours, toModelOutput: desk.shows("invoices") }), // 1. A name of your choice for the rows. The model uses it.
@@ -50,7 +52,7 @@ const chat = useChat();
 message.parts.map((part, i) => (part.type === "text" ? <p key={i}>{part.text}</p> : <AskPart key={i} part={part} chat={chat} />));
 ```
 
-That is all of it. Your own text parts stay as they are. Ask "Which customer did we bill the most?", change the grouping above the answer, then type "only October": the next question is about what you see. There is nothing here for any one question.
+That is all of it. An answer is taller than a sentence, so let your chat scroll to a new one. Your own text parts stay as they are. Ask "Which customer did we bill the most?", change the grouping above the answer, then type "only October": the next question is about what you see. There is nothing here for any one question.
 
 `AskPart` finds the rows in the chat's messages and writes what an answer was changed to back into them. If you keep your messages elsewhere, `AskAnswer` is the same without the chat: give it `answer`, `data` and `onChange`.
 

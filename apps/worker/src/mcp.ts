@@ -133,7 +133,7 @@ async function call(env: McpEnv, name: string, input: Json): Promise<{ content: 
 /* The protocol ------------------------------------------------------------------------------------- */
 
 const SERVER = { name: "parergon", title: "Parergon", version, websiteUrl: "https://parergon.ostriumlabs.org/agents/" };
-const INSTRUCTIONS = "Parergon is a React SDK that draws AI answers as charts, tables, cards and forms. It is an alpha and is not on npm: clone https://github.com/Kesh3805/parergon and build it. Start with `get_recipe`. Check any message or plan you write with `validate_message`. In charts, tables and KPIs a figure is a pointer into the app's data and is never typed.";
+const INSTRUCTIONS = "Parergon is a React SDK that draws AI answers as charts, tables, cards and forms. It is an alpha and is not on npm: clone https://github.com/Kesh3805/parergon, run `pnpm install` and `pnpm packs react`, then the `npm install` line it prints in your app. Start with `get_recipe`. Check any message or plan you write with `validate_message`. In charts, tables and KPIs a figure is a pointer into the app's data and is never typed.";
 
 type Id = string | number | null;
 const reply = (body: object | null, status = 200, headers: Record<string, string> = {}) =>

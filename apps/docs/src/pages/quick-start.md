@@ -9,7 +9,7 @@ pnpm install
 pnpm packs react
 ```
 
-It ends with the line to run in your app: `npm install` with the paths of three files, which need each other. Your app needs React 18 or 19.
+It ends with the line to run in your app: `npm install` with the paths of three files, which need each other. Your app needs React 18 or 19. To share the app or build it elsewhere, move the three files into a folder of the app first and install them from there. pnpm may say that it ignored some build scripts, which is fine.
 
 To look around first, start one of the apps of the repository:
 
