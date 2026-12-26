@@ -3,9 +3,6 @@ Copyright 2026 The Parergon Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The .claude/skills/impeccable directory is third-party work under its own
-Apache License 2.0; see its LICENSE and NOTICE.md.
-
 The files in dist include two works by others, each under the MIT License.
 
 preact
