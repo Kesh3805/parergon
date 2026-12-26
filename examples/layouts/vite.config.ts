@@ -23,7 +23,8 @@ export default defineConfig({
       enforce: "pre",
       resolveId(id, from) {
         if (!from?.includes(".before")) return;
-        if (id === "rehype-katex") return resolve(here, "scripts/math.ts");
+        // Packages it needs that are no longer installed.
+        if (id === "rehype-katex" || id === "remark-math") return resolve(here, "scripts/gone", `${id}.ts`);
         if (!id.startsWith("@parergon/")) return;
         const [, pkg, entry] = id.split("/");
         return src(pkg!, entry ? `${entry}/index.ts` : "index.ts");

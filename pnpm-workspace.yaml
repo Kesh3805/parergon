@@ -10,7 +10,3 @@ packageExtensions:
   "@analogjs/vite-plugin-angular":
     peerDependencies:
       typescript: "*"
-
-# micromark-extension-math asks for KaTeX 0.16, for an HTML writer nobody here calls. GHSA-238p-pmpm-9mq7 is fixed in 0.18.2.
-overrides:
-  "micromark-extension-math>katex": 0.18.11

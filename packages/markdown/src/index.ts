@@ -9,10 +9,10 @@ import type { Element, Root } from "hast";
 import { find, html } from "property-information";
 import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified, type Processor } from "unified";
+import { readMath } from "./math-syntax.js";
 import { readDollars } from "./dollars.js";
 
 export { readDollars } from "./dollars.js";
@@ -28,7 +28,7 @@ const schema: SanitizeSchema = {
 
 type HastProcessor = Processor<any, any, any, Root, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const baseProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype).use(rehypeSanitize, schema) as unknown as HastProcessor;
+const baseProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(remarkRehype).use(rehypeSanitize, schema) as unknown as HastProcessor;
 
 // MathML output needs no stylesheet or fonts, and every current browser renders it.
 let katexProcessor: HastProcessor | undefined;
@@ -37,7 +37,7 @@ let katexLoading: Promise<void> | undefined;
 /** Loads the maths renderer once. Until it has, maths shows as its source. */
 export function loadMath(): Promise<void> {
   katexLoading ??= import("./math.js").then((m) => {
-    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype).use(rehypeSanitize, schema).use(m.drawMath) as unknown as HastProcessor;
+    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(remarkRehype).use(rehypeSanitize, schema).use(m.drawMath) as unknown as HastProcessor;
   });
   return katexLoading;
 }
@@ -79,7 +79,7 @@ export function splitBlocks(text: string): string[] {
     current.push(line);
   }
   if (current.length > 0) blocks.push(current.join("\n"));
-  // remark-math reads "$$x$$" on one line as inline; alone in its block it is meant as a display formula.
+  // The syntax reads "$$x$$" on one line as inline; alone in its block it is meant as a display formula.
   return blocks.map((b) => b.replace(/^ {0,3}\$\$([^$\n]+)\$\$\s*$/, "$$$$\n$1\n$$$$"));
 }
 

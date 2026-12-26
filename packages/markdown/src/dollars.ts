@@ -1,5 +1,5 @@
 /**
- * Decides which dollar signs are maths. remark-math pairs any two, so "$960 against $560" would
+ * Decides which dollar signs are maths. The syntax pairs any two, so "$960 against $560" would
  * become a formula. The rule here is Pandoc's: an opening $ touches the text after it, a closing $
  * touches the text before it and is not followed by a digit. Dollars that fail it are escaped.
  * Code, links and $$ blocks are left alone.
