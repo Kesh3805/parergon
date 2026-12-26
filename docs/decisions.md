@@ -729,9 +729,12 @@ What it costs: 0.3 KB compressed on the page, in place of what each app wrote. T
 
 **Decision.** Two controls with the same words never stand for two calculations.
 - **Where rows have more than one date, the one that is meant is said**: "placed Mar 2026", "by month (paid)", "Paid (by date paid)". With one date there is nothing to mix up, and nothing is added.
+- **The same goes for a name that stands in two fields**: "billed to UK only", where goods are also sent to the UK. Two dates whose short names are alike, `paid_at` and `paid_on`, keep their whole names. A second review by the same model found these.
 - **With no date settled, the list offers each** under its own name.
 - **A comparison of two stretches without a date is sent back** to the model, which has to name one. It was a doubt before, and went by the first field when the model said the same again.
 - **What needs a date and was given none** (a stock that is not added up over time) goes by names and never by place.
 - **The test turns the fields round** and presses every way two deep. The same words must give the same answer. It found the partly-there month by itself.
+
+What it costs: 0.5 KB compressed. The limit goes from 47.5 to 47.75 KB, for this only.
 
 **Not shown.** That a model picks the date somebody meant. It is now on the page, where they can see it.

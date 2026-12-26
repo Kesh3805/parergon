@@ -106,6 +106,18 @@ describe("what a press may not lose or mistake, traced by Astra", () => {
       expect(text(go.follow("", pick(x, "when", "paid Mar 2026")))).toContain("Paid (paid Mar 2026): 950.");
     }
   });
+  it("has no two controls with the same words, whatever the fields are called", () => {
+    const base = [["2026-02-01", "2026-03-05", 900], ["2026-03-05", "2026-04-15", 100], ["2026-03-10", "2026-03-10", 50]];
+    const [alike] = open(base.map(([paid_at, paid_on, paid]) => ({ paid_at, paid_on, paid })), total);
+    expect(texts(alike, "when")).toEqual(expect.arrayContaining(["paid at Mar 2026", "paid on Mar 2026"]));
+    const rows = base.map(([placed_on, paid_on, paid]) => ({ placed_on, paid_on, paid }));
+    expect(createTalk({ rows }).openings.map((s) => s.text)).toEqual(expect.arrayContaining(["Paid over time (placed)", "Paid over time (paid)"]));
+    const [t] = open(rows, { ...total, where: [{ field: "placed_on", not: ["2026-03-05"] }, { field: "paid_on", not: ["2026-03-05"] }] });
+    expect(t.parts.map((p) => p.text)).toEqual(["without placed Mar 5, 2026", "without paid Mar 5, 2026"]);
+    const [u] = open([{ sent_to: "UK", billed_to: "US", paid: 5 }, { sent_to: "US", billed_to: "UK", paid: 7 }, { sent_to: "FR", billed_to: "UK", paid: 9 }], { ...total, where: [{ field: "billed_to", is: ["UK"] }, { field: "sent_to", not: ["US"] }] });
+    expect(u.parts.map((p) => p.text)).toEqual(["billed to UK only", "without sent to US"]);
+    expect(text(u)).toContain("Paid (billed to UK only, without sent to US): 9.");
+  });
   it("means the same by the same words in any order of the fields", () => {
     const base = Array.from({ length: 90 }, (_, i) => ({ id: `r${i}`, team: "ABC"[i % 3]!, placed_on: `2026-0${1 + (i % 4)}-${10 + (i % 17)}`, order_date: `2025-1${i % 3}-${10 + (i % 11)}`, paid_at: i % 9 ? `2026-0${2 + (i % 5)}-${10 + (i % 13)}` : null, paid: 5 + ((i * 7) % 60), units: 1 + (i % 5) }));
     const seen = new Map<string, string>();

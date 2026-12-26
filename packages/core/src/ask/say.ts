@@ -66,7 +66,21 @@ export function sayTime(span: Span): string {
   return `${span.from.slice(0, 4) === span.to.slice(0, 4) ? formatPoint(span.from).replace(/, \d{4}$/, "") : formatPoint(span.from)} to ${formatPoint(span.to)}`;
 }
 /** Which date is meant, as "placed" or "order date". Nothing where a row has one date only: then there is nothing to mix up. */
-export const dateName = (key: unknown, sheet: Sheet): string => (datesOf(sheet).length > 1 && datesOf(sheet).some((c) => c.key === key) ? lower(figureLabel(key as string, sheet)).replace(/(.) (on|at)$/, "$1") : "");
+export const dateName = (key: unknown, sheet: Sheet): string => {
+  const all = datesOf(sheet);
+  if (all.length < 2 || !all.some((c) => c.key === key)) return "";
+  const short = (k: string) => lower(figureLabel(k, sheet)).replace(/(.) (on|at)$/, "$1");
+  // "Paid on" and "paid at" are both "paid", so there they keep their whole names.
+  return all.some((c) => c.key !== key && short(c.key) === short(key as string)) ? lower(figureLabel(key as string, sheet)) : short(key as string);
+};
+const twice = new WeakMap<Sheet, Map<unknown, boolean>>();
+/** Whether a name stands in more than one field: "UK" where an order was sent, and where it was paid. */
+const isTwice = (v: unknown, sheet: Sheet): boolean => {
+  const known = twice.get(sheet) ?? new Map<unknown, boolean>();
+  twice.set(sheet, known);
+  if (!known.has(v)) known.set(v, sheet.columns.filter((c) => c.role === "name" && sheet.rows.some((r) => r[c.key] === v)).length > 1);
+  return known.get(v)!;
+};
 const dated = (key: unknown, sheet: Sheet, said: string): string => `${dateName(key, sheet)} ${said}`.trim();
 const sayEnd = (e: End, sheet: Sheet): string => ("key" in e ? figureLabel(e.key, sheet) : sayTime(e.span));
 const sayValue = (v: unknown, column: Column | undefined): string => (v === null ? "missing" : column?.role === "time" ? (whenOf(v) ? sayTime(whenOf(v)!) : String(v)) : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
@@ -81,8 +95,9 @@ export function sayCondition(c: Condition, sheet: Sheet): string {
   const label = figureLabel(c.field, sheet);
   if (c.is?.every((v) => v === null)) return `no ${lower(label)}`;
   if (c.is && column?.role === "time") return dated(c.field, sheet, listed(c.is.map((v) => sayValue(v, column))));
-  if (c.is) return column?.role === "flag" ? `${label}: ${c.is.map((v) => sayValue(v, column)).join(", ")}` : c.is.includes(null) ? `no ${lower(label)}` : `${listed(c.is.map((v) => sayValue(v, column)))} only`;
-  if (c.not) return c.not.every((v) => v === null) ? `has ${lower(label)}` : `without ${listed(c.not.map((v) => sayValue(v, column)))}`;
+  const which = column?.role === "name" && (c.is ?? c.not)?.some((v) => isTwice(v, sheet)) ? `${lower(label)} ` : "";
+  if (c.is) return column?.role === "flag" ? `${label}: ${c.is.map((v) => sayValue(v, column)).join(", ")}` : c.is.includes(null) ? `no ${lower(label)}` : `${which}${listed(c.is.map((v) => sayValue(v, column)))} only`;
+  if (c.not) return c.not.every((v) => v === null) ? `has ${lower(label)}` : `without ${which}${dated(c.field, sheet, listed(c.not.map((v) => sayValue(v, column))))}`;
   if (c.during) return dated(c.field, sheet, sayTime(c.during));
   if (c.outside) return `not ${dated(c.field, sheet, sayTime(c.outside))}`;
   if (c.than) return `${lower(label)} ${c.than.is === "same" ? "equal to" : `${c.than.is} than`} ${lower(figureLabel(c.than.field, sheet))}`;
@@ -157,7 +172,7 @@ export function title(ask: Ask, sheet: Sheet): string {
   const which = ask.grain && dateName(ask.by, sheet);
   const each = ask.tally ? undefined : ask.grain ? `${ask.grain}${which ? ` (${which})` : ""}` : by && lower(by.label);
   // "By merged at" is no way to say it.
-  if (by?.role === "time" && !ask.grain && ask.want !== "rows" && !/\b(day|date|week|month|quarter|year|hour)$/i.test(by.label)) return `${base} over time${ask.split && ask.want === "trend" ? ` by ${lower(figureLabel(ask.split, sheet))}` : ""}`;
+  if (by?.role === "time" && !ask.grain && ask.want !== "rows" && !/\b(day|date|week|month|quarter|year|hour)$/i.test(by.label)) return `${base} over time${dateName(ask.by, sheet) && ` (${dateName(ask.by, sheet)})`}${ask.split && ask.want === "trend" ? ` by ${lower(figureLabel(ask.split, sheet))}` : ""}`;
   const split = ask.split && ask.want === "trend" ? ` and ${lower(figureLabel(ask.split, sheet))}` : "";
   return `${base}${each && ask.want !== "rows" ? ` by ${each}${split}` : ""}`;
 }
