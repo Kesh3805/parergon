@@ -16,7 +16,7 @@ If your app draws the message's parts itself, leave it that way. Add one compone
 })}
 ```
 
-Your words, their order and their streaming do not change. The same component works in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/assistant-ui) and in any other chat.
+Your words, their order and their streaming do not change. The same component works in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) and in any other chat.
 
 The rest of this page is for a chat in which Parergon draws the whole message, text included.
 
