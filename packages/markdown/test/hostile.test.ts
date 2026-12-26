@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { markdownBlocks, parseBlock, splitBlocks } from "../src/index.js";
+import { loadMath, markdownBlocks, parseBlock, splitBlocks } from "../src/index.js";
 
 it("a million blank lines inside a list are split, not thrown on", () => {
   const blocks = splitBlocks(`- a${"\n".repeat(1_000_000)}- b`);
@@ -25,4 +25,12 @@ it("a new citation changes only the block that uses it", () => {
 
 it.each(["See [Two  Words].\n\n[two words]: https://example.com/a", "See [![alt][img]][Page].\n\n[img]: https://example.com/i\n[page]: https://example.com/a", "See [a][x].\n\n[x]: https://example.com/a\n[X]: https://example.com/b"])("finds the definition as CommonMark does: %s", (text) => {
   expect(JSON.stringify(parseBlock(markdownBlocks(text)[0]!))).toContain("https://example.com/a");
+});
+
+it("a formula cannot switch on what is not trusted, nor stop the answer when it cannot be read", async () => {
+  await loadMath();
+  const drawn = (text: string) => JSON.stringify(parseBlock({ text, math: true }));
+  for (const text of ["$\\href{javascript:alert(1)}{x}$", "$\\includegraphics{https://example.com/a.png}$", "$\\htmlData{a=b}{x}$"]) expect(drawn(text)).not.toMatch(/"tagName":"(a|img)"|"(href|src|dataA)":/);
+  expect(drawn("```math\nx^2\n```")).toContain('"tagName":"math"');
+  expect(drawn("$\\frac{a$ after")).toContain("after");
 });

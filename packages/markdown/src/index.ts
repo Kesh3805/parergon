@@ -36,8 +36,8 @@ let katexLoading: Promise<void> | undefined;
 
 /** Loads the maths renderer once. Until it has, maths shows as its source. */
 export function loadMath(): Promise<void> {
-  katexLoading ??= import("rehype-katex").then((m) => {
-    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype).use(rehypeSanitize, schema).use(m.default, { trust: false, strict: "ignore", output: "mathml" }) as unknown as HastProcessor;
+  katexLoading ??= import("./math.js").then((m) => {
+    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype).use(rehypeSanitize, schema).use(m.drawMath) as unknown as HastProcessor;
   });
   return katexLoading;
 }
