@@ -22,7 +22,9 @@ export default defineConfig({
       name: "before",
       enforce: "pre",
       resolveId(id, from) {
-        if (!from?.includes(".before") || !id.startsWith("@parergon/")) return;
+        if (!from?.includes(".before")) return;
+        if (id === "rehype-katex") return resolve(here, "scripts/math.ts");
+        if (!id.startsWith("@parergon/")) return;
         const [, pkg, entry] = id.split("/");
         return src(pkg!, entry ? `${entry}/index.ts` : "index.ts");
       },
