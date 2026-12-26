@@ -62,7 +62,7 @@ That is all of it. An answer is taller than a sentence, so let your chat scroll 
 
 ::code recipes/ask-data/Chat.tsx
 
-[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs it over 4,000 orders with a real model. [In Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular) it is `<parergon-ask-part [part]="part" [chat]="chat" />` from `@parergon/angular/ask`.
+[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ask) runs it over 4,000 orders with a real model. [In Angular](https://github.com/Kesh3805/parergon/tree/main/examples/angular/ask) it is `<parergon-ask-part [part]="part" [chat]="chat" />` from `@parergon/angular/ask`.
 
 ### If it does not work
 
@@ -192,7 +192,7 @@ return Response.json(await (await openOrders(session.tenant)).answer(question, a
 <AskPart part={part} chat={chat} load={async (question, ask) => (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ question, ask }) })).json()} />
 ```
 
-[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ask) runs both ways: `pnpm dev:database`.
+[The example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ask) runs both ways: `pnpm dev:database`.
 
 What to know before you use it:
 
@@ -224,7 +224,7 @@ const turn = await talk.ask("Which market sold the most last month?");
 
 ## When you do not need this
 
-A strong model that is given a small result answers well by itself. On 288 closed questions over results of 4 to 40 rows it made no mistake, and with Parergon in between it got fewer right. A small model that writes SQL also got more right than the same model with Parergon, and more wrong. [All the figures are here](https://github.com/Kesh3805/parergon/tree/main/tests/ask-exam).
+A strong model that is given a small result answers well by itself. On 288 closed questions over results of 4 to 40 rows it made no mistake, and with Parergon in between it got fewer right. A small model that writes SQL also got more right than the same model with Parergon, and more wrong. [All the figures are here](https://github.com/Kesh3805/parergon/tree/main/experiments/ask-exam).
 
 So use this for what those do not give you: an answer the reader can change by pressing, that shows what it left out and works from the rows and not from what the model wrote down. If a sentence is enough, let the model write it.
 

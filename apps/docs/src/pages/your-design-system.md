@@ -89,6 +89,6 @@ What a type means does not change with its looks. The same props are checked, th
 | A few components you want kept | `replaceComponents` |
 | A design system | `createAnswer` |
 
-[An example app](https://github.com/Kesh3805/parergon/tree/main/examples/your-design) draws three tools in two design systems. Each took under 30 lines to connect. Both were written for the example. A table, a card and a plain list from Material UI 9 have been tried in Next.js, and no other published library has.
+[An example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/your-design) draws three tools in two design systems. Each took under 30 lines to connect. Both were written for the example. A table, a card and a plain list from Material UI 9 have been tried in Next.js, and no other published library has.
 
 React only for now.

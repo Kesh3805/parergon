@@ -28,7 +28,7 @@ To try it with a model you already use, open [Prompt for a model](https://parerg
 
 The first three go to `promptFor`, the rest to `questionFor`. A component of your own is described by the `description` in its definition. Its props are listed when its schema is made with `s`; for Zod or another library, put them in the description.
 
-> ChatGPT and Gemini each wrote 12 questions over messy data, and answered the other's. On the last of two rounds Gemini's 12 passed every check and ChatGPT's 8 did. Told what was wrong, it put 3 of the other 4 right. That is one run of each and not a benchmark. [What was asked, and what went wrong](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md).
+> ChatGPT and Gemini each wrote 12 questions over messy data, and answered the other's. On the last of two rounds Gemini's 12 passed every check and ChatGPT's 8 did. Told what was wrong, it put 3 of the other 4 right. That is one run of each and not a benchmark. [What was asked, and what went wrong](https://github.com/Kesh3805/parergon/blob/main/experiments/semantic/prompt-trial.md).
 
 ## Read the reply, and ask again
 
@@ -47,7 +47,7 @@ An answer can pass every check and still miss the question: monthly revenue, whe
 - `reading` says what came of it: `"agreed"`, `"changed"`, `"kept"` or `"none"`. `steps` holds every reply and what was found in it.
 - `reader` can be another model. `reader: false` leaves it out, and saves one call for each answer, or two when it objects.
 
-> We tried it on 18 questions it had not been made with, three times each, with `gemini-3.5-flash-lite`. Right answers went from 46 to 50 of 54, and none was spoiled. The four were three different questions, and the three false answers got past it each time. It helps a little, and it is not a guarantee. [How it was tried](https://github.com/Kesh3805/parergon/blob/main/docs/prompt-trial.md#a-second-reader).
+> We tried it on 18 questions it had not been made with, three times each, with `gemini-3.5-flash-lite`. Right answers went from 46 to 50 of 54, and none was spoiled. The four were three different questions, and the three false answers got past it each time. It helps a little, and it is not a guarantee. [How it was tried](https://github.com/Kesh3805/parergon/blob/main/experiments/semantic/prompt-trial.md#a-second-reader).
 
 Your server puts the plan in an event, beside the data it looked up:
 
@@ -57,7 +57,7 @@ Send those lines from a route, and read them with [`follow`](/streaming#connect-
 
 > Never forward an event a model wrote. `message.start`, `data.patch` and `dataOps` carry data, and Parergon trusts data.
 
-In Next.js, server code cannot read a catalog, because components belong to the browser there. Write the result of `promptFor` to a file with a small Node script when you build, and leave `checkPlan` out: the engine in the browser still refuses a bad plan. This has not been tried in a Next.js app yet. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ai-sdk) is one Node server and one page.
+In Next.js, server code cannot read a catalog, because components belong to the browser there. Write the result of `promptFor` to a file with a small Node script when you build, and leave `checkPlan` out: the engine in the browser still refuses a bad plan. This has not been tried in a Next.js app yet. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ai-sdk) is one Node server and one page.
 
 ## From the AI SDK
 
@@ -76,6 +76,8 @@ All of them read the message as it stands, so call them again as the message gro
 [A2UI](https://github.com/a2ui-project/a2ui) is an open format in which an agent describes an interface. In it, the agent sends the data as well. Here it can still send words, but figures come only from `hostData`:
 
 ::example a2ui
+
+A2UI's basic catalog covers text, layout and inputs. To let an agent use KPIs, tables, charts and your own components, give it the catalog id `PARERGON_A2UI_CATALOG`, as here. Video and audio become links, and a dialog becomes a section that opens in place.
 
 For a live agent, use `createA2UISession`: `push` each message, `end` when it finishes, and draw `snapshot()`.
 

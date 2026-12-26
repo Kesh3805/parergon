@@ -107,8 +107,10 @@ jobs:
           path: |
             apps/*/playwright-report
             apps/*/test-results
-            examples/*/playwright-report
-            examples/*/test-results
+            examples/*/*/playwright-report
+            examples/*/*/test-results
+            experiments/*/playwright-report
+            experiments/*/test-results
           retention-days: 7
 
   pictures:
@@ -146,7 +148,7 @@ jobs:
           retention-days: 7
 
   metrics:
-    name: PRD metrics (Chromium, Firefox, WebKit)
+    name: Speed and layout metrics (Chromium, Firefox, WebKit)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

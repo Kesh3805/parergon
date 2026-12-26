@@ -39,7 +39,7 @@ A test runs both files above against `ai` 7.1.10 and `@ai-sdk/react` 4.0.206, wi
 
 ### Can a model choose the layout too?
 
-Yes. Your server asks for a plan and sends it as a data part. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/ai-sdk) does that with a real model.
+Yes. Your server asks for a plan and sends it as a data part. [The example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ai-sdk) does that with a real model.
 
 ### Does it work with approval of tool calls?
 

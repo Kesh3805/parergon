@@ -24,7 +24,7 @@ async function axe(page: Page) {
   return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
-test.describe("flagship experiences (PRD §4)", () => {
+test.describe("flagship experiences", () => {
   test("business analysis: one period filter updates the KPIs, the trend and the table", async ({ page }) => {
     await open(page, "analysis");
     await settled(page);

@@ -29,4 +29,4 @@ Nothing a model or an agent writes is trusted. Your code, your data and your act
 
 ## Report a problem
 
-See [SECURITY.md](https://github.com/Kesh3805/parergon/blob/main/SECURITY.md). The full list of threats and their tests is in the [threat model](https://github.com/Kesh3805/parergon/blob/main/docs/genesis/THREAT_MODEL.md). No one outside the project has audited it yet.
+See [SECURITY.md](https://github.com/Kesh3805/parergon/blob/main/SECURITY.md). The full list of threats and their tests is in the [threat model](https://github.com/Kesh3805/parergon/blob/main/docs/threat-model.md). No one outside the project has audited it yet.

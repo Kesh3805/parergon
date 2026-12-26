@@ -1,0 +1,34 @@
+{
+  "name": "parergon-example-ask",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A chat on the AI SDK that answers questions about data with interfaces, without sending the model the rows.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../../.env --env-file-if-exists=.env server.ts",
+    "dev:database": "node --env-file-if-exists=../../../.env --env-file-if-exists=.env server.ts --database",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "4.0.143",
+    "@ai-sdk/react": "4.0.206",
+    "@parergon/core": "workspace:*",
+    "@parergon/react": "workspace:*",
+    "ai": "7.1.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

@@ -269,7 +269,7 @@ Each has a stylesheet: `extras.css`, `packs.css`, `agents.css`. They are the [bu
 }
 ```
 
-It comes from `@parergon/angular/ask`, with `ask.css`. `chat` is a `Chat` of `@ai-sdk/angular`. It finds the rows an answer stands on in the chat, and keeps what your reader changed for the next question. A part that is not an answer draws nothing. Without such a chat, `<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />` takes the whole tool result as `data`. A model says what a question means, and the figures are worked out from your rows. [The five lines on the server](/ask#add-it-to-a-chat-you-have), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/ask-angular).
+It comes from `@parergon/angular/ask`, with `ask.css`. `chat` is a `Chat` of `@ai-sdk/angular`. It finds the rows an answer stands on in the chat, and keeps what your reader changed for the next question. A part that is not an answer draws nothing. Without such a chat, `<parergon-ask-answer [answer]="answer" [data]="result" (changed)="keep($event)" />` takes the whole tool result as `data`. A model says what a question means, and the figures are worked out from your rows. [The five lines on the server](/ask#add-it-to-a-chat-you-have), and [a whole chat in Angular](https://github.com/Kesh3805/parergon/tree/main/examples/angular/ask).
 
 ## Tell a model what it may use
 

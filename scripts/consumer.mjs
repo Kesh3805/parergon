@@ -94,7 +94,7 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
 
   console.log("The AI SDK example");
   const example = join(work, "ai-sdk");
-  cpSync(join(root, "examples/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
+  cpSync(join(root, "examples/react/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
   const pkg = JSON.parse(readFileSync(join(example, "package.json"), "utf8"));
   writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, "@parergon/core": "alpha", "@parergon/react": "alpha" } }, null, 2));
   npmrc(example);

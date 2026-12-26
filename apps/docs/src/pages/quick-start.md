@@ -1,6 +1,6 @@
 ## Install
 
-Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files. You need Node 24.15 or newer and pnpm:
+Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files. You need Node 24 (24.15 or newer) and pnpm 10:
 
 ```sh
 git clone --depth 1 https://github.com/Kesh3805/parergon

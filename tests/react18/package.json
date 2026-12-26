@@ -2,7 +2,7 @@
   "name": "@parergon/react18-smoke",
   "version": "0.0.0",
   "private": true,
-  "description": "Renders the built @parergon/react package under React 18 (PRD P12).",
+  "description": "Renders the built @parergon/react package under React 18.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

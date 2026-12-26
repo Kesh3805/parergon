@@ -2,7 +2,8 @@ packages:
   - "packages/*"
   - "apps/*"
   - "tests/*"
-  - "examples/*"
+  - "examples/*/*"
+  - "experiments/*"
 
 # The Angular Vite plugin imports TypeScript without declaring it, so it would find the repository's
 # TypeScript 7. Angular's compiler needs 6.0; declared here, each Angular package gets its own.
