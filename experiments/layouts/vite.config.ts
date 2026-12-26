@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 const here = import.meta.dirname;
-const before = resolve(here, ".before/d436db8/packages");
+const before = resolve(here, ".before/bd635da/packages");
 const src = (pkg: string, file: string) => resolve(before, pkg, "src", file);
 
 export default defineConfig({

@@ -20,7 +20,7 @@ pnpm --filter @parergon/layouts dev
 
 ## The twenty
 
-"Before" is commit `d436db8`. Each picture is Parergon at 390 px, before on the left and now on the right.
+"Before" is commit `bd635da`. Each picture is Parergon at 390 px, before on the left and now on the right.
 
 | Question | What ChatGPT did | Why it works, or does not | Parergon before | Now, and the gap left |
 |---|---|---|---|---|

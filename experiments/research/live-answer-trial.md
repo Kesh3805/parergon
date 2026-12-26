@@ -57,7 +57,7 @@ everything Parergon does, so it flatters it. And no agent is a customer.
 
 ## Locked
 
-On 25 December 2026, before the first build. The app is at its commit `c88d65a`, and Parergon is `05868eb`, packed.
+On 25 December 2026, before the first build. The app is at its commit `c88d65a`, and Parergon is `6322d2a`, packed.
 
 - SHA-256 of the list of hashes of the app, spec, hidden tests, counter and both briefs:
   `5d7a9fbbffeb1596d6a618d05b7f81f373e8f9aa0aacb435cac507d4b1141401`

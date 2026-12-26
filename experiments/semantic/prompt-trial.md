@@ -86,7 +86,7 @@ Every reply is in `tests/semantic/results`, so the scores can be worked out agai
 
 Some answers pass every check and still miss the question. A second reader is the same model, told that it did not write the answer and to say only what is wrong with it. The writer then changes the answer or stands by it, and a change must pass the same checks.
 
-**How it was tried.** Its words were written with the 24 questions above, and changed once. Then 18 new questions about the Studio's sample shop were written, with right answers checked by hand, and [the rule was committed](https://github.com/Kesh3805/parergon/commit/b05c926) before any was asked: it ships if it puts right at least twice as many answers as it spoils, at least two in all, and lets through no more false ones. Each question was asked three times. The same answer is scored before and after.
+**How it was tried.** Its words were written with the 24 questions above, and changed once. Then 18 new questions about the Studio's sample shop were written, with right answers checked by hand, and [the rule was committed](https://github.com/Kesh3805/parergon/commit/c623dc6) before any was asked: it ships if it puts right at least twice as many answers as it spoils, at least two in all, and lets through no more false ones. Each question was asked three times. The same answer is scored before and after.
 
 | `gemini-3.5-flash-lite`, 54 answers | Right | Half an answer | Wrong |
 |---|---|---|---|

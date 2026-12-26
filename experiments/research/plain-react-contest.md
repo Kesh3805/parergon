@@ -80,7 +80,7 @@ and each such decision is written down here.
 
 ## The result of the last test: it failed
 
-Run on 25 December 2026 on the frozen build (`d366fa7`), once. 20 results, 172 facts.
+Run on 25 December 2026 on the frozen build (`3ab1b16`), once. 20 results, 172 facts.
 
 | Measure | To pass | Parergon | Ordinary React, A and B |
 | --- | --- | --- | --- |

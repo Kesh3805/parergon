@@ -13,7 +13,7 @@ Written before the run, on 26 December 2026. Nothing in it is changed afterwards
 | Large, Parergon | What `askPrompt` says of the same rows | An ask |
 
 - Small is `gpt-6-luna`, large is `gpt-6.3-astra`, both with low reasoning, through codex-cli 0.173.0.
-- Parergon is commit `d2a3b3e`. No `terms` are defined. Units and "do not add this up" come from the exam's own notes on its fields, by fixed rules (`notes.mjs`). Every other arm is given the notes themselves.
+- Parergon is commit `cd9172d`. No `terms` are defined. Units and "do not add this up" come from the exam's own notes on its fields, by fixed rules (`notes.mjs`). Every other arm is given the notes themselves.
 - All questions about one dataset go in one call. Each arm may try once more: Parergon when its check finds something, SQL when the database gives an error. A call that gives no JSON is made once more, in any arm. After that its questions count as silent.
 - In conversations (small model with Parergon only) each turn is a call of its own.
 
