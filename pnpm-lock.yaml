@@ -8,7 +8,11 @@ packageExtensionsChecksum: sha256-ju25IH09TcDC1g0OzGOELI+tecuSOO/X1k2KtOBlYao=
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      postcss:
+        specifier: 8.5.35
+        version: 8.5.35
 
   apps/docs:
     dependencies:

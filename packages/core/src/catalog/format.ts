@@ -167,6 +167,50 @@ export function noRows(node: FrameNode, pointer: string, none: string): string {
 
 /** Words to be read, not a figure to be looked up: a cell of them wraps. */
 export const isLong = (text: string): boolean => text.length > 26;
+/** A cell with more than this is a text of its own, too much for a column. */
+const READ = 160;
+/** Rows past this stay a table, which is as long as it has rows. */
+const MAX_STACKED = 40;
+/**
+ * How a table may be laid out row by row, each field under its name, so that nothing is past the edge: "narrow" where the
+ * columns do not fit, "always" for texts. Not for a long list, nor for many figures, which are read down their columns.
+ */
+export function stackable(cells: readonly (readonly { readonly text: string; readonly align: string }[])[]): "always" | "narrow" | undefined {
+  const [first] = cells;
+  if (!first || first.length < 2 || cells.length > MAX_STACKED) return undefined;
+  if (cells.some((row) => row.some((c) => c.text.length > READ))) return "always";
+  return first.length > 5 && first.slice(1).every((c) => c.align === "end") ? undefined : "narrow";
+}
+/** Which column a row is known by when it stands by itself: its name, where the first is only an id. */
+export function titleOf(columns: readonly { readonly key: string }[]): number {
+  const at = /(id|key|slug|hash|code|ean|sku|number)$/i.test(columns[0]?.key ?? "") ? columns.findIndex((c) => /^(\w+_|properties\.|attributes\.|fields\.|node\.)?(name|title|headline|subject|event)$/i.test(c.key)) : 0;
+  return Math.max(at, 0);
+}
+interface Box { readonly clientWidth: number; readonly scrollWidth: number; readonly toggleAttribute: (name: string, on: boolean) => unknown }
+/** Lays the rows of this box one under another when its columns do not fit. Gives back the width they need, for the next time. */
+export function fitRows(box: Box, how: "always" | "narrow", needs = 0): number {
+  const over = how === "always" || box.clientWidth < needs;
+  box.toggleAttribute("data-stack", over);
+  if (over || box.scrollWidth <= box.clientWidth + 1) return needs;
+  needs = box.scrollWidth;
+  box.toggleAttribute("data-stack", true);
+  return needs;
+}
+const WORDS = {
+  danger: "overdue|past due|failed|failure|error|critical|down|rejected|declined|blocked|expired|urgent|breached",
+  warning: "warning|at risk|delayed|degraded|late|high|on hold",
+  success: "paid|complete|completed|done|delivered|resolved|active|healthy|passed|success|succeeded|operational",
+  none: "open|closed|draft|new|pending|merged|queued|running|scheduled|cancelled|canceled|in progress|in review|medium|low",
+};
+const TONES = new Map(Object.entries(WORDS).flatMap(([tone, words]) => words.split("|").map((w) => [w, tone])));
+/** The tone of a status, which is set apart in rows and facts. Only words known to be one: a state may be Ohio. */
+export const markOf = (key: string, value: unknown): string | undefined => (typeof value === "string" && /(status|state|severity|priority)$/i.test(key) ? TONES.get(value.toLowerCase().replace(/[_-]/g, " ")) : undefined);
+/** One fact as a list of facts shows it. `long` is one to be read: it goes under its name, with its lines, and a list with an item on each. */
+export function factOf(key: string, value: unknown, unit?: string): { readonly text: string; readonly long: boolean; readonly mark?: string | undefined } {
+  let text = formatField(key, value, unit);
+  if (Array.isArray(value) && value.length > 1 && text.length > 60) text = [...value.slice(0, MAX_LISTED).map((v) => formatCell(v, unit, 1)), ...(value.length > MAX_LISTED ? [`and ${value.length - MAX_LISTED} more`] : [])].join("\n");
+  return { text, long: text.length > 60 || text.includes("\n"), mark: markOf(key, value) };
+}
 /** A last row that adds up the others is set apart from them. */
 export const isTotal = (text: string, last: boolean): boolean => last && /^((grand|sub)[ -]?)?total$/i.test(text);
 type Said = { readonly key: string; readonly label: string; readonly unit?: string };
@@ -175,4 +219,22 @@ export function headOf(rows: readonly Record<string, unknown>[], i: number, by: 
   if (!by || (i > 0 && rows[i]![by.key] === rows[i - 1]![by.key])) return undefined;
   const value = rows[i]![by.key];
   return [typeof value === "number" ? `${by.label} ${value}` : formatField(by.key, value, by.unit), ...more.map((c) => `${c.label}: ${formatField(c.key, rows[i]![c.key], c.unit)}`)].join(" \u00b7 ");
+}
+
+/**
+ * What a line's latest value leaves out: the value furthest from the middle one, when it stands alone
+ * and is not the latest. "Highest 655 ms, Nov 26, 2026". Under five values the eye has them all.
+ */
+export function farthest(rows: readonly { readonly [field: string]: unknown }[], x: string, y: string, unit?: string): string | undefined {
+  const all = rows.map((r) => r[y]).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  if (all.length < 5) return undefined;
+  const sorted = [...all].sort((a, b) => a - b);
+  const middle = sorted[all.length >> 1]!;
+  const [low, high] = [sorted[0]!, sorted.at(-1)!];
+  const top = high - middle >= middle - low;
+  const v = top ? high : low;
+  if (all.indexOf(v) !== all.lastIndexOf(v) || v === all.at(-1)) return undefined;
+  const at = rows.find((r) => r[y] === v)![x];
+  // The latest says the year, when it is the same one.
+  return `${top ? "Highest" : "Lowest"} ${formatNumber(v, unit)}, ${(String(at).slice(0, 4) === String(rows.at(-1)![x]).slice(0, 4) && formatDate(at, false)) || formatPoint(at)}`;
 }

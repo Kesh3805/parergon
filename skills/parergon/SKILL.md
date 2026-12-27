@@ -15,6 +15,8 @@ metadata:
 <ToolAnswer result={part.output} fallback={whatStoodHere} />
 ```
 
+In most apps the whole change is two imports and one line where a finished result is shown. Add a component, styles or settings of your own only for something you saw go wrong.
+
 ## 1. Look at the app first
 
 - React or Angular, and which package manager. For another framework, stop and say that Parergon does not have it.
@@ -50,7 +52,11 @@ case "tool-getOrder":
   return <ToolAnswer key={part.toolCallId} result={part.output} amounts="cents" fallback={existingToolState(part)} />;
 ```
 
-In any other chat it is the same: at the place where a finished result is shown, pass it as `result`.
+In any other chat it is the same: at the place where a finished result is shown, pass it as `result`. A tool with no money in it needs no `amounts`, and one that has it can be given the same value as the rest, if they agree:
+
+```tsx
+part.state === "done" ? <ToolAnswer key={i} result={part.result} amounts="whole" fallback={existingToolState(part)} /> : existingToolState(part)
+```
 
 **Angular**: import `ParergonToolAnswer` from `@parergon/angular/tool-answer`, add `@parergon/angular/tool-answer.css` to `styles` in `angular.json`, and put what stood there before inside the element:
 
@@ -65,8 +71,9 @@ Rules:
 - **Only a finished result.** Keep the app's own loading, approval, refusal and error states as they are.
 - **Leave the model's text alone.** `result` takes data, or JSON as text. For words and errors it shows `fallback`, so always give one. If a tool sends words, let `fallback` show them as a paragraph, not as JSON.
 - **Do not reshape the data for it,** and do not write a component for a kind of result. If something looks wrong, see step 5.
-- **Look at the app's CSS for rules with a class and a plain element,** such as `.bubble p` or `.message table`. Those reach into the answer. Narrow them to the app's own elements, as in `.bubble > p`. Rules for plain elements alone do no harm.
-- The bubble round it needs room: a chart wants about 640 px and gives way to less. If bubbles shrink to fit their text, let this one be wider.
+- **Leave the app's CSS as it is.** Rules for its own Markdown, such as `.bubble td`, do not reach into the answer. Only ones with `!important` or an id do.
+- In a chat bubble it draws no cards of its own, and stands on the bubble. It finds that out by itself. `flat` or `flat={false}` says it (`[flat]="true"` in Angular).
+- It takes the width there is, up to what the bubble allows. A chart wants about 640 px and gives way to less.
 
 ## 4. Make it this app's
 
@@ -110,7 +117,7 @@ Delete `check.mjs`.
 
 ## 6. Tell the person
 
-Say which tools are drawn and as what, what you set for money and where you learned it, which `problems` are left, what you did not check, and by how much the build grew: a finished set of cards is not small. If the first screen has no tool results, load the component lazily. It is an alpha: names and props may change.
+Say which tools are drawn and as what, what you set for money and where you learned it, which `problems` are left, what you did not check, and by how much the build grew: a finished set of cards is not small. If the size matters to them, `lazy(() => import("@parergon/react/tool-answer").then((m) => ({ default: m.ToolAnswer })))` keeps it off the first screen: offer that, and do not do it unasked. It is an alpha: names and props may change.
 
 ## When this is not enough
 

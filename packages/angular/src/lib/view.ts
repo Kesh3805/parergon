@@ -3,7 +3,7 @@
  * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
  */
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { cellsOf, formatField, formatNumber, headOf, isLong, isTotal, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import { cellsOf, factOf, formatNumber, headOf, isLong, isTotal, maxOf, rowsOf, STATE_LABEL, markOf, stackable, stateOf, titleOf } from "@parergon/core/catalog";
 import type { FrameNode } from "@parergon/core";
 
 export const ICONS = {
@@ -88,7 +88,13 @@ export function table(node: FrameNode) {
   const columns = p.columns.filter(own);
   const said = p.columns.filter((c) => c !== by && !own(c));
   const cell = cellsOf(rows, p.columns, p.rowKey);
+  const title = titleOf(columns);
+  const cells = rows.map((r) => columns.map((c, j) => {
+    const text = cell(c, r);
+    return { key: c.key, name: j === title ? null : c.label, title: j === title, align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"), text, long: isLong(text), mark: markOf(c.key, r[c.key]) };
+  }));
   return {
+    how: stackable(cells),
     caption: p.caption,
     head: columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
     rows: rows.map((r, i) => ({
@@ -97,12 +103,7 @@ export function table(node: FrameNode) {
       pick: p.rowKey && (typeof r[p.rowKey] === "string" || typeof r[p.rowKey] === "number") ? String(r[p.rowKey]) : undefined,
       head: headOf(rows, i, by, said),
       total: columns[0] !== undefined && isTotal(cell(columns[0], r), i === rows.length - 1),
-      cells: columns.map((c) => ({
-        key: c.key,
-        align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start"),
-        text: cell(c, r),
-        long: isLong(cell(c, r)),
-      })),
+      cells: cells[i]!,
     })),
     empty: state === "present" ? "No rows" : STATE_LABEL[state],
   };
@@ -112,7 +113,7 @@ export function keyValue(node: FrameNode) {
   const p = node.props as { title?: string; data: unknown; fields?: Column[] };
   const record = p.data && typeof p.data === "object" && !Array.isArray(p.data) ? (p.data as Record<string, unknown>) : {};
   const fields = p.fields ?? Object.keys(record).map((key) => ({ key, label: key }) as Column);
-  return { title: p.title, rows: fields.map((f) => ({ key: f.key, label: f.label, text: formatField(f.key, record[f.key], f.unit) })) };
+  return { title: p.title, rows: fields.map((f) => ({ key: f.key, label: f.label, ...factOf(f.key, record[f.key], f.unit) })) };
 }
 
 export function progress(node: FrameNode, streaming: boolean) {

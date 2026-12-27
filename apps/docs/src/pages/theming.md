@@ -26,7 +26,7 @@ It does not check that chart colours are distinct for people with colour blindne
 
 ## Beside your own styles
 
-Rules of yours for plain elements, such as `section { padding: 16px }` or `button { background: purple }`, do not reach into our cards, charts and tables. Your own components inside an answer keep them. A rule with a class in it, such as `.bubble p { margin: 6px 0 }`, can still reach in: write `.bubble > p` where you mean your own paragraphs.
+Rules of yours for plain elements, such as `section { padding: 16px }` or `button { background: purple }`, do not reach into our cards, charts and tables. Your own components inside an answer keep them. A rule with a class in it, such as `.bubble p { margin: 6px 0 }`, can still reach in: write `.bubble > p` where you mean your own paragraphs. `@parergon/react/tool-answer.css`, the one stylesheet for `ToolAnswer`, is strong enough that these do not reach in either.
 
 ## With Tailwind CSS
 

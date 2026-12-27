@@ -64,6 +64,7 @@ export class PrgChartTable {
               }
             </ul>
             <span class="prg-read-at">{{ c.readout.at[i] }}</span>
+            @if (c.readout.far) { <span class="prg-read-far">{{ c.readout.far }}</span> }
           </div>
         }
         <div class="prg-chart-main">

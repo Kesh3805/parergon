@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from "@angular/core";
+import { afterRenderEffect, booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from "@angular/core";
 import { defaultCatalog, ParergonMessage, PRG_CONFIG } from "@parergon/angular";
 import { businessCatalog } from "@parergon/angular/packs";
-import { inspectResult } from "@parergon/cards/packs";
+import { inBubble, inspectResult } from "@parergon/cards/packs";
 import type { Fixes, Problem } from "@parergon/core";
 
 /** By what it says: a chat makes its messages anew with each word that arrives. */
@@ -14,15 +14,16 @@ const equal = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "[class.prg-tool-answer]": "seen().draws.length > 0", "[style.display]": "seen().draws.length ? null : 'contents'" },
   template: `
+    @if (seen().error; as error) { <parergon-message [message]="$any(error.message)" /> }
     @if (seen().card; as card) {
       <parergon-message [message]="card.message" [data]="card.data" [catalog]="catalog()" />
       <details class="prg-tool-all" (toggle)="open.set($any($event.currentTarget).open)">
         <summary>All fields</summary>
         @if (open()) { <parergon-message message="" [data]="seen().data" [descriptors]="seen().descriptors" /> }
       </details>
-    } @else if (seen().draws.length) {
+    } @else if (seen().descriptors.length) {
       <parergon-message message="" [data]="seen().data" [descriptors]="seen().descriptors" />
-    } @else {
+    } @else if (!seen().error) {
       <ng-content />
     }
   `,
@@ -36,6 +37,8 @@ export class ParergonToolAnswer {
   readonly fixes = input<Fixes>({});
   /** With false, a result never becomes a finished card, such as a receipt. */
   readonly cards = input(true);
+  /** Without cards of its own, for an answer in a chat bubble. Left out, it looks whether it is in one. A finished card, such as a receipt, keeps its frame. */
+  readonly flat = input<boolean | undefined, unknown>(undefined, { transform: (v) => (v === undefined ? undefined : booleanAttribute(v)) });
   /** Told of everything worth looking at. `inspectResult(result).problems` is the same list. */
   readonly problem = output<Problem>();
 
@@ -47,6 +50,8 @@ export class ParergonToolAnswer {
   protected readonly seen = computed(() => inspectResult(this.given().result, this.given()));
 
   constructor() {
+    const box = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(() => { box.toggleAttribute("data-flat", !this.seen().card && this.seen().draws.length > 0 && (this.flat() ?? inBubble(box))); });
     effect(() => { for (const p of this.seen().problems) this.problem.emit(p); });
   }
 }

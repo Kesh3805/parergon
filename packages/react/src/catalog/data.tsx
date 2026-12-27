@@ -1,11 +1,12 @@
 import { Fragment, useRef } from "react";
+import { useBeforePaint } from "../arrival.js";
 import { later } from "./later.js";
 import { BarChart, DataTable, LineChart, Pick, pickedOf } from "../charts/index.js";
 import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { Titled, ValueOrState } from "./figure.js";
-import { cellsOf, formatNumber, formatField, headOf, isLong, isTotal, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
+import { cellsOf, factOf, fitRows, formatNumber, markOf, stackable, titleOf, headOf, isLong, isTotal, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -47,6 +48,9 @@ interface Column {
   group?: boolean;
 }
 
+/** A status is set apart from the words around it. */
+const Said = ({ tone, text }: { tone: string | undefined; text: string }) => (tone ? <span className="prg-mark" data-tone={tone}>{text}</span> : text);
+
 function Table({ props, node, state: local }: P<{ caption: string; rows: unknown; columns: Column[]; rowKey?: string; groupBy?: string; selectKey?: string }>) {
   const rows = rowsOf(props.rows);
   const { rowKey, selectKey } = props;
@@ -58,10 +62,23 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
   const by = props.columns.length > 1 ? props.columns.find((c) => c.key === props.groupBy) : undefined;
   const own = (c: Column) => c !== by && !(by && c.group);
   const columns = props.columns.filter(own);
+  const box = useRef<HTMLDivElement>(null);
+  const how = stackable(rows.map((r) => columns.map((c) => ({ text: cell(c, r), align: c.align ?? (typeof r[c.key] === "number" ? "end" : "start") }))));
+  useBeforePaint(() => {
+    const el = box.current;
+    if (!el) return;
+    if (!how) return void el.removeAttribute("data-stack");
+    let needs = fitRows(el, how);
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(() => { needs = fitRows(el, how, needs); });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [how, props.rows, columns.length]);
+  const title = titleOf(columns);
   const heads = rows.map((_, i) => headOf(rows, i, by, props.columns.filter((c) => c !== by && !own(c))));
   useNewRows(body, keys.flatMap((k, i) => (heads[i] ? [`${k} head`, k] : [k])));
   return (
-    <div className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
+    <div ref={box} className="prg-scroll" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="prg-table">
         <caption>
           <span>{props.caption}</span>
@@ -93,8 +110,8 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
                     const Cell = j === 0 ? "th" : "td"; // So that reading down a column says whose figure it is.
                     const text = cell(c, r);
                     return (
-                    <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")} data-long={isLong(text) || undefined}>
-                      {j === 0 && id !== undefined ? <Pick on={on} set={() => local.set(selectKey!, on ? null : id)} text={text} /> : text}
+                    <Cell key={c.key} scope={j === 0 ? "row" : undefined} data-align={c.align ?? (typeof r[c.key] === "number" ? "end" : "start")} data-long={isLong(text) || undefined} data-label={j === title ? undefined : c.label} data-title={j === title || undefined}>
+                      {j === 0 && id !== undefined ? <Pick on={on} set={() => local.set(selectKey!, on ? null : id)} text={text} /> : <Said tone={markOf(c.key, r[c.key])} text={text} />}
                     </Cell>
                     );
                   })}
@@ -115,12 +132,15 @@ function KeyValue({ props, idPrefix }: P<{ title?: string; data: unknown; fields
   return (
     <Titled kind="keyvalue" title={props.title} idPrefix={idPrefix}>
       <dl>
-        {fields.map((f) => (
-          <div key={f.key} className="prg-kv-row">
-            <dt>{f.label}</dt>
-            <dd>{formatField(f.key, record[f.key], f.unit)}</dd>
-          </div>
-        ))}
+        {fields.map((f) => {
+          const fact = factOf(f.key, record[f.key], f.unit);
+          return (
+            <div key={f.key} className="prg-kv-row" data-long={fact.long || undefined}>
+              <dt>{f.label}</dt>
+              <dd><Said tone={fact.mark} text={fact.text} /></dd>
+            </div>
+          );
+        })}
       </dl>
     </Titled>
   );

@@ -22,6 +22,8 @@ export interface Inspected {
   readonly draws: readonly string[];
   /** The finished card, when the result as a whole is something there is a card for. */
   readonly card?: { readonly type: string; readonly message: { readonly id: string; readonly parts: readonly object[] }; readonly data: JsonValue };
+  /** What went wrong, when the tool said so in its data. It stands over the rest. */
+  readonly error?: { readonly text: string; readonly message: { readonly id: string; readonly parts: readonly object[] } };
   /** What `ParergonMessage` takes, for the automatic layout. */
   readonly data: JsonValue;
   readonly descriptors: readonly DataDescriptor[];
@@ -196,6 +198,16 @@ const asked = (data: unknown, fixes: Fixes): FixProblem[] => {
   return out;
 };
 
+/** An error that came as data, and where its words are. A record with a status of "failed" may be what was asked for, so that is none. */
+function errorIn(data: unknown): readonly [path: string, text: string] | undefined {
+  if (!isRow(data)) return undefined;
+  const { error, message } = data;
+  const inner = isRow(error) ? error["message"] : undefined;
+  const failed = data["ok"] === false || data["success"] === false || data["status"] === "error" || error === true;
+  const [path, text] = typeof error === "string" ? ["/error", error] : inner !== undefined ? ["/error/message", inner] : failed ? ["/message", message] : ["", undefined];
+  return typeof text === "string" && text.trim() ? [path, text] : undefined;
+}
+
 export function inspectResult(result: unknown, { amounts, fixes: own = {}, cards = true }: InspectOptions = {}): Inspected {
   const given = dataOf(result);
   if (given === NOTHING) return { draws: [], data: null, descriptors: [], problems: [], reasons: [] };
@@ -222,9 +234,13 @@ export function inspectResult(result: unknown, { amounts, fixes: own = {}, cards
   }
   const card = found && { type: found.type, message: found.message, data: found.data };
   const problems: Problem[] = [];
+  const wrong = card ? undefined : errorIn(given);
+  // Said once, over the rest.
+  if (wrong) fixes[wrong[0]] = false;
   const { data, descriptors, reasons } = readResult(given, { fixes, onProblem: (p) => problems.push(p) });
   for (const p of unsure) if (!problems.some((q) => q.path === p.path && q.reason === p.reason)) problems.push(p);
   if (amounts && !signed(descriptors) && figures(given)) problems.push({ path: "", reason: "no-amounts" });
   const nodes = Object.values(layOut({ messageId: "answer", data, descriptors }).surface?.nodes ?? {}).map((n) => n.type);
-  return { draws: card ? [card.type] : nodes.filter((t) => !["Stack", "Row", "Grid", "Card", "Tabs"].includes(t)), ...(card ? { card } : {}), data, descriptors, problems, reasons };
+  const error = wrong && { text: wrong[1], message: { id: "error", parts: [{ type: "surface", id: "error", surface: compose("error", [{ node: { type: "Callout", props: { title: "The tool reported an error", text: wrong[1], tone: "danger" } } }]) }] } };
+  return { draws: card ? [card.type] : [...(error ? ["Callout"] : []), ...nodes.filter((t) => !["Stack", "Row", "Grid", "Card", "Tabs"].includes(t))], ...(card ? { card } : {}), ...(error ? { error } : {}), data, descriptors, problems, reasons };
 }

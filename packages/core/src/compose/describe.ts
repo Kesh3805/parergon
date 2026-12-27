@@ -96,19 +96,27 @@ const whole = (v: unknown, from: number, to: number) => Number.isInteger(v) && (
 const YEARS = set("year yr yob born built founded established vintage");
 /** A year by its name: 1871 in "built_from". It is never an amount. */
 const yearIn = (name: string, v: unknown) => (wordsOf(name).some((w) => YEARS.has(w)) || /((^|_)(from|to|since|until)|[a-z](From|To|Since|Until))$/.test(name)) && whole(v, 1000, 2100);
+/** Whether the rows are named after the field that tells them apart: "regions" by region. Their heading can then say what is compared. */
+const plural = (own: string, key: string) => {
+  const [many, one] = [own, key].map((n) => wordsOf(n).join(""));
+  return many === `${one}s` || many === `${one}es` || many === one!.replace(/y$/, "ies");
+};
 /** Codes that are written in digits. "900,031" is no supplier. */
 const CODED = set("no nr num mrn barcode ean upc gtin isbn pin lot batch serial ref account iban lat lng lon latitude longitude");
 const isCoded = (name: string) => CODED.has(wordsOf(name).at(-1) ?? "");
 /**
  * How numbers that have no unit are written. Whole ones as they came: 5060, 1987 and 4410 may be a port, a year and a
  * cost centre, and no list of names tells them all from amounts. A wrong comma misleads, and a missing one does not.
+ * Orders and visits are counted, and a count is an amount.
  */
+const TALLIED = set("total totals stars forks votes likes followers subscribers results records rows points comments replies issues projects sales");
+const counted = (name: string) => [COUNTED, TALLIED].some((s) => s.has(wordsOf(name).at(-1) ?? ""));
 const writtenAs = (name: string, values: readonly unknown[]): [string, FieldNote][] => {
   const figures = values.filter((v): v is number => typeof v === "number");
   if (!figures.length || values.some((v) => v != null && typeof v !== "number")) return [];
   if (figures.every((v) => v >= 1.2e9) && figures.every((v) => moment(name, v))) return [[name, { unit: "epoch" }]];
   if (isNameField(name)) return [];
-  return isCoded(name) || figures.every((v) => names(name) || (Number.isInteger(v) && figures.some((x) => Math.abs(x) >= 1000))) ? [[name, { unit: "plain" }]] : [];
+  return isCoded(name) || figures.every((v) => names(name) || (!counted(name) && Number.isInteger(v) && figures.some((x) => Math.abs(x) >= 1000))) ? [[name, { unit: "plain" }]] : [];
 };
 /** An amount kept as text, as databases send decimals. It is not a name for anything. */
 const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$/.test(v.trim());
@@ -193,6 +201,9 @@ function unitOf(name: string, currency: string | undefined, quotes?: ReadonlySet
 }
 
 const minor = new Map<string, boolean>();
+/** Under these names a code says what a figure is about, not what it is in: `inverse_rates.JPY` is in dollars, and `decimals.JPY` is no money at all. */
+const NO_AMOUNT = set("rates rate inverse decimals digits precision counts count shares share weights weight percent change changes");
+const bareCode = (name: string, own: string | undefined) => CODES.has(wordsOf(name).join("")) && wordsOf(own ?? "").some((w) => NO_AMOUNT.has(w));
 /** Whether a currency has a smaller unit. Yen has none, so a whole number of yen is that many yen. */
 function hasCents(currency: string): boolean {
   let known = minor.get(currency);
@@ -297,7 +308,9 @@ function speak(name: string): string {
 function labelFor(name: string, unit: string | undefined, said = speak(name)): string {
   const words = wordsOf(name);
   const last = words.at(-1) ?? "";
-  return unit !== undefined && unit !== "plain" && words.length > 1 && (CODES.has(last) || last === "cents" || suffixOf(name)) ? said.slice(0, said.lastIndexOf(" ")) : said;
+  const short = unit !== undefined && unit !== "plain" && words.length > 1 && (CODES.has(last) || last === "cents" || suffixOf(name)) ? said.slice(0, said.lastIndexOf(" ")) : said;
+  // "p95_ms" is a time. Nothing says of what.
+  return /^p\d{2,3}$/i.test(short) && (unit === "ms" || unit === "s") ? `${short} time` : short;
 }
 
 /** Says too little by itself: a "name" or a "status" is always something's. */
@@ -628,8 +641,10 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
   else if (rows.length > MAX_BAR_CATEGORIES) noBars("too-many-rows");
   // A repair with a customer, a bike and a day it is due is looked up, not compared by what it costs.
   const described = said.filter((f) => f !== key && !names(f.name) && !isCurrencyField(f.name) && (f.type === "string" || f.type === "date" || f.type === "boolean") && !rows.some((r) => numeric(r[f.name]))).length;
+  // Invoices and tasks have a status and a date besides: each is looked up. A status is not among what is said above.
+  const tracked = shown.some((f) => /(^|_)status$|[a-z]Status$/i.test(f.name) && rows.some((r) => typeof r[f.name] === "string"));
   // Bars of one measure, over rows compared on several or described in sentences, pick out what nobody asked about.
-  const more = numbers.filter((f) => !group.fields.includes(f.name)).length > 1 || described > 2 || texts.some((f) => rows.some((r) => String(r[f.name]).length > LONG));
+  const more = numbers.filter((f) => !group.fields.includes(f.name)).length > 1 || described > (tracked ? 0 : 2) || texts.some((f) => rows.some((r) => String(r[f.name]).length > LONG));
   if (more && !totalled && !whole?.table && key && rows.length <= MAX_BAR_CATEGORIES) {
     noBars("rows-say-more");
     return [table({ measures: [], fields: every() })];
@@ -639,7 +654,7 @@ function describeRows(rows: readonly Row[], tokens: readonly string[], outer: un
       unit: group.unit,
       measures: group.fields,
       fields: every(group),
-      ...(whole?.label === undefined && own === undefined && numbers.length === 1 && key ? { label: `${labelOf(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
+      ...(whole?.label === undefined && key && (own === undefined ? numbers.length === 1 : group.fields.length === 1 && plural(own, key.name)) ? { label: `${labelOf(group.fields[0]!, group.unit)} by ${(short.get(key.name) ?? humanize(key.name)).toLowerCase()}` } : {}),
       ...(totalled || whole?.table ? { key: undefined, dimensions: [] } : {}),
     }),
   ];
@@ -723,6 +738,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
     const empty = nested.length === 0 && entries.some(([, v]) => v === null);
     const own = nameOf(tokens);
     const quotes = quotesOf([value]);
+    const unitAt = (k: string) => (bareCode(k, own) ? undefined : unitOf(k, currency, quotes));
     /** Whether the amount needs its unit from a fix. Says so when there is none. */
     const unknown = (k: string) => {
       if (scale.known || !borrowed(k, currency, quotes) || (at(k) || undefined)?.unit !== undefined) return false;
@@ -733,14 +749,14 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       figures += numbers.length;
       for (const [k] of numbers) {
         const fix = at(k) || undefined;
-        const guess = unknown(k) ? undefined : unitOf(k, currency, quotes);
-        const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : (guess ?? (Number.isInteger(value[k]) && Math.abs(value[k] as number) >= 1000 && !unknown(k) ? "plain" : undefined))) : (fix.unit ?? undefined);
+        const guess = unknown(k) ? undefined : unitAt(k);
+        const unit = fix?.unit === undefined ? (unclear(guess, [value[k]]) ? undefined : (guess ?? (!counted(k) && Number.isInteger(value[k]) && Math.abs(value[k] as number) >= 1000 && !unknown(k) ? "plain" : undefined))) : (fix.unit ?? undefined);
         const said = fix?.label ?? labelFor(k, unit);
         out.push(defined({ path: formatPointer([...tokens, k]), kind: "metric" as const, label: own === undefined || FIGURES.test(own) || fix?.label !== undefined ? said : `${speak(own)}: ${said.toLowerCase()}`, unit }) as DataDescriptor);
       }
       if (lists.length || (unsaid && entries.some(([k]) => isCurrencyField(k)))) out.push({ path: formatPointer(tokens), kind: "record", label: own === undefined ? "Details" : speak(own), fields: Object.fromEntries(Object.keys(value).filter((k) => at(k) === false || (!(unsaid && isCurrencyField(k)) && !lists.some(([l]) => l === k))).map((k) => [k, false])) });
     } else if (facts.length > 0) {
-      const money = numbers.map(([k]) => k).filter((k) => unitOf(k, currency, quotes) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
+      const money = numbers.map(([k]) => k).filter((k) => unitAt(k) === currency && (at(k) || undefined)?.unit !== null && !unknown(k));
       const hidden = Object.keys(value).filter((k) => at(k) === false);
       const fixed = notes([...facts.map(([k]) => k), ...hidden], at, (k) => (typeof value[k] === "number" ? undefined : "not-a-number"), (k, reason) => fixing.problem([...tokens, k], reason));
       const short = called(facts.map(([k]) => k));
@@ -748,7 +764,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
         const fix = at(k) || undefined;
         if (typeof v !== "number" || names(k) || epoch(k, v)) return undefined;
         if (fix?.unit !== undefined) return fix.unit ?? undefined;
-        const u = money.includes(k) ? currency : unitOf(k, currency, quotes);
+        const u = money.includes(k) ? currency : unitAt(k);
         return (u === currency && !money.includes(k)) || unclear(u, [v]) ? undefined : u;
       };
       const about = facts.flatMap(([k, v]): [string, FieldNote | false][] => {
@@ -761,7 +777,7 @@ export function describeData(data: unknown, fixes: Fixes = {}, onProblem?: (prob
       const isSigned = ([k, v]: [string, unknown]) => (typeof v === "number" ? names(k) || epoch(k, v) || COUNTED.has(wordsOf(k).at(-1) ?? "") || unitFor(k, v) !== undefined : !(numeric(v) && isMoney(k)));
       const signs = facts.some(([k, v]) => currency !== undefined && unitFor(k, v)?.startsWith(currency)) && facts.every(isSigned);
       const again = signs ? Object.keys(value).filter((k) => isCurrencyField(k) && isCode(value[k]) && at(k) === undefined) : [];
-      const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined && unitOf(k, currency, quotes) === undefined ? writtenAs(k, [v]) : []));
+      const moments = facts.flatMap(([k, v]) => ((at(k) || undefined)?.unit === undefined && unitAt(k) === undefined ? writtenAs(k, [v]) : []));
       const passed = /^(pagination|paging|page_?info|meta)$/i.test(own ?? "") ? entries.filter(fetched) : [];
       const fields = merged({ ...fixed, ...Object.fromEntries([...passed.map(([k]): [string, false] => [k, false]), ...about, ...again.map((k): [string, false] => [k, false])]) }, moments);
       out.push(defined({ path: formatPointer(tokens), kind: "record" as const, label: (fixing.of(tokens) || undefined)?.label ?? (own === undefined ? "Details" : speak(own)), fields: Object.keys(fields ?? {}).length ? fields : undefined, ...(currency && money.length ? { unit: currency, measures: money } : {}) }) as DataDescriptor);

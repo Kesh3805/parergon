@@ -369,11 +369,11 @@ function DonutChart({ props, state }: P<{ title: string; data: unknown; label: s
   const MAX_COUNTED = 7;
 
   /** As many x labels as fit without touching: round numbers where positions are counted, otherwise every nth up to the last. One too long for the plot is cut. */
-  function Axes({ ticks, s, labels }: Charts.AxesProps) {
+  function Axes({ ticks, s, labels, all }: Charts.AxesProps) {
     labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
     const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
     const room = Math.max(1, Math.floor((s.right - s.left) / widest));
-    const step = Math.ceil(labels.length / room);
+    const step = all ? 1 : Math.ceil(labels.length / room);
     const counts = new Set(labels.map((l) => l.count));
     // Round numbers stay put as the range grows. Where hardly any position is round, this says nothing.
     const every = labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger) ? [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((n) => {

@@ -57,7 +57,7 @@ it("says rows once when both a chart and its table would be tables, and twice wh
   expect(one.el.textContent).toContain("Jul 4, 2026");
   const both = await show({ data, descriptors: describeData(data), message: "", catalog: ownCatalog({ components: { Table, BarChart: Bars } }) });
   expect(reads(both.el, "b")).toEqual(["Invoices"]);
-  expect(reads(both.el, "caption")).toEqual(["All columns"]);
+  expect(reads(both.el, "caption")).toEqual(["Every customer"]);
 });
 
 it("keeps every rule: a typed figure and a type that is not connected are refused", async () => {

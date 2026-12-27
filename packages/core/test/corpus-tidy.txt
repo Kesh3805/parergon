@@ -33,7 +33,6 @@ sendgrid_global_stats
   Table: Date, Requests, Delivered, Opens, Unique opens, Clicks, Unique clicks, Bounces, Blocks, Spam reports, Unsubscribes
 
 stripe_refunds_list
-  BarChart: Amount by charge
   Table: ID, Object, Amount, Charge, Created, Currency, Reason, Status
   KeyValue: Details
 

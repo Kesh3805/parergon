@@ -3,7 +3,7 @@
  * them, with no framework in it. A renderer draws what this returns. The numbers match the React
  * renderer's charts, and a test there holds them equal, so a chart reads the same in every renderer.
  */
-import { evenly, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "./format.js";
+import { evenly, farthest, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "./format.js";
 
 export const MAX_CHART_POINTS = 500;
 export const CHART_WIDTH = 640;
@@ -78,6 +78,8 @@ export interface Readout {
   readonly items: readonly (readonly Reading[])[];
   readonly bottom: number;
   readonly labelled: boolean;
+  /** The value the latest one leaves out, for one line. */
+  readonly far?: string | undefined;
 }
 
 export interface Axis {
@@ -136,11 +138,11 @@ function scales(width: number, height: number, ticks: readonly number[], unit: s
 }
 type Scales = ReturnType<typeof scales>;
 
-function axis(ticks: readonly number[], s: Scales, labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[]): Axis {
+function axis(ticks: readonly number[], s: Scales, labels: readonly { readonly x: number; readonly text: string; readonly count?: number | undefined }[], all = false): Axis {
   labels = labels.map((l) => ({ ...l, text: fit(l.text, s.right - s.left) }));
   const widest = Math.max(1, ...labels.map((l) => wide(l.text))) + 14;
   const room = Math.max(1, Math.floor((s.right - s.left) / widest));
-  const step = Math.ceil(labels.length / room);
+  const step = all ? 1 : Math.ceil(labels.length / room);
   const counts = new Set(labels.map((l) => l.count));
   const every =
     labels.length > MAX_COUNTED && counts.size === labels.length && [...counts].every(Number.isInteger)
@@ -259,7 +261,7 @@ export function lineChart(p: XYProps, width = CHART_WIDTH, ticks = lineTicks(p))
     rest: "latest",
     axis: axis(ticks, s, rows.map((r, i) => ({ x: xs[i]!, text: short(r[p.x]), count: isValue(r[p.x]) ? (r[p.x] as number) : undefined }))),
     lines,
-    readout: { xs, at: rows.map((r) => readAt(p, r)), items: rows.map((r) => readItems(p, r, s.y)), bottom: s.bottom, labelled: false },
+    readout: { xs, at: rows.map((r) => readAt(p, r)), items: rows.map((r) => readItems(p, r, s.y)), bottom: s.bottom, labelled: false, far: p.y.length === 1 ? farthest(rows, p.x, p.y[0]!, p.unit) : undefined },
   };
 }
 
@@ -284,7 +286,9 @@ export function barChart(p: XYProps, width = CHART_WIDTH, ticks = barTicks(p)): 
   const room = band - 14;
   const full = rows.map((r) => short(r[p.x]));
   const dated = rows.every((r) => formatDate(r[p.x]) !== undefined || typeof r[p.x] === "number");
-  const names = dated || room < 26 ? full : full.map((t) => fit(t, room));
+  // Names that only just fit stand closer together, rather than lose their ends.
+  const close = !dated && full.every((t) => wide(t) <= band - 4);
+  const names = close || dated || room < 26 ? full : full.map((t) => fit(t, room));
   const cut = names.some((n, i) => n !== full[i]);
   const bars = rows.flatMap((r, i) =>
     p.y.flatMap((key, si) => {
@@ -300,7 +304,7 @@ export function barChart(p: XYProps, width = CHART_WIDTH, ticks = barTicks(p)): 
     table,
     height,
     rest: "hover",
-    axis: axis(ticks, s, names.map((text, i) => ({ x: xs[i]!, text }))),
+    axis: axis(ticks, s, names.map((text, i) => ({ x: xs[i]!, text })), close),
     bars,
     barLabels: labelled
       ? texts.map((t, i) => {

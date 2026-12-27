@@ -11,6 +11,8 @@ What the first alpha will contain:
 - 39 built-in components. 35 extras, 26 business cards and 15 agent cards are separate imports.
 - Automatic mode: `readResult` lays out a tool's result with no model, and reports what it did not show.
 - `ToolAnswer`, one line for one tool result: a receipt, a tracker or another finished card when the result is one, and charts and tables otherwise. `inspectResult` says what would be drawn. A skill for coding agents puts it in.
+- In a chat bubble, `ToolAnswer` draws no cards of its own. Rows that do not fit are laid out field by field, long texts keep their lines, a status is a pill, and an error sent as data looks like one.
+- A line says its highest or lowest value beside the latest one, when that is where the news is. Rows with a status and a date are a table, not bars.
 - An app's own rules for plain elements, such as `button { … }`, no longer reach into cards, charts and tables. `ccy` is read as a currency everywhere.
 - Amounts in one column or chart have the same decimals: €642.00 beside €1,284.50.
 - Planned answers: a model sends a plan in JSON, which is checked before it is drawn. Every figure comes from your data.

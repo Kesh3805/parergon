@@ -3,10 +3,17 @@
 @import "./extras.css";
 @import "./packs.css";
 
-.prg-tool-answer { display: grid; gap: 8px; min-width: 0; }
+.prg-tool-answer { display: grid; min-width: 0; }
 /* In a bubble that is as wide as what it holds, a chart has no width of its own. This asks for one, and gives way where there is less. */
-.prg-tool-answer::before { content: ""; display: grid; grid-template-columns: minmax(0, 640px); height: 0; margin-block-end: -8px; }
+.prg-tool-answer::before { content: ""; display: grid; grid-template-columns: minmax(0, 640px); height: 0; }
 .prg-tool-answer > * { min-width: 0; }
+.prg-tool-answer > * + * { margin-block-start: 12px; }
+/* On the app's own bubble: no card in a card. */
+.prg-tool-answer[data-flat] .prg-message { --prg-pad: 0px; --prg-raise: 0 0 #0000; }
+.prg-tool-answer[data-flat] .prg-message .prg-stack { gap: 24px; }
+.prg-tool-answer[data-flat] .prg-message .prg-node :is(.prg-card, .prg-chart, .prg-scroll, .prg-keyvalue, .prg-checklist, .prg-timeline, .prg-kpi, .prg-grid) { border-radius: 0; background: none; }
+.prg-tool-answer[data-flat] .prg-message .prg-node .prg-node > .prg-grid { gap: 24px; }
+.prg-tool-answer[data-flat] .prg-message .prg-node .prg-node > .prg-kpi { padding: 0; }
 .prg-tool-all > summary {
   display: inline-flex;
   align-items: center;

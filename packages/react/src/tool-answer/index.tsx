@@ -9,6 +9,8 @@ import { ParergonMessage } from "../message.js";
 import { businessCatalog } from "../packs/index.js";
 import { ParergonContext, registryFromCatalog, useParergon } from "../provider.js";
 import type { Catalog } from "../types.js";
+import { useBeforePaint } from "../arrival.js";
+import { inBubble } from "./bubble.js";
 import { inspectResult, type Inspected } from "./inspect.js";
 
 export { inspectResult, type Inspected, type InspectOptions } from "./inspect.js";
@@ -26,6 +28,11 @@ export interface ToolAnswerProps {
   readonly cards?: boolean;
   /** Told of everything worth looking at. `inspectResult(result).problems` is the same list. */
   readonly onProblem?: (problem: Problem) => void;
+  /**
+   * Without cards of its own, for an answer in a chat bubble. Left out, it looks whether it is in one. A finished card,
+   * such as a receipt, keeps its frame.
+   */
+  readonly flat?: boolean;
   readonly className?: string;
 }
 
@@ -45,16 +52,22 @@ function useSame<T>(value: T): T {
   return same ? kept : value;
 }
 
-export function ToolAnswer({ result, fallback = null, amounts, fixes = NONE, cards = true, onProblem, className }: ToolAnswerProps) {
+export function ToolAnswer({ result, fallback = null, amounts, fixes = NONE, cards = true, onProblem, flat, className }: ToolAnswerProps) {
   const [given, said] = [useSame(result), useSame(fixes)];
   const seen = useMemo(() => inspectResult(given, { amounts, fixes: said, cards }), [given, amounts, said, cards]);
   const report = useRef(onProblem);
   useEffect(() => { report.current = onProblem; });
   useEffect(() => { for (const p of seen.problems) report.current?.(p); }, [seen]);
+  const box = useRef<HTMLDivElement>(null);
+  useBeforePaint(() => {
+    const el = box.current;
+    if (el) el.toggleAttribute("data-flat", !seen.card && (flat ?? inBubble(el)));
+  }, [seen, flat]);
   if (!seen.draws.length) return <>{fallback}</>;
   return (
-    <div className={className ? `prg-tool-answer ${className}` : "prg-tool-answer"}>
-      {seen.card ? <CardAnswer card={seen.card} seen={seen} /> : <ParergonMessage message="" data={seen.data} descriptors={seen.descriptors} />}
+    <div ref={box} className={className ? `prg-tool-answer ${className}` : "prg-tool-answer"}>
+      {seen.error ? <ParergonMessage message={seen.error.message as never} /> : null}
+      {seen.card ? <CardAnswer card={seen.card} seen={seen} /> : seen.descriptors.length ? <ParergonMessage message="" data={seen.data} descriptors={seen.descriptors} /> : null}
     </div>
   );
 }

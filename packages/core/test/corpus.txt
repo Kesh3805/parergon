@@ -50,7 +50,7 @@ missing: Table
 
 outer: BarChart, Table, KeyValue
   Details: record
-  Shops: table of revenue
+  Revenue by shop: table of revenue
 
 notmoney: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, Kpi, KeyValue
   Total: metric
@@ -257,8 +257,8 @@ profit_and_loss: LineChart
   Profit by month: series of profit
 
 latency: Kpi, Kpi, Kpi
-  P50 (ms): metric
-  P95 (ms): metric
+  P50 time (ms): metric
+  P95 time (ms): metric
   Uptime (%): metric
 
 gap_in_series: LineChart
@@ -334,15 +334,15 @@ ab_test: Kpi, Kpi, Kpi, Kpi, Kpi, Kpi
   Variant conv (%): metric
   Relative lift (%): metric
   P value: metric
-  Control users (plain): metric
-  Variant users (plain): metric
+  Control users: metric
+  Variant users: metric
 
 public/npm_downloads_range: LineChart, KeyValue
   Details: record
   Downloads by day: series of downloads
 
 public/github_traffic_views: Kpi, Kpi, LineChart, LineChart
-  Count (plain): metric
+  Count: metric
   Uniques: metric
   Uniques by date: series of uniques
   Count by date: series of count
@@ -388,9 +388,9 @@ public/sendgrid_global_stats: Table
   - /*/stats/*/metrics/spam_reports
   - /*/stats/*/metrics/unsubscribes
 
-public/stripe_refunds_list: BarChart, Table, KeyValue
+public/stripe_refunds_list: Table, KeyValue
   Details: record
-  Amount by charge: table of amount
+  Data: table
 
 public/stripe_invoices_list: Table, KeyValue
   Details: record

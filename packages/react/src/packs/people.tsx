@@ -28,7 +28,7 @@ const MESSAGE = { text: text(["body", "message", "content"], true), from: text([
 const Case = one(
   "Case",
   "A support request and what was said. messages: {from, text, when, ours: true for your side}.",
-  { subject: text(["title", "name"], true), number: text(["id", "ticket", "ticketId", "ticketNumber", "case", "caseId", "caseNumber"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"]) },
+  { subject: text(["title", "name"], true), number: text(["id", "ticket", "ticketId", "ticketNumber", "case", "caseId", "caseNumber"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"], false, MESSAGE) },
   (r, { id, read }) => {
     const opened = r.opened === undefined ? undefined : moment(r.opened);
     const said = (r.messages ?? []).map((m) => read(m, MESSAGE)).filter((m) => m.text !== undefined);

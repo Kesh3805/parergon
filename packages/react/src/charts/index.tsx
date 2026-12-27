@@ -8,7 +8,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType,
 import { Icon } from "../icons.js";
 import { useBeforePaint } from "../arrival.js";
 import { isSliding } from "../motion.js";
-import { evenly, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
+import { evenly, farthest, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
 import type { ComponentRenderProps } from "../types.js";
 import type { Choice } from "./picks.js";
 
@@ -135,7 +135,7 @@ interface Reading {
  * the latest reading of a single series is set large, as the chart's own figure. With `quiet`, the values keep their
  * room but show only while someone points at the chart.
  */
-function Read({ at, items, headline, quiet, choice }: { readonly choice: Choice | undefined; readonly at: string; readonly items: readonly Reading[]; readonly headline: boolean; readonly quiet: boolean }) {
+function Read({ at, far, items, headline, quiet, choice }: { readonly far: string | undefined; readonly choice: Choice | undefined; readonly at: string; readonly items: readonly Reading[]; readonly headline: boolean; readonly quiet: boolean }) {
   const many = items.length > 1;
   return (
     <div className="prg-read" data-headline={(headline && !many) || undefined} data-many={many || undefined} data-quiet={quiet || undefined}>
@@ -153,6 +153,7 @@ function Read({ at, items, headline, quiet, choice }: { readonly choice: Choice 
         ))}
       </ul>
       <span className="prg-read-at">{at}</span>
+      {far ? <span className="prg-read-far">{far}</span> : null}
     </div>
   );
 }
@@ -183,6 +184,8 @@ interface Readout {
   readonly bottom: number;
   /** The marks carry their values, so there is nothing to read out. */
   readonly labelled?: boolean;
+  /** The value the latest one leaves out, for one line. */
+  readonly far?: string | undefined;
 }
 
 interface ChartFrameProps {
@@ -232,7 +235,7 @@ export function ChartFrame({ title, summary, table, parts, rest = "hover", draw,
       <figcaption id={`${id}-t`} className="prg-chart-title">
         {title}
       </figcaption>
-      {readout && !readout.labelled ? <Read at={readout.title(active ?? last)} items={readout.items(active ?? last)} headline={rest === "latest"} quiet={rest === "hover" && active === undefined} choice={rest === "latest" ? choice : undefined} /> : null}
+      {readout && !readout.labelled ? <Read far={readout.far} at={readout.title(active ?? last)} items={readout.items(active ?? last)} headline={rest === "latest"} quiet={rest === "hover" && active === undefined} choice={rest === "latest" ? choice : undefined} /> : null}
       <div className="prg-chart-main">
         <div ref={plot} className="prg-plot">
           <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} data-pointed={active === undefined ? undefined : ""} onPointerMove={point} onPointerDown={point} onMouseLeave={() => setActive(undefined)}>
@@ -282,6 +285,8 @@ export interface AxesProps {
   readonly ticks: readonly number[];
   readonly s: Scales;
   readonly labels: readonly { readonly x: number; readonly text: string; readonly count?: unknown }[];
+  /** Every name is known to fit. */
+  readonly all?: boolean;
 }
 /**
  * The scale's lines and the names under the marks load on demand (dynamic-parts.tsx), and later.tsx puts them here.
@@ -421,7 +426,7 @@ export function LineChart({ props, state }: ComponentRenderProps<XYProps>) {
             })}
           </>
         );
-        return { body, readout: { xs, title: (i) => readAt(props, rows[i]!), items: (i) => readItems(props, rows[i]!, s.y), bottom: s.bottom } };
+        return { body, readout: { xs, title: (i) => readAt(props, rows[i]!), items: (i) => readItems(props, rows[i]!, s.y), bottom: s.bottom, far: props.y.length === 1 ? farthest(rows, props.x, props.y[0]!, props.unit) : undefined } };
       }}
     />
   );
@@ -460,11 +465,13 @@ export function BarChart({ props, state }: ComponentRenderProps<XYProps>) {
         const room = band - 14;
         const full = rows.map((r) => short(r[props.x]));
         const dated = rows.every((r) => formatDate(r[props.x]) !== undefined || typeof r[props.x] === "number");
-        const names = dated || room < 26 ? full : full.map((t) => fit(t, room));
+        // Names that only just fit stand closer together, rather than lose their ends.
+        const close = !dated && full.every((t) => wide(t) <= band - 4);
+        const names = close || dated || room < 26 ? full : full.map((t) => fit(t, room));
         const cut = names.some((n, i) => n !== full[i]);
         const body = (
           <>
-            <axesKit.Axes ticks={ticks} s={s} labels={names.map((text, i) => ({ x: xs[i]!, text }))} />
+            <axesKit.Axes all={close} ticks={ticks} s={s} labels={names.map((text, i) => ({ x: xs[i]!, text }))} />
             {rows.map((r, i) =>
               props.y.map((key, si) => {
                 const v = r[key];

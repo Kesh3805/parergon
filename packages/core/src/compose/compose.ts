@@ -173,7 +173,8 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
             // Bars carry their own figures and open as a table, so a table of nothing else would say it all twice.
             const more = (rowsBelow.props["columns"] as { key: string }[]).some((c) => c.key !== category && !entry.measures!.includes(c.key));
             if (!more) return [bars];
-            rowsBelow.props["caption"] = "All columns";
+            const each = across(entry, category).xLabel;
+            rowsBelow.props["caption"] = /^(name|title|label|id)$/i.test(each) ? "In full" : `Every ${/^[A-Z][a-z]/.test(each) ? each.toLowerCase() : each}`;
             return [card(`d${entry.index}`, [bars, rowsBelow])];
           }
         }

@@ -10,9 +10,10 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PRD_BUDGET = 45 * 1024;
 /** Everything the package exports at once, which adds the streaming store. No app needs all of it, but it may not creep up unseen. */
-const WHOLE_BUDGET = 46 * 1024;
+// Raised from 46 for rows laid out by field where columns do not fit, texts under their names, and statuses (ADR-070).
+const WHOLE_BUDGET = 47.5 * 1024;
 /** What `@parergon/react/ask` adds to a page that has the rest. The docs give this figure. */
-const ASK_BUDGET = 47.75 * 1024;
+const ASK_BUDGET = 48 * 1024;
 /** What `@parergon/react/tool-answer` adds, with every card for a business. An app can load it when the first tool result comes. */
 const TOOL_BUDGET = 95 * 1024;
 /** Not a file: what an app would write. */
@@ -56,8 +57,8 @@ console.log("chunk".padEnd(34), "minified".padStart(12), "gzip".padStart(12));
 for (const c of [...initial, ...lazy]) console.log(`${initialNames.has(c.fileName) ? "initial" : "lazy   "} ${c.fileName}`.padEnd(34), kb(c.code.length).padStart(12), kb(gz(c.code)).padStart(12));
 console.log(`\ninitial (core + react, excl. React peer): ${kb(initialGzip)} gzip · lazy total: ${kb(lazyGzip)} gzip`);
 console.log(`Budget (initial <= 45 KB gzip): ${initialGzip <= PRD_BUDGET ? "PASS" : "FAIL"}`);
-console.log(`everything the package exports (<= 46 KB gzip): ${kb(wholeGzip)} ${wholeGzip <= WHOLE_BUDGET ? "PASS" : "FAIL"}`);
-console.log(`what ask adds to a page (<= 47.75 KB gzip): ${kb(askGzip)} ${askGzip <= ASK_BUDGET ? "PASS" : "FAIL"}`);
+console.log(`everything the package exports (<= 47.5 KB gzip): ${kb(wholeGzip)} ${wholeGzip <= WHOLE_BUDGET ? "PASS" : "FAIL"}`);
+console.log(`what ask adds to a page (<= 48 KB gzip): ${kb(askGzip)} ${askGzip <= ASK_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`what a tool answer adds to a page (<= 95 KB gzip): ${kb(toolGzip)} ${toolGzip <= TOOL_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`Measured with vite ${(await import("vite")).version}, node ${process.version}. CSS (dist/styles.css) is separate.`);
 if (toolGzip > TOOL_BUDGET || askGzip > ASK_BUDGET || initialGzip > PRD_BUDGET || wholeGzip > WHOLE_BUDGET) process.exitCode = 1;

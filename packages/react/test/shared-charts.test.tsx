@@ -62,6 +62,7 @@ it.each(cases)("%s: React draws what core describes", (_, type, props, data) => 
   if (shape.readout && !shape.readout.labelled) {
     const last = shape.readout.at.length - 1;
     expect(read?.querySelector(".prg-read-at")?.textContent).toBe(shape.readout.at[last]);
+    expect(read?.querySelector(".prg-read-far")?.textContent).toBe(shape.readout.far);
     expect([...read!.querySelectorAll(".prg-legend-value")].map((v) => v.textContent)).toEqual(shape.readout.items[last]!.map((i) => i.text));
   } else expect(read).toBeNull();
 });

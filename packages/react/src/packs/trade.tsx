@@ -174,12 +174,12 @@ const Receipt = one(
   },
 );
 
-const EVENT = { what: text(["status", "event", "title", "name", "label"], true), when: text(["at", "time", "date", "timestamp", "createdAt"]), where: text(["location", "place"]), done: flag(["complete", "completed"]) };
+const EVENT = { what: text(["status", "event", "title", "name", "label", "description", "message", "details", "activity"], true), when: text(["at", "time", "date", "timestamp", "createdAt"]), where: text(["location", "place"]), done: flag(["complete", "completed"]) };
 
 const Parcel = one(
   "Parcel",
   "Where a delivery is. Each event has happened unless it says done: false. Events with times may come newest or oldest first; without, oldest first.",
-  { events: list(["steps", "history", "updates"], true), number: text(["tracking", "trackingNumber", "trackingCode", "trackingId", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate", "estimatedDelivery", "expectedDelivery"]) },
+  { events: list(["steps", "history", "updates", "checkpoints"], true, EVENT), number: text(["tracking", "trackingNumber", "trackingCode", "trackingId", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate", "estimatedDelivery", "expectedDelivery"]) },
   (r, { title, id, hides, read }) => {
     const events = r.events!.map((e) => read(e, EVENT)).filter((e) => e.what !== undefined);
     const lost = r.events!.length - events.length;

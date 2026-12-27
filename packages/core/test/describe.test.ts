@@ -15,9 +15,18 @@ describe("describeData", () => {
     expect(describeData(data)).toEqual([
       { path: "/total", kind: "metric", label: "Total", unit: "USD" },
       { path: "/months", kind: "series", label: "Revenue by month", unit: "USD", time: { field: "month", grain: "month" }, measures: ["revenue"] },
-      { path: "/regions", kind: "table", label: "Regions", key: "region", unit: "USD", whole: false, measures: ["revenue"] },
+      { path: "/regions", kind: "table", label: "Revenue by region", key: "region", unit: "USD", whole: false, measures: ["revenue"] },
     ]);
     expect(drawn(data)).toEqual(["Card", "Kpi", "LineChart", "BarChart"]);
+  });
+
+  it("lists what has a status and a date, and does not compare it by its amount", () => {
+    const invoices = [{ id: "INV-1", customer: "Harbour", amount: 1840, due: "2026-12-04", status: "open" }, { id: "INV-2", customer: "Lind", amount: 920.5, due: "2026-11-14", status: "overdue" }, { id: "INV-3", customer: "Mesa", amount: 415, due: null, status: "draft" }];
+    expect(drawn({ currency: "USD", invoices })).toEqual(["Table"]);
+  });
+
+  it("says that a percentile in milliseconds is a time", () => {
+    expect(describeData({ p95_ms: 412, p99: 3 }).map((d) => d.label)).toEqual(["P95 time", "P99"]);
   });
 
   it("draws bare rows, and says no unit when nothing names one", () => {

@@ -143,7 +143,7 @@ export class PrgFallback {
             <section class="prg-keyvalue" [attr.aria-labelledby]="kv.title ? uid() + '-h' : null">
               @if (kv.title) { <h3 class="prg-section-title" [id]="uid() + '-h'">{{ kv.title }}</h3> }
               <dl>
-                @for (r of kv.rows; track r.key) { <div class="prg-kv-row"><dt>{{ r.label }}</dt><dd>{{ r.text }}</dd></div> }
+                @for (r of kv.rows; track r.key) { <div class="prg-kv-row" [attr.data-long]="r.long || null"><dt>{{ r.label }}</dt><dd>{{ r.text }}</dd></div> }
               </dl>
             </section>
           }

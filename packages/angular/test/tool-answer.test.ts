@@ -42,6 +42,17 @@ describe("parergon-tool-answer", () => {
     await fixture.whenStable();
     expect(at.querySelector(".prg-receipt")?.textContent).toContain("$24.50");
   });
+  it("shows an error that came as data as one, once", async () => {
+    const { at } = await draw((h) => h.result.set({ error: "Unknown destination: uk", available: ["japan", "germany"] }));
+    expect(at.querySelector(".prg-callout[data-tone=danger]")?.textContent).toContain("Unknown destination: uk");
+    expect(at.textContent!.split("Unknown destination").length).toBe(2);
+  });
+  it("sets a status apart, heads a row by its name, and keeps the lines of a text", async () => {
+    const { at } = await draw((h) => h.result.set({ jobs: [{ id: "j1", name: "Nightly", status: "failed" }, { id: "j2", name: "Weekly", status: "done" }], log: "one\ntwo" }));
+    expect([...at.querySelectorAll(".prg-mark")].map((m) => m.getAttribute("data-tone"))).toEqual(["danger", "success"]);
+    expect(at.querySelector("[data-title]")?.textContent?.trim()).toBe("Nightly");
+    expect(at.querySelector(".prg-kv-row[data-long] dd")?.textContent).toBe("one\ntwo");
+  });
   it("leaves words to the app", async () => {
     const { at } = await draw((h) => h.result.set("Done."));
     expect([at.textContent, at.querySelector("parergon-message")]).toEqual(["as before", null]);

@@ -11,7 +11,9 @@ If your app draws the message's parts itself, leave it that way. Where a finishe
 Your words, their order and their streaming do not change. It works the same in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) and in any other chat, and in Angular as `<parergon-tool-answer>`.
 
 - **What it draws.** An order with a total becomes a receipt, a delivery a tracker, a support request a case. For anything else it lays out charts, tables and figures from the data. Under a finished card, "All fields" opens the rest of the record. `cards={false}` turns finished cards off.
-- **What it reads.** JSON, JSON as text, and results of the Model Context Protocol. For words, errors and empty results it shows `fallback`.
+- **What it reads.** JSON, JSON as text, and results of the Model Context Protocol. For words and empty results it shows `fallback`, and for an error of the protocol. An error that a tool sent as data stands over the rest as an error.
+- **In a bubble.** Inside a chat bubble it draws no cards of its own, and stands on the bubble. It looks for one by itself, and `flat` or `flat={false}` decides it. Your rules for the bubble's Markdown, such as `.bubble td`, do not reach in.
+- **Where there is no room.** Rows that do not fit are laid out one by one, each field under its name, so nothing is past the edge.
 - **Money.** 2500 beside "USD" is $2,500 in one service and $25.00 in the next. Say which with `amounts="whole"` or `amounts="cents"`. Until you do, such an amount has no currency sign and makes no receipt.
 - **What to look at.** `inspectResult(result)`, from the same import, returns what would be drawn and every problem found, for a script or a test.
 

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, viewChild } from "@angular/core";
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, viewChild } from "@angular/core";
 import type { FrameNode } from "@parergon/core";
+import { fitRows } from "@parergon/core/catalog";
 import { newRows } from "./motion.js";
 import { table } from "./view.js";
 
@@ -20,8 +21,8 @@ import { table } from "./view.js";
           <tr [attr.data-picked]="on || null" [attr.data-total]="r.total || null">
             @for (c of r.cells; track c.key; let first = $first) {
               @if (first) {
-                <th scope="row" [attr.data-align]="c.align" [attr.data-long]="c.long || null">@if (r.pick !== undefined && selectKey()) {<button type="button" class="prg-pick" [attr.aria-pressed]="on" (click)="pick.emit(on ? null : r.pick!)">{{ c.text }}</button>} @else {{{ c.text }}}</th>
-              } @else { <td [attr.data-align]="c.align" [attr.data-long]="c.long || null">{{ c.text }}</td> }
+                <th scope="row" [attr.data-align]="c.align" [attr.data-long]="c.long || null" [attr.data-label]="c.name" [attr.data-title]="c.title || null">@if (r.pick !== undefined && selectKey()) {<button type="button" class="prg-pick" [attr.aria-pressed]="on" (click)="pick.emit(on ? null : r.pick!)">{{ c.text }}</button>} @else {{{ c.text }}}</th>
+              } @else { <td [attr.data-align]="c.align" [attr.data-long]="c.long || null" [attr.data-label]="c.name" [attr.data-title]="c.title || null">@if (c.mark) {<span class="prg-mark" [attr.data-tone]="c.mark">{{ c.text }}</span>} @else {{{ c.text }}}</td> }
             }
           </tr>
         } @empty {
@@ -40,6 +41,16 @@ export class PrgTable {
   private readonly body = viewChild<ElementRef<HTMLElement>>("body");
 
   constructor() {
+    const box = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect((onCleanup) => {
+      const { how } = this.view();
+      if (!how) return void box.removeAttribute("data-stack");
+      let needs = fitRows(box, how);
+      if (typeof ResizeObserver === "undefined") return;
+      const seen = new ResizeObserver(() => { needs = fitRows(box, how, needs); });
+      seen.observe(box);
+      onCleanup(() => seen.disconnect());
+    });
     newRows(
       this.body,
       computed(() => this.view().rows.flatMap((r) => (r.head ? [`${r.key} head`, r.key] : [r.key]))),

@@ -49,6 +49,8 @@ export interface Inspected {
   readonly draws: readonly string[];
   /** The finished card, when the result as a whole is something there is a card for. */
   readonly card?: { readonly type: string; readonly message: { readonly id: string; readonly parts: readonly object[] }; readonly data: JsonValue };
+  /** What went wrong, when the tool said so in its data. It stands over the rest. */
+  readonly error?: { readonly text: string; readonly message: { readonly id: string; readonly parts: readonly object[] } };
   /** What `ParergonMessage` takes, for the automatic layout. */
   readonly data: JsonValue;
   readonly descriptors: readonly DataDescriptor[];
@@ -59,3 +61,5 @@ export interface Inspected {
 }
 /** What a tool's result is drawn as, and what a developer should know about it. */
 export declare function inspectResult(result: unknown, options?: InspectOptions): Inspected;
+/** Whether an answer already stands in a box of the app's, such as a chat bubble. */
+export declare function inBubble(el: HTMLElement): boolean;
