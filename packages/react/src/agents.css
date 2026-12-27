@@ -348,7 +348,8 @@
   gap: 8px 12px;
   min-height: var(--prg-target);
   padding: 6px 12px;
-  border-radius: inherit;
+  /* Not inherit: a summary sits in the slot of its details, and would take the corners of that. */
+  border-radius: var(--prg-inner-radius);
   cursor: pointer;
   list-style: none;
   transition: background-color 120ms ease-out, scale 160ms var(--prg-ease);

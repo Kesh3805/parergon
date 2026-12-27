@@ -284,7 +284,7 @@ function Total({ props, node, idPrefix }: ComponentRenderProps<TotalProps>) {
       </ul>
       {open || empty > 0 ? (
         <p className="prg-total-hint">
-          {open ? `Pull a ${word} away, or press it, to see the total without it. ` : ""}
+          {open ? `Pull any ${word} away, or press it, to see the total without it. ` : ""}
           {/* Said while it is closed too: the figure alone would pass for the whole. */}
           {empty > 0 ? `${empty} ${word}${empty === 1 ? "" : "s"} without a value ${empty === 1 ? "is" : "are"} not counted.` : ""}
         </p>
