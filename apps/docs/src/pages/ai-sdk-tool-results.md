@@ -4,19 +4,20 @@ Parergon is for the other case: tools whose results you would rather not design 
 
 ## In a chat you already have
 
-If your app draws the message's parts itself, leave it that way. Add one component, and use it where a tool's result goes:
+If your app draws the message's parts itself, leave it that way. Where a finished result goes, put `ToolAnswer`:
 
-::code recipes/your-chat/ToolResult.tsx
+::code recipes/your-chat/Parts.tsx
 
-```tsx
-{message.parts.map((part, i) => {
-  if (part.type === "text") return <p key={i}>{part.text}</p>;
-  if (part.type === "tool-getRevenue" && part.state === "output-available") return <ToolResult key={i} result={part.output} />;
-  return null;
-})}
-```
+Your words, their order and their streaming do not change. It works the same in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) and in any other chat, and in Angular as `<parergon-tool-answer>`.
 
-Your words, their order and their streaming do not change. The same component works in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) and in any other chat.
+- **What it draws.** An order with a total becomes a receipt, a delivery a tracker, a support request a case. For anything else it lays out charts, tables and figures from the data. Under a finished card, "All fields" opens the rest of the record. `cards={false}` turns finished cards off.
+- **What it reads.** JSON, JSON as text, and results of the Model Context Protocol. For words, errors and empty results it shows `fallback`.
+- **Money.** 2500 beside "USD" is $2,500 in one service and $25.00 in the next. Say which with `amounts="whole"` or `amounts="cents"`. Until you do, such an amount has no currency sign and makes no receipt.
+- **What to look at.** `inspectResult(result)`, from the same import, returns what would be drawn and every problem found, for a script or a test.
+
+With every business card in it, it adds about 77 KB of compressed JavaScript to a page that has Parergon already. Load it with `lazy()` if the first screen has no tool results.
+
+A coding agent can do all of this from [our skill](/agents).
 
 The rest of this page is for a chat in which Parergon draws the whole message, text included.
 

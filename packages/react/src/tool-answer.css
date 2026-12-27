@@ -1,0 +1,29 @@
+/* All that `ToolAnswer` needs, in one import. */
+@import "./styles.css";
+@import "./extras.css";
+@import "./packs.css";
+
+.prg-tool-answer { display: grid; gap: 8px; min-width: 0; }
+/* In a bubble that is as wide as what it holds, a chart has no width of its own. This asks for one, and gives way where there is less. */
+.prg-tool-answer::before { content: ""; display: grid; grid-template-columns: minmax(0, 640px); height: 0; margin-block-end: -8px; }
+.prg-tool-answer > * { min-width: 0; }
+.prg-tool-all > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 0.875rem;
+  opacity: 0.72;
+  list-style: none;
+  cursor: pointer;
+  transition: opacity 160ms, background-color 160ms;
+}
+.prg-tool-all > summary::-webkit-details-marker { display: none; }
+.prg-tool-all > summary::after { content: ""; width: 6px; height: 6px; margin-block-start: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 160ms, margin 160ms; }
+.prg-tool-all[open] > summary::after { margin-block-start: 3px; rotate: 225deg; }
+.prg-tool-all[open] > summary { margin-block-end: 8px; }
+.prg-tool-all > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; opacity: 1; }
+@media (hover: hover) { .prg-tool-all > summary:hover { background: color-mix(in srgb, currentColor 8%, transparent); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .prg-tool-all > summary, .prg-tool-all > summary::after { transition: none; } }

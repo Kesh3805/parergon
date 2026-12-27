@@ -14,7 +14,7 @@ import { Answer as Planned, receive } from "../src/recipes/model-plan/Answer";
 import { answer } from "../src/recipes/model-plan/server";
 import { Room } from "../src/recipes/own-component/Seats";
 import { Answer } from "../src/recipes/tool-result/Answer";
-import { ToolResult } from "../src/recipes/your-chat/ToolResult";
+import { Parts } from "../src/recipes/your-chat/Parts";
 import { ParergonProvider } from "@parergon/react";
 
 const months = [
@@ -33,17 +33,20 @@ describe("tool-result", () => {
 });
 
 describe("your-chat", () => {
-  const draw = (result: unknown) => renderToString(<ParergonProvider><p>Before.</p><ToolResult result={result} fallback={<i>Nothing to draw</i>} /><p>After.</p></ParergonProvider>);
+  const draw = (tool: object) => renderToString(<Parts message={{ id: "m", role: "assistant", parts: [{ type: "text", text: "Before." }, { type: "tool-getRevenue", toolCallId: "c", input: {}, ...tool }, { type: "text", text: "After." }] } as never} />);
+  const done = (output: unknown, more = {}) => draw({ state: "output-available", output, ...more });
 
   it("draws a result between an app's own words", () => {
-    const html = draw({ currency: "USD", months });
+    const html = done({ currency: "USD", months });
     expect(html).toMatch(/aria-label="Line chart/);
     expect(html.indexOf("Before.")).toBeLessThan(html.indexOf("Line chart"));
     expect(html.indexOf("Line chart")).toBeLessThan(html.indexOf("After."));
   });
 
-  it("leaves the place to the app when there is nothing to draw", () => {
-    for (const result of ["done", null, [], {}]) expect(draw(result)).toContain("Nothing to draw");
+  it("leaves words, waiting and errors to the app", () => {
+    expect(done("Nothing sold.")).toContain("Nothing sold.");
+    expect(done({ months }, { preliminary: true })).toContain("Looking up revenue");
+    expect(draw({ state: "output-error", errorText: "No access." })).toContain("No access.");
   });
 });
 

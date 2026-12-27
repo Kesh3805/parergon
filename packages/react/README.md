@@ -62,6 +62,7 @@ Primary imports are `@parergon/react`, `/headless`, `/describe`, `/brand` and `/
 | Import | What is in it |
 |---|---|
 | `@parergon/react` | The provider, the message, the default components |
+| `@parergon/react/tool-answer` | `ToolAnswer`: one tool result, drawn in one line, as a finished card when there is one for it. `inspectResult` says what it would draw. Styles in `tool-answer.css`, which has the others in it |
 | `@parergon/react/headless` | `createAnswer`: answers drawn by your own components, with none of our styles or charts |
 | `@parergon/react/extras` | 35 components that load only if imported, such as `Total`, `Statement` and `Verdict`, figures worked out from others, and sets for charts, comparing, planning, insight and analysis. Styles in `extras.css` |
 | `@parergon/react/packs` | 26 business cards in 11 packs, `suggest`, `compose`, and `Design`, a card the model lays out. Styles in `packs.css` |

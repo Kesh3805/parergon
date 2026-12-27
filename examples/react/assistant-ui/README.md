@@ -27,9 +27,8 @@ if (part.type === "tool-call") return part.toolUI ?? <ToolResult {...part} />;
 In `src/ToolResult.tsx`:
 
 ```tsx
-const { data, descriptors } = readResult(result);
-return <ParergonMessage message="" data={data} descriptors={descriptors} />;
+return <ToolAnswer result={result} fallback={<p>{String(result)}</p>} />;
 ```
 
-Import `@parergon/react/styles.css` once. A tool that has its own assistant-ui tool UI keeps it.
+Import `@parergon/react/tool-answer.css` once. A tool that has its own assistant-ui tool UI keeps it.
 Show only results your reader may see: this example draws every tool without its own UI.

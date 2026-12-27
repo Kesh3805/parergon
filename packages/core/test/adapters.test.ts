@@ -54,6 +54,15 @@ describe("fromUIMessage (AI SDK snapshot adapter)", () => {
     expect(normalize(result).ok).toBe(true);
   });
 
+  it("waits for the last output of a tool that sends earlier ones", () => {
+    const at = (preliminary?: boolean) => fromUIMessage({ id: "m", role: "assistant", parts: [{ type: "tool-getMetrics", toolCallId: "c", state: "output-available", output: { revenue: 1 }, ...(preliminary === undefined ? {} : { preliminary }) }] }, { trustedTools: ["getMetrics"] });
+    const early = at(true);
+    expect(early.status).toBe("streaming");
+    expect(early.parts).toEqual([{ type: "tool", id: "c", toolName: "getMetrics", state: "pending" }]);
+    expect(JSON.stringify(early)).not.toContain("revenue");
+    for (const last of [at(), at(false)]) expect(resolvePointer(last.data, "/tools/c/revenue")).toEqual({ state: "present", value: 1 });
+  });
+
   it("never grounds untrusted tool output", () => {
     const result = fromUIMessage(
       {

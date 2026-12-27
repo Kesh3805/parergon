@@ -1,5 +1,5 @@
 import { AssistantRuntimeProvider, ComposerPrimitive, MessagePartPrimitive, MessagePrimitive, ThreadPrimitive, useLocalRuntime } from "@assistant-ui/react";
-import "@parergon/react/styles.css";
+import "@parergon/react/tool-answer.css";
 import { createRoot } from "react-dom/client";
 import { scripted } from "./model.ts";
 import { ToolResult } from "./ToolResult.tsx";

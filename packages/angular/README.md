@@ -46,6 +46,7 @@ export const descriptors = describeData(result);
 | `@parergon/angular/gate` | `<prg-gated-action>` and `provideGates`: the reader approves the exact plan your server prepared. Styles in `gate.css`, after `extras.css`, `packs.css` and `agents.css` |
 | `@parergon/angular/runs` | `<parergon-run>` and `<parergon-workspace>`: places held for charts before their data, pins and a drawer. Styles in `runs.css` |
 | `@parergon/angular/extras`, `/packs`, `/agents` | Cards for decisions, for businesses and for agents, as catalogs to spread into yours. Styles in `extras.css`, `packs.css` and `agents.css` |
+| `@parergon/angular/tool-answer` | `<parergon-tool-answer>`: one tool result, drawn in one line. `/inspect` under it has `inspectResult`, which says what would be drawn. Styles in `tool-answer.css`, which has the others in it |
 | `@parergon/angular/headless` | `ownCatalog`: answers drawn by your components only |
 | `@parergon/angular/prompt` | What to tell a model, and how to read what it says |
 | `@parergon/angular/adapters` | `fromUIMessage` for the AI SDK, and the same for A2UI and AG-UI |

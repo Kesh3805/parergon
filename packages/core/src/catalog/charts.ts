@@ -3,7 +3,7 @@
  * them, with no framework in it. A renderer draws what this returns. The numbers match the React
  * renderer's charts, and a test there holds them equal, so a chart reads the same in every renderer.
  */
-import { formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "./format.js";
+import { evenly, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "./format.js";
 
 export const MAX_CHART_POINTS = 500;
 export const CHART_WIDTH = 640;
@@ -110,11 +110,13 @@ export type ChartShape =
 
 /** `unit` is one for every figure, or one for each column. */
 export function chartTable(rows: Row[], columns: readonly string[], caption: string, unit?: string | { readonly [column: string]: string | undefined }, headers?: readonly string[], why?: string): ChartTable {
+  const unitOf = (c: string) => (typeof unit === "object" ? unit[c] : unit);
+  const ends = columns.map((c) => evenly(rows.map((r) => r[c]), unitOf(c)));
   return {
     caption,
     why,
     head: columns.map((c, i) => ({ key: c, text: headers?.[i] ?? c, end: i > 0 && rows.some((r) => typeof r[c] === "number") })),
-    rows: rows.map((r) => columns.map((c, j) => (j === 0 ? formatPoint(r[c]) : formatCell(r[c], typeof unit === "object" ? unit[c] : unit)))),
+    rows: rows.map((r) => columns.map((c, j) => (j === 0 ? formatPoint(r[c]) : formatCell(r[c], unitOf(c)) + ends[j]!(r[c])))),
     numeric: rows.map((r) => columns.map((c) => typeof r[c] === "number")),
   };
 }
@@ -269,7 +271,8 @@ export function barChart(p: XYProps, width = CHART_WIDTH, ticks = barTicks(p)): 
   const height = chartHeight(width);
   const short = shortDates(rows.map((r) => r[p.x]));
   const only = p.y.length === 1 && rows.length <= MAX_LABELLED ? rows.map((r) => r[p.y[0]!]) : [];
-  const label = [false, true].map((cut) => only.map((v) => (isValue(v) ? formatNumber(v, p.unit, cut) : "No value")));
+  const end = evenly(only, p.unit);
+  const label = [false, true].map((cut) => only.map((v) => (isValue(v) ? formatNumber(v, p.unit, cut) + (cut ? "" : end(v)) : "No value")));
   const texts = label.find((l) => l.length > 0 && Math.max(...l.map((t) => t.length)) * (CHAR + 1) < width / rows.length) ?? [];
   const labelled = texts.length > 0;
   const s = scales(width, height, ticks, p.unit, labelled);

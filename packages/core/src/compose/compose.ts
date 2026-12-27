@@ -110,6 +110,8 @@ function shown(entry: ManifestEntry, more?: (f: ManifestField) => Record<string,
 
 /** Series names: the host's, or else the field's own. */
 const named = ({ about, measures }: ManifestEntry) => ({ labels: measures!.map((m) => (about?.[m] || undefined)?.label ?? humanize(m)) });
+/** What the field along the bottom is called. It heads its column in the data table. */
+const across = ({ about }: ManifestEntry, x: string) => ({ xLabel: (about?.[x] || undefined)?.label ?? humanize(x) });
 
 function table(entry: ManifestEntry): Block {
   const columns = shown(entry, (f) => ({ align: f.type === "number" ? "end" : "start" }));
@@ -151,7 +153,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
       const trend = isTrendEligible(entry);
       if (trend && tooManyPoints) pointsNote();
       else if (trend) {
-        const props = withUnit({ title: labelOf(entry), data: entry.time!.reversed ? { ...bind(entry), pipe: [{ sort: { field: entry.time!.field } }] } : bind(entry), x: entry.time!.field, y: [...(entry.measures ?? [])], ...named(entry) }, entry.unit);
+        const props = withUnit({ title: labelOf(entry), data: entry.time!.reversed ? { ...bind(entry), pipe: [{ sort: { field: entry.time!.field } }] } : bind(entry), x: entry.time!.field, ...across(entry, entry.time!.field), y: [...(entry.measures ?? [])], ...named(entry) }, entry.unit);
         return [{ id: `d${entry.index}.line`, type: "LineChart", props }];
       }
       return [table(entry)];
@@ -167,7 +169,7 @@ function entryBlocks(entry: ManifestEntry, ctx: BlockContext): Block[] {
         if (rows <= MAX_BAR_CATEGORIES && sharesUnit(entry) && category !== undefined) {
           if (tooManyPoints) pointsNote();
           else {
-            const bars = { id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, y: [...entry.measures!], ...named(entry) }, entry.unit) };
+            const bars = { id: `d${entry.index}.bar`, type: "BarChart", props: withUnit({ title: labelOf(entry), data: bind(entry), x: category, ...across(entry, category), y: [...entry.measures!], ...named(entry) }, entry.unit) };
             // Bars carry their own figures and open as a table, so a table of nothing else would say it all twice.
             const more = (rowsBelow.props["columns"] as { key: string }[]).some((c) => c.key !== category && !entry.measures!.includes(c.key));
             if (!more) return [bars];

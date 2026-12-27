@@ -43,6 +43,7 @@ try {
   // Angular's files are tried in Angular apps, by consumer-angular.mjs.
   const entries = packages.filter((p) => !/angular|cards/.test(p.name)).flatMap((p) => Object.keys(p.manifest.exports).map((path) => `${p.name}${path.slice(1)}`)).filter((p) => !p.endsWith("package.json"));
   check("no sample data goes out", !packages.some((p) => p.files.some((f) => /examples|samples/.test(f))));
+  check("the skill goes with React and Angular", packages.filter((p) => p.files.some((f) => /skills\/parergon\/SKILL\.md$/.test(f))).map((p) => p.name).sort().join() === "@parergon/angular,@parergon/react");
   const modules = entries.filter((p) => !p.endsWith(".css"));
 
   for (const [react, types] of [["18.3.1", ["18.3.33", "18.3.7"]], ["19.3.1", ["19.3.3", "19.3.0"]]]) {

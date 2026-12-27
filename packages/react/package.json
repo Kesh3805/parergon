@@ -102,6 +102,10 @@
       "types": "./dist/grid/index.d.ts",
       "default": "./dist/grid/index.js"
     },
+    "./tool-answer": {
+      "types": "./dist/tool-answer/index.d.ts",
+      "default": "./dist/tool-answer/index.js"
+    },
     "./ask": {
       "types": "./dist/ask/index.d.ts",
       "default": "./dist/ask/index.js"
@@ -133,6 +137,7 @@
     "./styles.css": "./dist/styles.css",
     "./extras.css": "./dist/extras.css",
     "./packs.css": "./dist/packs.css",
+    "./tool-answer.css": "./dist/tool-answer.css",
     "./agents.css": "./dist/agents.css",
     "./viz.css": "./dist/viz.css",
     "./grid.css": "./dist/grid.css",

@@ -73,5 +73,6 @@ If you want to add a component, a framework or a theme, read [53](053-support-an
 | 66 | [One component takes the chat, and packing is one command](066-ask-part-and-packs.md) |
 | 67 | [The order of the fields decides nothing](067-more-than-one-date.md) |
 | 68 | [Search engines are offered the pages somebody wrote](068-search-engines.md) |
+| 69 | [One line for one tool result, and a skill that puts it in](069-tool-answer.md) |
 
 Missing numbers: 48 was replaced by [49](049-what-parergon-is.md).

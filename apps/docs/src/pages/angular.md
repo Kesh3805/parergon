@@ -58,6 +58,26 @@ Markdown brings one small CommonJS module, and Angular's builder warns about it.
 
 With `styles.css` it adds to your first load. Measured on 22.3 in a new app from `ng new`, one `<parergon-message>` took it from 219 kB to 482 kB (60 to 125 kB compressed). A new app warns above 500 kB, so a little more of your own code will pass that. Raise the budget in `angular.json`, or load the route that shows answers lazily. The Markdown parser is not in these figures: it loads on first use.
 
+## One tool result
+
+```ts
+import { Component, input } from "@angular/core";
+import { ParergonToolAnswer } from "@parergon/angular/tool-answer";
+
+@Component({
+  selector: "app-tool-result",
+  imports: [ParergonToolAnswer],
+  template: `<parergon-tool-answer [result]="result()" amounts="cents"><p>Nothing to show.</p></parergon-tool-answer>`,
+})
+export class ToolResult {
+  readonly result = input.required<unknown>();
+}
+```
+
+It draws what a tool returned, as a receipt, a tracker or another finished card when the result is one, and as charts and tables otherwise. What is inside the element is shown when there is nothing to draw. Add `@parergon/angular/tool-answer.css` to `styles`: it has the other stylesheets it needs in it. `amounts` says what whole amounts of money are in: leave it out for a tool that returns none. [How it chooses](/ai-sdk-tool-results), and [a skill](/agents) that lets a coding agent put it in.
+
+To see what would be drawn without drawing it, call `inspectResult(result)` from `@parergon/angular/tool-answer/inspect`.
+
 ## A finished answer
 
 ```ts

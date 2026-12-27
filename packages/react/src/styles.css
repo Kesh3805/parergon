@@ -3,6 +3,16 @@
  * Brand it with ParergonProvider's `brand` prop (per-scheme --prg-brand-l-* / --prg-brand-d-*
  * properties these rules read), or override any --prg-* token on .prg-message directly.
  */
+/*
+ * An app's own rules for plain elements, such as `section { padding: 16px }` or `button { background: purple }`, stop at our
+ * parts, which look as they do in an empty page. `i i i i i i` matches nothing here and gives the rule its weight: more than
+ * a rule made of element names, less than any class, whichever stylesheet comes first. Components of your own are not
+ * touched, unless they are inside one of our cards. An SVG and an image are sized by attributes that this would undo.
+ */
+:where(.prg-x, .prg-tool-all, .prg-chart, .prg-kpi, .prg-keyvalue, .prg-timeline, .prg-checklist, .prg-table) :not(svg, svg *, img, video, canvas, iframe, i i i i i i),
+:where([class^="prg-"], [class*=" prg-"]):not(svg, svg *, img, video, canvas, iframe, i i i i i i) {
+  all: revert;
+}
 .prg-message {
   /* Parergon renders inside someone else's product: type inherits from the host by default. */
   --prg-font: inherit;
@@ -188,7 +198,7 @@
   outline-offset: 2px;
 }
 /* The ring follows the shape it surrounds. Only what has no shape of its own, like a link, gets one here. */
-:where(.prg-message :focus-visible) {
+:where(.prg-message :focus-visible):not(i i i i i i i) {
   border-radius: 4px;
 }
 

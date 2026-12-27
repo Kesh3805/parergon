@@ -41,7 +41,7 @@ export function registryFromCatalog(catalog: Catalog): Registry {
   return registry;
 }
 
-const ParergonContext = createContext<(ProviderValue & { readonly registry: Registry }) | null>(null);
+export const ParergonContext = createContext<(ProviderValue & { readonly registry: Registry }) | null>(null);
 
 export interface ParergonProviderProps extends HostOptions {
   readonly children?: ReactNode;

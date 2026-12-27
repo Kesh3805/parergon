@@ -13,6 +13,8 @@ const PRD_BUDGET = 45 * 1024;
 const WHOLE_BUDGET = 46 * 1024;
 /** What `@parergon/react/ask` adds to a page that has the rest. The docs give this figure. */
 const ASK_BUDGET = 47.75 * 1024;
+/** What `@parergon/react/tool-answer` adds, with every card for a business. An app can load it when the first tool result comes. */
+const TOOL_BUDGET = 95 * 1024;
 /** Not a file: what an app would write. */
 const APP = join(root, "dist", "an-app.js");
 async function bundle(names, more = "") {
@@ -48,6 +50,7 @@ const { initial, lazy, names: initialNames } = split(await bundle("{ ParergonPro
 const initialGzip = initial.reduce((n, c) => n + gz(c.code), 0);
 const wholeGzip = split(await bundle("*")).initial.reduce((n, c) => n + gz(c.code), 0);
 const askGzip = split(await bundle("{ ParergonProvider, ParergonMessage }", `export { AskPart } from ${JSON.stringify(join(root, "dist", "ask", "index.js"))};`)).initial.reduce((n, c) => n + gz(c.code), 0) - initialGzip;
+const toolGzip = split(await bundle("{ ParergonProvider, ParergonMessage }", `export { ToolAnswer } from ${JSON.stringify(join(root, "dist", "tool-answer", "index.js"))};`)).initial.reduce((n, c) => n + gz(c.code), 0) - initialGzip;
 const lazyGzip = lazy.reduce((n, c) => n + gz(c.code), 0);
 console.log("chunk".padEnd(34), "minified".padStart(12), "gzip".padStart(12));
 for (const c of [...initial, ...lazy]) console.log(`${initialNames.has(c.fileName) ? "initial" : "lazy   "} ${c.fileName}`.padEnd(34), kb(c.code.length).padStart(12), kb(gz(c.code)).padStart(12));
@@ -55,5 +58,6 @@ console.log(`\ninitial (core + react, excl. React peer): ${kb(initialGzip)} gzip
 console.log(`Budget (initial <= 45 KB gzip): ${initialGzip <= PRD_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`everything the package exports (<= 46 KB gzip): ${kb(wholeGzip)} ${wholeGzip <= WHOLE_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`what ask adds to a page (<= 47.75 KB gzip): ${kb(askGzip)} ${askGzip <= ASK_BUDGET ? "PASS" : "FAIL"}`);
+console.log(`what a tool answer adds to a page (<= 95 KB gzip): ${kb(toolGzip)} ${toolGzip <= TOOL_BUDGET ? "PASS" : "FAIL"}`);
 console.log(`Measured with vite ${(await import("vite")).version}, node ${process.version}. CSS (dist/styles.css) is separate.`);
-if (askGzip > ASK_BUDGET || initialGzip > PRD_BUDGET || wholeGzip > WHOLE_BUDGET) process.exitCode = 1;
+if (toolGzip > TOOL_BUDGET || askGzip > ASK_BUDGET || initialGzip > PRD_BUDGET || wholeGzip > WHOLE_BUDGET) process.exitCode = 1;

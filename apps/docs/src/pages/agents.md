@@ -4,8 +4,16 @@ Read this first if you are writing code that uses Parergon, or helping someone w
 
 - **It is not on npm.** `npm install @parergon/react` will not work. Clone [the repository](https://github.com/Kesh3805/parergon), run `pnpm install` and `pnpm packs react`, then run the `npm install` line it prints in the app you work on. It is an alpha, so names may change.
 - **Do not write figures into components.** In a chart, a table or a KPI, a figure is a pointer such as `{ "path": "/revenue" }` into data the app supplies. A plan with a typed one is refused.
-- **Start with `describeData`.** If the task is to show a tool result, no model has to plan anything.
-- **Import the styles.** `@parergon/react/styles.css`, once.
+- **Start with `ToolAnswer`.** If the task is to show a tool result, one line draws it and no model has to plan anything.
+- **Import the styles.** `@parergon/react/tool-answer.css` for that, or `@parergon/react/styles.css` for `ParergonMessage`, once.
+
+## A skill that does it
+
+```sh
+npx skills add Kesh3805/parergon
+```
+
+Then ask your coding agent to "show our tool results with Parergon". The [skill](https://github.com/Kesh3805/parergon/blob/main/skills/parergon/SKILL.md) has it find where the app shows results today, put in the component, settle whether money is in cents, and check the outcome with your real results. It is plain text and runs no script of ours. The `skills` program is not ours: it asks before it installs, and reports installs without names unless `DISABLE_TELEMETRY=1` is set.
 
 ## Files
 

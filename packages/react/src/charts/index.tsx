@@ -8,7 +8,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState, type ComponentType,
 import { Icon } from "../icons.js";
 import { useBeforePaint } from "../arrival.js";
 import { isSliding } from "../motion.js";
-import { formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
+import { evenly, formatCell, formatDate, formatLabel, formatNumber, formatPoint, rowsOf } from "../catalog/format.js";
 import type { ComponentRenderProps } from "../types.js";
 import type { Choice } from "./picks.js";
 
@@ -84,6 +84,8 @@ const numbers = (rows: Record<string, unknown>[], keys: readonly string[]): numb
 
 /** `unit` is one for every figure, or one for each column. */
 export function DataTable({ rows, columns, caption, unit, headers, why }: { readonly why?: string | undefined; readonly rows: Record<string, unknown>[]; readonly columns: readonly string[]; readonly caption: string; readonly unit?: string | { readonly [column: string]: string | undefined } | undefined; readonly headers?: readonly string[] | undefined }) {
+  const units = columns.map((c) => (typeof unit === "object" ? unit[c] : unit));
+  const ends = columns.map((c, i) => evenly(rows.map((r) => r[c]), units[i]));
   return (
     <div className="prg-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="prg-table">
@@ -109,7 +111,7 @@ export function DataTable({ rows, columns, caption, unit, headers, why }: { read
                   </th>
                 ) : (
                   <td key={c} data-numeric={typeof r[c] === "number" || undefined}>
-                    {formatCell(r[c], typeof unit === "object" ? unit[c] : unit)}
+                    {formatCell(r[c], units[j]) + ends[j]!(r[c])}
                   </td>
                 ),
               )}
@@ -444,7 +446,8 @@ export function BarChart({ props, state }: ComponentRenderProps<XYProps>) {
       draw={(width, height, active) => {
         const only = props.y.length === 1 && rows.length <= MAX_LABELLED ? rows.map((r) => r[props.y[0]!]) : [];
         // In full if every one fits over its bar, else shortened, else not at all.
-        const label = [false, true].map((short) => only.map((v) => (isValue(v) ? formatNumber(v, props.unit, short) : "No value")));
+        const end = evenly(only, props.unit);
+        const label = [false, true].map((short) => only.map((v) => (isValue(v) ? formatNumber(v, props.unit, short) + (short ? "" : end(v)) : "No value")));
         const texts = label.find((l) => l.length > 0 && Math.max(...l.map((t) => t.length)) * (CHAR + 1) < width / rows.length) ?? [];
         const labelled = texts.length > 0;
         const s = scales(width, height, ticks, props.unit, labelled);

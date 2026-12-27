@@ -18,6 +18,17 @@ pnpm build
 pnpm -C apps/showcase dev   # http://localhost:5180
 ```
 
+## Draw a tool result
+
+```tsx
+import { ToolAnswer } from "@parergon/react/tool-answer";
+import "@parergon/react/tool-answer.css";
+
+<ToolAnswer result={result} fallback={<p>Nothing to show.</p>} />;
+```
+
+That is all of it. The layout comes from the data, and no model is asked. [Where it goes in a chat, and what to say about money](/ai-sdk-tool-results). With a coding agent, [our skill](/agents) does this part.
+
 ## Show an answer
 
 `ParergonMessage` takes a Markdown string, so it can stand in for the Markdown component you already have. Give it data and a description of that data, and the same component shows a figure too.

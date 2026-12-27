@@ -25,5 +25,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const dist = { tarball: `http://${request.headers.host}/${basename(p.file)}`, integrity: p.integrity };
     response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ name: p.name, "dist-tags": { alpha: p.version }, versions: { [p.version]: { ...p.manifest, dist } } }));
   });
-  server.listen(0, "127.0.0.1", () => console.log(`http://127.0.0.1:${server.address().port}/`));
+  server.listen(Number(process.env.PORT ?? 0), "127.0.0.1", () => console.log(`http://127.0.0.1:${server.address().port}/`));
 }

@@ -64,7 +64,7 @@ const PRICED = { name: LINE.name, price: num(["unitPrice", "amount", "lineTotal"
 const Receipt = one(
   "Receipt",
   "An order, bill or invoice. Each line has price (for one) with quantity, or amount (for the line). It multiplies and adds up, shows the total it was given, and says whether the two agree.",
-  { items: list(["lines", "lineItems"], true, PRICED), store: text(["from", "merchant", "seller", "name"]), number: text(["order", "orderNumber", "invoice", "id"]), date: text(["orderedAt", "issued"]), due: text(["dueDate"]), shipping: num(["delivery"]), tax: num(["vat"]), tip: num(), discount: num(), total: num(["amountDue"]), status: text() },
+  { items: list(["lines", "lineItems"], true, PRICED), store: text(["from", "merchant", "seller", "name"]), number: text(["order", "orderNumber", "orderId", "invoice", "invoiceNumber", "invoiceId", "id"]), date: text(["orderedAt", "orderDate", "placedAt", "issued", "invoiceDate", "createdAt"]), due: text(["dueDate"]), shipping: num(["delivery", "shippingCost", "shippingAmount", "shippingFee"]), tax: num(["vat", "taxAmount"]), tip: num(), discount: num(["discountAmount"]), total: num(["totalAmount", "grandTotal", "totalPrice", "amountDue"]), status: text(["orderStatus", "state"]) },
   (r, { title, unit: named, id, hides, read, currency }) => {
     const code = (u: string | undefined) => (u && /^[a-z]{3}$/i.test(u) ? u.toUpperCase() : u);
     const held = r.items!.map(currency);
@@ -174,12 +174,12 @@ const Receipt = one(
   },
 );
 
-const EVENT = { what: text(["status", "event", "title", "name", "label"], true), when: text(["at", "time", "date", "timestamp"]), where: text(["location", "place"]), done: flag(["complete", "completed"]) };
+const EVENT = { what: text(["status", "event", "title", "name", "label"], true), when: text(["at", "time", "date", "timestamp", "createdAt"]), where: text(["location", "place"]), done: flag(["complete", "completed"]) };
 
 const Parcel = one(
   "Parcel",
   "Where a delivery is. Each event has happened unless it says done: false. Events with times may come newest or oldest first; without, oldest first.",
-  { events: list(["steps", "history", "updates"], true), number: text(["tracking", "trackingNumber", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate"]) },
+  { events: list(["steps", "history", "updates"], true), number: text(["tracking", "trackingNumber", "trackingCode", "trackingId", "id"]), carrier: text(["courier", "company"]), from: text(["origin"]), to: text(["destination"]), eta: text(["arrives", "expected", "deliveryDate", "estimatedDelivery", "expectedDelivery"]) },
   (r, { title, id, hides, read }) => {
     const events = r.events!.map((e) => read(e, EVENT)).filter((e) => e.what !== undefined);
     const lost = r.events!.length - events.length;

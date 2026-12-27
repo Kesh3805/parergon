@@ -32,6 +32,8 @@ const FITS: Record<string, string> = {
   "runs | .prg-dock-open | gap": "two lines that read as one",
   "runs | .prg-ws-tabs | padding": "the pill inside, 3px smaller all round",
   "runs | .prg-ws-notes | padding": "the list's bullets",
+  "tool-answer | .prg-tool-all > summary::after | margin-block-start": "centres the arrow by eye",
+  "tool-answer | .prg-tool-all[open] > summary::after | margin-block-start": "centres the arrow by eye",
   "styles | .prg-sr | margin": "hides text from sight only",
   "styles | .prg-code-copy | margin-inline-end": "a 26px pill in a 36px target",
   "styles | .prg-code-copy | padding": "a 26px pill in a 36px target",

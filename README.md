@@ -51,6 +51,14 @@ pnpm packs react   # or: pnpm packs angular
 
 The last command prints the `npm install` line to run in your own app.
 
+## With a coding agent
+
+```sh
+npx skills add Kesh3805/parergon
+```
+
+Then ask it to "show our tool results with Parergon". [What the skill does](skills/parergon/SKILL.md).
+
 ## A first answer
 
 `readResult` works out what to show from the data. No model is involved.

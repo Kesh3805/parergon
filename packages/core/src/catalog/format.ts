@@ -88,6 +88,23 @@ const MAX_LISTED = 12;
 /** Lists in lists before the rest is "…". An object may hold itself. */
 const MAX_NESTED = 12;
 
+/**
+ * What whole amounts of money end in when others beside them have cents: €642.00 under €1,284.50, and €642 on its own.
+ * Nothing for any other value.
+ */
+export function evenly(values: readonly unknown[], unit = ""): (value: unknown) => string {
+  const [code, by = 1] = unit.split("/");
+  const cents = (v: unknown) => typeof v === "number" && v % +by !== 0;
+  const uneven = isCurrency(code) && values.some(cents);
+  return (v) => (uneven && typeof v === "number" && !cents(v) ? ".00" : "");
+}
+type Head = { readonly key: string; readonly unit?: string | undefined };
+/** Writes the cells of a table, each column's amounts to the same decimals. */
+export function cellsOf(rows: readonly { readonly [key: string]: unknown }[], columns: readonly Head[], rowKey?: string) {
+  const ends = new Map(columns.map((c) => [c.key, evenly(rows.map((r) => r[c.key]), c.unit)]));
+  return ({ key, unit }: Head, r: { readonly [key: string]: unknown }) => formatField(key, r[key], unit, key === rowKey || undefined) + (key === rowKey ? "" : (ends.get(key)?.(r[key]) ?? ""));
+}
+
 export function formatCell(value: unknown, unit?: string, depth = 0): string {
   if (value === null || value === undefined) return "—";
   // No date for a moment past what a date can hold.

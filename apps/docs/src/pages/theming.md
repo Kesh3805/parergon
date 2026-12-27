@@ -24,6 +24,10 @@ It does not check that chart colours are distinct for people with colour blindne
 
 `theme` on the provider is `"light"`, `"dark"` or `"system"`, which follows the reader's device and is the default.
 
+## Beside your own styles
+
+Rules of yours for plain elements, such as `section { padding: 16px }` or `button { background: purple }`, do not reach into our cards, charts and tables. Your own components inside an answer keep them. A rule with a class in it, such as `.bubble p { margin: 6px 0 }`, can still reach in: write `.bubble > p` where you mean your own paragraphs.
+
 ## With Tailwind CSS
 
 Parergon does not need Tailwind, and works beside it. Import both in your stylesheet:

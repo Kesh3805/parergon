@@ -61,7 +61,7 @@ const NONE: ReadonlySet<string> = new Set();
  * Where a record keeps each of a card's fields. The name as written comes before one that only looks like it.
  * A name in `gone` that has no value was held back, and the search stops there: another field's value is not it.
  */
-function locate(source: Record<string, unknown>, spec: Spec, fields: Record<string, unknown> = {}, gone = NONE): [name: string, key: string | undefined][] {
+export function locate(source: Record<string, unknown>, spec: Spec, fields: Record<string, unknown> = {}, gone = NONE): [name: string, key: string | undefined][] {
   const keys = new Map(Object.keys(source).map((k) => [plain(k), k]));
   return Object.entries(spec).flatMap(([name, field]): [string, string | undefined][] => {
     const own = fields[name];
@@ -98,7 +98,7 @@ export function read<S extends Spec>(record: unknown, spec: S, fields?: Record<s
 /** Whether a field is there but could not be read, or was held back: a sum without it would be wrong. */
 export const unread = (r: object, ...names: string[]) => names.some((n) => ((r as { [UNREAD]?: string[] })[UNREAD] ?? []).includes(n));
 
-const CURRENCY = { currency: text(["ccy", "currencyCode"]) };
+export const CURRENCY = { currency: text(["ccy", "currencyCode"]) };
 /** What a record holds beside the fields a card found: nothing in it may go unsaid where a person has to agree. */
 export function restOf(record: Record<string, unknown>, spec: Spec): [name: string, value: unknown][] {
   const used = new Set([...locate(record, spec), ...locate(record, CURRENCY)].map(([, key]) => key));

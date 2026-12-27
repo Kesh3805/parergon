@@ -61,7 +61,7 @@ it("draws a table with row headers and the same number words as React", async ()
     data: { rows: [{ store: "North", revenue: 1200.5, year: 2026 }, { store: "South", revenue: -80, year: 2025 }] },
   });
   const el: HTMLElement = f.nativeElement;
-  expect(cells(el)).toEqual(["North $1,200.50 2026", "South −$80 2025"]);
+  expect(cells(el)).toEqual(["North $1,200.50 2026", "South −$80.00 2025"]);
   expect(el.querySelector("tbody th")!.getAttribute("scope")).toBe("row");
   expect(el.querySelectorAll("td")[0]!.getAttribute("data-align")).toBe("end");
   const result = await axe.run(el, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });

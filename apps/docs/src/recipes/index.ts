@@ -26,11 +26,11 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "your-chat",
-    version: "1.0.0",
+    version: "2.0.0",
     title: "Draw tool results in a chat you already have",
     use: "Your app has its own messages, or uses assistant-ui or another chat library, and shows a tool's result as raw JSON or not at all. Your words, order and streaming stay as they are.",
-    files: ["ToolResult.tsx"],
-    steps: ["Put `ParergonProvider` around the chat once. Pass it a `brand`, and `theme` if your app has only a light or only a dark look.", "Where a message shows a tool's result, render `ToolResult` with it. Leave text to your own code.", "Do it only for tools whose results this reader may see."],
+    files: ["Parts.tsx"],
+    steps: ["Where your chat shows a finished tool result, render `ToolAnswer` with it. Leave text, loading and errors to your own code.", "Do it only for tools whose results this reader may see.", "For a tool that returns money, say with `amounts` whether whole amounts are dollars or cents.", "For a theme or a brand, put `ParergonProvider` around the chat once."],
   },
   {
     id: "ai-sdk",

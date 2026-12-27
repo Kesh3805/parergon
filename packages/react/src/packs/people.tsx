@@ -23,12 +23,12 @@ const Face = ({ name }: { readonly name: string }) => (
 
 /* Support --------------------------------------------------------------------------------------- */
 
-const MESSAGE = { text: text(["body", "message", "content"], true), from: text(["author", "name", "sender"]), when: text(["at", "time", "date"]), ours: flag(["agent", "mine", "staff", "outbound"]) };
+const MESSAGE = { text: text(["body", "message", "content"], true), from: text(["author", "name", "sender"]), when: text(["at", "time", "date", "createdAt", "timestamp"]), ours: flag(["agent", "mine", "staff", "outbound"]) };
 
 const Case = one(
   "Case",
   "A support request and what was said. messages: {from, text, when, ours: true for your side}.",
-  { subject: text(["title", "name"], true), number: text(["id", "ticket", "case"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"]) },
+  { subject: text(["title", "name"], true), number: text(["id", "ticket", "ticketId", "ticketNumber", "case", "caseId", "caseNumber"]), status: text(["state"]), priority: text(["severity"]), customer: text(["requester", "from"]), owner: text(["assignee", "agent"]), opened: text(["created", "createdAt", "date"]), messages: list(["thread", "replies", "comments"]) },
   (r, { id, read }) => {
     const opened = r.opened === undefined ? undefined : moment(r.opened);
     const said = (r.messages ?? []).map((m) => read(m, MESSAGE)).filter((m) => m.text !== undefined);
@@ -825,7 +825,7 @@ const CHOICE = { name: text(["option", "label", "choice", "title"], true), votes
 const Poll = one(
   "Poll",
   "What people chose. It works out the shares and who is ahead. options: {name, votes}.",
-  { question: text(["title", "name"], true), options: list(["choices", "answers", "results"], true), closes: text(["ends", "deadline"]) },
+  { question: text(["title", "name"], true), options: list(["choices", "answers", "results"], true, CHOICE), closes: text(["ends", "deadline"]) },
   (r, { id, hides, read }) => {
     const options = r.options!.map((o) => read(o, CHOICE)).filter((o) => o.name !== undefined && o.votes !== undefined && o.votes >= 0);
     // A share is of every vote, so it needs every count.

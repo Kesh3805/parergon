@@ -78,6 +78,9 @@
     "./extras.css": {
       "default": "./extras.css"
     },
+    "./tool-answer.css": {
+      "default": "./tool-answer.css"
+    },
     "./packs.css": {
       "default": "./packs.css"
     },

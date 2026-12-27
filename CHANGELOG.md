@@ -10,6 +10,9 @@ What the first alpha will contain:
 - React 18 and 19, and Angular 22.2 or newer, with server rendering.
 - 39 built-in components. 35 extras, 26 business cards and 15 agent cards are separate imports.
 - Automatic mode: `readResult` lays out a tool's result with no model, and reports what it did not show.
+- `ToolAnswer`, one line for one tool result: a receipt, a tracker or another finished card when the result is one, and charts and tables otherwise. `inspectResult` says what would be drawn. A skill for coding agents puts it in.
+- An app's own rules for plain elements, such as `button { … }`, no longer reach into cards, charts and tables. `ccy` is read as a currency everywhere.
+- Amounts in one column or chart have the same decimals: €642.00 beside €1,284.50.
 - Planned answers: a model sends a plan in JSON, which is checked before it is drawn. Every figure comes from your data.
 - Streaming that holds up when events are lost, repeated or late.
 - Ask your data: questions about rows, in answers the reader can change.

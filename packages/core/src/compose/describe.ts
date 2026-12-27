@@ -115,7 +115,7 @@ const numeric = (v: unknown) => typeof v === "string" && /^-?\d[\d,]*(\.\d+)?%?$
 /** Capitals only. Payment services that write "usd" send cents under a plain name, and a hundred times too much is worse than no sign. */
 const isCode = (v: unknown): v is string => typeof v === "string" && /^[A-Z]{3}$/.test(v);
 
-const isCurrencyField = (name: string) => /^(iso)?currency(code)?$/.test(wordsOf(name).join(""));
+const isCurrencyField = (name: string) => /^((iso)?currency(code)?|ccy)$/.test(wordsOf(name).join(""));
 /** The currency written here, whatever it looks like, or else the one around it. One that cannot be used still hides the outer one. */
 const currencyIn = (value: Row, outer: unknown): unknown => Object.entries(value).find(([k, v]) => isCurrencyField(k) && v != null)?.[1] ?? outer;
 
@@ -375,7 +375,8 @@ export type Fixes = Readonly<Record<string, Fix>>;
  */
 export interface FixProblem {
   readonly path: string;
-  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole" | "not-a-date" | "nested-rows" | "not-shown";
+  /** "no-amounts" comes from `ToolAnswer` only: it was told what amounts are in, and nothing is known to be one. */
+  readonly reason: "nothing-there" | "not-a-number" | "mixed-currencies" | "cents-or-whole" | "not-a-date" | "nested-rows" | "not-shown" | "no-amounts";
   /** With "cents-or-whole", the currency beside the amounts. */
   readonly currency?: string;
 }

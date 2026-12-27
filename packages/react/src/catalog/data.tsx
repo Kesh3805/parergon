@@ -5,7 +5,7 @@ import { Icon } from "../icons.js";
 import { useNewRows } from "../motion.js";
 import type { CatalogEntry, ComponentRenderProps } from "../types.js";
 import { Titled, ValueOrState } from "./figure.js";
-import { formatNumber, formatField, headOf, isLong, isTotal, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
+import { cellsOf, formatNumber, formatField, headOf, isLong, isTotal, rowsOf, STATE_LABEL, stateOf, maxOf } from "./format.js";
 import { s } from "./schema.js";
 
 type P<T> = ComponentRenderProps<T>;
@@ -51,7 +51,7 @@ function Table({ props, node, state: local }: P<{ caption: string; rows: unknown
   const rows = rowsOf(props.rows);
   const { rowKey, selectKey } = props;
   const picked = pickedOf(local, selectKey);
-  const cell = (c: Column, r: Record<string, unknown>) => formatField(c.key, r[c.key], c.unit, c.key === rowKey || undefined);
+  const cell = cellsOf(rows, props.columns, rowKey);
   const state = stateOf(node, "/rows");
   const body = useRef<HTMLTableSectionElement>(null);
   const keys = rows.map((r, i) => String(rowKey && /^(string|number)$/.test(typeof r[rowKey]) ? r[rowKey] : i));

@@ -1,3 +1,4 @@
+import type { DataDescriptor, Fixes, JsonValue, Problem, Reason } from "@parergon/core";
 import type { Cards } from "./card.js";
 
 export declare const businessCatalog: Cards;
@@ -31,3 +32,30 @@ export interface Suggestion {
 export declare function suggest(data: unknown, catalog: { readonly [type: string]: unknown }, limit?: number): Suggestion[];
 /** One surface from the suggestions that were chosen, in the order given: what a model would have sent. */
 export declare function compose(id: string, chosen: readonly Pick<Suggestion, "node">[]): { id: string; revision: number; rootId: string; nodes: { [id: string]: { id: string; type: string; props: { readonly [key: string]: unknown }; children?: string[] } } };
+
+export interface InspectOptions {
+  /**
+   * What whole amounts of money are in, for all of the result: 2500 beside "USD" is $2,500 in one service and $25.00 in
+   * the next. Until this or a fix says so, such amounts have no currency sign and make no receipt.
+   */
+  readonly amounts?: "whole" | "cents" | undefined;
+  /** Corrections, as `readResult` takes them: `{ "/total": { unit: "USD/100" } }` for an amount in cents. */
+  readonly fixes?: Fixes | undefined;
+  /** With false, a result never becomes a finished card, such as a receipt. */
+  readonly cards?: boolean | undefined;
+}
+export interface Inspected {
+  /** The components it is drawn with, from the top. Empty when there is nothing to draw, and the fallback stands. */
+  readonly draws: readonly string[];
+  /** The finished card, when the result as a whole is something there is a card for. */
+  readonly card?: { readonly type: string; readonly message: { readonly id: string; readonly parts: readonly object[] }; readonly data: JsonValue };
+  /** What `ParergonMessage` takes, for the automatic layout. */
+  readonly data: JsonValue;
+  readonly descriptors: readonly DataDescriptor[];
+  /** What should be looked at: an amount that may be in cents, a date nobody can read, a fix that fits nothing. */
+  readonly problems: readonly Problem[];
+  /** Why rows are a table where a chart might be expected. */
+  readonly reasons: readonly Reason[];
+}
+/** What a tool's result is drawn as, and what a developer should know about it. */
+export declare function inspectResult(result: unknown, options?: InspectOptions): Inspected;

@@ -123,6 +123,23 @@ test("a reset such as Tailwind's leaves lists, headings and links in an answer a
   expect(await style(".prg-heading", "fontSize")).not.toBe(await style(".prg-message", "fontSize"));
 });
 
+for (const [name, part] of [["receipt", ".prg-x"], ["table", ".prg-table"], ["linechart", ".prg-chart"], ["keyvalue", ".prg-keyvalue"]] as const)
+  test(`an app's rules for plain elements stop at our ${name}`, async ({ page }) => {
+    await page.goto(`components/${name}/`);
+    await ready(page); // The working example takes the place of the drawn one.
+    const looks = () => page.locator(part).first().evaluate((el) => [el, ...el.querySelectorAll("*")].filter((e) => !e.closest("svg")).map((e) => { const c = getComputedStyle(e); return [e.tagName, c.margin, c.padding, c.border, c.background, c.color, c.fontSize, c.letterSpacing, c.textTransform, c.maxWidth].join(" | "); }));
+    const before = await looks();
+    expect(before.length).toBeGreaterThan(3);
+    // Rules come last and first: which stylesheet an app loads first must not matter.
+    for (const place of ["append", "prepend"] as const)
+      await page.evaluate((at) => {
+        const style = document.createElement("style");
+        style.textContent = "section, header, div > figure, details, summary { margin: 0 0 24px; padding: 16px; background: pink; } main h2, main h3, h4 { font-size: 30px; margin: 20px 0; text-transform: uppercase; } p, ul, li, dl, dt, dd { margin: 1em 0; padding: 4px; max-width: 20ch; color: purple; } button { border: 3px solid; padding: 8px 16px; background: purple; color: white; } table { margin: 20px; } th, td { padding: 20px; border: 1px solid; } span, small, strong, bdi { letter-spacing: 1px; color: teal; }";
+        document.head[at](style);
+      }, place);
+    expect(await looks()).toEqual(before);
+  });
+
 test("search opens from the keyboard, finds a component and goes there", async ({ page }) => {
   await page.goto("data/");
   await page.keyboard.press("Control+k");

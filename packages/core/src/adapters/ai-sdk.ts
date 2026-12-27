@@ -26,6 +26,8 @@ export interface UIToolPartLike {
   readonly input?: unknown;
   readonly output?: unknown;
   readonly errorText?: string;
+  /** The tool is still working, and another output takes the place of this one. */
+  readonly preliminary?: boolean;
 }
 
 export interface UIDynamicToolPartLike {
@@ -36,6 +38,8 @@ export interface UIDynamicToolPartLike {
   readonly input?: unknown;
   readonly output?: unknown;
   readonly errorText?: string;
+  /** The tool is still working, and another output takes the place of this one. */
+  readonly preliminary?: boolean;
 }
 
 export interface UIDataPartLike {
@@ -147,7 +151,9 @@ export function fromUIMessage(message: UIMessageLike, options: FromUIMessageOpti
     if (isDynamic || (type.startsWith("tool-") && type.length > 5)) {
       const toolName = isDynamic ? own(part, "toolName") : type.slice(5);
       const toolCallId = own(part, "toolCallId");
-      const rawState = own(part, "state");
+      const said = own(part, "state");
+      // An output that is not the last one yet is not a figure to show as an answer.
+      const rawState = said === "output-available" && own(part, "preliminary") === true ? "input-available" : said;
       if (typeof toolName !== "string" || typeof toolCallId !== "string" || typeof rawState !== "string") continue;
       if (rawState === "input-streaming" || rawState === "input-available") streaming = true;
       const state = TOOL_STATE[rawState] ?? "pending";

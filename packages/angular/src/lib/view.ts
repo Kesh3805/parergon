@@ -3,7 +3,7 @@
  * Each matches what the React renderer shows for the same node, so an answer reads the same in both.
  */
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { formatField, formatNumber, headOf, isLong, isTotal, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
+import { cellsOf, formatField, formatNumber, headOf, isLong, isTotal, maxOf, rowsOf, STATE_LABEL, stateOf } from "@parergon/core/catalog";
 import type { FrameNode } from "@parergon/core";
 
 export const ICONS = {
@@ -87,7 +87,7 @@ export function table(node: FrameNode) {
   const own = (c: Column) => c !== by && !(by && c.group);
   const columns = p.columns.filter(own);
   const said = p.columns.filter((c) => c !== by && !own(c));
-  const cell = (c: Column, r: Record<string, unknown>) => formatField(c.key, r[c.key], c.unit, c.key === p.rowKey || undefined);
+  const cell = cellsOf(rows, p.columns, p.rowKey);
   return {
     caption: p.caption,
     head: columns.map((c) => ({ key: c.key, label: c.label, align: c.align ?? (rows.some((r) => typeof r[c.key] === "number") ? "end" : "start") })),
