@@ -76,4 +76,6 @@ CI runs all of this too, so a pull request that is not finished is fine: open it
 
 You may use an AI assistant. You are the author of what you send: read it, run it, and be able to say why it is right.
 
+How a version reaches npm is in [Releasing](docs/releasing.md).
+
 Contributions are accepted under the [Apache License 2.0](LICENSE).

@@ -23,7 +23,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const p = packages.find((one) => one.name === path);
     if (!p) return void response.writeHead(404).end("{}");
     const dist = { tarball: `http://${request.headers.host}/${basename(p.file)}`, integrity: p.integrity };
-    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ name: p.name, "dist-tags": { alpha: p.version, latest: p.version }, versions: { [p.version]: { ...p.manifest, dist } } }));
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ name: p.name, "dist-tags": { alpha: p.version }, versions: { [p.version]: { ...p.manifest, dist } } }));
   });
   server.listen(0, "127.0.0.1", () => console.log(`http://127.0.0.1:${server.address().port}/`));
 }

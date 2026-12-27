@@ -1,15 +1,18 @@
 /**
  * Makes the files that go to npm, and publishes nothing.
  *
- *   node scripts/release.mjs <folder>        after `pnpm build`
+ *   node scripts/release.mjs <folder> [--version 0.1.0-alpha.0]        after `pnpm build`
+ *
+ * With a version, it stops when any package is at another one. docs/releasing.md says what happens next.
  *
  * What is in the repository is not quite what a stranger should get: the packages are marked private, so that
  * nobody publishes one by mistake, and some entries hold sample data for our own pages.
  */
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(import.meta.dirname, "..");
@@ -56,6 +59,12 @@ export function release(to) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  must(process.argv[2], "Say which folder to put them in");
-  for (const p of release(process.argv[2])) console.log(`${p.name}@${p.version}  ${(p.size / 1000).toFixed(0)} KB, ${p.files.length} files\n  ${p.file}`);
+  const [to, flag, version] = process.argv.slice(2);
+  must(to, "Say which folder to put them in");
+  must(!flag || (flag === "--version" && version), "Say which version, after --version");
+  const packages = release(to);
+  const other = packages.filter((p) => p.version !== (version ?? packages[0].version));
+  must(!other.length, `Not all at ${version ?? packages[0].version}: ${other.map((p) => `${p.name}@${p.version}`).join(", ")}`);
+  writeFileSync(join(to, "SHA256SUMS"), packages.map((p) => `${createHash("sha256").update(readFileSync(p.file)).digest("hex")}  ${basename(p.file)}\n`).join(""));
+  for (const p of packages) console.log(`${p.name}@${p.version}  ${(p.size / 1000).toFixed(0)} KB, ${p.files.length} files\n  ${p.file}`);
 }

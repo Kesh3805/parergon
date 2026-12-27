@@ -1,0 +1,78 @@
+# Puts a version in npm's waiting room. It cannot publish: a maintainer approves it on npmjs.com, with a second factor.
+# docs/releasing.md says how it is used.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to stage, as it is in the packages
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    name: Build, pack and try the files
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: The rest of CI has passed for this commit
+        run: test "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$GITHUB_SHA" --event push --status success --limit 1 --json databaseId --jq length)" = 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Nothing is taken from a cache that another run could have written.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @parergon/react... --filter @parergon/angular... run build
+      - run: node scripts/release.mjs release --version "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: pnpm consumer
+      - run: pnpm consumer:audit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+          retention-days: 7
+
+  stage:
+    name: Hand the files to npm, to wait for approval
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    # The only job that npm trusts. It runs none of our code and none of our dependencies.
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - working-directory: release
+        run: |
+          sha256sum --check --strict SHA256SUMS
+          for name in core markdown react cards angular; do
+            npm stage publish ./parergon-"$name"-[0-9]*.tgz --tag alpha --access public --ignore-scripts
+          done

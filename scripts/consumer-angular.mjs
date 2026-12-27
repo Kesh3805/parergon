@@ -85,8 +85,9 @@ async function stranger(angular, registryUrl, own, port) {
   say("a figure typed by a model is refused", page.includes("could not be shown"));
 
   const { chromium } = await import("node:module").then((m) => m.createRequire(join(root, "apps/landing/package.json"))("@playwright/test"));
-  const files = spawn(process.execPath, ["-e", `const h=require("http"),f=require("fs"),p=require("path");h.createServer((q,r)=>{const u=new URL(q.url,"http://x").pathname;const x=p.join("dist/app/browser",u==="/"?"index.html":u);f.readFile(x,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{"content-type":{".html":"text/html",".js":"text/javascript",".css":"text/css"}[p.extname(x)]??"application/octet-stream"}).end(b))}).listen(${port},()=>console.log("up"))`], { cwd: app, stdio: ["ignore", "pipe", "inherit"] });
+  // Before the server: with no browser to open, nothing is left running to hide why.
   const browser = await chromium.launch({ ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) });
+  const files = spawn(process.execPath, ["-e", `const h=require("http"),f=require("fs"),p=require("path");h.createServer((q,r)=>{const u=new URL(q.url,"http://x").pathname;const x=p.join("dist/app/browser",u==="/"?"index.html":u);f.readFile(x,(e,b)=>e?r.writeHead(404).end():r.writeHead(200,{"content-type":{".html":"text/html",".js":"text/javascript",".css":"text/css"}[p.extname(x)]??"application/octet-stream"}).end(b))}).listen(${port},()=>console.log("up"))`], { cwd: app, stdio: ["ignore", "pipe", "inherit"] });
   try {
     await new Promise((r) => files.stdout.once("data", r));
     const tab = await browser.newPage();
