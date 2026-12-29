@@ -693,6 +693,9 @@ importers:
       '@types/hast':
         specifier: 3.0.5
         version: 3.0.5
+      decode-named-character-reference:
+        specifier: 1.3.0
+        version: 1.3.0
       hast-util-from-html-isomorphic:
         specifier: 2.0.0
         version: 2.0.0
@@ -708,6 +711,9 @@ importers:
       micromark-util-character:
         specifier: 2.1.1
         version: 2.1.1
+      micromark-util-decode-numeric-character-reference:
+        specifier: 2.0.2
+        version: 2.0.2
       micromark-util-types:
         specifier: 2.0.3
         version: 2.0.3
