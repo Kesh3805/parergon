@@ -207,9 +207,10 @@ export class PrgMarkdown {
 
   private update(node: Element, h: HastElement, space?: string): void {
     const ns = h.tagName === "math" ? MATHML : space;
+    // `open` is the reader's: what they unfolded stays so while the text round it grows.
     // Before the module loads only plain paragraphs are drawn, and they have no attributes.
     const attrs = new Map(lib?.attributesOf(h));
-    for (const { name } of Array.from(node.attributes)) if (!attrs.has(name)) node.removeAttribute(name);
+    for (const { name } of Array.from(node.attributes)) if (!attrs.has(name) && name !== "open") node.removeAttribute(name);
     for (const [name, value] of attrs) if (node.getAttribute(name) !== value) node.setAttribute(name, value);
     this.patch(node, [...node.childNodes], h.children, null, ns);
   }

@@ -14,6 +14,7 @@ import type { Registry } from "../registry/registry.js";
 import { checkSchema } from "../registry/standard-schema.js";
 import { checkUrl } from "../validate/url.js";
 import { deriveState, type Given } from "../calc/index.js";
+import { inputs } from "./frame-inputs.js";
 
 export type NodeStatus = "ok" | "pending" | "degraded";
 
@@ -59,16 +60,6 @@ export interface FrameContext {
   readonly state?: { readonly [key: string]: unknown } | undefined;
   readonly stateVersion?: number | undefined;
 }
-
-interface FrameInputs {
-  readonly surface: Surface;
-  readonly data: unknown;
-  readonly annotations: unknown;
-  readonly context: FrameContext;
-}
-
-/** Kept beside frames, not on them: revision counters repeat across snapshots, identities do not. */
-const inputs = new WeakMap<Frame, FrameInputs>();
 
 /** True when recomputing would give the same frame. Compares what went in, not revision counters. */
 export function isFrameCurrent(frame: Frame, message: Message, surface: Surface, context: FrameContext): boolean {

@@ -2,6 +2,16 @@
 
 This file lists what changed between versions, with what to do about anything that breaks.
 
+## Not released yet
+
+**Fixed.** Some answers lost words. On 72 answers by three models, 0.1.0-alpha.0 left out 259 of 24,828 words, in 6 answers: footnotes, the lines after a `<br>` in a table, and the titles of folded answers. None are left out now ([ADR-072](docs/decisions/072-nothing-lost.md)).
+
+- HTML in an answer is read and not dropped. `<br>`, `<kbd>`, `<sub>`, `<details>`, lists and tables are drawn, without attributes. Any other tag is shown as text, so `List<String>` is whole. If you counted on tags such as `<thinking>` disappearing, take them out before you pass the text.
+- Footnotes are drawn.
+- Formulas written with `\(` and `\[` are drawn.
+
+**New.** `onChange` on `ParergonMessage`, and `(changed)` in Angular, say what the reader changed in an answer. `changesForModel` puts it in words for the next question.
+
 ## 0.1.0-alpha.0, 29 December 2026
 
 The first release. What is in it:

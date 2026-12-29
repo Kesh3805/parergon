@@ -29,6 +29,7 @@ Draws one answer. Give it `message`, or `store` with `messageId`.
 | `descriptors` | What the data is, for automatic mode and sources |
 | `mode` | `"auto"`, `"planned"` or `"markdown"` |
 | `streaming` | For a string: more is coming |
+| `onChange` | What the reader changed in the answer, each time they do. `changesForModel(changes, { includeFigures })` puts it in words. [Follow-up questions](/follow-ups) |
 | `onDiagnostic` | Problems in this message |
 | `className`, `id` | A class for its outer element, and a name for a string message |
 

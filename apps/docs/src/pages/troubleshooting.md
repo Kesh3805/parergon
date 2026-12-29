@@ -40,7 +40,10 @@ The reason is written above the table. Most often a `unit` is missing, a line ha
 
 - Links open in a new tab, and only `https`, `http` and `mailto` work.
 - Images from other sites are blocked until you allow their origin with `url`. Doing so also limits links to the origins you list.
-- Raw HTML is removed. There are no plugins and no custom tags. For your own look, pass your own component as `markdown`.
+- HTML is never put on the page as HTML. `<br>`, `<kbd>`, `<sub>`, `<details>`, lists and tables are drawn as Markdown would draw them, without their attributes. Any other tag is shown as it was written, so `List<String>` keeps its `<String>`.
+- Formulas may be written with `$` or with `\(` and `\[`.
+- A footnote keeps the name the answer gave it, and stands where the answer wrote it.
+- There are no plugins and no custom tags. For your own look, pass your own component as `markdown`.
 
 ## Testing plans
 

@@ -18,8 +18,8 @@ const { renderToStaticMarkup } = await load(at, "react-dom/server").then((m) => 
 await loadMath();
 const draw = (text) => renderToStaticMarkup(h(ParergonProvider, { markdown: Markdown }, h(ParergonMessage, { message: text })));
 
-const INLINE = "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd label mark q s samp small span strike strong sub sup time tt u var";
-const OTHER = "address area article aside audio base blockquote body br button canvas caption center col colgroup datalist dd details dialog dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input legend li link main map menu meta meter nav noframes noscript object ol optgroup option output p param picture pre progress rp rt ruby script search section select slot source style summary svg table tbody td template textarea tfoot th thead title tr track ul video wbr";
+const INLINE = "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd label mark q s samp small span strike strong time tt u var";
+const OTHER = "sub sup address area article aside audio base blockquote body br button canvas caption center col colgroup datalist dd details dialog dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input legend li link main map menu meta meter nav noframes noscript object ol optgroup option output p param picture pre progress rp rt ruby script search section select slot source style summary svg table tbody td template textarea tfoot th thead title tr track ul video wbr";
 const inline = new Set(INLINE.split(" "));
 const known = new Set([...inline, ...OTHER.split(" ")]);
 const TAG = /<\/?([a-zA-Z][\w-]*)(?:\s+[\w:@-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=]+))?)*\s*\/?>/g;
@@ -33,12 +33,13 @@ const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; 
 function read(source) {
   const code = [], maths = [];
   let rest = source.replace(/^([ \t>]*(?:[-*+]|\d+[.)])?[ \t]*)(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)(?:\n[ \t>]*\2[`~]*[ \t]*(?=\n|$)|$(?![\s\S]))/gm, (_, lead, __, info, body) => (code.push(`${info} ${body}`), `${lead}\n`));
-  rest = rest.replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, (_, __, body) => (code.push(body), " \u0001 "));
+  const inBlocks = code.length;
+  rest = rest.replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, (_, __, body) => (code.push(body), "\u0001"));
   const math = (re) => (rest = rest.replace(re, (all, body) => (maths.push({ all, body }), " \u0002 ")));
   math(/\$\$([\s\S]+?)\$\$/g);
   math(/\\\[([\s\S]+?)\\\]/g);
   math(/\\\(([\s\S]+?)\\\)/g);
-  math(/(?<![\\$])\$(?=\S)((?:\\.|[^$\\\n])*?\S)(?<!\\)\$(?![\d$])/g);
+  math(/(?<![\\$])\$(?=\S)((?:\\.|[^$\\\n])*?)(?<=\S)\$(?![\d$])/g);
   rest = rest.replace(/<!--[\s\S]*?-->/g, " ");
   rest = untag(rest)
     .replace(/^([ \t>]*(?:[-*+][ \t]+)*)\d{1,9}[.)](?=\s)/gm, "$1") // a list's own numbers
@@ -48,7 +49,10 @@ function read(source) {
     .replace(/^([ \t>]*[-*+][ \t]+)\[[ xX]\]/gm, "$1")
     .replace(/\]\((\S+?)(?=[\s)])/g, (_, url) => `](${decode(url)}`)
     .replace(/\\([^\w\s])/g, "$1");
-  return { code, maths, words: [...words(entities(rest)), ...code.flatMap(words)] };
+  // Code goes back where it stood, so that "`Integer`s" is one word here as it is on the page.
+  let nth = inBlocks;
+  rest = entities(rest).replace(/\u0001/g, () => code[nth++] ?? "");
+  return { code, maths, words: [...words(rest), ...code.slice(0, inBlocks).flatMap(words)] };
 }
 
 /** What a page says: its text, and the attributes that carry an address or a description. */
@@ -72,10 +76,15 @@ function lost(source) {
 }
 
 if (process.argv[3] === "--try") {
+  let bad = 0;
   for (const line of JSON.parse(readFileSync(join(here, "try.json"), "utf8"))) {
     const r = lost(line);
-    console.log(`${r.missing.length + r.undrawn.length ? "LOST" : "ok  "} ${JSON.stringify(line)}${r.missing.length ? ` words: ${r.missing.join(" ")}` : ""}${r.undrawn.length ? ` maths: ${JSON.stringify(r.undrawn)}` : ""}`);
+    // An address nobody allowed is not shown on purpose: a picture says what it is of.
+    const fine = r.missing.length === 0 || line.startsWith("![");
+    if (!fine || r.undrawn.length) bad++;
+    console.log(`${!fine || r.undrawn.length ? "LOST" : "ok  "} ${JSON.stringify(line)}${r.missing.length ? ` words: ${r.missing.join(" ")}` : ""}${r.undrawn.length ? ` maths: ${JSON.stringify(r.undrawn)}` : ""}`);
   }
+  process.exitCode = bad > 0 ? 1 : 0;
 } else {
   const root = resolve(process.argv[3] ?? join(here, "answers"));
   const total = { answers: 0, harmed: 0, words: 0, lost: 0, maths: 0, undrawn: 0, unreadable: 0 };

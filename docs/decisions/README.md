@@ -75,5 +75,6 @@ If you want to add a component, a framework or a theme, read [53](053-support-an
 | 68 | [Search engines are offered the pages somebody wrote](068-search-engines.md) |
 | 69 | [One line for one tool result, and a skill that puts it in](069-tool-answer.md) |
 | 70 | [Answers that fit where they stand](070-answers-that-fit.md) |
+| 72 | [Nothing an answer said is lost, and the model hears what was changed](072-nothing-lost.md) |
 
-Missing numbers: 48 was replaced by [49](049-what-parergon-is.md).
+Missing numbers: 48 was replaced by [49](049-what-parergon-is.md). 71 is not published.

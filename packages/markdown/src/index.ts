@@ -73,13 +73,18 @@ const FOOTNOTE = /^ {0,3}\[\^[^\]\s]+\]:/;
 const DEFINITION = /^ {0,3}\[(?:\^[^\]\s]+\]:|[^\]^][^\]]*\]:\s*\S+.*$)/gm;
 /** What folds away, and code in a line, where the same signs are words. "The <details> element" opens nothing. */
 const FOLD = /`[^`]*`|<details(?:\s[^<>]*)?>(?=\s*(?:$|<summary\b))|<\/details>|<\/summary>/gi;
+const OPENS = /<details(?:\s[^<>]*)?>\s*(?:$|<summary\b)/i;
 
-/** Puts the parts of a folded answer on lines of their own, so that what is inside it is read as Markdown. The end goes under where it opened. */
-function unfold(line: string, opened: string): string[] {
-  if (!line.includes("<")) return [line];
+/** Puts the parts of a folded answer on lines of their own, so that what is inside it is read as Markdown, and what follows it too. The end goes under where it opened. */
+function unfold(line: string, opened: string | undefined): string[] {
+  // "The </summary> tag" folds nothing.
+  if (!line.includes("<") || (opened === undefined && !OPENS.test(line))) return [line];
   const lead = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?/.exec(line)![0].replace(/\S/g, " ");
-  const cut = line.replace(FOLD, (tag, at: number) => (tag.startsWith("`") ? tag : `${line.slice(0, at).trim() === "" ? "" : `\n${/^<\/details/i.test(tag) ? opened : lead}`}${tag}${/^<\/summary/i.test(tag) ? `\n\n${lead}` : ""}`));
-  return cut.split("\n").filter((l, i, all) => i === 0 || l.trim() !== "" || i < all.length - 1);
+  const cut = line.replace(FOLD, (tag, at: number) => (tag.startsWith("`") ? tag : `${/^<\/summary/i.test(tag) || line.slice(0, at).trim() === "" ? "" : `\n${(/^<\/details/i.test(tag) ? opened : undefined) ?? lead}`}${tag}${/^<\/summary/i.test(tag) ? `\n\n${lead}` : /^<\/details/i.test(tag) ? "\n\n" : ""}`));
+  const parts = cut.split("\n");
+  // The empty line after the end stays: without it HTML runs on into the next item.
+  if (parts.length > 1 && parts.at(-1)!.trim() === "" && !/<\/details>\s*$/i.test(line)) parts.pop();
+  return parts;
 }
 
 /** Splits text into top-level blocks at blank lines outside fenced code, $$ math, lists, folded answers and HTML tables. */
@@ -101,7 +106,7 @@ export function splitBlocks(text: string): string[] {
     else if (fence !== undefined && fenceMatch && fenceMatch[1]!.startsWith(fence)) fence = undefined;
     else if (fence === undefined && trimmed.startsWith("$$")) math = trimmed.length > 2 && trimmed.endsWith("$$") ? math : !math;
     if (fence === undefined && fenceMatch === null && !math) {
-      const parts = unfold(line, opened);
+      const parts = unfold(line, folds > 0 ? opened : undefined);
       if (parts.length > 1) {
         for (const part of parts.slice(1).reverse()) lines.push(part);
         line = parts[0]!;

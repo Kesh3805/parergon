@@ -1,0 +1,5 @@
+opus/01.md: 4 words, 0 of 0 formulas
+   words: s s T Integer
+opus/05.md: 5 words, 0 of 16 formulas
+   words: 90 585 approx 15 4
+{"answers":72,"harmed":2,"words":24835,"lost":9,"maths":132,"undrawn":0,"unreadable":0}

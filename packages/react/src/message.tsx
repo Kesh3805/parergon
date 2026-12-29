@@ -24,10 +24,10 @@ export function ParergonMessage(props: ParergonMessageProps) {
 const SnapshotMessage = (props: ParergonMessageProps) => <Drawn {...props} answer={useSnapshot(props, useParergon())} />;
 const StoreMessage = (props: Extract<ParergonMessageProps, { readonly store: EngineStore }>) => <Drawn {...props} answer={useStored(props, useParergon())} />;
 
-function Drawn({ answer: { message, text, getFrame, setState }, mode = "auto", onDiagnostic, className, descriptors, store }: ParergonMessageProps & { readonly answer: Answer }) {
+function Drawn({ answer: { message, text, getFrame, setState }, mode = "auto", onDiagnostic, onChange, className, descriptors, store }: ParergonMessageProps & { readonly answer: Answer }) {
   const arrival = useArrivals(useParergon().motion !== "none");
   if (!message) return <MessageShell className={className} streaming={!!store}>{text ? <div className="prg-plain">{text}</div> : null}</MessageShell>;
-  return <MessageBody message={message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} className={className} descriptors={descriptors} arrival={arrival} />;
+  return <MessageBody message={message} mode={mode} getFrame={getFrame} setState={setState} onDiagnostic={onDiagnostic} onChange={onChange} className={className} descriptors={descriptors} arrival={arrival} />;
 }
 
 /** What every answer stands in, with or without anything to show yet. */
@@ -46,13 +46,14 @@ interface BodyProps {
   readonly getFrame: (surface: Surface) => Frame;
   readonly setState: (surfaceId: string, key: string, value: unknown) => void;
   readonly onDiagnostic: ((d: Diagnostic) => void) | undefined;
+  readonly onChange: ParergonMessageProps["onChange"] | undefined;
   readonly className: string | undefined;
   readonly descriptors: readonly DataDescriptor[] | undefined;
   readonly arrival: ReturnType<typeof useArrivals>;
 }
 
-function MessageBody({ message, mode, getFrame, setState, onDiagnostic, className, descriptors, arrival }: BodyProps) {
-  const { frames, gaps, streaming } = useAnswerFrames(message, getFrame, { mode, onDiagnostic }, useParergon());
+function MessageBody({ message, mode, getFrame, setState, onDiagnostic, onChange, className, descriptors, arrival }: BodyProps) {
+  const { frames, gaps, streaming } = useAnswerFrames(message, getFrame, { mode, onDiagnostic, onChange }, useParergon());
   useArrivalPass(arrival, streaming);
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (

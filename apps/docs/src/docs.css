@@ -494,6 +494,15 @@ article > :is(p, ul, ol, aside, dl) a,
   margin: 14px 0 0;
   font-size: 14.5px;
 }
+/* What an example sent, whole: it is there to be read. */
+pre.console {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, currentcolor 6%, transparent);
+  font: 13.5px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .replay,
 .picks button {
   min-height: 36px;

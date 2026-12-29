@@ -112,8 +112,8 @@ export function createAnswer({ components, catalog: own = {}, Text = PlainWords,
     );
   }
 
-  function Drawn({ answer: { message, text, getFrame, setState }, host, mode = "auto", onDiagnostic, descriptors }: ParergonMessageProps & { readonly answer: AnswerState; readonly host: Host }) {
-    const { frames, gaps, streaming } = useAnswerFrames(message, getFrame, { mode, onDiagnostic }, host);
+  function Drawn({ answer: { message, text, getFrame, setState }, host, mode = "auto", onDiagnostic, onChange, descriptors }: ParergonMessageProps & { readonly answer: AnswerState; readonly host: Host }) {
+    const { frames, gaps, streaming } = useAnswerFrames(message, getFrame, { mode, onDiagnostic, onChange }, host);
     if (!message) return text ? <Text text={text} streaming={false} /> : null;
     const omitted = <Problem text="Part of this answer could not be shown." />;
     const last = message.parts.reduce((at, part, i) => (part.type === "text" ? i : at), -1);

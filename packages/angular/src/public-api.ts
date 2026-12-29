@@ -16,4 +16,4 @@ export type { ActionHandle, ActionState, HostAction, HostActions } from "./lib/a
 export type { Brand, BrandColors } from "@parergon/core/brand";
 export { describeSchema, s, type Schema, type SchemaInfo } from "@parergon/core/catalog";
 /** The core types an app needs, so it can install only this package. */
-export { createEngineStore, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type JsonValue, type Policy, type StreamEvent, type Surface, type UrlPolicy } from "@parergon/core";
+export { changesForModel, createEngineStore, type ReaderChange, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type JsonValue, type Policy, type StreamEvent, type Surface, type UrlPolicy } from "@parergon/core";

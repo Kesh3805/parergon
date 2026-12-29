@@ -35,7 +35,7 @@ That is all of it. The layout comes from the data, and no model is asked. [Where
 
 Three things happened there:
 
-1. The sentence was drawn as Markdown, with raw HTML removed.
+1. The sentence was drawn as Markdown, with no raw HTML.
 2. `descriptors` told Parergon that `/total` is a figure in US dollars. With no model involved, it chose a KPI.
 3. The line under the figure is your `provenance`, word for word. Leave it out and nothing is claimed.
 

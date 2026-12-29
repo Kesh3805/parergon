@@ -1,7 +1,7 @@
 /**
  * HTML written in an answer. It never reaches the page as HTML: what is only a way of setting words (a line break in a
  * cell, a key, an answer folded away) becomes the same element Markdown would give, with no attribute but a link's or a
- * picture's address, and still goes through the sanitizer. Every other tag is words, since `List<String>` is not HTML and
+ * picture's address and whether it is folded open, and still goes through the sanitizer. Every other tag is words, since `List<String>` is not HTML and
  * "the <title> tag" is about it. So nothing an answer said is missing from the page.
  */
 import { decodeNamedCharacterReference } from "decode-named-character-reference";
@@ -77,6 +77,7 @@ function made({ name, attributes }: Tag): Element {
     const k = key!.toLowerCase();
     if (name === "a" ? k === "href" || k === "title" : name === "img" && (k === "src" || k === "alt" || k === "title")) properties[k] = decoded(a ?? b ?? c ?? "");
   }
+  if (name === "details" && /(?:^|\s)open(?=\s|=|$)/i.test(attributes)) properties["open"] = true;
   return element(name, [], properties);
 }
 

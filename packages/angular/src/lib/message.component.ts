@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, forwardRef, inject, input, output, signal, untracked, type Signal } from "@angular/core";
-import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, placeSurface, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Policy, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
+import { compose, computeFrame, DEFAULT_LIMITS, isFrameCurrent, messageFromText, normalizeMessage, placeSurface, readerChanges, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type Frame, type FrameContext, type JsonValue, type Message, type Policy, type ReaderChange, type Registry, type Surface, type UrlPolicy, validateSurface } from "@parergon/core";
 import { brandStyle, type Brand } from "@parergon/core/brand";
 import { toolWords } from "@parergon/core/catalog";
 import { PRG_ACTION_HOST, type HostActions, type PrgActionHost } from "./actions.js";
@@ -136,6 +136,8 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext
   readonly motion = input<ParergonMotion>();
   /** Everything refused or corrected, once each; and each action refused or failed, as it happens. */
   readonly diagnostic = output<Diagnostic>();
+  /** When the reader changes something in the answer: everything that is now not as it started. `changesForModel` puts it in words for the next question. */
+  readonly changed = output<readonly ReaderChange[]>();
 
   private readonly version = signal(0);
   private readonly local = signal<Local>({ owner: undefined, surfaces: {} });
@@ -320,6 +322,14 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext
       untracked(() => {
         for (const [key, d] of now) if (!before.has(key)) this.report(d);
       });
+    });
+    let told = "[]";
+    effect(() => {
+      const changes = readerChanges(this.frames().values());
+      const now = JSON.stringify(changes);
+      if (now === told) return;
+      told = now;
+      untracked(() => this.changed.emit(changes));
     });
     afterNextRender({ read: () => void (this.arrival.live = true) });
     destroy.onDestroy(() => {

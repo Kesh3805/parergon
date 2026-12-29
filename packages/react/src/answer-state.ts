@@ -7,6 +7,7 @@ import {
   DEFAULT_LIMITS,
   messageFromText,
   normalizeMessage,
+  readerChanges,
   placeSurface,
   type DataAnnotations,
   type DataDescriptor,
@@ -19,6 +20,7 @@ import {
   type NormalizedMessageInput,
   type Surface,
   type Policy,
+  type ReaderChange,
   type Registry,
   type UrlPolicy,
 } from "@parergon/core";
@@ -98,6 +100,8 @@ interface CommonProps {
   /** markdown: text only · auto (default): planned surfaces, else composed from descriptors · planned: given surfaces only. */
   readonly mode?: ParergonMode;
   readonly onDiagnostic?: (d: Diagnostic) => void;
+  /** Called when the reader changes something in the answer, with everything that is now not as it started. `changesForModel` puts it in words for the next question. */
+  readonly onChange?: (changes: readonly ReaderChange[]) => void;
   readonly className?: string;
 }
 
@@ -265,13 +269,27 @@ export function useStored({ store, messageId: id, data, annotations, descriptors
   return { message: auto.message, text: "", getFrame, setState };
 }
 
+/** Says what the reader changed, once for each change and not for a redraw. Nothing is worked out unless somebody listens. */
+function useChanges(frames: ReadonlyMap<string, Frame>, onChange: ParergonMessageProps["onChange"]): void {
+  const said = useRef("[]");
+  useEffect(() => {
+    if (!onChange) return;
+    const changes = readerChanges(frames.values());
+    const now = JSON.stringify(changes);
+    if (now === said.current) return;
+    said.current = now;
+    onChange(changes);
+  });
+}
+
 /** The frames of an answer's surfaces, by part. What is still missing at the end is reported. */
-export function useAnswerFrames(message: Message | undefined, getFrame: Answer["getFrame"], { mode, onDiagnostic }: { readonly mode: ParergonMode; readonly onDiagnostic: ParergonMessageProps["onDiagnostic"] | undefined }, host: Host): { readonly frames: ReadonlyMap<string, Frame>; readonly gaps: ReadonlySet<number>; readonly streaming: boolean } {
+export function useAnswerFrames(message: Message | undefined, getFrame: Answer["getFrame"], { mode, onDiagnostic, onChange }: { readonly mode: ParergonMode } & { readonly [K in "onDiagnostic" | "onChange"]: ParergonMessageProps[K] | undefined }, host: Host): { readonly frames: ReadonlyMap<string, Frame>; readonly gaps: ReadonlySet<number>; readonly streaming: boolean } {
   const streaming = message?.status === "streaming";
   const frames = new Map<string, Frame>();
   if (mode !== "markdown") for (const part of message?.parts ?? []) if (part.type === "surface") frames.set(part.id, getFrame(part.surface));
   // While a message streams a missing value may still arrive, so it is reported only if it never does.
   useDiagnostics([...frames.values()].flatMap((f) => f.diagnostics).filter((d) => !streaming || d.code !== "value.missing"), onDiagnostic, host);
+  useChanges(frames, onChange);
   // Said only once the answer has ended: until then a corrected surface may still take its place.
   return { frames, streaming, gaps: new Set(streaming || mode === "markdown" ? [] : message?.refused?.map((r) => Math.min(r.at, message.parts.length))) };
 }

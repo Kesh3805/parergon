@@ -359,6 +359,75 @@
   border-radius: min(var(--prg-radius), 4px);
   padding: 0.1em 0.3em;
 }
+.prg-markdown kbd {
+  font-family: inherit;
+  font-size: 0.86em;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 0.12em 0.45em;
+  border-radius: min(var(--prg-radius), 6px);
+  background: color-mix(in srgb, var(--prg-text) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--prg-border), 0 1px 0 var(--prg-border);
+}
+/* Raised without pushing the lines apart. */
+.prg-markdown :is(sup, sub) {
+  font-size: 0.75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.prg-markdown sup {
+  top: -0.45em;
+}
+.prg-markdown sub {
+  bottom: -0.2em;
+}
+/* An answer folded away, such as the solution to a question. */
+.prg-markdown details {
+  margin: 0 0 var(--prg-space-3);
+  padding-inline: var(--prg-space-4);
+  border-radius: var(--prg-radius);
+  background: color-mix(in srgb, var(--prg-text) 4%, transparent);
+}
+.prg-markdown summary {
+  display: flex;
+  align-items: center;
+  gap: var(--prg-space-3);
+  min-height: max(var(--prg-target), 44px);
+  margin-inline: calc(-1 * var(--prg-space-4));
+  padding: 10px var(--prg-space-4);
+  border-radius: var(--prg-radius);
+  font-weight: 500;
+  cursor: pointer;
+}
+.prg-markdown summary::-webkit-details-marker {
+  display: none;
+}
+.prg-markdown summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border: solid var(--prg-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.prg-markdown details[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.prg-markdown summary:hover::after {
+  border-color: var(--prg-text);
+}
+.prg-markdown details[open] {
+  padding-bottom: var(--prg-space-4);
+}
+.prg-markdown details > :nth-child(2) {
+  margin-top: var(--prg-space-1);
+}
+.prg-markdown details > :last-child:not(summary) {
+  margin-bottom: 0;
+}
 .prg-codeblock {
   margin: 0;
   border-radius: var(--prg-radius);
@@ -3172,21 +3241,25 @@ svg:has(.prg-bar) .prg-cursor {
   .prg-field input[type="range"]::-moz-range-thumb {
     transition: box-shadow 180ms ease-out, scale 220ms var(--prg-spring);
   }
-  .prg-accordion summary::after {
+  :is(.prg-accordion, .prg-markdown) summary::after {
     transition: transform 200ms var(--prg-ease);
   }
   /* Height opens smoothly where the browser can do it without script; elsewhere it simply opens. */
+  .prg-markdown details {
+    transition: padding-bottom 220ms var(--prg-ease);
+  }
   .prg-accordion,
-  .prg-chart-data {
+  .prg-chart-data,
+  .prg-markdown details {
     interpolate-size: allow-keywords;
   }
-  :is(.prg-accordion, .prg-chart-data)::details-content {
+  :is(.prg-accordion, .prg-chart-data, .prg-markdown details)::details-content {
     block-size: 0;
     opacity: 0;
     overflow: clip;
     transition: block-size 220ms var(--prg-ease), opacity 160ms ease-out, content-visibility 220ms allow-discrete;
   }
-  :is(.prg-accordion, .prg-chart-data)[open]::details-content {
+  :is(.prg-accordion, .prg-chart-data, .prg-markdown details)[open]::details-content {
     block-size: auto;
     opacity: 1;
   }

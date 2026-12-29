@@ -1,0 +1,13 @@
+haiku/08.md: 10 words, 0 of 0 formulas
+   words: Show answer Show answer Show answer Show answer Show answer
+opus/08.md: 10 words, 0 of 0 formulas
+   words: Show answer Show answer Show answer Show answer Show answer
+opus/14.md: 87 words, 0 of 0 formulas
+   words: Christopher Clark The Sleepwalkers How Europe Went to War in 1914 London Allen Lane 2012 James Joll Gordon Martel The Origins of First World War 3rd ed Harlow Pearson Longman 2007 David Stevenson Armaments Coming of War Europe 1904 1914
+sonnet/06.md: 64 words, 0 of 0 formulas
+   words: Process connection Pooler Thread connection Handles Single file No Readers writers Heavy MVCC locking Gap readers One time WAL indexing Extensions type Full search Mature replication Fewer functions FTS5 search Flexible STRICT Limited understand Many options Major many Many options
+sonnet/08.md: 10 words, 0 of 0 formulas
+   words: Show answer Show answer Show answer Show answer Show answer
+sonnet/14.md: 78 words, 0 of 0 formulas
+   words: Robert K Massie Dreadnought Britain Germany and Coming of the Great War New York Random House 1991 Barbara W Tuchman The Guns of August New York Macmillan 1962 Margaret MacMillan The War That Ended Peace The Road to 1914 London
+{"answers":72,"harmed":6,"words":24828,"lost":259,"maths":133,"undrawn":0,"unreadable":0}

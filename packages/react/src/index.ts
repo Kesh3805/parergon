@@ -7,5 +7,5 @@ export { defaultCatalog, describeSchema, s, type Schema, type SchemaInfo } from 
 export { defineComponent, replaceComponents } from "./types.js";
 export type { ActionState, Catalog, CatalogEntry, ComponentRenderProps, HostAction, MarkdownRenderer, OwnComponents, Theme } from "./types.js";
 /** The core types an app needs, so it can install only this package. */
-export { createEngineStore, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type JsonValue, type NormalizedMessageInput, type Policy, type StreamEvent, type Surface, type UrlPolicy } from "@parergon/core";
+export { changesForModel, createEngineStore, type ReaderChange, type DataAnnotations, type DataDescriptor, type Diagnostic, type EngineStore, type JsonValue, type NormalizedMessageInput, type Policy, type StreamEvent, type Surface, type UrlPolicy } from "@parergon/core";
 export { type Brand, type BrandColors } from "./brand.js";
