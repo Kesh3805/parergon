@@ -242,7 +242,7 @@ Left out on purpose: a glow, a headline that types itself, a terminal look, smal
 
 ### Honesty
 
-The page says that its companies and figures are made up, that it calls no model, and that the package is not on npm. It says a *figure* typed where data belongs is refused, not that a model can never write a number: a title or a sentence still can.
+The page says that its companies and figures are made up, that it calls no model, and that the package is an alpha. It says a *figure* typed where data belongs is refused, not that a model can never write a number: a title or a sentence still can.
 
 ### Without script
 

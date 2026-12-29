@@ -46,9 +46,9 @@ describe("the files", () => {
     for (const page of PAGES) expect(listed(page), page.path).toBe(true);
   });
 
-  it("llms.txt links to every page of the docs, and says it is not on npm", () => {
+  it("llms.txt links to every page of the docs, and says how to install it", () => {
     for (const page of PAGES) expect(files["llms.txt"]).toContain(`(${urlOf(page.path)}index.md)`);
-    expect(files["llms.txt"]).toContain("not on npm");
+    expect(files["llms.txt"]).toContain("npm install @parergon/react@alpha");
     // The shortest way that works comes before any other.
     expect(files["llms.txt"]).toMatch(/readResult\(result\)[^]*When a model plans/);
   });

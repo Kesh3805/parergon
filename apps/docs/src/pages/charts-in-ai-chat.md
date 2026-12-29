@@ -55,4 +55,4 @@ Yes. Line, bar and donut charts have a "Data" button that opens the same figures
 
 ### Can I install it from npm?
 
-Not yet. Parergon is an alpha, and you run it from a copy of the repository. The [quick start](/quick-start) has the commands.
+Yes, as an alpha: `npm install @parergon/react@alpha`. The [quick start](/quick-start) goes on from there.

@@ -1,4 +1,4 @@
-// Packs what an app of yours needs into files, and prints the line that installs them. Until the packages are on npm.
+// Packs what an app of yours needs into files, and prints the line that installs them. For trying a change before it is released.
 //   pnpm packs react     pnpm packs angular
 import { execSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";

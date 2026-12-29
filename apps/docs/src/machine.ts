@@ -26,7 +26,7 @@ export const listed = (page: Page) => !typeOf(page);
 export const titleOf = (page: Page) => (page.path === "" ? "Parergon docs: turn AI responses into interfaces" : `${page.heading ?? page.title}${typeOf(page) ? " component" : ""} | Parergon docs`);
 const SUMMARY = "Parergon is an open-source SDK for React and Angular that turns AI responses into interfaces. It draws charts, tables, cards and forms while an answer streams, and takes the figures in them from your app's own data.";
 /** What anyone who would install it has to know first. */
-const INSTALL = `Parergon is an alpha (${react.version}) and is not on npm. Clone ${REPO}, run \`pnpm install\` and \`pnpm packs react\` (or \`angular\`; Node 24.15 or newer), then run the \`npm install\` line it prints in your app. The package names may change before release.`;
+const INSTALL = `Parergon is an alpha (${react.version}) on npm. Install it with \`npm install @parergon/react@alpha\` or \`npm install @parergon/angular@alpha\`. Names and props may still change. The source is at ${REPO}.`;
 
 /* Markdown ------------------------------------------------------------------------------- */
 

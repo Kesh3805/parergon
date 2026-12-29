@@ -7,7 +7,7 @@
 | Where it runs | [React, React Native, Vue, Svelte, Angular, SwiftUI, Jetpack Compose, and chat apps such as Slack and Teams](https://www.openui.com/docs/surfaces) | React, and [Angular for most of it](/angular) |
 | Chat window | [Yes](https://www.openui.com/docs/api-reference/react-ui) | No. You bring your own |
 | Dark theme | [Yes](https://www.openui.com/docs/dashboards/render) | Yes |
-| On npm | Yes | Not yet |
+| On npm | Yes | As an alpha |
 | Licence | [MIT](https://github.com/thesysdev/openui) | Apache-2.0 |
 
 ## Choose OpenUI when
@@ -15,7 +15,7 @@
 - You need native mobile apps, or answers inside Slack, Teams or WhatsApp.
 - You want a finished chat window, or dashboards that fetch their own data.
 - You want a hosted service for [production](https://www.openui.com/docs/production), with repair and monitoring.
-- You need something released, on npm, with other people using it.
+- You need something other people already use. Parergon is an alpha, and no product outside the project uses it yet.
 
 ## Choose Parergon when
 

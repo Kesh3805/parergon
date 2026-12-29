@@ -16,7 +16,7 @@ An SDK for React and Angular that draws charts, tables, cards and forms from you
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-7c1023" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/react-18%20%7C%2019-15181a" alt="React 18 and 19">
   <img src="https://img.shields.io/badge/angular-22.2%2B-15181a" alt="Angular 22.2 or newer">
-  <img src="https://img.shields.io/badge/npm-not%20published%20yet-lightgrey" alt="Not on npm yet">
+  <a href="https://www.npmjs.com/package/@parergon/react"><img src="https://img.shields.io/npm/v/%40parergon%2Freact/alpha?color=15181a&label=npm" alt="The alpha on npm"></a>
 </p>
 
 <p align="center">
@@ -36,20 +36,14 @@ React and Angular developers whose AI app gets structured results back, such as 
 
 ## Status
 
-Parergon is an alpha, and it is **not on npm yet**. Names and props will still change. No product outside this project uses it, and nobody has tested it with a screen reader. Numbers are written the US English way, and models still get some questions wrong. The [status page](https://parergon.ostriumlabs.org/docs/status/) has the full list.
+Parergon is an **alpha**. Names and props will still change. No product outside this project uses it, and nobody has tested it with a screen reader. Numbers are written the US English way, and models still get some questions wrong. The [status page](https://parergon.ostriumlabs.org/docs/status/) has the full list.
 
 ## Install
 
-Until it is on npm, you build the packages from this repository. You need Node 24 (24.15 or newer) and pnpm 10:
-
 ```sh
-git clone --depth 1 https://github.com/Kesh3805/parergon
-cd parergon
-pnpm install
-pnpm packs react   # or: pnpm packs angular
+npm install @parergon/react@alpha      # React 18 or 19
+npm install @parergon/angular@alpha    # Angular 22.2 or newer
 ```
-
-The last command prints the `npm install` line to run in your own app.
 
 ## With a coding agent
 

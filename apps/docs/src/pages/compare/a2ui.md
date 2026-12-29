@@ -6,7 +6,7 @@
 | Ready-made components | [18, with form inputs](https://a2ui.org/concepts/catalogs/). No chart and no table: you add your own | [{{count}} by default](/components), with charts, tables and forms |
 | When something is wrong | [It is checked, and the errors can go back to the agent](https://a2ui.org/concepts/inference-formats/) | The plan is refused, and the text stays. Your server can ask again with the reasons |
 | Where it runs | [React, Lit, Angular, Flutter, SwiftUI, Jetpack Compose](https://a2ui.org/concepts/sdks/) | React, and [Angular for most of it](/angular) |
-| On npm | Yes | Not yet |
+| On npm | Yes | As an alpha |
 | Licence | [Apache-2.0](https://github.com/a2ui-project/a2ui) | Apache-2.0 |
 
 ## Choose A2UI when

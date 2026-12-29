@@ -47,8 +47,7 @@ export function release(to) {
       writeFileSync(join(dir, "package.json"), `${text}\n`);
 
       const readme = readFileSync(join(dir, "README.md"), "utf8");
-      must(readme.includes("Not on npm yet."), `${name}'s README has nowhere to say how to install it`);
-      writeFileSync(join(dir, "README.md"), readme.replace("Not on npm yet.", `Install it with \`npm install ${manifest.name}@alpha\`. It is an alpha: names and props may still change.`));
+      must(readme.includes(`npm install ${manifest.name}@alpha`), `${name}'s README does not say how to install it`);
       const [{ filename, size, integrity, files }] = JSON.parse(run(`npm pack --json --pack-destination "${resolve(to)}"`, dir));
       for (const file of ["LICENSE", "NOTICE", "README.md"]) must(files.some((f) => f.path === file), `${name} would go out without its ${file}`);
       return { name: manifest.name, version: manifest.version, file: join(resolve(to), filename.replace("@", "").replace("/", "-")), size, integrity, files: files.map((f) => f.path), manifest };

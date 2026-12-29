@@ -1,19 +1,17 @@
 ## Install
 
-Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files. You need Node 24 (24.15 or newer) and pnpm 10:
+```sh
+npm install @parergon/react@alpha
+```
+
+Your app needs React 18 or 19. For Angular, see [its own page](/angular). It is an alpha, so names and props may still change.
+
+To look around first, open the [showcase](https://parergon.ostriumlabs.org/showcase/), or run it from a copy of the repository. For that you need Node 24 (24.15 or newer) and pnpm 10:
 
 ```sh
 git clone --depth 1 https://github.com/Kesh3805/parergon
 cd parergon
 pnpm install
-pnpm packs react
-```
-
-It ends with the line to run in your app: `npm install` with the paths of three files, which need each other. Your app needs React 18 or 19. To share the app or build it elsewhere, move the three files into a folder of the app first and install them from there. pnpm may say that it ignored some build scripts, which is fine.
-
-To look around first, start one of the apps of the repository:
-
-```sh
 pnpm build
 pnpm -C apps/showcase dev   # http://localhost:5180
 ```

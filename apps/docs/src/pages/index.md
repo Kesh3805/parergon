@@ -21,4 +21,4 @@ It does not call a model, host anything, or check what a model writes in plain s
 - [How it works](/how-it-works): the idea in five minutes, with a refusal you can see.
 - [Models and agents](/models-and-agents): how to get a plan out of a model.
 - [Components](/components): every one of them, live.
-- [Status](/status): what is missing. Parergon is not on npm yet.
+- [Status](/status): what works and what is missing. Parergon is an alpha.

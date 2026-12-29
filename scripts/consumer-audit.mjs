@@ -32,7 +32,7 @@ try {
   await Promise.all(Object.entries(apps).map(async ([name, app]) => {
     const dir = join(work, name.replaceAll(" ", "-"));
     mkdirSync(dir);
-    // The packages ask for each other by version, and are not on npm: every one of them is the file made here.
+    // The packages ask for each other by version, and this version may not be on npm: every one of them is the file made here.
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "a-stranger", private: true, ...app, overrides: Object.fromEntries(Object.entries(files).filter(([n]) => !(n in app.dependencies))) }));
     const installed = await npm("install --ignore-scripts --no-audit --no-fund --loglevel=error", dir);
     if (!installed.ok) throw new Error(`${name} does not install\n${installed.stderr}`);

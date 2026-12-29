@@ -7,7 +7,7 @@
 | Ready-made components | [69, with charts, tables, forms and a map](https://docs.copilotkit.ai/generative-ui/components/standard-catalog). Experimental | [{{count}} by default, {{extras}} extras, and cards for trades and agents](/components) |
 | Approval by a person | [Built in](https://docs.copilotkit.ai/human-in-the-loop) | [Cards and a check](/gated-actions). Your app carries it out |
 | Where it runs | React, React Native, Vue, Angular | React, and [Angular for most of it](/angular) |
-| On npm | Yes | Not yet |
+| On npm | Yes | As an alpha |
 | Licence | [MIT](https://github.com/CopilotKit/CopilotKit) | Apache-2.0 |
 
 ## Choose CopilotKit when
@@ -15,7 +15,7 @@
 - You are building the whole agent app, and want the chat, the runtime and shared state from one place.
 - Your agent runs on LangGraph, Mastra, CrewAI, Pydantic AI or another framework it connects to.
 - The agent has to stop and wait for a person in the middle of a run.
-- You need something released, on npm, with other people using it.
+- You need something other people already use. Parergon is an alpha, and no product outside the project uses it yet.
 
 ## Choose Parergon when
 

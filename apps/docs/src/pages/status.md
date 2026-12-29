@@ -9,7 +9,7 @@ Parergon is early. Here is what works, what does not, and what nobody has tried.
 - Messages from the AI SDK, and parts of A2UI 1.0 and AG-UI 1.0.
 - A check that reads what a plan means before it is shown: currencies mixed, rows left out, rates added up, a word the data does not use.
 - A second reading of an answer that passed, by a model that did not write it. It can ask for a change and cannot approve anything.
-- The packages as they will be published, installed by name with npm in a new folder, under React 18 and 19. [One example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ai-sdk) runs on the AI SDK with a real model.
+- The packages as they are published, installed by name with npm in a new folder, under React 18 and 19. [One example app](https://github.com/Kesh3805/parergon/tree/main/examples/react/ai-sdk) runs on the AI SDK with a real model.
 - The first JavaScript load is under 45 KB, compressed, without React. Styles add about 14 KB. Markdown loads with the first text, and maths when an answer has some. Every change is checked against that limit.
 
 ## What we stand behind
@@ -26,8 +26,7 @@ Each optional part and example is an import of its own, so what you do not impor
 
 ## Not there yet
 
-- **It is not on npm.** The package names may change before it is.
-- **Breaking changes will happen.** The version in the code is `0.1.0-alpha.0`: an alpha, and not released.
+- **Breaking changes will happen.** It is an alpha, on npm under the tag `alpha`. [The changelog](https://github.com/Kesh3805/parergon/blob/main/CHANGELOG.md) says what to do about each.
 - **Two frameworks.** React 18 and 19, and [Angular 22.2 or newer](/angular). Angular lacks only `KeepPlace`. There is no renderer for any other framework.
 - **US English number formats**, and English words such as "No value".
 - **Models still get some questions wrong.** The check stops the mistakes it knows. [How each model did on 24 fixed questions](https://github.com/Kesh3805/parergon/blob/main/experiments/semantic/prompt-trial.md).

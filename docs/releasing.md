@@ -11,7 +11,7 @@ No npm token is kept anywhere. npm trusts this one workflow, and only to stage. 
 
 1. Set the same version in the five `package.json` files under `packages/`, and write it in [the changelog](../CHANGELOG.md). Push to `main` and wait for CI to pass.
 2. Start it: `gh workflow run release.yml -f version=0.1.0-alpha.0`. It stops if CI has not passed for that commit, or if a package is at another version.
-3. On npmjs.com, open **Staged Packages**. There should be five, at that version, tagged `alpha`. Approve them together.
+3. On npmjs.com, open **Staged Packages**. There should be five, at that version, tagged `alpha`. Wait until `npm stage list` says `staged` for all five: npm reviews each file first, and refuses to approve one that still says `validating`. Then approve them together, `core` first, and stop if one is refused.
 4. Try it from an empty folder: `npm install @parergon/react@alpha react react-dom`, then `npm audit signatures`.
 
 `core` is staged first and `angular` last, because each needs the ones before it. Approve all five at once, or an install in between finds something missing.
@@ -21,6 +21,8 @@ No npm token is kept anywhere. npm trusts this one workflow, and only to stage. 
 A version cannot be used twice, and after 72 hours it can seldom be taken back. To warn people off a bad one, use `npm deprecate` and release the next.
 
 ## Once, before the first release
+
+Done on 29 December 2026, for these five. A new package needs it again.
 
 npm can only be told to trust a workflow for a name that exists. Staging something under a new name makes it exist, with a public placeholder, `0.0.0-stage`. **From here on the names are taken in public.**
 

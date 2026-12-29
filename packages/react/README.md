@@ -77,4 +77,4 @@ Primary imports are `@parergon/react`, `/headless`, `/describe`, `/brand` and `/
 | `@parergon/react/brand` | `checkBrand` and `contrast` |
 | `@parergon/react/styles.css` | The styles. Import them once |
 
-Start with the [quick start](https://parergon.ostriumlabs.org/docs/quick-start/). Not on npm yet. Apache 2.0.
+Start with the [quick start](https://parergon.ostriumlabs.org/docs/quick-start/). Install it with `npm install @parergon/react@alpha`. It is an alpha: names and props may still change. Apache 2.0.

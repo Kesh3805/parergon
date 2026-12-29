@@ -6,7 +6,7 @@
 | Ready-made components | [36 on shadcn/ui](https://json-render.dev/docs/api/shadcn), with a table and form inputs. Charts are in other packages | [{{count}} by default](/components), with charts, tables and forms |
 | With no model | You write the JSON | [Automatic mode](/automatic) lays a result out from its shape |
 | Where it runs | [React, Vue, Svelte, Solid and React Native. Also PDF, email, video, images and the terminal](https://json-render.dev/llms.txt) | React, and [Angular for most of it](/angular) |
-| On npm | Yes | Not yet |
+| On npm | Yes | As an alpha |
 | Licence | [Apache-2.0](https://github.com/vercel-labs/json-render) | Apache-2.0 |
 
 ## Choose json-render when
@@ -14,7 +14,7 @@
 - You have your own components, and want a model to arrange them.
 - The same catalog has to make a web page, a PDF, an email or a native screen.
 - The model should invent the content, as in a mock-up or a first draft of a page.
-- You need something released, on npm, with other people using it.
+- You need something other people already use. Parergon is an alpha, and no product outside the project uses it yet.
 
 ## Choose Parergon when
 

@@ -1,10 +1,10 @@
 # Changelog
 
-Nothing has been published to npm yet. From the first release on, this file lists what changed between versions, with what to do about anything that breaks.
+This file lists what changed between versions, with what to do about anything that breaks.
 
-## 0.1.0-alpha.0, not released
+## 0.1.0-alpha.0, 29 December 2026
 
-What the first alpha will contain:
+The first release. What is in it:
 
 - Five packages at one version: `@parergon/core`, `@parergon/react`, `@parergon/angular`, `@parergon/cards` and `@parergon/markdown`.
 - React 18 and 19, and Angular 22.2 or newer, with server rendering.

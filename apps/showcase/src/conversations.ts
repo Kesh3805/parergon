@@ -91,7 +91,7 @@ const about: Conversation = {
           spec: { type: "CodeBlock", props: { code: spec, language: "json", title: "Surface nodes" } },
           usage: { type: "CodeBlock", props: { code: usage, language: "tsx", title: "Answer.tsx" } },
         }),
-        text("next", `A typed figure, an unknown component or an action you did not approve is refused, and the text stays readable.\n\nIt is open source under Apache 2.0 and not on npm yet, so for now you [run it from GitHub](https://github.com/Kesh3805/parergon). To watch the engine work event by event, open the [Studio](${studioUrl()}). Or pick one of the other conversations to see it in use.`),
+        text("next", `A typed figure, an unknown component or an action you did not approve is refused, and the text stays readable.\n\nIt is open source under Apache 2.0 and [on npm](https://www.npmjs.com/package/@parergon/react) as an alpha. To watch the engine work event by event, open the [Studio](${studioUrl()}). Or pick one of the other conversations to see it in use.`),
       ],
     },
   },

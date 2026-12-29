@@ -25,16 +25,11 @@ It has not been used in a real app outside this project.
 
 ## Install
 
-Parergon is not on npm yet. One command builds it from a copy of the repository and packs it into files (you need pnpm):
-
 ```sh
-git clone --depth 1 https://github.com/Kesh3805/parergon
-cd parergon
-pnpm install
-pnpm packs angular
+npm install @parergon/angular@alpha
 ```
 
-It ends with the line to run in your app: `npm install` with the paths of four files, which need each other.
+Your app needs Angular 22.2 or newer. It is an alpha, so names and props may still change.
 
 Add the styles in `angular.json`, beside your own:
 

@@ -31,7 +31,7 @@ npm install @parergon/react@alpha      # React
 npm install @parergon/angular@alpha    # Angular
 ```
 
-If npm answers that there is no such package, it is not released yet. Then clone `https://github.com/Kesh3805/parergon` outside this app, run `pnpm install` and `pnpm packs react` (or `angular`) there with Node 24.15 or newer, and run the install line that it prints. If the app is built anywhere else, copy the printed files into the app first and install them from there.
+Keep the `@alpha`: it is the only release line there is. Use the app's own package manager.
 
 ## 3. Put it in
 
