@@ -2,7 +2,7 @@
 
 This file lists what changed between versions, with what to do about anything that breaks.
 
-## Not released yet
+## 0.1.0-alpha.1, 29 December 2026
 
 **Fixed.** Some answers lost words. On 72 answers by three models, 0.1.0-alpha.0 left out 259 of 24,828 words, in 6 answers: footnotes, the lines after a `<br>` in a table, and the titles of folded answers. None are left out now ([ADR-072](docs/decisions/072-nothing-lost.md)).
 
