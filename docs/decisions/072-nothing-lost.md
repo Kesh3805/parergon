@@ -27,6 +27,6 @@ What was lost was mostly one table with `<br>` in its cells, two lists of footno
 - **`pnpm no-loss` runs with every check,** on the same 72 answers.
 - **`onChange` says what a reader changed,** compared with how the answer started. `changesForModel` puts it in words, quoted. Nothing is sent unless the app sends it. A figure the app worked out is left out unless asked for, as in `askAbout`.
 
-**Consequences.** The test that holds everything the React package exports to a size went from 47.5 to 48.5 KB. A tag such as `<thinking>` used to vanish and its words stayed. Now the tag shows too.
+**Consequences.** The test that holds everything the React package exports to a size went from 47.5 to 48.5 KB, and the one for core from 50.5 to 51 KB. What a small app loads stays under its 45 KB. A tag such as `<thinking>` used to vanish and its words stayed. Now the tag shows too.
 
 **Not shown.** That answers are better with Parergon, that anyone prefers them, or that a model answers a follow-up better when it hears what was changed. The first two need people. All three models are by one company.
