@@ -1,5 +1,7 @@
 A reader moves a slider from 12 seats to 40 and asks "is that still the best plan?" Without this, the model answers about 12. `onChange` gives your app what the reader changed, and `changesForModel` puts it in words to send along.
 
+## Try it
+
 ::example follow-up
 
 ## Send it with the next question
