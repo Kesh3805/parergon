@@ -1,0 +1,91 @@
+/**
+ * What an answer said that is not on the page. `node check.mjs <a folder whose node_modules hold @parergon/react> [answers|--try]`
+ * It reads the source by itself, not with the parser it checks. The rule is in README.md.
+ */
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const at = createRequire(join(resolve(process.argv[2]), "package.json"));
+const load = (from, name) => import(pathToFileURL(from.resolve(name)).href);
+const { ParergonMessage, ParergonProvider } = await load(at, "@parergon/react");
+const { Markdown } = await load(at, "@parergon/react/markdown");
+const { loadMath } = await load(createRequire(at.resolve("@parergon/react")), "@parergon/markdown");
+const { createElement: h } = await load(at, "react").then((m) => m.default ?? m);
+const { renderToStaticMarkup } = await load(at, "react-dom/server").then((m) => m.default ?? m);
+await loadMath();
+const draw = (text) => renderToStaticMarkup(h(ParergonProvider, { markdown: Markdown }, h(ParergonMessage, { message: text })));
+
+const INLINE = "a abbr acronym b bdi bdo big cite code data del dfn em font i ins kbd label mark q s samp small span strike strong sub sup time tt u var";
+const OTHER = "address area article aside audio base blockquote body br button canvas caption center col colgroup datalist dd details dialog dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html iframe img input legend li link main map menu meta meter nav noframes noscript object ol optgroup option output p param picture pre progress rp rt ruby script search section select slot source style summary svg table tbody td template textarea tfoot th thead title tr track ul video wbr";
+const inline = new Set(INLINE.split(" "));
+const known = new Set([...inline, ...OTHER.split(" ")]);
+const TAG = /<\/?([a-zA-Z][\w-]*)(?:\s+[\w:@-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=]+))?)*\s*\/?>/g;
+const untag = (s) => s.replace(TAG, (all, name) => (!known.has(name.toLowerCase()) ? all : inline.has(name.toLowerCase()) ? "" : " "));
+const ENTITY = { amp: "&", lt: "<", gt: ">", quot: '"', "#x27": "'", "#39": "'", nbsp: " " };
+const entities = (s) => s.replace(/&(#?\w+);/g, (all, n) => ENTITY[n] ?? (n[0] === "#" ? String.fromCodePoint(n[1] === "x" ? parseInt(n.slice(2), 16) : Number(n.slice(1))) : " "));
+const words = (s) => s.replace(/[*~]/g, "").normalize("NFC").match(/[\p{L}\p{N}]+/gu) ?? [];
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+/** Code, maths and the rest of a source, each read as what it is. */
+function read(source) {
+  const code = [], maths = [];
+  let rest = source.replace(/^([ \t>]*(?:[-*+]|\d+[.)])?[ \t]*)(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)(?:\n[ \t>]*\2[`~]*[ \t]*(?=\n|$)|$(?![\s\S]))/gm, (_, lead, __, info, body) => (code.push(`${info} ${body}`), `${lead}\n`));
+  rest = rest.replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, (_, __, body) => (code.push(body), " \u0001 "));
+  const math = (re) => (rest = rest.replace(re, (all, body) => (maths.push({ all, body }), " \u0002 ")));
+  math(/\$\$([\s\S]+?)\$\$/g);
+  math(/\\\[([\s\S]+?)\\\]/g);
+  math(/\\\(([\s\S]+?)\\\)/g);
+  math(/(?<![\\$])\$(?=\S)((?:\\.|[^$\\\n])*?\S)(?<!\\)\$(?![\d$])/g);
+  rest = rest.replace(/<!--[\s\S]*?-->/g, " ");
+  rest = untag(rest)
+    .replace(/^([ \t>]*(?:[-*+][ \t]+)*)\d{1,9}[.)](?=\s)/gm, "$1") // a list's own numbers
+    .replace(/\[\^[^\]\s]+\]:?/g, " ") // footnote marks
+    .replace(/^ {0,3}\[[^\]]+\]:(?=\s)/gm, " ") // a definition's name
+    .replace(/\]\[[^\]]*\]/g, "]")
+    .replace(/^([ \t>]*[-*+][ \t]+)\[[ xX]\]/gm, "$1")
+    .replace(/\]\((\S+?)(?=[\s)])/g, (_, url) => `](${decode(url)}`)
+    .replace(/\\([^\w\s])/g, "$1");
+  return { code, maths, words: [...words(entities(rest)), ...code.flatMap(words)] };
+}
+
+/** What a page says: its text, and the attributes that carry an address or a description. */
+function page(html) {
+  const formulas = [...html.matchAll(/<annotation[^>]*>([\s\S]*?)<\/annotation>/g)].map((m) => entities(m[1]).replace(/\s+/g, ""));
+  const errors = [...html.matchAll(/class="katex-error"/g)].length;
+  const clean = html.replace(/<math[\s\S]*?<\/math>/g, " ");
+  const carried = [...clean.matchAll(/ (?:href|src|alt|title)="([^"]*)"/g)].map((m) => decode(entities(m[1])));
+  const text = entities(clean.replace(/<\/?([a-z][\w-]*)[^>]*>/g, (_, name) => (inline.has(name) ? "" : " ")));
+  return { formulas, errors, text, words: [...words(text), ...carried.flatMap(words)] };
+}
+
+function lost(source) {
+  const said = read(source), shown = page(draw(source));
+  const have = new Map();
+  for (const w of shown.words) have.set(w, (have.get(w) ?? 0) + 1);
+  const missing = said.words.filter((w) => { const n = have.get(w) ?? 0; have.set(w, n - 1); return n <= 0; });
+  const flat = shown.text.replace(/\s+/g, "");
+  const undrawn = said.maths.filter((m) => !shown.formulas.includes(m.body.replace(/\s+/g, "")) && !flat.includes(m.all.replace(/\s+/g, "")));
+  return { words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
+}
+
+if (process.argv[3] === "--try") {
+  for (const line of JSON.parse(readFileSync(join(here, "try.json"), "utf8"))) {
+    const r = lost(line);
+    console.log(`${r.missing.length + r.undrawn.length ? "LOST" : "ok  "} ${JSON.stringify(line)}${r.missing.length ? ` words: ${r.missing.join(" ")}` : ""}${r.undrawn.length ? ` maths: ${JSON.stringify(r.undrawn)}` : ""}`);
+  }
+} else {
+  const root = resolve(process.argv[3] ?? join(here, "answers"));
+  const total = { answers: 0, harmed: 0, words: 0, lost: 0, maths: 0, undrawn: 0, unreadable: 0 };
+  for (const model of readdirSync(root).filter((d) => existsSync(join(root, d, "01.md")))) for (const file of readdirSync(join(root, model)).filter((f) => f.endsWith(".md")).sort()) {
+    const r = lost(readFileSync(join(root, model, file), "utf8").replace(/\r\n/g, "\n"));
+    total.answers++; total.words += r.words; total.lost += r.missing.length; total.maths += r.maths; total.undrawn += r.undrawn.length; total.unreadable += r.errors;
+    if (r.missing.length + r.undrawn.length === 0) continue;
+    total.harmed++;
+    console.log(`${model}/${file}: ${r.missing.length} words, ${r.undrawn.length} of ${r.maths} formulas${r.missing.length ? `\n   words: ${r.missing.slice(0, 40).join(" ")}` : ""}${r.undrawn.length ? `\n   maths: ${r.undrawn.slice(0, 3).map((m) => JSON.stringify(m.slice(0, 80))).join(" ")}` : ""}`);
+  }
+  console.log(JSON.stringify(total));
+  process.exitCode = total.lost + total.undrawn > 0 ? 1 : 0;
+}
