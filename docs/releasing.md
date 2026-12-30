@@ -21,6 +21,8 @@ No npm token is kept anywhere. npm trusts this one workflow, and only to stage. 
 
 A version cannot be used twice, and after 72 hours it can seldom be taken back. To warn people off a bad one, use `npm deprecate` and release the next.
 
+The link to the example in StackBlitz, in the README, the docs and the example, names one commit. StackBlitz can hang the first time it is asked for a folder it has not seen, so after changing the link, open the new one twice before you push.
+
 Between releases, the docs describe what is on `main`. Where a reader would miss it on npm, write `{{before 0.1.0-alpha.2}} It is not in {{released}} yet.{{/before}}`, with the version it will come in.
 
 ## Once, before the first release

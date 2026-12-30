@@ -8,6 +8,8 @@ The answers are scripted in `src/model.ts`. No model, key or network is needed.
 
 ## Run it
 
+[Open it in StackBlitz](https://stackblitz.com/github/Kesh3805/parergon/tree/c8ef10d340f0fb2f584b155a619e7596890d1970/examples/react/assistant-ui), in the browser. It takes about a minute to start.
+
 On its own, with Parergon from npm:
 
 ```sh

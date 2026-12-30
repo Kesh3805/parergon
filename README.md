@@ -45,6 +45,8 @@ npm install @parergon/react@alpha      # React 18 or 19
 npm install @parergon/angular@alpha    # Angular 22.2 or newer
 ```
 
+Or try it first: [a chat with charts and tables in it](https://stackblitz.com/github/Kesh3805/parergon/tree/c8ef10d340f0fb2f584b155a619e7596890d1970/examples/react/assistant-ui) opens in your browser, with nothing to install. It takes about a minute to start.
+
 ## With a coding agent
 
 ```sh
