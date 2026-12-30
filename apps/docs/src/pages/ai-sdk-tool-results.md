@@ -8,7 +8,7 @@ If your app draws the message's parts itself, leave it that way. Where a finishe
 
 ::code recipes/your-chat/Parts.tsx
 
-Your words, their order and their streaming do not change. It works the same in [assistant-ui](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) and in any other chat, and in Angular as `<parergon-tool-answer>`.
+Your words, their order and their streaming do not change. It works the same in [assistant-ui](/compare/assistant-ui) and in any other chat, and in Angular as `<parergon-tool-answer>`.
 
 - **What it draws.** An order with a total becomes a receipt, a delivery a tracker, a support request a case. For anything else it lays out charts, tables and figures from the data. Under a finished card, "All fields" opens the rest of the record. `cards={false}` turns finished cards off.
 - **What it reads.** JSON, JSON as text, and results of the Model Context Protocol. For words and empty results it shows `fallback`, and for an error of the protocol. An error that a tool sent as data stands over the rest as an error.
