@@ -30,3 +30,21 @@ A miss is reported as a miss. What it shows may be fixed afterwards, and the fig
 ## What it cannot show
 
 That answers are better with Parergon, or that people prefer them. All three models are by one company. It says nothing was taken away, and no more.
+
+# The second test
+
+Locked on 30 December 2026, before any answer below was written.
+
+**Why.** After the first test two faults of the checker were corrected, so its zero was measured on answers that had been seen. This one is on answers nobody has seen, and of kinds the first had few of: long reasoning, proofs, API documentation, citations, six languages, tool results and a request with several turns in it.
+
+- **Answers.** Opus, Sonnet and Haiku each answer the 24 questions in `prompts-2.json` in their usual way, and are not told what is looked for: 72 answers, in `answers-2/`. Nobody reads them before the run.
+- **The build** is `main` as it was released in 0.1.0-alpha.1. **The checker** is `check.mjs` as committed with this text. Neither changes before the run.
+- **A reply that stops part of the way** is new. Each answer is cut at up to 24 places and drawn as if the model had stopped there. All that came before its last line must be on the page. This check was tried on the first 72 answers.
+
+| Passes when | |
+|---|---|
+| Words lost in whole answers | 0 |
+| Formulas neither drawn nor shown as written | 0 |
+| Words lost in answers that were cut | 0 |
+
+One run. If something is lost, each case is looked at by eye and called a fault of Parergon or of the checker, and the first figure stays as it was printed. The limits are those of the first test: the models are still all by one company.

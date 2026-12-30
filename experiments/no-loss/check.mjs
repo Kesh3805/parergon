@@ -75,7 +75,43 @@ function lost(source) {
   return { words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
 }
 
-if (process.argv[3] === "--try") {
+/** The same reply, stopped part of the way: at 12 ends of a line and 12 other places. Its last line may be half a sign, so only what came before is asked for. */
+function cuts(source) {
+  const ends = [...source.matchAll(/\n/g)].map((m) => m.index);
+  const at = new Set();
+  for (let i = 1; i <= 12; i++) {
+    at.add(ends[Math.floor((ends.length * i) / 13)] ?? 0);
+    at.add(Math.floor((source.length * i) / 13));
+  }
+  const out = [];
+  for (const end of [...at].filter((n) => n > 0).sort((a, b) => a - b)) {
+    const got = source.slice(0, end), whole = got.slice(0, got.lastIndexOf("\n") + 1);
+    const html = draw(got);
+    const shown = page(html);
+    // A formula that is not finished is words to one of the two and maths to the other, so its source counts either way.
+    const have = new Map();
+    for (const w of [...shown.words, ...[...html.matchAll(/<annotation[^>]*>([\s\S]*?)<\/annotation>/g)].flatMap((m) => words(entities(m[1])))]) have.set(w, (have.get(w) ?? 0) + 1);
+    const missing = read(whole).words.filter((w) => { const n = have.get(w) ?? 0; have.set(w, n - 1); return n <= 0; });
+    out.push({ end, missing });
+  }
+  return out;
+}
+
+if (process.argv.includes("--cut")) {
+  const root = resolve(process.argv[3]);
+  const total = { answers: 0, cuts: 0, harmed: 0, lost: 0 };
+  for (const model of readdirSync(root).filter((d) => existsSync(join(root, d, "01.md")))) for (const file of readdirSync(join(root, model)).filter((f) => f.endsWith(".md")).sort()) {
+    total.answers++;
+    for (const { end, missing } of cuts(readFileSync(join(root, model, file), "utf8").replace(/\r\n/g, "\n"))) {
+      total.cuts++;
+      if (missing.length === 0) continue;
+      total.harmed++; total.lost += missing.length;
+      console.log(`${model}/${file} cut at ${end}: ${missing.slice(0, 20).join(" ")}`);
+    }
+  }
+  console.log(JSON.stringify(total));
+  process.exitCode = total.lost > 0 ? 1 : 0;
+} else if (process.argv[3] === "--try") {
   let bad = 0;
   for (const line of JSON.parse(readFileSync(join(here, "try.json"), "utf8"))) {
     const r = lost(line);
