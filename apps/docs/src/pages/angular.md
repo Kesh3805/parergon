@@ -1,27 +1,13 @@
-`@parergon/angular` shows the same answers in an Angular app. It reads the same messages and checks them against the same component definitions as React (`@parergon/core/catalog`; a test holds the two equal). It writes the same markup, so the same stylesheet gives it the same look. The model still never supplies a figure: every number comes from your data.
+`@parergon/angular` shows the same answers as the React package, in an Angular app. It reads the same messages, and every figure still comes from your data. It has not been used in a real app outside this project.
 
-It draws every component in React's built-in catalog:
+To see it first, copy the example. It needs no key:
 
-| Kind | Components |
-|---|---|
-| Words | Heading, Text, Markdown, Callout, CodeBlock, Citation, Image |
-| Layout | Stack, Row, Grid, Card, Section, Divider, Tabs, Accordion |
-| Figures | Kpi, Table, KeyValue, Progress, Ranking, Gauge, Steps, Checklist, Timeline, Calculation |
-| Charts | LineChart, BarChart, DonutChart, Sparkline |
-| Controls | Select, Segmented, Choices, Slider, Stepper, TextField, Checkbox, Switch |
-| Actions | Button, Form |
-
-Charts are drawn from geometry in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`): ticks, paths, bars, slices, labels and the sentence a screen reader hears. A test in the React package holds React's charts to the same numbers, so a chart reads the same in both. As in React, a chart redraws at the width it is given, pointing at it reads the values out where a legend would be, every chart keeps its data table, and a chart that would mislead (parts that are not a whole, more series than can be told apart, one point for a line) is replaced by its table, saying why.
-
-Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React uses: GFM tables and task lists, code with a copy button, footnotes, and maths drawn as MathML. Tags that only set words, such as `<br>`, are drawn as elements, any other tag is text, and the page is built element by element from the sanitized tree; nothing is set with `innerHTML`. Links follow `urlPolicy` (by default https, http and mailto), and images load only from origins it allows. The parser loads on first use, with the text shown as its paragraphs until then, and KaTeX only when a block holds maths. While an answer streams, only the block that changed is parsed, and a paragraph that grows stays the same element. Ten samples are drawn by both renderers and compared with one set of files, so the two produce the same DOM.
-
-A component this package does not know shows its words, never a blank, and the message's checks refuse it.
-
-The cards of `extras`, `packs` and `agents` are here too, and so are `prompt`, `feed`, `experience` and `headless`. `KeepPlace`, in `grid`, is a directive here: `<div parergonKeepPlace [follow]="messages().length">` round a conversation [holds the page still](/workspace) while what is above the reader changes.{{before 0.1.0-alpha.2}} It comes with the release after {{released}}.{{/before}}
-
-A test draws every one of those cards in both packages, from ordinary data and from awkward data, uses its controls, and compares the two. A browser then draws them all with both, and compares the place, size and look of every element. Another installs the package in new Angular apps, on 22.2.0 and on the newest version, builds them, draws the page on a server and lets a browser take it over.
-
-It has not been used in a real app outside this project.
+```sh
+npx degit Kesh3805/parergon/examples/angular/basic my-app
+cd my-app
+npm install
+npm run dev
+```
 
 ## Install
 
@@ -47,7 +33,7 @@ Answers are light or dark as the reader's system is, but your page does not chan
 
 If your page is always light, keep answers light instead, with `provideParergon({ theme: "light" })`.
 
-It needs Angular 22.2 or newer. It is published in Angular's partial format, so your app's compiler finishes it. Tested on 22.2.0 and 22.3.4.
+It is published in Angular's partial format, so your app's compiler finishes it. Tested on 22.2.0 and 22.3.4.
 
 Markdown brings one small CommonJS module, and Angular's builder warns about it. To say you know, add `"allowedCommonJsDependencies": ["extend"]` to the build options in `angular.json`.
 
@@ -470,3 +456,30 @@ export class Report {
 ```
 
 Its styles are `runs.css`. The events are the ones in [Runs and artifacts](/runs), and pins work as in [Workspace](/workspace). Pass `onPromote` to add a button that hands you an open artifact.
+
+## What it draws
+
+Messages are checked against the same component definitions as React (`@parergon/core/catalog`; a test holds the two equal). It writes the same markup, so the same stylesheet gives it the same look. The model still never supplies a figure: every number comes from your data.
+
+It draws every component in React's built-in catalog:
+
+| Kind | Components |
+|---|---|
+| Words | Heading, Text, Markdown, Callout, CodeBlock, Citation, Image |
+| Layout | Stack, Row, Grid, Card, Section, Divider, Tabs, Accordion |
+| Figures | Kpi, Table, KeyValue, Progress, Ranking, Gauge, Steps, Checklist, Timeline, Calculation |
+| Charts | LineChart, BarChart, DonutChart, Sparkline |
+| Controls | Select, Segmented, Choices, Slider, Stepper, TextField, Checkbox, Switch |
+| Actions | Button, Form |
+
+Charts are drawn from geometry in `@parergon/core/catalog` (`lineChart`, `barChart`, `donutChart`, `sparkline`): ticks, paths, bars, slices, labels and the sentence a screen reader hears. A test in the React package holds React's charts to the same numbers, so a chart reads the same in both. As in React, a chart redraws at the width it is given, pointing at it reads the values out where a legend would be, every chart keeps its data table, and a chart that would mislead (parts that are not a whole, more series than can be told apart, one point for a line) is replaced by its table, saying why.
+
+Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React uses: GFM tables and task lists, code with a copy button, footnotes, and maths drawn as MathML. Tags that only set words, such as `<br>`, are drawn as elements, any other tag is text, and the page is built element by element from the sanitized tree; nothing is set with `innerHTML`. Links follow `urlPolicy` (by default https, http and mailto), and images load only from origins it allows. The parser loads on first use, with the text shown as its paragraphs until then, and KaTeX only when a block holds maths. While an answer streams, only the block that changed is parsed, and a paragraph that grows stays the same element. Ten samples are drawn by both renderers and compared with one set of files, so the two produce the same DOM.
+
+A component this package does not know shows its words, never a blank, and the message's checks refuse it.
+
+The cards of `extras`, `packs` and `agents` are here too, and so are `prompt`, `feed`, `experience` and `headless`. `KeepPlace`, in `grid`, is a directive here: `<div parergonKeepPlace [follow]="messages().length">` round a conversation [holds the page still](/workspace) while what is above the reader changes.{{before 0.1.0-alpha.2}} It comes with the release after {{released}}.{{/before}}
+
+## How it is tested
+
+A test draws every one of those cards in both packages, from ordinary data and from awkward data, uses its controls, and compares the two. A browser then draws them all with both, and compares the place, size and look of every element. Another installs the package in new Angular apps, on 22.2.0 and on the newest version, builds them, draws the page on a server and lets a browser take it over.

@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5190 --strictPort",
+    "build": "vite build",
     "check": "vite build"
   },
   "dependencies": {
-    "@parergon/angular": "link:../../../packages/angular/dist"
+    "@parergon/angular": "^0.1.0-alpha.1"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "3.2.0",

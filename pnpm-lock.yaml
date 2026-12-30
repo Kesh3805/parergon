@@ -299,7 +299,7 @@ importers:
   examples/angular/basic:
     dependencies:
       '@parergon/angular':
-        specifier: link:../../../packages/angular/dist
+        specifier: ^0.1.0-alpha.1
         version: link:../../../packages/angular/dist
     devDependencies:
       '@analogjs/vite-plugin-angular':

@@ -5,7 +5,7 @@
  *   node scripts/consumer-angular.mjs        after `pnpm build`
  */
 import { exec, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { registry } from "./registry.mjs";
@@ -117,6 +117,16 @@ async function stranger(angular, registryUrl, own, port) {
   }
 }
 
+/** The example as somebody copies it: nothing in it is changed, and it finds the packages by the version it asks for. */
+async function example(registryUrl) {
+  const app = join(work, "example");
+  cpSync(join(root, "examples/angular/basic"), app, { recursive: true, filter: (f) => !/node_modules|[\\/](dist|\.angular)$/.test(f) });
+  writeFileSync(join(app, ".npmrc"), `@parergon:registry=${registryUrl}\n`);
+  await run("npm install --no-audit --no-fund --loglevel=error", app);
+  await run("npm run build", app);
+  console.log("  ok  The example can be copied out, installed and built");
+}
+
 let ours;
 try {
   console.log("Packing");
@@ -124,7 +134,7 @@ try {
   ours = await registry(work, packages);
   const own = packages.find((p) => p.name === "@parergon/angular");
   const oldest = own.manifest.peerDependencies["@angular/core"].replace("^", "");
-  const results = await Promise.allSettled((process.env.ONLY ? [process.env.ONLY] : [oldest, NEWEST]).map((v, i) => stranger(v, ours.url, own, 5211 + i)));
+  const results = await Promise.allSettled([...(process.env.ONLY ? [process.env.ONLY] : [oldest, NEWEST]).map((v, i) => stranger(v, ours.url, own, 5211 + i)), example(ours.url)]);
   for (const r of results) if (r.status === "rejected") throw r.reason;
   console.log("\nThe Angular package installs and works outside the repository.");
 } finally {
