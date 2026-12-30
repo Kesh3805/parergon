@@ -332,6 +332,10 @@
 .prg-heading {
   font-size: revert;
 }
+/* Room above a heading that a link in the answer leads to. An app with a header that stays on top sets its own. */
+.prg-markdown :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: var(--prg-space-4);
+}
 .prg-markdown :is(h4, h5, h6) {
   margin-block: revert;
   font-weight: revert;

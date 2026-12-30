@@ -9,6 +9,7 @@ export const samples: Record<string, string> = {
   table: "| Region | Revenue | Change |\n| :-- | --: | :-: |\n| North | $1,920,000 | +9.4% |\n| South | $1,410,000 | +2.1% |",
   code: "```ts\nconst q3 = await revenue({ quarter: \"2026-Q3\" });\n```\n\n```\nplain\n```",
   links: "[guide](https://example.com/docs) and [bad](javascript:alert(1)) and <https://example.com/auto> and ![Chart](https://cdn.example.com/a.png)",
+  contents: "[Setup](#setup) and [Gone](#gone)\n\n## Setup\n\nWords.",
   html: 'Hi <script>alert(1)</script><b onclick="x()">bold</b> <iframe src="https://x"></iframe>',
   money: "It cost $960 against $560, and $1.2M in total.",
   references: "See [the docs][1] and [the guide][guide].\n\n[1]: https://example.com/1\n[guide]: https://example.com/guide",

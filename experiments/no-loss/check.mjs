@@ -48,7 +48,7 @@ function read(source) {
     .replace(/^ {0,3}\[[^\]]+\]:(?=\s)/gm, " ") // a definition's name
     .replace(/\]\[[^\]]*\]/g, "]")
     .replace(/^([ \t>]*[-*+][ \t]+)\[[ xX]\]/gm, "$1")
-    .replace(/\]\(#[^\s)]*\)/g, () => (inside++, "]")) // an address inside the answer itself: its words are shown, and it leads nowhere
+    .replace(/\]\(#[^\s)]*\)/g, () => (inside++, "]")) // an address inside the answer itself: it is no word of the answer's
     .replace(/\]\((\S+?)(?=[\s)])/g, (_, url) => `](${decode(url)}`)
     .replace(/\\([^\w\s])/g, "$1");
   // Code goes back where it stood, so that "`Integer`s" is one word here as it is on the page.
@@ -68,13 +68,14 @@ function page(html) {
 }
 
 function lost(source) {
-  const said = read(source), shown = page(draw(source));
+  const said = read(source), html = draw(source), shown = page(html);
   const have = new Map();
   for (const w of shown.words) have.set(w, (have.get(w) ?? 0) + 1);
   const missing = said.words.filter((w) => { const n = have.get(w) ?? 0; have.set(w, n - 1); return n <= 0; });
   const flat = shown.text.replace(/\s+/g, "");
   const undrawn = said.maths.filter((m) => !shown.formulas.includes(m.body.replace(/\s+/g, "")) && !flat.includes(m.all.replace(/\s+/g, "")));
-  return { inside: said.inside, words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
+  // How many of them do nothing. Those that lead somewhere are links on the page, since ADR-074.
+  return { inside: Math.max(0, said.inside - [...html.matchAll(/<a href="#/g)].length), words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
 }
 
 /** The same reply, stopped part of the way: at 12 ends of a line and 12 other places. Its last line may be half a sign, so only what came before is asked for. */

@@ -7,7 +7,7 @@ Accepted, 30 December 2026
 **Decision.**
 
 - **A table keeps every cell of a row wider than its header,** up to 20,000 cells in all, so that one wide row cannot make a page of empty ones.
-- **An address inside the answer stays dead.** Its words are shown. To make it work, headings need ids in the app's page, where another message or the app's router may use the same ones. It is counted, and waits for someone who needs it.
+- **An address inside the answer stays dead.** Its words are shown. To make it work, headings need ids in the app's page, where another message or the app's router may use the same ones. It is counted, and waits for someone who needs it. ([ADR-074](074-places-in-an-answer.md) makes it work, without ids.)
 - **The protocol's envelope is opened in core,** and all three use that. Structured content comes first, then JSON sent as text, one text for each row too, then the words as they are. A picture or a file is not laid out, and is reported.
 - **`KeepPlace` in Angular is a directive, `parergonKeepPlace`.** React can look at the page just before it changes. Angular has nothing that runs then, and a message may change with nothing round it checked. So the directive notes the place after each render, scroll and change of size, as a distance down the page, which scrolling does not change.
 - **`keep.mjs` moves real pages in both,** eleven ways in Angular and ten in React, and shows that the page does move without it.

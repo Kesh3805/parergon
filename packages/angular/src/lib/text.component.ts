@@ -59,13 +59,15 @@ export class PrgFailed {
         <prg-plain-text [text]="text()" [streaming]="streaming()" /><prg-failed type="Markdown" [error]="error" [retry]="retry" [watch]="streaming() ? 'more' : text()" />
       }
     } @else {
-      <prg-markdown [text]="text()" [streaming]="streaming()" [urlPolicy]="policy()" />
+      <prg-markdown [text]="text()" [streaming]="streaming()" [urlPolicy]="policy()" [within]="within()" />
     }
   `,
 })
 export class PrgText {
   readonly text = input.required<string>();
   readonly streaming = input(false);
+  /** All the pieces of Markdown in the answer, where a link in one may lead to a heading in another. */
+  readonly within = input<readonly string[]>();
   private readonly context = inject(PRG_CONTEXT, { optional: true });
   protected readonly own = computed(() => this.context?.markdownNow());
   protected readonly policy = computed(() => this.context?.urlPolicyNow());

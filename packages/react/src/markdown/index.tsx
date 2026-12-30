@@ -5,12 +5,13 @@
  * Streaming cost is linear: text is split into top-level blocks and only changed blocks re-parse.
  */
 import { checkUrl, DEFAULT_LIMITS, type UrlPolicy } from "@parergon/core";
-import { loadMath, markdownBlocks, mathReady, parseBlock, splitBlocks, tableName, type Block as MarkdownBlock } from "@parergon/markdown";
+import { goTo, loadMath, markdownBlocks, mathReady, parseBlock, placeOf, placesIn, splitBlocks, tableName, type Places, type Block as MarkdownBlock } from "@parergon/markdown";
 import { toJsxRuntime, type Components } from "hast-util-to-jsx-runtime";
-import { isValidElement, memo, useEffect, useMemo, useState, type ReactNode } from "react";
+import { isValidElement, memo, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { CodeFrame } from "../code.js";
 import { useParergon } from "../provider.js";
+import { WithinContext } from "../within.js";
 
 export { splitBlocks };
 
@@ -18,9 +19,24 @@ function useUrlPolicy(): UrlPolicy | undefined {
   return useParergon().policy.url;
 }
 
-function makeComponents(policy: UrlPolicy | undefined): Partial<Components> {
+function makeComponents(policy: UrlPolicy | undefined, places: Places, root: string): Partial<Components> {
   return {
     a: ({ href, children }) => {
+      const place = placeOf(href, places);
+      if (place !== undefined)
+        return (
+          <a
+            href={href}
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+              // The app's own addresses may be after the #.
+              e.preventDefault();
+              goTo(e.currentTarget.closest(root), place);
+            }}
+          >
+            {children}
+          </a>
+        );
       const ok = typeof href === "string" && checkUrl(href, policy, DEFAULT_LIMITS).ok;
       return ok ? (
         <a href={href} rel="noopener noreferrer nofollow" target="_blank">
@@ -64,7 +80,12 @@ const Block = memo(function Block({ text, math, katex, components }: { readonly 
 
 export function Markdown({ text, streaming }: { readonly text: string; readonly streaming: boolean }) {
   const policy = useUrlPolicy();
-  const components = useMemo(() => makeComponents(policy), [policy]);
+  const within = useContext(WithinContext);
+  const places = placesIn(within ?? [text]);
+  // The same places are the same links, however often the text grows.
+  const key = JSON.stringify([...places]);
+  const root = within ? ".prg-message" : ".prg-markdown";
+  const components = useMemo(() => makeComponents(policy, new Map(JSON.parse(key) as [string, number][]), root), [policy, key, root]);
   const blocks = markdownBlocks(text, streaming);
   const hasMath = blocks.some((b) => b.math);
   const [katexReady, setKatexReady] = useState(mathReady);

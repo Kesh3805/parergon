@@ -40,7 +40,7 @@ exports[`@parergon/core/validate 1`] = `"checkUrl validateNode validateSurface w
 
 exports[`@parergon/core/viz 1`] = `"MEASURES carryRows correspond formatValue lttb measure morphPlan niceDomain normalizeChart placer shortenLabels splitByUnit updatePlan"`;
 
-exports[`@parergon/markdown 1`] = `"attributesOf languageOf loadMath markdownBlocks mathReady parseBlock readDollars splitBlocks tableName"`;
+exports[`@parergon/markdown 1`] = `"attributesOf goTo languageOf loadMath markdownBlocks mathReady parseBlock placeOf placesIn readDollars splitBlocks tableName"`;
 
 exports[`@parergon/react 1`] = `"ParergonMessage ParergonProvider PlainText SurfaceView changesForModel createEngineStore defaultCatalog defineComponent describeSchema registryFromCatalog replaceComponents s useParergon"`;
 

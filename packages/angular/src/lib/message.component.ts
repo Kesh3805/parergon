@@ -75,7 +75,7 @@ interface Shown {
         @if (gaps().has(i)) { <p class="prg-omitted">Part of this answer could not be shown.</p> }
         @switch (part.type) {
           @case ("text") {
-            @if (part.plain) { <prg-plain-text [text]="part.text" [streaming]="busy() && i === lastText()" /> } @else { <prg-text [text]="part.text" [streaming]="busy() && i === lastText()" /> }
+            @if (part.plain) { <prg-plain-text [text]="part.text" [streaming]="busy() && i === lastText()" /> } @else { <prg-text [text]="part.text" [streaming]="busy() && i === lastText()" [within]="within()" /> }
           }
           @case ("tool") {
             @if (part.state !== "complete") {
@@ -270,6 +270,11 @@ export class ParergonMessage implements PrgLocalState, PrgActionHost, PrgContext
     return new Set(!m || this.busy() || this.mode() === "markdown" ? [] : (m.refused ?? []).map((r) => Math.min(r.at, m.parts.length)));
   });
 
+  /** Only where a link may lead from one piece to another, or every piece would be drawn again with each word of the last. */
+  protected readonly within = computed(() => {
+    const texts = this.current()?.parts.flatMap((p) => (p.type === "text" && !p.plain ? [p.text] : [])) ?? [];
+    return texts.length > 1 && texts.some((t) => /[(:="']\s*<?#\S/.test(t)) ? texts : undefined;
+  });
   protected readonly lastText = computed(() => this.current()?.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1) ?? -1);
 
   /** An action may end after the answer has left the page. */

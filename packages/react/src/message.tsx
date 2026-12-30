@@ -1,5 +1,5 @@
 import type { Diagnostic, EngineStore, Frame, Message, Surface, DataDescriptor } from "@parergon/core";
-import { Fragment, memo, useCallback, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useMemo, type ReactNode } from "react";
 import { useAnswerFrames, useSnapshot, useStored, type Answer, type ParergonMessageProps, type ParergonMode } from "./answer-state.js";
 import { ArrivalContext, useArrivalPass, useArrivals } from "./arrival.js";
 import { NodeBoundary, renderError } from "./node.js";
@@ -8,6 +8,7 @@ import { DescriptorsContext } from "./sources.js";
 import { StreamingContext } from "./streaming.js";
 import { PlainText } from "./plain-text.js";
 import { SurfaceView } from "./surface.js";
+import { piecesOf, WithinContext } from "./within.js";
 import { toolWords } from "./catalog/format.js";
 
 export type { ParergonMessageProps, ParergonMode };
@@ -55,6 +56,7 @@ interface BodyProps {
 function MessageBody({ message, mode, getFrame, setState, onDiagnostic, onChange, className, descriptors, arrival }: BodyProps) {
   const { frames, gaps, streaming } = useAnswerFrames(message, getFrame, { mode, onDiagnostic, onChange }, useParergon());
   useArrivalPass(arrival, streaming);
+  const within = useMemo(() => piecesOf(message.parts), [message.parts]);
   const lastText = message.parts.reduce((last, p, i) => (p.type === "text" ? i : last), -1);
   return (
     <MessageShell className={className} status={message.status} streaming={streaming}>
@@ -66,7 +68,7 @@ function MessageBody({ message, mode, getFrame, setState, onDiagnostic, onChange
           return (
             <Fragment key={part.id}>
               {gaps.has(index) ? <Omitted /> : null}
-              {part.type === "text" && part.plain ? <PlainText text={part.text} streaming={streaming && index === lastText} /> : part.type === "text" ? <TextBlock text={part.text} streaming={streaming && index === lastText} /> : null}
+              {part.type === "text" && part.plain ? <PlainText text={part.text} streaming={streaming && index === lastText} /> : part.type === "text" ? <TextBlock text={part.text} streaming={streaming && index === lastText} within={within} /> : null}
               {part.type === "tool" ? <ToolStatus name={part.toolName} state={part.state} error={part.errorText} /> : null}
               {frame ? <SurfacePartView surfaceId={part.id} frame={frame} setState={setState} /> : null}
             </Fragment>
@@ -101,13 +103,15 @@ function SurfacePartView({ surfaceId, frame, setState }: { readonly surfaceId: s
   return <SurfaceView frame={frame} setState={set} />;
 }
 
-const TextBlock = memo(function TextBlock({ text, streaming }: { readonly text: string; readonly streaming: boolean }) {
+const TextBlock = memo(function TextBlock({ text, streaming, within }: { readonly text: string; readonly streaming: boolean; readonly within: readonly string[] | undefined }) {
   const { Markdown, onDiagnostic } = useParergon();
   // Text that cannot be drawn, or whose module did not load, is still read, and takes nothing else down with it.
   // Tried again when the text has ended, and not with every word that arrives.
   return (
     <NodeBoundary resetKeys={[streaming || text, Markdown]} fallback={<PlainText text={text} streaming={streaming} />} onError={(error) => onDiagnostic?.(renderError("Markdown", error))}>
-      <Markdown text={text} streaming={streaming} />
+      <WithinContext.Provider value={within}>
+        <Markdown text={text} streaming={streaming} />
+      </WithinContext.Provider>
     </NodeBoundary>
   );
 });

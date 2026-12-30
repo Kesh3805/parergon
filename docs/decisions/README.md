@@ -77,5 +77,6 @@ If you want to add a component, a framework or a theme, read [53](053-support-an
 | 70 | [Answers that fit where they stand](070-answers-that-fit.md) |
 | 72 | [Nothing an answer said is lost, and the model hears what was changed](072-nothing-lost.md) |
 | 73 | [A second look at lost words, MCP results read in one place, and KeepPlace in Angular](073-mcp-and-keep-place.md) |
+| 74 | [A link to a heading of the answer leads there](074-places-in-an-answer.md) |
 
 Missing numbers: 48 was replaced by [49](049-what-parergon-is.md). 71 is not published.

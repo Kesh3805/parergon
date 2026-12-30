@@ -19,7 +19,7 @@
     "consumer": "node scripts/consumer.mjs",
     "consumer:next": "node scripts/consumer-next.mjs",
     "consumer:audit": "node scripts/consumer-audit.mjs",
-    "angular:look": "pnpm --filter parergon-example-angular exec vite build --config look/vite.config.ts && node examples/angular/basic/look/compare.mjs && node examples/angular/basic/look/keep.mjs",
+    "angular:look": "pnpm --filter parergon-example-angular exec vite build --config look/vite.config.ts && node examples/angular/basic/look/compare.mjs && node examples/angular/basic/look/keep.mjs && node examples/angular/basic/look/places.mjs",
     "consumer:angular": "node scripts/consumer-angular.mjs",
     "smoke": "pnpm --filter @parergon/react18-smoke run smoke",
     "e2e": "pnpm e2e:sites && pnpm --filter @parergon/studio run e2e",

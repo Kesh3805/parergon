@@ -224,3 +224,4 @@ export function attributesOf(element: Element): [string, string][] {
   return out;
 }
 export { tableName } from "./table.js";
+export { goTo, placeOf, placesIn, type PlaceElement, type Places } from "./places.js";

@@ -2,7 +2,7 @@ import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, PendingTasks, signal, untracked } from "@angular/core";
 import { checkUrl, DEFAULT_LIMITS, displayableText, type UrlPolicy } from "@parergon/core";
 import { PRG_CONTEXT, renderError } from "./context.js";
-import type { Element as HastElement, ElementContent, Root } from "@parergon/markdown";
+import type { Element as HastElement, ElementContent, Places, Root } from "@parergon/markdown";
 
 type Lib = typeof import("@parergon/markdown");
 
@@ -29,15 +29,16 @@ const words = (value: string): ElementContent => ({ type: "text", value });
  * built from one shape. Links pass the URL policy or become plain words; images load only from
  * allowlisted origins; tables scroll in a named region; code gets a header and a copy button.
  */
-function present(nodes: readonly ElementContent[], policy: UrlPolicy | undefined): ElementContent[] {
+function present(nodes: readonly ElementContent[], policy: UrlPolicy | undefined, places: Places): ElementContent[] {
   return nodes.flatMap((n): ElementContent[] => {
     if (n.type !== "element") return n.type === "text" ? [n] : [];
     // Between table rows and cells, whitespace is not content (React drops it too).
-    const kids = present(TABLE.has(n.tagName) ? n.children.filter((c) => c.type !== "text" || c.value.trim() !== "") : n.children, policy);
+    const kids = present(TABLE.has(n.tagName) ? n.children.filter((c) => c.type !== "text" || c.value.trim() !== "") : n.children, policy, places);
     const p = n.properties;
     switch (n.tagName) {
       case "a": {
         const href = p["href"];
+        if (lib!.placeOf(href, places) !== undefined) return [el("a", { href }, kids)];
         return [typeof href === "string" && checkUrl(href, policy, DEFAULT_LIMITS).ok ? el("a", { href, rel: ["noopener", "noreferrer", "nofollow"], target: "_blank" }, kids) : el("span", { className: ["prg-link-blocked"] }, kids)];
       }
       case "img": {
@@ -93,7 +94,7 @@ interface Drawn {
     style: "display: block",
     "[class.prg-plain]": "!ready() && !given()",
     "[attr.data-streaming]": "streaming() || null",
-    "(click)": "copy($event)",
+    "(click)": "copy($event); follow($event)",
   },
   template: ``,
 })
@@ -102,6 +103,8 @@ export class PrgMarkdown {
   readonly streaming = input(false);
   /** Which links and images may be followed. Default: https, http and mailto links; no images. */
   readonly urlPolicy = input<UrlPolicy>();
+  /** All the pieces of Markdown in the answer round this one, if a link here may lead to a heading in another. */
+  readonly within = input<readonly string[]>();
 
   protected readonly ready = signal(lib !== undefined);
   private readonly mathReady = signal(lib?.mathReady() ?? false);
@@ -110,6 +113,7 @@ export class PrgMarkdown {
   /** What the server drew stays until this can be drawn as well, so its text never turns back into marks. */
   protected readonly given = signal(this.host.hasChildNodes());
   private drawn: Drawn[] = [];
+  private places: Places = new Map();
   private live = true;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -140,6 +144,7 @@ export class PrgMarkdown {
         return this.plain(displayableText(text, streaming));
       }
       const math = this.mathReady();
+      this.places = lib.placesIn(this.within() ?? [text]);
       const blocks = lib.markdownBlocks(text, streaming);
       if (!math && blocks.some((b) => b.math)) wait(lib.loadMath(), () => this.mathReady.set(true));
       this.draw(blocks, math, policy);
@@ -157,8 +162,10 @@ export class PrgMarkdown {
     // The page on a server has only the older ways to change a node.
     if (this.drawn.length === 0) [...this.host.childNodes].forEach((n) => n.remove());
     const next: Drawn[] = [];
+    // A heading that arrives may be what a link in another block was waiting for.
+    const places = JSON.stringify([...this.places]);
     blocks.forEach((block, i) => {
-      const key = `${math && block.math ? "m" : "t"}${block.text}`;
+      const key = `${math && block.math ? "m" : "t"}${block.text.includes("#") ? places : ""}${block.text}`;
       const before = this.drawn[i];
       if (before?.key === key) return next.push(before);
       let tree: Root;
@@ -169,7 +176,7 @@ export class PrgMarkdown {
       }
       const old = before?.nodes ?? [];
       const after = old.length > 0 ? old[old.length - 1]!.nextSibling : null;
-      next.push({ key, nodes: this.patch(this.host, old, present(tree.children as ElementContent[], policy), after) });
+      next.push({ key, nodes: this.patch(this.host, old, present(tree.children as ElementContent[], policy, this.places), after) });
     });
     for (const gone of this.drawn.slice(blocks.length)) gone.nodes.forEach((n) => n.remove());
     this.drawn = next;
@@ -213,6 +220,15 @@ export class PrgMarkdown {
     for (const { name } of Array.from(node.attributes)) if (!attrs.has(name) && name !== "open") node.removeAttribute(name);
     for (const [name, value] of attrs) if (node.getAttribute(name) !== value) node.setAttribute(name, value);
     this.patch(node, [...node.childNodes], h.children, null, ns);
+  }
+
+  /** A link to a place in the answer itself. The app's own addresses may be after the #, so the page's stays as it is. */
+  protected follow(event: MouseEvent): void {
+    const link = (event.target as Element | null)?.closest?.("a[href^='#']");
+    const place = lib?.placeOf(link?.getAttribute("href"), this.places);
+    if (place === undefined || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    lib!.goTo(this.within() ? this.host.closest(".prg-message") : this.host, place);
   }
 
   protected copy(event: Event): void {

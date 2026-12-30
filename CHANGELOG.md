@@ -10,6 +10,8 @@ This file lists what changed between versions, with what to do about anything th
 
 **Fixed.** With `tool-answer.css` on the same page as `grid.css` or `runs.css`, the grid and the run lost most of their look, and some buttons could not be pressed.
 
+**New.** A link to a heading of the same answer, such as `[Amount](#amount)`, takes the reader there. Before, only its words were shown ([ADR-074](docs/decisions/074-places-in-an-answer.md)). If a header of yours stays on top of the page, set `scroll-margin-top` on `.prg-markdown h2` and the other headings.
+
 **New.** `KeepPlace` in Angular: `<div parergonKeepPlace [follow]="messages().length">`, from `@parergon/angular/grid`.
 
 ## 0.1.0-alpha.1, 29 December 2026
