@@ -48,3 +48,20 @@ Locked on 30 December 2026, before any answer below was written.
 | Words lost in answers that were cut | 0 |
 
 One run. If something is lost, each case is looked at by eye and called a fault of Parergon or of the checker, and the first figure stays as it was printed. The limits are those of the first test: the models are still all by one company.
+
+## Result, 30 December 2026
+
+**It did not pass.** The run is in `results/second.txt` and `results/second-cut.txt`, on 0.1.0-alpha.1 as npm has it.
+
+| | Found | The rule |
+|---|---|---|
+| Words lost in whole answers | 63 of 30,434, in 3 of 72 answers | 0: **missed** |
+| Formulas neither drawn nor shown as written | 0 of 329 | 0 |
+| Words lost in answers that were cut | 1,316 over 62 of 1,717 cuts, all in the same 3 answers | 0: **missed** |
+
+Each was looked at by eye, and none is a fault of the checker:
+
+- **Cells of a table, in one answer.** A pattern with a `|` in it made its row wider than the header, and Markdown leaves out what is past the header. This was a real loss: 20 words. Every cell is now kept.
+- **Addresses inside the answer, in two answers.** `[Slow](#4-slow-internet)` shows "Slow", and does nothing when it is pressed. No word a reader would see is missing. A list of contents that cannot be used is still less than the model wrote, and it is **not repaired**.
+
+After the repair the checker counts those links apart, as `linksInside`, and no longer as lost words. With that, both sets lose nothing, whole or cut (`results/second-after.txt`, `results/second-cut-after.txt`). Those two files are not blind results.

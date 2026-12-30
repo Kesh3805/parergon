@@ -7,6 +7,7 @@ import { resolvePointer } from "../bindings/resolve.js";
 import type { JsonValue, Part } from "../protocol/types.js";
 import type { DataDescriptor } from "./types.js";
 import { describeData, named, toolDescriptors, WHOLE, type FixProblem, type Fixes, type Reason, type ToolDescriptions } from "./describe.js";
+import { mcpOutput } from "./mcp.js";
 import { tidy, type ColumnNames, type TidyIssue } from "./tidy.js";
 
 /** Something a developer should know: a fix that is needed or did not fit, or a value that could not be opened. */
@@ -14,7 +15,7 @@ export type Problem = FixProblem | TidyIssue;
 
 /** Plain data all through, so a server component can hand it to a client one. `tidy(result, columns).sourceOf(path)` says where a value was. */
 export interface ReadResult {
-  /** What to draw from. The same object as the result when nothing had to be opened. One value on its own, as "Done", is under `result`. */
+  /** What to draw from. The same object as the result when nothing had to be opened. Of a result of the Model Context Protocol, the data or the words in it. One value on its own, as "Done", is under `result`. */
   readonly data: JsonValue;
   readonly descriptors: readonly DataDescriptor[];
   /** Why rows are a table where a chart might be expected. */
@@ -30,7 +31,11 @@ export interface ReadOptions {
 }
 
 export function readResult(result: unknown, { fixes = {}, columns, onProblem }: ReadOptions = {}): ReadResult {
-  const { data, issues } = tidy(result, columns);
+  const sent = mcpOutput(result);
+  // A picture or a file is the app's to show. Its bytes are not a table.
+  if (sent?.more) onProblem?.({ path: "/content", reason: "not-shown" });
+  if (sent && sent.data === undefined && sent.text === undefined) return { data: result as JsonValue, descriptors: [], reasons: [] };
+  const { data, issues } = tidy(sent ? (sent.data ?? sent.text) : result, columns);
   for (const issue of issues) onProblem?.(issue);
   const reasons: Reason[] = [];
   const problems: FixProblem[] = [];
@@ -69,7 +74,9 @@ export function readTools<M extends Message>(message: M, tools: ToolDescriptions
     const at = parsePointer(part.dataPath);
     const output = resolvePointer(message.data, part.dataPath);
     if (!at.ok || output.state !== "present") continue;
-    const read = tidy(output.value);
+    const sent = mcpOutput(output.value);
+    if (sent?.more) onProblem?.({ path: `${part.dataPath}/content`, reason: "not-shown" }, part.toolName);
+    const read = tidy(sent ? (sent.data ?? sent.text ?? null) : output.value);
     for (const issue of read.issues) onProblem?.(issue, part.toolName);
     opened.add(part.dataPath);
     const said = tools[part.toolName];

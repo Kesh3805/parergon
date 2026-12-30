@@ -1,0 +1,63 @@
+opus/08.md cut at 1520: amount line item notify
+opus/08.md cut at 1879: line item notify amount
+opus/08.md cut at 2026: notify amount
+opus/08.md cut at 2438: notify amount line item amount
+opus/08.md cut at 2533: amount line item amount
+opus/08.md cut at 2934: amount line item amount notify
+opus/08.md cut at 3040: line item amount notify amount
+opus/08.md cut at 3236: item notify amount line amount
+opus/08.md cut at 3431: item amount line amount notify
+opus/08.md cut at 3546: item line amount notify amount
+opus/08.md cut at 3726: item notify amount line amount
+opus/08.md cut at 3948: item notify amount line amount
+opus/08.md cut at 4053: item notify amount line amount
+opus/08.md cut at 4560: item notify amount line amount
+opus/08.md cut at 4616: item notify amount line amount
+opus/08.md cut at 4899: item notify line amount amount
+opus/08.md cut at 5066: item notify line amount amount
+opus/08.md cut at 5573: item notify line amount amount
+opus/08.md cut at 5653: item notify line amount amount
+opus/08.md cut at 6080: item notify line amount amount
+opus/10.md cut at 910: b c
+opus/10.md cut at 998: b c A single pipe that isn t part of a pipe a b c the first pipe only
+opus/10.md cut at 1138: b c A single pipe that isn t part of a pipe a b c the first pipe only double
+opus/10.md cut at 1149: b c A single pipe that isn t part of a pipe a b c the first pipe only double
+opus/10.md cut at 1198: b c A single pipe that isn t part of a pipe a b c the first pipe only double
+opus/10.md cut at 1365: b c single that isn t part of a b c first pipe only double
+opus/10.md cut at 1406: b c single that isn t part of a b c first pipe only double A a pipe the pipe
+opus/10.md cut at 1593: c single that isn t part of b c first only double A a pipe pipe b the
+opus/10.md cut at 1820: c single that isn t part c only double A pipe pipe b a pipe first of
+opus/10.md cut at 1966: c single that isn part c only double pipe pipe b a pipe first
+opus/10.md cut at 2047: c single that isn part c only double pipe pipe b a pipe first a b of t A
+opus/10.md cut at 2048: c single that isn part c only double pipe pipe b a pipe first a b of t A the
+opus/10.md cut at 2122: c single that isn part c only double pipe pipe b a pipe first a b of t A the
+opus/10.md cut at 2276: c single that isn part c only double pipe pipe b a pipe first a b of t A the
+opus/10.md cut at 2419: c single that isn part c only double pipe pipe b pipe first a b of t A a
+opus/10.md cut at 2503: c single that isn part c only double pipe pipe b pipe first a b of t A a the
+opus/10.md cut at 2696: c single that isn part c only double pipe pipe b pipe first a b of t A a the
+opus/10.md cut at 2731: c single that isn part c only double pipe pipe b pipe first a b of A a the t
+opus/24.md cut at 819: 2 no internet on any 3 one device wont connect 4 slow internet 5 connection keeps dropping 6 weak wi
+opus/24.md cut at 963: 2 no internet on any 3 one wont connect 4 slow internet 5 connection keeps dropping 6 weak wi fi
+opus/24.md cut at 1599: no internet any wont connect 4 slow internet connection keeps dropping 6 weak wi fi some rooms 7 some websites
+opus/24.md cut at 1927: no wont connect 4 slow internet connection keeps dropping 6 weak wi fi some rooms 7 some websites dont load
+opus/24.md cut at 2797: no wont 4 slow internet connection keeps dropping 6 weak wi fi some rooms 7 some websites dont load 8
+opus/24.md cut at 2891: no wont 4 slow internet connection keeps dropping 6 weak wi fi some rooms 7 some websites dont load 8
+opus/24.md cut at 3816: wont 4 slow connection keeps dropping 6 weak wi fi some rooms 7 some websites dont load 8 cant find
+opus/24.md cut at 3855: wont 4 slow connection keeps dropping 6 weak wi fi some rooms 7 some websites dont load 8 cant find
+opus/24.md cut at 4790: wont slow connection keeps dropping 6 weak wi fi some rooms 7 some dont load 8 cant find printer one
+opus/24.md cut at 4819: wont slow connection keeps dropping 6 weak wi fi some rooms 7 some dont load 8 cant find printer one
+opus/24.md cut at 5510: wont connection keeps dropping weak wi fi some rooms 7 some dont load 8 cant find printer one another no
+opus/24.md cut at 5783: wont connection keeps dropping weak wi fi some rooms 7 some dont load 8 cant find printer one another no
+opus/24.md cut at 6746: wont weak wi fi some rooms 7 some dont load 8 cant find printer one another no 3 connect websites
+opus/24.md cut at 6929: wont weak wi fi some rooms 7 some dont load 8 cant find printer one another no 3 connect websites
+opus/24.md cut at 7598: wont weak wi fi 7 some dont load 8 cant find printer another no 3 connect websites internet any internet
+opus/24.md cut at 7710: wont weak wi fi 7 some dont load 8 cant find printer another no 3 connect websites internet any internet
+opus/24.md cut at 8505: wont wi fi 7 some dont load 8 cant find printer another no 3 connect websites internet any internet slow
+opus/24.md cut at 8674: wont wi fi some dont 8 cant find printer no 3 connect internet any internet slow 5 keeps dropping device
+opus/24.md cut at 9420: wont wi fi some dont cant no 3 connect internet any internet slow 5 keeps dropping device device one 6
+opus/24.md cut at 9638: wont wi fi some dont cant no 3 connect internet internet slow 5 keeps dropping device device 6 some 2
+opus/24.md cut at 10477: wont wi fi some dont cant no 3 connect internet slow dropping device device 6 some 2 rooms weak 7
+opus/24.md cut at 10602: wont wi fi some dont cant no 3 connect internet slow dropping device device 6 some 2 rooms weak 7
+opus/24.md cut at 11566: wont wi fi some dont cant no 3 connect internet slow dropping device device 6 some 2 rooms weak 7
+opus/24.md cut at 11798: wont wi fi some dont cant no 3 connect internet slow dropping device device 6 some 2 rooms weak 7
+{"answers":72,"cuts":1717,"harmed":62,"lost":1316}

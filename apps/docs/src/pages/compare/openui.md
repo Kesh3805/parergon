@@ -4,7 +4,7 @@
 | Where figures come from | Typed by the model, or from a tool the page calls with [`Query()`](https://www.openui.com/docs/openui-lang/queries-mutations) | Always a pointer into your data, in charts, tables and KPIs. A typed one is refused |
 | With no model | [Dashboards](https://www.openui.com/docs/dashboards/how-it-works) run again without one, once a model has written them | [Automatic mode](/automatic) lays a result out from its shape |
 | When part of it is wrong | [The part is dropped](https://www.openui.com/docs/openui-lang) and the rest is drawn. [A hosted repair service](https://www.openui.com/docs/autofix) can mend it | The whole plan is refused, and the text stays. Your server can ask again with the reasons |
-| Where it runs | [React, React Native, Vue, Svelte, Angular, SwiftUI, Jetpack Compose, and chat apps such as Slack and Teams](https://www.openui.com/docs/surfaces) | React, and [Angular for most of it](/angular) |
+| Where it runs | [React, React Native, Vue, Svelte, Angular, SwiftUI, Jetpack Compose, and chat apps such as Slack and Teams](https://www.openui.com/docs/surfaces) | React and [Angular](/angular) |
 | Chat window | [Yes](https://www.openui.com/docs/api-reference/react-ui) | No. You bring your own |
 | Dark theme | [Yes](https://www.openui.com/docs/dashboards/render) | Yes |
 | On npm | Yes | As an alpha |

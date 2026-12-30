@@ -32,6 +32,7 @@ const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; 
 /** Code, maths and the rest of a source, each read as what it is. */
 function read(source) {
   const code = [], maths = [];
+  let inside = 0;
   let rest = source.replace(/^([ \t>]*(?:[-*+]|\d+[.)])?[ \t]*)(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)(?:\n[ \t>]*\2[`~]*[ \t]*(?=\n|$)|$(?![\s\S]))/gm, (_, lead, __, info, body) => (code.push(`${info} ${body}`), `${lead}\n`));
   const inBlocks = code.length;
   rest = rest.replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, (_, __, body) => (code.push(body), "\u0001"));
@@ -47,12 +48,13 @@ function read(source) {
     .replace(/^ {0,3}\[[^\]]+\]:(?=\s)/gm, " ") // a definition's name
     .replace(/\]\[[^\]]*\]/g, "]")
     .replace(/^([ \t>]*[-*+][ \t]+)\[[ xX]\]/gm, "$1")
+    .replace(/\]\(#[^\s)]*\)/g, () => (inside++, "]")) // an address inside the answer itself: its words are shown, and it leads nowhere
     .replace(/\]\((\S+?)(?=[\s)])/g, (_, url) => `](${decode(url)}`)
     .replace(/\\([^\w\s])/g, "$1");
   // Code goes back where it stood, so that "`Integer`s" is one word here as it is on the page.
   let nth = inBlocks;
   rest = entities(rest).replace(/\u0001/g, () => code[nth++] ?? "");
-  return { code, maths, words: [...words(rest), ...code.slice(0, inBlocks).flatMap(words)] };
+  return { code, maths, inside, words: [...words(rest), ...code.slice(0, inBlocks).flatMap(words)] };
 }
 
 /** What a page says: its text, and the attributes that carry an address or a description. */
@@ -72,7 +74,7 @@ function lost(source) {
   const missing = said.words.filter((w) => { const n = have.get(w) ?? 0; have.set(w, n - 1); return n <= 0; });
   const flat = shown.text.replace(/\s+/g, "");
   const undrawn = said.maths.filter((m) => !shown.formulas.includes(m.body.replace(/\s+/g, "")) && !flat.includes(m.all.replace(/\s+/g, "")));
-  return { words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
+  return { inside: said.inside, words: said.words.length, missing, maths: said.maths.length, undrawn: undrawn.map((m) => m.all), errors: shown.errors };
 }
 
 /** The same reply, stopped part of the way: at 12 ends of a line and 12 other places. Its last line may be half a sign, so only what came before is asked for. */
@@ -123,10 +125,10 @@ if (process.argv.includes("--cut")) {
   process.exitCode = bad > 0 ? 1 : 0;
 } else {
   const root = resolve(process.argv[3] ?? join(here, "answers"));
-  const total = { answers: 0, harmed: 0, words: 0, lost: 0, maths: 0, undrawn: 0, unreadable: 0 };
+  const total = { answers: 0, harmed: 0, words: 0, lost: 0, maths: 0, undrawn: 0, unreadable: 0, linksInside: 0 };
   for (const model of readdirSync(root).filter((d) => existsSync(join(root, d, "01.md")))) for (const file of readdirSync(join(root, model)).filter((f) => f.endsWith(".md")).sort()) {
     const r = lost(readFileSync(join(root, model, file), "utf8").replace(/\r\n/g, "\n"));
-    total.answers++; total.words += r.words; total.lost += r.missing.length; total.maths += r.maths; total.undrawn += r.undrawn.length; total.unreadable += r.errors;
+    total.answers++; total.words += r.words; total.lost += r.missing.length; total.maths += r.maths; total.undrawn += r.undrawn.length; total.unreadable += r.errors; total.linksInside += r.inside;
     if (r.missing.length + r.undrawn.length === 0) continue;
     total.harmed++;
     console.log(`${model}/${file}: ${r.missing.length} words, ${r.undrawn.length} of ${r.maths} formulas${r.missing.length ? `\n   words: ${r.missing.slice(0, 40).join(" ")}` : ""}${r.undrawn.length ? `\n   maths: ${r.undrawn.slice(0, 3).map((m) => JSON.stringify(m.slice(0, 80))).join(" ")}` : ""}`);

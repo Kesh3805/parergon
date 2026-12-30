@@ -1,1 +1,1 @@
-{ "extends": "../tsconfig.json", "files": ["angular.ts"] }
+{ "extends": "../tsconfig.json", "files": ["angular.ts", "keep-angular.ts"] }

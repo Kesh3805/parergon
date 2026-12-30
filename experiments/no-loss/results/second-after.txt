@@ -1,0 +1,1 @@
+{"answers":72,"harmed":0,"words":30391,"lost":0,"maths":329,"undrawn":0,"unreadable":0,"linksInside":11}

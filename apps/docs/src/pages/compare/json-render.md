@@ -5,7 +5,7 @@
 | Sample data | The [default rules for React](https://github.com/vercel-labs/json-render/blob/main/packages/react/src/schema.ts) ask the model to include realistic sample data. You can write your own rules | None. A figure that is not in your data is not shown |
 | Ready-made components | [36 on shadcn/ui](https://json-render.dev/docs/api/shadcn), with a table and form inputs. Charts are in other packages | [{{count}} by default](/components), with charts, tables and forms |
 | With no model | You write the JSON | [Automatic mode](/automatic) lays a result out from its shape |
-| Where it runs | [React, Vue, Svelte, Solid and React Native. Also PDF, email, video, images and the terminal](https://json-render.dev/llms.txt) | React, and [Angular for most of it](/angular) |
+| Where it runs | [React, Vue, Svelte, Solid and React Native. Also PDF, email, video, images and the terminal](https://json-render.dev/llms.txt) | React and [Angular](/angular) |
 | On npm | Yes | As an alpha |
 | Licence | [Apache-2.0](https://github.com/vercel-labs/json-render) | Apache-2.0 |
 

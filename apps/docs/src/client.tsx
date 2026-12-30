@@ -1,8 +1,7 @@
 /** What a page does once it is in the browser: brings its examples to life, and search, theme and copy. */
 import "@fontsource-variable/familjen-grotesk";
-import "@parergon/react/styles.css";
-import "@parergon/react/extras.css";
-import "@parergon/react/packs.css";
+// The styles of the components, the extras and the business cards are in it. With the others beside it, the tests here show that they get along.
+import "@parergon/react/tool-answer.css";
 import "@parergon/react/agents.css";
 import "@parergon/react/runs.css";
 import "@parergon/react/gate.css";

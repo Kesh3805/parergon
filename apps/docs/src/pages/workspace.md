@@ -52,7 +52,7 @@ With `rowId`, the selection, the open rows, focus and the place scrolled to stay
 
 `KeepPlace` goes round a conversation in a page that scrolls. What the reader is looking at stays where it is on the screen while the page above it grows or shrinks. Pass `follow` something that changes with each new piece, and a reader at the end is taken along.
 
-The Angular grid has the same inputs. There, `details` and `summary` are templates: `<ng-template #more let-row>` and `<ng-template #above let-view>`. `KeepPlace` is in the React package only.
+The Angular grid has the same inputs. There, `details` and `summary` are templates: `<ng-template #more let-row>` and `<ng-template #above let-view>`. `KeepPlace` is a directive on the element round the conversation: `<div parergonKeepPlace [follow]="messages().length">`, from `@parergon/angular/grid`.
 
 ### Data already in columns
 

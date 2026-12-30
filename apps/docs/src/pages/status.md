@@ -27,7 +27,7 @@ Each optional part and example is an import of its own, so what you do not impor
 ## Not there yet
 
 - **Breaking changes will happen.** It is an alpha, on npm under the tag `alpha`. [The changelog](https://github.com/Kesh3805/parergon/blob/main/CHANGELOG.md) says what to do about each.
-- **Two frameworks.** React 18 and 19, and [Angular 22.2 or newer](/angular). Angular lacks only `KeepPlace`. There is no renderer for any other framework.
+- **Two frameworks.** React 18 and 19, and [Angular 22.2 or newer](/angular). There is no renderer for any other framework.
 - **US English number formats**, and English words such as "No value".
 - **Models still get some questions wrong.** The check stops the mistakes it knows. [How each model did on 24 fixed questions](https://github.com/Kesh3805/parergon/blob/main/experiments/semantic/prompt-trial.md).
 - **A title can still claim what the rows do not bear out.** A second reader looks for that and misses some: it let "Profit" through for revenue less refunds. Nothing checks words against figures for certain.

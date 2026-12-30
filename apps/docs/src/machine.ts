@@ -86,11 +86,11 @@ const SOFTWARE = {
   url: SITE,
   codeRepository: REPO,
   programmingLanguage: "TypeScript",
-  runtimePlatform: "React 18 and 19",
+  runtimePlatform: ["React 18 and 19", "Angular 22"],
   license: "https://www.apache.org/licenses/LICENSE-2.0",
   version: react.version,
 };
-const WEBSITE = { "@type": "WebSite", "@id": `${SITE}#site`, name: "Parergon", url: SITE };
+const WEBSITE = { "@type": "WebSite", "@id": `${SITE}#site`, name: "Parergon", alternateName: ["Parergon SDK", new URL(SITE).hostname], url: SITE };
 const crumbs = (steps: readonly (readonly [string, string])[]) => ({ "@type": "BreadcrumbList", itemListElement: steps.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
 const ld = (...graph: object[]) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
 

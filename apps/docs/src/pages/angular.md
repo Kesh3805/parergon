@@ -17,7 +17,7 @@ Text is Markdown, from `@parergon/markdown`, the same parser and sanitizer React
 
 A component this package does not know shows its words, never a blank, and the message's checks refuse it.
 
-The cards of `extras`, `packs` and `agents` are here too, and so are `prompt`, `feed`, `experience` and `headless`. React has one thing this package does not: `KeepPlace`, which holds the page still while a conversation above it changes.
+The cards of `extras`, `packs` and `agents` are here too, and so are `prompt`, `feed`, `experience` and `headless`. `KeepPlace`, in `grid`, is a directive here: `<div parergonKeepPlace [follow]="messages().length">` round a conversation [holds the page still](/workspace) while what is above the reader changes.
 
 A test draws every one of those cards in both packages, from ordinary data and from awkward data, uses its controls, and compares the two. A browser then draws them all with both, and compares the place, size and look of every element. Another installs the package in new Angular apps, on 22.2.0 and on the newest version, builds them, draws the page on a server and lets a browser take it over.
 

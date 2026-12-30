@@ -6,7 +6,7 @@
 | A tool result with no model | [Your component for each tool](https://docs.copilotkit.ai/generative-ui/tool-rendering), a plain card for the rest, or a [layout you wrote](https://docs.copilotkit.ai/generative-ui/a2ui/fixed-schema) | [Automatic mode](/automatic) lays it out from its shape |
 | Ready-made components | [69, with charts, tables, forms and a map](https://docs.copilotkit.ai/generative-ui/components/standard-catalog). Experimental | [{{count}} by default, {{extras}} extras, and cards for trades and agents](/components) |
 | Approval by a person | [Built in](https://docs.copilotkit.ai/human-in-the-loop) | [Cards and a check](/gated-actions). Your app carries it out |
-| Where it runs | React, React Native, Vue, Angular | React, and [Angular for most of it](/angular) |
+| Where it runs | React, React Native, Vue, Angular | React and [Angular](/angular) |
 | On npm | Yes | As an alpha |
 | Licence | [MIT](https://github.com/CopilotKit/CopilotKit) | Apache-2.0 |
 

@@ -51,7 +51,21 @@ const toHtml: RehypeOptions = {
   },
 };
 
-const baseProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(remarkRehype, toHtml).use(readHtml).use(rehypeSanitize, schema) as unknown as HastProcessor;
+interface TableNode { readonly type: string; align?: (string | null)[] | null; readonly children?: readonly TableNode[] }
+/** Every row is made as wide as the widest, so one wide row among many could ask for far more than was written. */
+const MAX_CELLS = 20_000;
+/** A row with more cells than its header keeps them all. Markdown drops the rest, and a `|` in a pattern is enough to make one. */
+const wholeRows = () => (tree: TableNode): void => {
+  const visit = (node: TableNode, depth: number): void => {
+    if (node.type === "table") {
+      const widest = (node.children ?? []).reduce((most, row) => Math.max(most, row.children?.length ?? 0), 0);
+      const align = node.align ?? [];
+      if (widest > align.length && widest * node.children!.length <= MAX_CELLS) node.align = [...align, ...Array.from({ length: widest - align.length }, () => null)];
+    } else if (depth < 100) for (const child of node.children ?? []) visit(child, depth + 1);
+  };
+  visit(tree, 0);
+};
+const baseProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(wholeRows).use(remarkRehype, toHtml).use(readHtml).use(rehypeSanitize, schema) as unknown as HastProcessor;
 
 // MathML output needs no stylesheet or fonts, and every current browser renders it.
 let katexProcessor: HastProcessor | undefined;
@@ -60,7 +74,7 @@ let katexLoading: Promise<void> | undefined;
 /** Loads the maths renderer once. Until it has, maths shows as its source. */
 export function loadMath(): Promise<void> {
   katexLoading ??= import("./math.js").then((m) => {
-    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(remarkRehype, toHtml).use(readHtml).use(rehypeSanitize, schema).use(m.drawMath) as unknown as HastProcessor;
+    katexProcessor = unified().use(remarkParse).use(remarkGfm).use(readMath).use(wholeRows).use(remarkRehype, toHtml).use(readHtml).use(rehypeSanitize, schema).use(m.drawMath) as unknown as HastProcessor;
   });
   return katexLoading;
 }

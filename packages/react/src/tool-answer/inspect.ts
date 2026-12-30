@@ -2,7 +2,7 @@
  * What a tool's result is drawn as, and what a developer should know about it. `ToolAnswer` draws what this returns,
  * so the two cannot disagree. Nothing here is a model, and nothing is sent anywhere.
  */
-import { compose as layOut, readResult, type DataDescriptor, type FixProblem, type Fixes, type JsonValue, type Problem, type Reason } from "@parergon/core";
+import { compose as layOut, jsonIn, mcpOutput, readResult, type DataDescriptor, type FixProblem, type Fixes, type JsonValue, type Problem, type Reason } from "@parergon/core";
 import { blueprintOf, CURRENCY, figure, locate, num, read, restOf, score, tells, type Spec } from "../packs/card.js";
 import { businessCatalog, compose } from "../packs/index.js";
 
@@ -39,26 +39,12 @@ const step = (key: string) => key.replace(/~/g, "~0").replace(/\//g, "~1");
 const steps = (path: string) => path.split("/").slice(1).map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"));
 
 const NOTHING = Symbol("nothing");
-const MCP = new Set(["content", "structuredContent", "isError", "_meta"]);
-/** JSON that a tool sent as text. Any other text is words, and stays the app's to show. */
-function parsed(text: string): unknown {
-  if (!/^\s*[[{]/.test(text)) return NOTHING;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return NOTHING;
-  }
-}
-/** The data in what a tool gave back. A result of the Model Context Protocol is known by having its fields and no others. */
+/** The data in what a tool gave back. Words, and an error, stay the app's to show. */
 function dataOf(result: unknown): unknown {
-  if (typeof result === "string") return parsed(result);
+  if (typeof result === "string") return jsonIn(result) ?? NOTHING;
   if (typeof result !== "object" || result === null) return NOTHING;
-  if (isRow(result) && Array.isArray(result["content"]) && Object.keys(result).every((k) => MCP.has(k)) && result["content"].every((c) => isRow(c) && typeof c["type"] === "string")) {
-    if (result["isError"] === true) return NOTHING;
-    if (isRow(result["structuredContent"])) return result["structuredContent"];
-    const [only, ...others] = result["content"] as Row[];
-    return only && !others.length && typeof only["text"] === "string" ? parsed(only["text"]) : NOTHING;
-  }
+  const sent = mcpOutput(result);
+  if (sent) return sent.failed ? NOTHING : (sent.data ?? NOTHING);
   return Object.keys(result).length ? result : NOTHING;
 }
 

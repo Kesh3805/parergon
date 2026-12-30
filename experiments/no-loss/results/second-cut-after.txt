@@ -1,0 +1,1 @@
+{"answers":72,"cuts":1717,"harmed":0,"lost":0}

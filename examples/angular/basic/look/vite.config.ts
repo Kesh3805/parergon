@@ -13,5 +13,5 @@ export default defineConfig({
       { find: /^@parergon\/react\/(agents|packs)\/examples$/, replacement: `${at("../../../../packages/react/dist").replaceAll("\\", "/")}/$1/examples.js` },
     ],
   },
-  build: { outDir: at("dist"), emptyOutDir: true, chunkSizeWarningLimit: 5000, rollupOptions: { input: [at("angular.html"), at("react.html")] } },
+  build: { outDir: at("dist"), emptyOutDir: true, chunkSizeWarningLimit: 5000, rollupOptions: { input: ["angular", "react", "keep-angular", "keep-react"].map((n) => at(`${n}.html`)) } },
 });

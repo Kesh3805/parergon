@@ -29,6 +29,18 @@ it("goes on after a fold: the next item is an item, and what stood open does", (
   expect(JSON.stringify(parseBlock(markdownBlocks("<details open><summary>A</summary>B</details>")[0]!))).toContain('"open":true');
 });
 
+it("keeps every cell of a row that has more of them than its header", () => {
+  const table = drawn("| Pattern | Means |\n|---|---|\n| `a\\\\|b` | either | one |\n| c | d |");
+  for (const word of ["either", "one", "b`"]) expect(table).toContain(word);
+  expect(table).toContain("<td>c</td> <td>d</td>");
+  expect(drawn("- in a list\n\n  | A |\n  |---|\n  | 1 | 2 |")).toContain("<td>2</td>");
+});
+
+it("does not let one wide row make a page of empty cells", () => {
+  const text = `| A |\n|---|\n| ${"x | ".repeat(3000)}\n${"| y |\n".repeat(3000)}`;
+  expect(drawn(text).length).toBeLessThan(200_000);
+});
+
 it("draws a table and a cell with lines, whether Markdown's or HTML's", () => {
   expect(drawn("| A |\n|---|\n| one<br>two |")).toContain("<td>one<br></br>two</td>");
   expect(drawn("<table>\n<tr><th>A\n\n<tr><td>1\n</table>")).toBe("<table><tbody><tr><th>A </th></tr><tr><td>1 </td></tr></tbody></table>");

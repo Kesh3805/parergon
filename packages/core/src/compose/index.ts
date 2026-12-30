@@ -2,6 +2,7 @@ export type { ComposeBudgets, DataDescriptor, DescriptorKind, EntryStatus, Field
 export { readResult, readTools, type Problem, type ReadOptions, type ReadResult } from "./read.js";
 export { describeData, toolDescriptors, type Fix, type FixProblem, type Fixes, type Reason, type ToolDescriptions } from "./describe.js";
 export { tidy, type Source, type Tidied, type ColumnNames, type TidyIssue } from "./tidy.js";
+export { jsonIn, mcpOutput, type McpOutput } from "./mcp.js";
 export { DEFAULT_COMPOSE_BUDGETS } from "./types.js";
 export { buildManifest, isDateLike, type ManifestOptions } from "./manifest.js";
 export {

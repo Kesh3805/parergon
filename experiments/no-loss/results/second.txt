@@ -1,0 +1,7 @@
+opus/08.md: 5 words, 0 of 0 formulas
+   words: item notify line amount amount
+opus/10.md: 20 words, 0 of 0 formulas
+   words: c single isn part c only double pipe pipe b pipe first b of A t a that the a
+opus/24.md: 38 words, 0 of 0 formulas
+   words: wont wi fi some dont cant 3 connect slow dropping device device 6 some 2 rooms weak 7 websites load 4 8 find another device one internet printer keeps 5 any internet or connection on in a no
+{"answers":72,"harmed":3,"words":30434,"lost":63,"maths":329,"undrawn":0,"unreadable":0}

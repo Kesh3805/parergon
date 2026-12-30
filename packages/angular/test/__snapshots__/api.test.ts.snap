@@ -26,7 +26,7 @@ exports[`../feed/index.ts 1`] = `"changeRows createFeed"`;
 
 exports[`../gate/index.ts 1`] = `"GATE_FALLBACK GATE_MARK GATE_NONE GATE_PART PrgGateCard PrgGatedAction PrgGates browserGate changeWords createGate emptyGate gateCatalog gateDefinition gateFace gateWords leftWords minutesLeft nextWake parsePlan planNews provideGates reduceGate restoreGate saveGate"`;
 
-exports[`../grid/index.ts 1`] = `"ParergonGrid askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
+exports[`../grid/index.ts 1`] = `"KeepPlace ParergonGrid askAbout cellText column columnRoom columnize filterIndex filterText firstWay groupRows identify isColumnSource pressSort rowPlaces searchIndex sortIndex spanText summarize totalText turned typedFilters wayWords workOut"`;
 
 exports[`../headless/index.ts 1`] = `"formatCell formatField formatNumber formatPoint ownCatalog replaceComponents rowsOf stateOf"`;
 
