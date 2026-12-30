@@ -3,15 +3,18 @@
 A small chat. The AI SDK carries the messages, a real model plans each answer, and the figures come from `src/data.ts`.
 
 ```sh
-pnpm install
-pnpm --filter @parergon/core --filter @parergon/react run build
+npx degit Kesh3805/parergon/examples/react/ai-sdk my-app
+cd my-app
+npm install
 ```
 
 Put a [Gemini key](https://aistudio.google.com/apikey) in a file named `.env` here, as `GEMINI_API_KEY=...`. Git ignores it. Then:
 
 ```sh
-pnpm --filter parergon-example-ai-sdk dev
+npm run dev
 ```
+
+Inside the repository, build first with `pnpm install` and `pnpm --filter "@parergon/react..." run build`, and start it with `pnpm --filter parergon-example-ai-sdk dev`.
 
 Open http://localhost:5190 and ask how revenue is moving.
 

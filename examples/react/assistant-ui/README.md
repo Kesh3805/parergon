@@ -8,7 +8,16 @@ The answers are scripted in `src/model.ts`. No model, key or network is needed.
 
 ## Run it
 
-From the root of the repository:
+On its own, with Parergon from npm:
+
+```sh
+npx degit Kesh3805/parergon/examples/react/assistant-ui my-app
+cd my-app
+npm install
+npm run dev
+```
+
+To work on it inside the repository, from its root:
 
 ```sh
 pnpm install

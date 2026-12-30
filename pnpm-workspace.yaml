@@ -5,6 +5,10 @@ packages:
   - "examples/*/*"
   - "experiments/*"
 
+# The examples ask for our packages by version, so that a copy of one installs from npm. In here they get the ones
+# beside them.
+linkWorkspacePackages: true
+
 # The Angular Vite plugin imports TypeScript without declaring it, so it would find the repository's
 # TypeScript 7. Angular's compiler needs 6.0; declared here, each Angular package gets its own.
 packageExtensions:

@@ -34,7 +34,14 @@ if (part.type === "tool-call") {
 }
 ```
 
-`ToolResult` is a small component of yours that returns `<ToolAnswer result={result} fallback={…} />`. A tool that has its own tool UI keeps it. [The whole app](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) needs no key and no model.
+`ToolResult` is a small component of yours that returns `<ToolAnswer result={result} fallback={…} />`. A tool that has its own tool UI keeps it. [The whole app](https://github.com/Kesh3805/parergon/tree/main/examples/react/assistant-ui) needs no key and no model:
+
+```sh
+npx degit Kesh3805/parergon/examples/react/assistant-ui my-app
+cd my-app
+npm install
+npm run dev
+```
 
 Show only results your reader may see: written like this, every tool without a tool UI is drawn.
 

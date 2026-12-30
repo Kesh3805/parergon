@@ -3,8 +3,13 @@
 The same three tool results, drawn by Parergon's own components and by two design systems that know nothing of it. No tool has a component.
 
 ```sh
-pnpm --filter parergon-example-your-design dev
+npx degit Kesh3805/parergon/examples/react/your-design my-app
+cd my-app
+npm install
+npm run dev
 ```
+
+Inside the repository, after `pnpm install` and `pnpm build`: `pnpm --filter parergon-example-your-design dev`.
 
 | File | What it is |
 |---|---|

@@ -110,8 +110,12 @@ console.log(JSON.stringify({ version, bound: draw({ path: "/orders", pipe: [{ su
   console.log("The AI SDK example");
   const example = join(work, "ai-sdk");
   cpSync(join(root, "examples/react/ai-sdk"), example, { recursive: true, filter: (f) => !/node_modules|[\\/]dist$/.test(f) });
-  const pkg = JSON.parse(readFileSync(join(example, "package.json"), "utf8"));
-  writeFileSync(join(example, "package.json"), JSON.stringify({ ...pkg, dependencies: { ...pkg.dependencies, "@parergon/react": "alpha" } }, null, 2));
+  // Copied out of here, each installs as it is: it asks for a version, and keeps a key out of Git.
+  const alone = readdirSync(join(root, "examples/react")).filter((name) => {
+    const at = join(root, "examples/react", name);
+    return !/^\^\d/.test(JSON.parse(readFileSync(join(at, "package.json"), "utf8")).dependencies["@parergon/react"]) || !readFileSync(join(at, ".gitignore"), "utf8").split(/\r?\n/).includes(".env");
+  });
+  check("every React example can be copied out", !alone.length, alone.join(", "));
   npmrc(example);
   run("npm install --no-audit --no-fund --loglevel=error", example);
   run("npx tsc", example);
