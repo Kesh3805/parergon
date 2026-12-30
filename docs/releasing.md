@@ -13,12 +13,15 @@ No npm token is kept anywhere. npm trusts this one workflow, and only to stage. 
 2. Start it: `gh workflow run release.yml -f version=0.1.0-alpha.0`. It stops if CI has not passed for that commit, or if a package is at another version.
 3. On npmjs.com, open **Staged Packages**. There should be five, at that version, tagged `alpha`. Wait until `npm stage list` says `staged` for all five: npm reviews each file first, and refuses to approve one that still says `validating`. Then approve them together, `core` first, and stop if one is refused.
 4. Try it from an empty folder: `npm install @parergon/react@alpha react react-dom`, then `npm audit signatures`.
+5. Say so in [released.json](released.json), and push. The docs give that version as the one on npm, and drop the notes about what it did not have yet.
 
 `core` is staged first and `angular` last, because each needs the ones before it. Approve all five at once, or an install in between finds something missing.
 
 **`npm install @parergon/react`, without `@alpha`,** takes the version tagged `latest`. Until there is a stable version, point it at the alpha, for each of the five: `npm dist-tag add @parergon/react@0.1.0-alpha.0 latest`.
 
 A version cannot be used twice, and after 72 hours it can seldom be taken back. To warn people off a bad one, use `npm deprecate` and release the next.
+
+Between releases, the docs describe what is on `main`. Where a reader would miss it on npm, write `{{before 0.1.0-alpha.2}} It is not in {{released}} yet.{{/before}}`, with the version it will come in.
 
 ## Once, before the first release
 

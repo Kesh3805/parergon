@@ -13,6 +13,7 @@ import { CODES } from "./codes";
 import { ALL, componentPage, propTable, rulesOf, sourceOf, tableOf, textOf, TYPES, type Table } from "./content";
 import { escape, inline, markdown, plain, slug } from "./markdown";
 import { RECIPES } from "./recipes";
+import { RELEASED } from "./released";
 import { AT_ROOT, GROUPS, REPO, SITE, type Page } from "./site";
 
 /** Where a page is for good. Its Markdown version is beside it. */
@@ -26,7 +27,7 @@ export const listed = (page: Page) => !typeOf(page);
 export const titleOf = (page: Page) => (page.path === "" ? "Parergon docs: turn AI responses into interfaces" : `${page.heading ?? page.title}${typeOf(page) ? " component" : ""} | Parergon docs`);
 const SUMMARY = "Parergon is an open-source SDK for React and Angular that turns AI responses into interfaces. It draws charts, tables, cards and forms while an answer streams, and takes the figures in them from your app's own data.";
 /** What anyone who would install it has to know first. */
-const INSTALL = `Parergon is an alpha (${react.version}) on npm. Install it with \`npm install @parergon/react@alpha\` or \`npm install @parergon/angular@alpha\`. Names and props may still change. The source is at ${REPO}.`;
+const INSTALL = `Parergon is an alpha (${RELEASED}) on npm. Install it with \`npm install @parergon/react@alpha\` or \`npm install @parergon/angular@alpha\`. Names and props may still change. The source is at ${REPO}.`;
 
 /* Markdown ------------------------------------------------------------------------------- */
 
@@ -88,7 +89,7 @@ const SOFTWARE = {
   programmingLanguage: "TypeScript",
   runtimePlatform: ["React 18 and 19", "Angular 22"],
   license: "https://www.apache.org/licenses/LICENSE-2.0",
-  version: react.version,
+  version: RELEASED,
 };
 const WEBSITE = { "@type": "WebSite", "@id": `${SITE}#site`, name: "Parergon", alternateName: ["Parergon SDK", new URL(SITE).hostname], url: SITE };
 const crumbs = (steps: readonly (readonly [string, string])[]) => ({ "@type": "BreadcrumbList", itemListElement: steps.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
@@ -235,8 +236,8 @@ export const recipes = () => RECIPES.map((r) => ({ id: r.id, version: r.version,
 const capabilities = () => ({
   name: "Parergon",
   summary: SUMMARY,
-  version: react.version,
-  onNpm: !(react.private || core.private),
+  version: RELEASED,
+  onNpm: true,
   install: INSTALL,
   license: react.license,
   repository: REPO,

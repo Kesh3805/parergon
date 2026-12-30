@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ALL } from "../src/content";
 import { headOf, listed, machineFiles, markdownOf, questionsOf, titleOf, urlOf } from "../src/machine";
 import { inline, markdown } from "../src/markdown";
+import changelog from "../../../CHANGELOG.md?raw";
+import react from "../../../packages/react/package.json";
+import { asOf, before, RELEASED } from "../src/released";
 import { PAGES, SITE } from "../src/site";
 
 const files = machineFiles();
@@ -61,7 +64,7 @@ describe("the files", () => {
   it("a Markdown page has nothing left to fill in, and no link that only works on the site", () => {
     for (const page of ALL) {
       const text = markdownOf(page.path);
-      expect(text, page.path).not.toMatch(/^::|\{\{\w+\}\}|\]\(\//m);
+      expect(text, page.path).not.toMatch(/^::|\{\{(\w+|\/?before[^}]*)\}\}|\]\(\//m);
     }
   });
 });
@@ -71,5 +74,32 @@ describe("our Markdown", () => {
     expect(inline("**Use `a*b*` now** and [`x`](/y)")).toBe('<strong>Use <code>a*b*</code> now</strong> and <a href="/y"><code>x</code></a>');
     expect(inline("`<b>` & 1")).toBe("<code>&lt;b&gt;</code> &amp; 1");
     expect(markdown("## A `b`", () => "").headings).toEqual([{ level: 2, id: "a-b", text: "A b" }]);
+  });
+});
+
+describe("the version on npm", () => {
+  const pages = import.meta.glob<string>("../src/pages/**/*.md", { eager: true, query: "?raw", import: "default" });
+
+  it("is one that was released, and is not ahead of this repository", () => {
+    expect(changelog).toContain(`## ${RELEASED},`);
+    expect(before(react.version, RELEASED)).toBe(false);
+    expect(files["llms.txt"]).toContain(`(${RELEASED}) on npm`);
+    expect(JSON.parse(files["agents/capabilities.json"]!)).toMatchObject({ version: RELEASED, onNpm: true });
+  });
+
+  it("is written by hand on no page", () => {
+    for (const [path, text] of Object.entries(pages)) expect(text.replace(/\{\{before [^}]+\}\}/g, ""), path).not.toMatch(/\d-alpha\.\d/);
+  });
+
+  it("puts versions in order", () => {
+    const order = ["0.1.0-alpha.1", "0.1.0-alpha.2", "0.1.0-alpha.10", "0.1.0-beta.0", "0.1.0", "0.1.1-alpha.0", "0.2.0"];
+    order.forEach((a, i) => order.forEach((b, j) => expect(before(a, b), `${a} before ${b}`).toBe(i < j)));
+  });
+
+  it("a note about what is missing goes when the version has it", () => {
+    const text = "It holds.{{before 0.1.0-alpha.2}} Not in {{released}}.{{/before}} Next.";
+    expect(asOf(text, "0.1.0-alpha.1")).toBe("It holds. Not in 0.1.0-alpha.1. Next.");
+    expect(asOf(text, "0.1.0-alpha.2")).toBe("It holds. Next.");
+    for (const [path, page] of Object.entries(pages)) expect(asOf(page, "9.0.0"), path).not.toMatch(/\{\{\/?before|alpha\.\d/);
   });
 });

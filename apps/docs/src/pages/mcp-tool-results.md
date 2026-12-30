@@ -12,7 +12,7 @@ Nothing about warehouses was written for this. The layout comes from the shape o
 |---|---|
 | `structuredContent` | That data |
 | JSON as text | The data in the text |
-| Several texts, each a JSON object | One list with a row for each. Not in 0.1.0-alpha.1 |
+| Several texts, each a JSON object | One list with a row for each.{{before 0.1.0-alpha.2}} Not in {{released}}{{/before}} |
 | Words | Your `fallback` |
 | `isError: true` | Your `fallback`, so your app words the error |
 | Pictures and files | Your `fallback`, or the data beside them. The picture is yours to show |
@@ -44,7 +44,7 @@ if (part.type === "dynamic-tool" && part.state === "output-available" && shown.h
 
 ## To correct what it draws
 
-`readResult(result)`, from `@parergon/react/describe`, opens the same envelope and returns the `data` and `descriptors` that `ParergonMessage` takes. It also draws a tool's words as they are, and reports what it left, such as a picture, through `onProblem`. Write the paths of [your fixes](/automatic) for the data inside, without `/structuredContent`. In 0.1.0-alpha.1, on npm now, `readResult` does not open the envelope yet: give it `result.structuredContent`.
+`readResult(result)`, from `@parergon/react/describe`, opens the same envelope and returns the `data` and `descriptors` that `ParergonMessage` takes. It also draws a tool's words as they are, and reports what it left, such as a picture, through `onProblem`. Write the paths of [your fixes](/automatic) for the data inside, without `/structuredContent`.{{before 0.1.0-alpha.2}} In {{released}}, on npm now, `readResult` does not open the envelope yet: give it `result.structuredContent`.{{/before}}
 
 Whole amounts of money may be dollars or cents, and nothing in them says which. Say it with `amounts="whole"` or `amounts="cents"`.
 

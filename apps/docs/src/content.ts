@@ -9,6 +9,7 @@ import { childrenLabel, list, propRows } from "../../studio/src/contract";
 import { everything, GROUPS as KINDS } from "../../studio/src/everything";
 import { CODES } from "./codes";
 import { RECIPES } from "./recipes";
+import { asOf } from "./released";
 import { PAGES, SITE, type Page } from "./site";
 
 const texts = import.meta.glob<string>("./pages/**/*.md", { eager: true, query: "?raw", import: "default" });
@@ -21,11 +22,11 @@ export const ALL: readonly Page[] = PAGES.flatMap((p) => (p.path === "components
 
 const COUNTS: { readonly [name: string]: object } = { count: defaultCatalog, extras: extraCatalog, agents: agentCatalog, cards: businessCatalog, packs };
 
-/** A page's Markdown, with the counts filled in. */
+/** A page's Markdown, with the counts and the version on npm filled in. */
 export function textOf(path: string): string {
   const text = texts[`./pages/${path || "index"}.md`];
   if (text === undefined) throw new Error(`No text for /${path}`);
-  return text.replace(/\r/g, "").replace(/\{\{(\w+)\}\}/g, (whole, name: string) => (COUNTS[name] ? String(Object.keys(COUNTS[name]).length) : whole));
+  return asOf(text.replace(/\r/g, "")).replace(/\{\{(\w+)\}\}/g, (whole, name: string) => (COUNTS[name] ? String(Object.keys(COUNTS[name]).length) : whole));
 }
 
 /** An example by its file name, or a file of a recipe as "recipes/<id>/<file>". */

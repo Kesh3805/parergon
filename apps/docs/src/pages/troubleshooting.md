@@ -38,7 +38,7 @@ The reason is written above the table. Most often a `unit` is missing, a line ha
 
 `<ParergonMessage message={text} />` takes its place. Some things differ:
 
-- Links open in a new tab, and only `https`, `http` and `mailto` work. After 0.1.0-alpha.1, a link to a heading of the same answer goes to it.
+- Links open in a new tab, and only `https`, `http` and `mailto` work. A link to a heading of the same answer goes to it.{{before 0.1.0-alpha.2}} That is not in {{released}} yet, which shows its words.{{/before}}
 - Images from other sites are blocked until you allow their origin with `url`. Doing so also limits links to the origins you list.
 - HTML is never put on the page as HTML. `<br>`, `<kbd>`, `<sub>`, `<details>`, lists and tables are drawn as Markdown would draw them, without their attributes. Any other tag is shown as it was written, so `List<String>` keeps its `<String>`.
 - Formulas may be written with `$` or with `\(` and `\[`.
