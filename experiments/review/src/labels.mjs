@@ -19,7 +19,7 @@ async function pages(call, name, args, field, most) {
     if (!Array.isArray(list)) throw new Error("The server gave something else than a list");
     all.push(...list);
     const info = at.pageInfo;
-    if (!info?.hasNextPage) return { all, whole: info ? true : !(at.totalCount > all.length) };
+    if (!info?.hasNextPage) return { all, whole: info ? true : Number.isInteger(at.totalCount) ? at.totalCount <= all.length : list.length < 100 };
     if (!info.endCursor || info.endCursor === after) break;
     after = info.endCursor;
   }
@@ -47,8 +47,9 @@ export const labelsOf = (call) => ({
     const r = await call("issue_read", { method: "get", owner, repo: name, issue_number: issue });
     if (r.isError) throw new Error(said(r).slice(0, 300) || "The server refused");
     const at = JSON.parse(said(r));
-    if (at.number !== issue || !Array.isArray(at.labels ?? [])) throw new Error("The server gave something else than that issue");
-    return { title: String(at.title ?? ""), labels: (at.labels ?? []).map(plain), about: about(at) };
+    // GitHub leaves "labels" out where there are none, so that is no fault.
+    if (at.number !== issue || typeof at.title !== "string" || !Array.isArray(at.labels ?? [])) throw new Error("The server gave something else than that issue");
+    return { title: at.title, labels: (at.labels ?? []).map(plain), about: about(at) };
   },
   /** The tool puts the whole set in place of the one there was. */
   async write(repo, issue, labels) {

@@ -8,8 +8,9 @@ export const FILE = ".parergon.yml";
 export const NONE = { file: false, changes: 50, protect: [], newLabels: true, hours: 24 };
 const bad = (why) => { throw new Error(`${FILE} of this repository cannot be used, so nothing can be changed: ${why}`); };
 const only = (at, name, allowed) => {
-  if (at === undefined || at === null) return {};
-  if (typeof at !== "object" || Array.isArray(at)) bad(`"${name}" has to hold ${allowed.map((k) => `"${k}"`).join(", ")}`);
+  if (at === undefined) return {};
+  // Nothing after the colon is more likely a slip than a wish.
+  if (!at || typeof at !== "object" || Array.isArray(at)) bad(`"${name}" has to hold ${allowed.map((k) => `"${k}"`).join(", ")}`);
   for (const k of Object.keys(at)) if (!allowed.includes(k)) bad(`it has "${name ? `${name}.` : ""}${k}", which this version does not know`);
   return at;
 };
@@ -25,7 +26,7 @@ export function rulesFrom(text) {
   const limits = only(all.limits, "limits", ["changes"]);
   const protect = only(all.protect, "protect", ["labels"]);
   const review = only(all.review, "review", ["expires_in"]);
-  const labels = protect.labels ?? [];
+  const labels = protect.labels === undefined ? [] : protect.labels;
   if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !l.trim())) bad('"protect.labels" has to be a list of names');
   if (all.new_labels !== undefined && typeof all.new_labels !== "boolean") bad('"new_labels" has to be true or false');
   let hours = NONE.hours;

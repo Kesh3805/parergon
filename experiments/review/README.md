@@ -66,7 +66,10 @@ It stands between the chat app and a server with the tools of [GitHub's own](htt
 - Signing takes a key. It is given to the page only, in the part of the answer that is not for the assistant.
 - An issue is read again right before it is written. If somebody changed its labels meanwhile, it is left alone.
 - After a write it is read once more. "Changed" means that the server then held the signed labels.
-- A label put in place of another is one change. If the rules or an earlier no hold the new one back, the old one stays.
+- A label put in place of another is one change. If the new one may not come, the old one stays, and one for one also the other way round.
+- An issue that was rewritten or commented on since the proposal is left alone, and is new again. An edit of a comment is not noticed.
+- What failed, was left alone or is not known is new again the next time. What was undone once is not undone a second time.
+- What you edit is kept while the list waits. With nothing chosen you can turn the whole list down, and it is remembered as a no.
 - A write that got no answer is not tried again. If reading does not settle it, the receipt says "Not known".
 - An undo turns round only the labels that were changed, on the issue as it is today.
 

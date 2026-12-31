@@ -59,15 +59,26 @@ export function createReview({ on, folder, only, now = Date.now }) {
     return p;
   };
   /** What the page may see. */
-  const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept, fine }) => ({ id, repo, state, known, fresh, undoes, rules, kept, fine: fine?.length ?? 0, rows });
+  const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept, fine, draft }) => ({ id, repo, state, known, fresh, undoes, rules, kept, fine: fine?.length ?? 0, rows, draft });
   const all = () => readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).flatMap((f) => { try { return [load(f.slice(0, 8))]; } catch (e) { process.stderr.write(`${f} cannot be read and is passed over: ${e.message}\n`); return []; } }).sort((a, b) => a.made - b.made);
   const of = (repo) => all().filter((p) => p.repo.toLowerCase() === repo.toLowerCase());
-  const waits = (p) => p.state === "open" && now() - p.made <= (p.rules?.hours ?? 24) * HOUR;
+  /** The shorter of the time there was when it was proposed and what the rules say now. What is too old does not come to life again. */
+  const hoursOf = (p, rules = p.rules) => Math.min(p.rules?.hours ?? 24, rules?.hours ?? 24);
+  const waits = (p) => p.state === "open" && now() - p.made <= hoursOf(p) * HOUR;
+  const at = (issue, how, label) => `${issue} ${how} ${label.toLowerCase()}`;
   const moves = (before, to) => [...to.filter((l) => !has(before, l)).map((l) => ["add", l]), ...before.filter((l) => !has(to, l)).map((l) => ["remove", l])];
+  /** What was undone already and is still undone: "issue how label" of the first proposal. To undo an undo brings it back. */
+  function undone(id, list = all()) {
+    const out = new Set();
+    for (const u of list.filter((x) => x.undoes === id && x.state !== "open")) {
+      const back = undone(u.id, list);
+      for (const r of u.rows.filter((x) => x.end === "done")) for (const [how, l] of moves(r.before, r.after)) if (!back.has(at(r.issue, how, l))) out.add(at(r.issue, how === "add" ? "remove" : "add", l));
+    }
+    return out;
+  }
   /** What the person said no to, by issue, kind and label, with what the issue said then. A later yes takes it back. */
   function noes(repo) {
     const no = new Map();
-    const at = (issue, how, label) => `${issue} ${how} ${label.toLowerCase()}`;
     for (const p of of(repo).filter((x) => x.state !== "open").sort((a, b) => a.signed - b.signed)) {
       for (const r of p.rows.filter((x) => x.end === "done")) for (const [how, l] of moves(r.before, r.after)) {
         no.delete(at(r.issue, how, l));
@@ -119,9 +130,13 @@ export function createReview({ on, folder, only, now = Date.now }) {
       return !said;
     });
     // A label put in place of another is one change. If none of the new ones may come, the old one stays, or the issue would be left bare.
+    // One for one it holds the other way round as well, or an issue would have two priorities.
     const rows = read.map(({ issue, title, about, labels: before, add, remove, why }) => {
       const [come, go] = [free(issue, about, before, add, true), free(issue, about, before, remove, false)];
-      return { issue, title, about, before, after: after(before, come, add.length && !come.length ? [] : go), why };
+      const [wanted, comes] = [add, come].map((list) => list.filter((l) => !has(before, l)));
+      const stuck = remove.filter((l) => has(before, l) && !has(go, l));
+      const half = !undoes && wanted.length === 1 && remove.length === 1 && stuck.length === 1;
+      return { issue, title, about, before, after: half ? before : after(before, come, wanted.length && !comes.length ? [] : go), why };
     }).filter((r) => !same(r.before, r.after));
     const ruled = kept.filter((k) => !k.when);
     if (!rows.length && kept.length > ruled.length) refuse(`The person turned this down or undid it before, and the issues say nothing new since, so it is not proposed again: ${kept.filter((k) => k.when).map((k) => `${k.how} "${k.label}" at #${k.issue}`).join(", ")}. Only if the person asks for it now, set "again" to true`);
@@ -146,17 +161,28 @@ export function createReview({ on, folder, only, now = Date.now }) {
     if (p.state === "running") refuse("It is still under way. Wait until it is done, or stop it");
     const done = p.rows.filter((r) => r.end === "done");
     if (!done.length) refuse("Nothing of that proposal was changed, so there is nothing to undo");
-    return propose({ repo: p.repo, changes: done.map((r) => ({ issue: r.issue, add: r.before.filter((l) => !has(r.after, l)), remove: r.after.filter((l) => !has(r.before, l)) })) }, id);
+    // What was turned round once is done with. If somebody set the label again since, it is theirs.
+    const was = undone(id);
+    const changes = done.map((r) => { const left = moves(r.before, r.after).filter(([how, l]) => !was.has(at(r.issue, how, l))); const of = (k) => left.filter(([how]) => how === k).map(([, l]) => l); return { issue: r.issue, add: of("remove"), remove: of("add") }; }).filter((c) => c.add.length + c.remove.length);
+    if (!changes.length) refuse("All of it was undone already, so there is nothing left to undo. What people changed since stays");
+    return propose({ repo: p.repo, changes }, id).then((r) => ({ ...r, unsure: p.rows.filter((x) => x.end === "unknown").map((x) => x.issue) }));
   }
   /** The open issues that were in no signed list yet, or that say something new since. */
   async function news({ repo } = {}) {
     named(repo);
-    let at;
-    try { at = await on.open(repo); } catch (e) { refuse(`The issues could not be listed: ${e.message}`); }
-    const [seen, waiting] = [new Map(), new Set()];
-    for (const p of of(repo)) for (const l of p.looked ?? []) if (p.state !== "open") seen.set(l.issue, l.about); else if (waits(p)) waiting.add(l.issue);
-    const fresh = at.issues.filter((i) => !waiting.has(i.issue) && seen.get(i.issue) !== i.about);
-    return { whole: at.whole, open: at.issues.length, waiting: at.issues.filter((i) => waiting.has(i.issue)).length, issues: fresh.slice(0, MOST).map(({ about, ...i }) => ({ ...i, body: i.body.slice(0, 1500), is: seen.has(i.issue) ? "changed since" : "new" })), more: Math.max(0, fresh.length - MOST) };
+    let got;
+    try { got = await on.open(repo); } catch (e) { refuse(`The issues could not be listed: ${e.message}`); }
+    // By what they said then: an issue that was rewritten while its list waits is new again. So is one that was signed and not carried out.
+    const [seen, waiting] = [new Map(), new Map()];
+    for (const p of of(repo)) for (const l of p.looked ?? []) {
+      const end = p.rows.find((r) => r.issue === l.issue)?.end;
+      if (p.state === "open" ? waits(p) : ["waiting", "writing"].includes(end)) waiting.set(l.issue, l.about);
+      else if (["failed", "skipped", "unknown"].includes(end)) seen.delete(l.issue);
+      else if (p.state !== "open") seen.set(l.issue, l.about);
+    }
+    const waitsNow = (i) => waiting.get(i.issue) === i.about;
+    const fresh = got.issues.filter((i) => !waitsNow(i) && seen.get(i.issue) !== i.about);
+    return { whole: got.whole, open: got.issues.length, waiting: got.issues.filter(waitsNow).length, issues: fresh.slice(0, MOST).map(({ about, ...i }) => ({ ...i, body: i.body.slice(0, 1500), is: seen.has(i.issue) || waiting.has(i.issue) ? "changed since" : "new" })), more: Math.max(0, fresh.length - MOST) };
   }
   /** Shows a list again, such as in another chat. The page there gets a key of its own. */
   function reopen({ id } = {}) {
@@ -170,14 +196,44 @@ export function createReview({ on, folder, only, now = Date.now }) {
   }
   const undoSigned = (input = {}) => undo({ id: withKey(input).id });
 
+  const takeOnce = (id) => { try { closeSync(openSync(`${file(id)}.signed`, "wx")); } catch { refuse("This proposal was signed already"); } };
+  const stillOpen = (p) => { if (p.state === "declined") refuse("This proposal was turned down already"); if (p.state !== "open") refuse("This proposal was signed already"); };
+  /** What the person has edited so far, so that it is there when the list is opened again. It decides nothing. */
+  function draft({ id, key, rows } = {}) {
+    const p = withKey({ id, key });
+    stillOpen(p);
+    if (existsSync(`${file(id)}.signed`)) refuse("This proposal was signed already");
+    if (!Array.isArray(rows)) refuse("There is no list to keep");
+    p.draft = rows.filter((r) => p.rows.some((x) => x.issue === r?.issue)).map((r) => ({ issue: r.issue, on: r.on !== false, after: labels(r.after, `"after" of issue ${r.issue}`).filter((l) => has(p.known, l)) }));
+    keep(p);
+    return { id, state: p.state };
+  }
+  /** A no to all of it. Nothing is written, and none of it is proposed again until the issues say something new. */
+  function decline(input = {}) {
+    const p = withKey(input);
+    stillOpen(p);
+    takeOnce(p.id);
+    p.signed = now();
+    p.declined = p.rows.flatMap((r) => moves(r.before, r.after).map(([how, label]) => ({ issue: r.issue, how, label, about: r.about })));
+    p.left = p.rows.map((r) => r.issue);
+    p.state = "declined";
+    delete p.draft;
+    keep(p);
+    return view(p);
+  }
+
   async function sign({ id, key, rows: signed } = {}) {
     const p = withKey({ id, key });
-    if (p.state !== "open") refuse("This proposal was signed already");
+    stillOpen(p);
     // They are read again: the ones of today count, and not those of when it was proposed.
     const rules = await rulesOf(p.repo);
-    if (now() - p.made > rules.hours * HOUR) refuse(`This proposal is more than ${rules.hours} hours old. Ask for a new one`);
+    const hours = hoursOf(p, rules);
+    if (now() - p.made > hours * HOUR) refuse(`This proposal is more than ${hours} hour${hours === 1 ? "" : "s"} old. Ask for a new one`);
     if (signed?.length > rules.changes) refuse(`The rules of ${p.repo} allow ${rules.changes} changes at once`);
     if (!Array.isArray(signed) || !signed.length) refuse("Nothing was chosen");
+    // A label can be gone since it was proposed, and GitHub would make it again without a word.
+    const there = rules.newLabels ? null : await on.all(p.repo);
+    if (!rules.newLabels && !there) refuse(`The rules of ${p.repo} allow no new labels, and which ones it has could not be read`);
     const seen = new Set();
     const final = signed.map((s) => {
       const row = p.rows.find((r) => r.issue === s?.issue);
@@ -188,13 +244,14 @@ export function createReview({ on, folder, only, now = Date.now }) {
       const moved = [...to.filter((l) => !has(row.before, l)), ...row.before.filter((l) => !has(to, l))];
       const held = moved.find((l) => has(rules.protect, l));
       if (held) refuse(`"${held}" is protected by the rules of ${p.repo}, and issue ${s.issue} would change it`);
-      const made = !rules.newLabels && to.find((l) => has(p.fresh, l));
-      if (made) refuse(`The rules of ${p.repo} allow no new labels, and "${made}" is one`);
+      const made = !rules.newLabels && to.find((l) => !has(row.before, l) && !has(there, l));
+      if (made) refuse(`The rules of ${p.repo} allow no new labels, and "${made}" is not there${has(p.fresh, made) ? "" : " any more"}`);
       if (same(to, row.before)) refuse(`Issue ${s.issue} would stay as it is`);
       return { ...row, edited: !same(to, row.after), after: to, end: "waiting" };
     });
     // Made only if it is not there: of two that sign at once, also from two processes, one gets through.
-    try { closeSync(openSync(`${file(id)}.signed`, "wx")); } catch { refuse("This proposal was signed already"); }
+    takeOnce(id);
+    delete p.draft;
     p.rules = rules;
     p.signed = now();
     p.declined = p.rows.flatMap((r) => { const to = final.find((f) => f.issue === r.issue)?.after ?? r.before; return moves(r.before, r.after).filter(([how, l]) => has(to, l) !== (how === "add")).map(([how, label]) => ({ issue: r.issue, how, label, about: r.about })); });
@@ -215,13 +272,18 @@ export function createReview({ on, folder, only, now = Date.now }) {
       let at;
       try { at = await on.read(p.repo, row.issue); } catch (e) { end(row, "failed", `It could not be read, so nothing was written. ${e.message}`); continue; }
       if (!same(at.labels, row.before)) { end(row, "skipped", `Its labels were changed since: ${at.labels.join(", ") || "none now"}`); continue; }
+      // Words that were written since can make the change wrong. The way back does not hang on them.
+      if (!p.undoes && row.about && at.about !== row.about) { end(row, "skipped", "Somebody rewrote it or commented since. It is worth another look."); continue; }
+      if (p.stopped) { end(row, "skipped", "You stopped before its turn"); continue; }
       let answer;
       try { answer = await on.write(p.repo, row.issue, row.after); } catch (e) { answer = { lost: e.message }; }
       // What the server says of a write is not the proof. What it holds afterwards is.
       let holds;
       try { holds = (await on.read(p.repo, row.issue)).labels; } catch { /* It stays unknown. */ }
-      if (holds && same(holds, row.after)) end(row, "done");
+      if (answer.refused && holds && same(holds, row.after)) end(row, "skipped", "Somebody else made the same change. Ours was refused, so it is not ours to undo.");
+      else if (holds && same(holds, row.after)) end(row, "done");
       else if (answer.refused && holds && same(holds, row.before)) end(row, "failed", answer.refused);
+      else if (!holds) end(row, "unknown", "It could not be read after the write, so how it ended is not known. Look at the issue.");
       else end(row, "unknown", answer.lost ? "No answer came, and it may still go through. It was not tried again. Look at the issue." : "The labels afterwards are not the signed ones. Look at the issue.");
     }
     p.state = "done";
@@ -233,10 +295,11 @@ export function createReview({ on, folder, only, now = Date.now }) {
   /** For the assistant, in words. It needs no key and changes nothing. */
   const tell = ({ id } = {}) => {
     if (id === undefined) {
-      return all().reverse().slice(0, 10).map((p) => `${p.id}, ${new Date(p.made).toISOString().slice(0, 16).replace("T", " ")} UTC, ${p.repo}${p.undoes ? `, undoes ${p.undoes}` : ""}: ${p.state === "open" ? `${p.rows.length} proposed, ${waits(p) ? "waits for the person" : "not signed and too old now"}` : `${p.rows.filter((r) => r.end === "done").length} of ${p.rows.length} changed`}`).join("\n") || "There are no proposals yet.";
+      return all().reverse().slice(0, 10).map((p) => `${p.id}, ${new Date(p.made).toISOString().slice(0, 16).replace("T", " ")} UTC, ${p.repo}${p.undoes ? `, undoes ${p.undoes}` : ""}: ${p.state === "open" ? `${p.rows.length} proposed, ${waits(p) ? "waits for the person" : "not signed and too old now"}` : p.state === "declined" ? `${p.rows.length} proposed, all turned down` : `${p.rows.filter((r) => r.end === "done").length} of ${p.rows.length} changed`}`).join("\n") || "There are no proposals yet.";
     }
     const p = load(id);
     if (p.state === "open") return `Nothing of proposal ${id} is changed. The person has not signed it.`;
+    if (p.state === "declined") return `The person turned down all of proposal ${id}. Nothing is changed. Do not propose it again unless they ask.`;
     const of = (how) => p.rows.filter((r) => r.end === how);
     const list = (rows, note) => rows.map((r) => `#${r.issue} ${note ? r.note : r.after.join(", ") || "no labels"}`).join("; ");
     const parts = [`${of("done").length} changed: ${list(of("done")) || "none"}`];
@@ -248,5 +311,5 @@ export function createReview({ on, folder, only, now = Date.now }) {
     if (edited.length) parts.push(`The person changed your proposal for ${edited.map((r) => `#${r.issue}`).join(", ")}`);
     return `${p.state === "running" ? "Still at work. " : ""}${parts.join(".\n")}.`;
   };
-  return { propose, news, reopen, undo, undoSigned, sign, stop, look, tell };
+  return { propose, news, reopen, undo, undoSigned, draft, decline, sign, stop, look, tell };
 }

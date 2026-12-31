@@ -85,13 +85,14 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
   const page = (list, field, a) => { const from = Number(a.after ?? 0); const to = from + (a.perPage ?? 30); return json({ [field]: list.slice(from, to), totalCount: list.length, pageInfo: { hasNextPage: to < list.length, endCursor: String(to) } }); };
   const server = new Server({ name: "practice-repository", version: "1.0.0" }, { capabilities: { tools: {} } });
   const writes = [];
+  const hooks = {};
   const json = (v) => ({ content: [{ type: "text", text: JSON.stringify(v) }] });
   const no = (text) => ({ content: [{ type: "text", text }], isError: true });
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params: { name, arguments: a = {} } }) => {
     if (`${a.owner}/${a.repo}` !== REPO) return no(`There is only ${REPO} here`);
     if (name === "list_issues") return page([...issues].reverse().filter((i) => !a.state || i.state === a.state), "issues", a);
-    if (name === "list_label") return page([...LABELS, ...more].map((l) => ({ name: l })), "labels", a);
+    if (name === "list_label") return page([...LABELS, ...more].filter((l) => !hooks.gone?.includes(l)).map((l) => ({ name: l })), "labels", a);
     if (name === "get_file_contents") {
       if (yml instanceof Error) return no(yml.message);
       if (a.path !== ".parergon.yml" || yml === null) return no("Failed to get file contents. The path does not point to a file or directory, or the file does not exist in the repository.");
@@ -99,10 +100,11 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     }
     const issue = issues.find((i) => i.number === a.issue_number);
     if (!issue) return no("Not Found");
-    if (name === "issue_read") return json(issue);
+    if (name === "issue_read") { await hooks.read?.(issue, writes); return hooks.blind?.(issue, writes) ? no("Bad gateway") : json(issue); }
     if (name !== "issue_write" || a.method !== "update") return no("Not here");
     writes.push({ issue: a.issue_number, labels: a.labels });
     const how = trouble[a.issue_number];
+    if (how === "overtaken") { issue.labels = a.labels; return no("Conflict"); }
     if (how === "refuse") return no("Resource not accessible by personal access token");
     if (how === "silent") return new Promise(() => {});
     if (pause) await new Promise((r) => setTimeout(r, pause));
@@ -112,5 +114,5 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     if (how === "silent after") return new Promise(() => {});
     return json({ id: String(issue.number), url: `https://example.com/${REPO}/issues/${issue.number}` });
   });
-  return { server, writes, rule: (text) => { yml = text; }, issue: (n) => issues.find((i) => i.number === n) };
+  return { server, writes, hooks, rule: (text) => { yml = text; }, issue: (n) => issues.find((i) => i.number === n) };
 }

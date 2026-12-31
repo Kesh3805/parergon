@@ -62,7 +62,8 @@ const receipt = ({ repo, rows, id }) => {
     return `| ${repo}#${r.issue} ${plain(r.title)} | ${did} | ${ENDS[r.end]} |`;
   };
   const count = ORDER.filter((k) => rows.some((r) => r.end === k)).map((k) => `${rows.filter((r) => r.end === k).length} ${ENDS[k].toLowerCase()}`).reverse().join(", ");
-  return `**${repo}: ${count}**\n\n| Issue | Labels | Result |\n| --- | --- | --- |\n${rows.map(line).join("\n")}\n\nProposed by an assistant, edited and signed by a person with [Parergon Review](https://parergon.ostriumlabs.org). Receipt ${id}\n`;
+  const edited = rows.filter((r) => r.edited).length;
+  return `**${repo}: ${count}**\n\n| Issue | Signed change | Result |\n| --- | --- | --- |\n${rows.map(line).join("\n")}\n\nProposed by an assistant${edited ? `, ${edited} edited` : ""} and signed in [Parergon Review](https://parergon.ostriumlabs.org). Receipt ${id}\n`;
 };
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* A frame may be kept from it. The old way often still works. */ }
@@ -75,13 +76,19 @@ async function copy(text) {
 /** The labels of an issue as they would be: kept, new, and taken away. A new one is dropped and a taken one is given back by pressing it. */
 function Labels({ row, to, known, change, fixed, held }) {
   const gone = row.before.filter((l) => !has(to, l));
+  /** Without the last new label, what was to make room for it stays. To say no to "bug" is not to say yes to nothing at all. */
+  const without = (l) => {
+    const left = to.filter((x) => x !== l);
+    if (has(row.before, l) || left.some((x) => !has(row.before, x))) return left;
+    return [...left, ...row.before.filter((x) => !has(row.after, x) && !has(left, x))];
+  };
   return (
     <div className="labels">
       {to.map((l) => {
         const old = has(row.before, l);
         if (!fixed && old && has(held, l)) return <span key={l} className="label" data-held><Lock />{l}<span className="unseen">, protected</span></span>;
         if (fixed) return <span key={l} className="label" data-new={!old || undefined}>{old ? null : <b aria-hidden="true">+</b>}{old ? "" : <span className="unseen">added </span>}{l}</span>;
-        return <button key={l} type="button" className="label" data-new={!old || undefined} aria-label={`${old ? "Take away" : "Do not add"} ${l}, issue ${row.issue}`} onClick={() => change(to.filter((x) => x !== l))}>{old ? null : <b aria-hidden="true">+</b>}{l}<i aria-hidden="true">×</i></button>;
+        return <button key={l} type="button" className="label" data-new={!old || undefined} aria-label={`${old ? "Take away" : "Do not add"} ${l}, issue ${row.issue}`} onClick={() => change(without(l))}>{old ? null : <b aria-hidden="true">+</b>}{l}<i aria-hidden="true">×</i></button>;
       })}
       {gone.map((l) => fixed
         ? <span key={l} className="label" data-gone><span className="unseen">taken away </span><s>{l}</s></span>
@@ -101,7 +108,8 @@ function Labels({ row, to, known, change, fixed, held }) {
 
 function Review({ first, next }) {
   const [now, setNow] = useState(first);
-  const [picks, setPicks] = useState(() => new Map(first.rows.map((r) => [r.issue, { on: true, to: r.after }])));
+  const [picks, setPicks] = useState(() => new Map(first.rows.map((r) => { const was = first.draft?.find((d) => d.issue === r.issue); return [r.issue, { on: was?.on ?? true, to: was?.after ?? r.after }]; })));
+  const touched = useRef(false);
   const [only, setOnly] = useState("all");
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState("");
@@ -123,9 +131,9 @@ function Review({ first, next }) {
         [missed, state] = [0, r.state];
         setNow((was) => ({ ...was, ...r }));
         setWrong("");
-        if (r.state === "done" && !told.current) {
+        if (["done", "declined"].includes(r.state) && !told.current) {
           told.current = true;
-          void app.updateModelContext({ content: [{ type: "text", text: `Proposal ${id} was signed and carried out. ${words}` }] }).catch(() => {});
+          void app.updateModelContext({ content: [{ type: "text", text: r.state === "done" ? `Proposal ${id} was signed and carried out. ${words}` : words }] }).catch(() => {});
         }
       } catch (e) {
         if (!live) return;
@@ -136,7 +144,13 @@ function Review({ first, next }) {
     };
     void look();
     return () => { live = false; clearTimeout(timer); };
-  }, [id, key, now.state === "running"]);
+  }, [id, key, now.state]);
+  /** What was edited is there again when the list is opened later or in another chat. */
+  useEffect(() => {
+    if (!open || !touched.current) return;
+    const timer = setTimeout(() => void ask("keep_draft", { id, key, rows: [...picks].map(([issue, p]) => ({ issue, on: p.on, after: p.to })) }).catch(() => {}), 350);
+    return () => clearTimeout(timer);
+  }, [picks, open, id, key]);
 
   const rows = now.rows;
   const chosen = open ? rows.filter((r) => { const p = picks.get(r.issue); return p.on && !same(p.to, r.before); }) : rows;
@@ -151,7 +165,10 @@ function Review({ first, next }) {
   const inGroup = (r) => only === "all" || (open ? has(r.after, only) && !has(r.before, only) : r.end === only);
   const seen = now.state === "done" ? rows.filter(inGroup).sort((a, b) => ORDER.indexOf(a.end) - ORDER.indexOf(b.end)) : rows.filter(inGroup);
   const seenOn = seen.filter((r) => picks.get(r.issue)?.on).length;
-  const set = (list, to) => setPicks((was) => { const next = new Map(was); for (const r of list) next.set(r.issue, { ...next.get(r.issue), ...to }); return next; });
+  const set = (list, to) => { touched.current = true; setPicks((was) => { const next = new Map(was); for (const r of list) next.set(r.issue, { ...next.get(r.issue), ...to }); return next; }); };
+  const hidden = open ? chosen.filter((r) => !inGroup(r)).length : 0;
+  const fresh = open ? (now.fresh ?? []).filter((l) => chosen.some((r) => has(picks.get(r.issue).to, l))) : [];
+  const unsure = open ? (now.unsure ?? []) : [];
   const over = rows.filter((r) => !["waiting", "writing"].includes(r.end)).length;
   const of = (how) => rows.filter((r) => r.end === how).length;
 
@@ -171,19 +188,20 @@ function Review({ first, next }) {
       setNow((was) => ({ ...was, ...r }));
     } catch (e) { setWrong(e.message); } finally { setBusy(false); }
   };
+  const decline = async () => { setBusy(true); setWrong(""); try { const r = await ask("decline_changes", { id, key }); setOnly("all"); setNow((was) => ({ ...was, ...r })); } catch (e) { setWrong(e.message); } finally { setBusy(false); } };
   const back = async () => { setBusy(true); setWrong(""); try { next(await ask("undo_changes", { id, key })); } catch (e) { setWrong(e.message); setBusy(false); } };
   const stop = () => { setBusy(true); void ask("stop_changes", { id, key }).catch((e) => setWrong(e.message)).finally(() => setBusy(false)); };
 
-  const title = open ? (now.undoes ? `Undo ${many(rows.length, "change")}` : many(rows.length, "proposed change")) : now.state === "running" ? `Changing ${over + 1 > rows.length ? rows.length : over + 1} of ${rows.length}` : of("done") === rows.length ? `All ${rows.length} changed` : `${of("done")} of ${rows.length} changed`;
+  const title = now.state === "declined" ? (now.undoes ? "Nothing was undone" : `All ${rows.length} turned down`) : open ? (now.undoes ? `Undo ${many(rows.length, "change")}` : many(rows.length, "proposed change")) : now.state === "running" ? `Changing ${over + 1 > rows.length ? rows.length : over + 1} of ${rows.length}` : of("done") === rows.length ? `All ${rows.length} changed` : `${of("done")} of ${rows.length} changed`;
   const rest = ["failed", "skipped", "unknown"].filter(of).map((k) => `${of(k)} ${ENDS[k].toLowerCase()}`).join(", ");
   return (
     <section className="card" aria-label="Proposed changes">
       <header>
         <h1>{title}</h1>
-        <p>{now.repo}{open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) : rest ? `. ${rest}.` : ""}</p>
+        <p>{now.repo}{now.state === "declined" ? ". Nothing was changed. Ask again if you want them after all." : open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) + (first.draft ? " Your edits were kept." : "") + (unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so look there yourself.` : "") : rest ? `. ${rest}.` : ""}</p>
       </header>
       {open ? <><Rules rules={now.rules} kept={now.kept} rows={now.rows} /><Before kept={now.kept} /></> : null}
-      {open && now.fresh?.length ? <p className="fresh">{now.fresh.join(", ")} {now.fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {now.fresh.length === 1 ? "it" : "them"}.</p> : null}
+      {fresh.length ? <p className="fresh">{fresh.join(", ")} {fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {fresh.length === 1 ? "it" : "them"}.</p> : null}
       {groups.length > 1 ? (
         <div className="groups" role="group" aria-label="Show">
           {[["all", rows.length], ...groups].map(([k, n]) => <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k)}>{k === "all" ? "All" : open ? k : ENDS[k]} <span>{n}</span></button>)}
@@ -192,22 +210,22 @@ function Review({ first, next }) {
       {open ? (
         <div className="every">
           <Check on={seenOn === seen.length} mixed={seenOn > 0 && seenOn < seen.length} label={`Choose all ${seen.length} shown`} onChange={(e) => set(seen, { on: e.target.checked })} />
-          <span>{seenOn} of {seen.length} chosen{only === "all" ? "" : ` with ${only}`}</span>
+          <span>{seen.filter((r) => chosen.includes(r)).length} of {seen.length} chosen{only === "all" ? "" : ` with ${only}`}</span>
         </div>
       ) : now.state === "running" ? <div className="bar" role="progressbar" aria-label="Changes carried out" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={over}><span style={{ transform: `scaleX(${over / rows.length})` }} /></div> : null}
       <ul ref={list} tabIndex={0} aria-label="Issues" onWheel={() => { free.current = true; }} onPointerDown={() => { free.current = true; }} onKeyDown={() => { free.current = true; }}>
         {seen.map((r) => {
           const p = picks.get(r.issue);
-          const off = open && !p.on;
+          const off = (open && !p.on) || now.state === "declined";
           return (
-            <li key={r.issue} data-issue={r.issue} data-off={off || undefined}>
-              {open ? <Check on={p.on} label={`Issue ${r.issue}: ${r.title}`} onChange={(e) => set([r], { on: e.target.checked })} /> : <span className="end" data-end={r.end} aria-hidden="true" />}
+            <li key={r.issue} data-issue={r.issue} data-off={off || undefined} data-plain={now.state === "declined" || undefined}>
+              {open ? <Check on={p.on} label={`Issue ${r.issue}: ${r.title}`} onChange={(e) => set([r], { on: e.target.checked })} /> : r.end ? <span className="end" data-end={r.end} aria-hidden="true" /> : null}
               <div>
                 <h2><span>#{r.issue}</span> {r.title}</h2>
-                {open && r.why ? <p>{r.why}</p> : null}
+                {open && p.on && same(p.to, r.before) ? <p>Stays as it is</p> : open && r.why ? <p>{r.why}</p> : null}
                 <Labels row={r} to={open ? p.to : r.after} known={now.known} held={now.rules?.protect ?? []} fixed={!open || off} change={(to) => set([r], { to })} />
                 {r.note ? <p className="note"><b>{ENDS[r.end]}.</b> {r.note}</p> : null}
-                {open ? null : <span className="unseen">{ENDS[r.end]}</span>}
+                {r.end ? <span className="unseen">{ENDS[r.end]}</span> : null}
               </div>
             </li>
           );
@@ -220,12 +238,14 @@ function Review({ first, next }) {
           {of("done") ? <button type="button" className="stop" disabled={busy} onClick={back}>Undo</button> : null}
           <span aria-live="polite">{copied}</span>
         </footer>
-      ) : (
+      ) : now.state === "declined" ? null : (
         <footer>
           {open ? (
             <>
-              <button type="button" className="sign" disabled={busy || !chosen.length} onClick={sign}>{busy ? "Signing" : chosen.length ? `Sign ${many(chosen.length, "change")}` : "Nothing chosen"}</button>
-              <span aria-live="polite">{[rows.length - chosen.length ? `${rows.length - chosen.length} left out` : "", edited ? `${edited} edited by you` : ""].filter(Boolean).join(", ")}</span>
+              {chosen.length
+                ? <button type="button" className="sign" disabled={busy} onClick={sign}>{busy ? "Signing" : `Sign ${many(chosen.length, "change")}`}</button>
+                : <button type="button" className="stop" disabled={busy} onClick={decline}>{now.undoes ? "Undo nothing" : `Turn down all ${rows.length}`}</button>}
+              <span aria-live="polite">{[hidden ? `${hidden} of them not in this view` : "", rows.length - chosen.length ? `${rows.length - chosen.length} left out` : "", edited ? `${edited} edited by you` : ""].filter(Boolean).join(", ")}</span>
             </>
           ) : <button type="button" className="stop" disabled={busy} onClick={stop}>Stop</button>}
         </footer>

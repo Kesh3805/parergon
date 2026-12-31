@@ -38,6 +38,8 @@ After it, say in a sentence or two what you propose and what you were unsure of.
   { name: "propose_undo", title: "Propose to undo", description: "Proposes to undo what was signed and carried out before, also in another chat or on another day. Like propose_changes it changes nothing by itself: the person sees the way back as a list, can edit it, and signs it. Only the labels that were changed then are turned round, and what people did to the issues since stays. Call check_changes without an id to find the id", inputSchema: { type: "object", properties: { id: { type: "string", description: "Of the proposal to undo" } }, required: ["id"] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, _meta: { ui: { resourceUri: VIEW }, "ui/resourceUri": VIEW } },
   { name: "undo_changes", description: "For the page only", inputSchema: page, _meta: forPage },
   { name: "sign_changes", description: "For the page only", inputSchema: { ...page, properties: { ...page.properties, rows: { type: "array", items: { type: "object" } } }, required: ["id", "key", "rows"] }, _meta: forPage },
+  { name: "keep_draft", description: "For the page only", inputSchema: { ...page, properties: { ...page.properties, rows: { type: "array", items: { type: "object" } } }, required: ["id", "key", "rows"] }, _meta: forPage },
+  { name: "decline_changes", description: "For the page only", inputSchema: page, _meta: forPage },
   { name: "look_at_changes", description: "For the page only", inputSchema: page, _meta: forPage },
   { name: "stop_changes", description: "For the page only", inputSchema: page, _meta: forPage },
 ];
@@ -70,11 +72,12 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
       const ruled = p.kept.filter((k) => !k.when);
       const kept = (before.length ? ` Left out, because the person turned it down or undid it before: ${before.map((k) => `${k.how} "${k.label}" at #${k.issue}`).join("; ")}.` : "") + (ruled.length ? ` The rules of this repository (.parergon.yml) took out: ${ruled.map((k) => `"${k.label}" at #${k.issue}, ${k.why === "new" ? "a new label" : "protected"}`).join("; ")}. Say so.` : "");
       const stay = [...new Set(p.kept.map((k) => k.issue))].filter((n) => !p.rows.some((r) => r.issue === n));
-      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept}${stay.length ? ` ${stay.map((n) => `#${n}`).join(", ")} ${stay.length === 1 ? "stays as it is" : "stay as they are"}, also where a label was to go, because nothing may come in its place.` : ""} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
+      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept}${stay.length ? ` ${stay.map((n) => `#${n}`).join(", ")} ${stay.length === 1 ? "stays as it is" : "stay as they are"}, because one label in place of another is one change.` : ""} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     propose_undo: async (a) => {
       const { without, ...p } = await review.undo(a);
-      return say(`Proposal ${p.id} would undo ${p.undoes} in ${p.rows.length} issue${p.rows.length === 1 ? "" : "s"} and is now before the person, to edit and sign. NOTHING IS UNDONE YET.${without ? ` In ${without} more there is nothing left to undo.` : ""} When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
+      const { unsure } = p;
+      return say(`Proposal ${p.id} would undo ${p.undoes} in ${p.rows.length} issue${p.rows.length === 1 ? "" : "s"} and is now before the person, to edit and sign. NOTHING IS UNDONE YET.${without ? ` In ${without} more there is nothing left to undo.` : ""}${unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so ${unsure.length === 1 ? "it is" : "they are"} not in it. Say so.` : ""} When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     whats_new: async (a) => {
       const { issues, ...n } = await review.news(a);
@@ -85,6 +88,8 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
     undo_changes: async (a) => say(JSON.stringify(await review.undoSigned(a))),
     check_changes: (a) => say(review.tell(a)),
     sign_changes: async (a) => { const { ended, ...p } = await review.sign(a); ended.catch((e) => process.stderr.write(`${e.stack}\n`)); return say(JSON.stringify(p)); },
+    keep_draft: (a) => say(JSON.stringify(review.draft(a))),
+    decline_changes: (a) => say(JSON.stringify(review.decline(a))),
     look_at_changes: (a) => say(JSON.stringify({ ...review.look(a), told: review.tell(a) })),
     stop_changes: (a) => say(JSON.stringify(review.stop(a))),
   };
