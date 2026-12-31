@@ -95,3 +95,18 @@ test("keeps its width in a bubble that is as wide as what it holds, and gives wa
   expect(widths[0]).toBeGreaterThanOrEqual(600);
   expect(widths[1]).toBeLessThanOrEqual(300);
 });
+
+test("at its published address, the links out lead to the site and not into the showcase", async ({ page, baseURL }) => {
+  const site = "https://parergon.ostriumlabs.org/";
+  // The page works its links out from its own address, which only a page over https does.
+  // This build keeps its files at the root, so everything of the site is answered from here.
+  await page.route(`${site}**`, async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/showcase/", "/");
+    await route.fulfill({ response: await route.fetch({ url: `${baseURL}${path}` }) });
+  });
+  for (const at of ["showcase/ask/", "showcase/"]) {
+    await page.goto(site + at);
+    await expect(page.getByRole("link", { name: "Docs", exact: true }).first()).toHaveAttribute("href", `${site}docs/`);
+    await expect(page.getByRole("link", { name: "Parergon home" }).first()).toHaveAttribute("href", site);
+  }
+});
