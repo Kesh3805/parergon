@@ -26,7 +26,8 @@ function Check({ on, mixed, label, ...rest }) {
 
 const Lock = () => <svg className="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><rect x="1" y="6" width="10" height="7.4" rx="2.4" fill="currentColor" /></svg>;
 /** The rules of the repository in one line, and what they took out of this proposal. */
-function Rules({ rules, kept }) {
+function Rules({ rules, kept: all }) {
+  const kept = all?.filter((k) => !k.when);
   if (!rules?.file) return null;
   const parts = [`at most ${many(rules.changes, "change")} at once`, rules.protect.length ? `${rules.protect.join(", ")} protected` : "", rules.newLabels ? "" : "no new labels", `sign within ${many(rules.hours, "hour")}`].filter(Boolean);
   return (
@@ -34,6 +35,20 @@ function Rules({ rules, kept }) {
       <summary><Lock />Repository rules{kept?.length ? <b>{many(kept.length, "label")} held back</b> : null}</summary>
       <p>From .parergon.yml: {parts.join(", ")}.</p>
       {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.label} {k.why === "new" ? "would be a new label" : "is protected"}</li>)}</ul> : null}
+    </details>
+  );
+}
+
+const day = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+/** What was proposed again although the person had said no. It is left out, and said. */
+function Before({ kept }) {
+  const no = kept?.filter((k) => k.when) ?? [];
+  if (!no.length) return null;
+  return (
+    <details className="rules">
+      <summary>{no.length} left out<b>you said no before</b></summary>
+      <p>They come back if the issue changes, or if you ask for them.</p>
+      <ul>{no.map((k) => <li key={k.issue + k.how + k.label}>#{k.issue}: {k.how === "add" ? "add" : "take away"} {k.label}, {k.why} on {day(k.when)}</li>)}</ul>
     </details>
   );
 }
@@ -165,9 +180,9 @@ function Review({ first, next }) {
     <section className="card" aria-label="Proposed changes">
       <header>
         <h1>{title}</h1>
-        <p>{now.repo}{open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : ". Nothing is changed until you sign.") : rest ? `. ${rest}.` : ""}</p>
+        <p>{now.repo}{open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) : rest ? `. ${rest}.` : ""}</p>
       </header>
-      {open ? <Rules rules={now.rules} kept={now.kept} /> : null}
+      {open ? <><Rules rules={now.rules} kept={now.kept} /><Before kept={now.kept} /></> : null}
       {open && now.fresh?.length ? <p className="fresh">{now.fresh.join(", ")} {now.fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {now.fresh.length === 1 ? "it" : "them"}.</p> : null}
       {groups.length > 1 ? (
         <div className="groups" role="group" aria-label="Show">

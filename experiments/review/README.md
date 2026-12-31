@@ -28,6 +28,16 @@ It goes through [GitHub's own server](https://github.com/github/github-mcp-serve
 - a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories you choose, with Issues: read and write, and Contents: read
 - the repositories it may change. Any other is refused, whatever the token allows.
 
+## The next day
+
+> Anything new in owner/name? Sort it with labels.
+
+- `whats_new` gives the open issues that were in no signed list yet, or that were rewritten or commented on since.
+- What you turned down or undid is not proposed again until the issue says something new, or you ask for it. The list says what was left out.
+- A list you did not sign can be opened again from another chat, for as long as it can be signed. A receipt can be opened at any time.
+
+All of this comes from the files of signed lists on your computer. Another computer does not know of them.
+
 ## Rules of a repository
 
 Put `.parergon.yml` on the default branch, and it holds for everybody who proposes changes through this:
@@ -51,7 +61,7 @@ The rules bind this tool. They do not bind somebody who changes labels on GitHub
 
 It stands between the chat app and a server with the tools of [GitHub's own](https://github.com/github/github-mcp-server).
 
-- The assistant gets the tools that read labels and issues, and `propose_changes`, `propose_undo` and `check_changes`. Every other tool of the server is kept back and refused.
+- The assistant gets the tools that read labels and issues, and those named here: `whats_new`, `propose_changes`, `propose_undo`, `open_changes` and `check_changes`. Every other tool of the server is kept back and refused.
 - The labels as they are now are read from the server, and not taken from the assistant.
 - Signing takes a key. It is given to the page only, in the part of the answer that is not for the assistant.
 - An issue is read again right before it is written. If somebody changed its labels meanwhile, it is left alone.

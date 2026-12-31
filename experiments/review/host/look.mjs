@@ -74,6 +74,16 @@ await Promise.all([[760, false], [375, true]].map(async ([width, dark]) => {
   assert.deepEqual(await read(103), ["bug", "priority: high"]);
   assert.equal(told.length, 1);
   console.log(width, "went through. errors", bad.length ? bad : 0, "too wide by", wide, "| told:", told[0].slice(0, 90), "...", told[0].slice(-110));
+  // The next day: two things the person had said no to come again, and three issues need nothing.
+  const next = { repo: REPO, fine: [105, 113, 130], changes: [{ issue: 122, add: ["bug", "priority: high"] }, { issue: 131, add: ["priority: high"] }, { issue: 118, add: ["bug", "priority: high"], why: "Charged twice" }, { issue: 136, add: ["enhancement"] }, { issue: 139, remove: ["needs-info"], why: "The answer is there" }] };
+  const second = await client.callTool({ name: "propose_changes", arguments: next });
+  await page.reload();
+  await page.waitForFunction(() => window.ready);
+  await page.evaluate((x) => window.open_(x), { html, input: next, result: second, question: "Anything new in harbour-notes/app?", dark });
+  await view.getByRole("heading", { name: "3 proposed changes" }).waitFor();
+  await view.getByText("3 left out").click();
+  await page.waitForTimeout(300);
+  await shot("6-next-day"); await axe("next day");
   await client.close(); await context.close();
 }));
 await Promise.all([browser.close(), vite.close()]);

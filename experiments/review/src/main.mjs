@@ -24,7 +24,7 @@ const wanted = process.env.PARERGON_REPOSITORIES?.split(/[\s,]+/).filter(Boolean
 let client = new Client({ name: "parergon-review", version: "0.0.0" });
 if (args[0] === "--practice") {
   const [here, there] = InMemoryTransport.createLinkedPair();
-  await practice({ file: join(folder, "practice.json"), pause: 180 }).server.connect(there);
+  await practice({ file: join(folder, "practice.json"), pause: 180, grows: true }).server.connect(there);
   await client.connect(here);
 } else if (args[0] === "--github") client = github({ token: process.env.GITHUB_TOKEN?.trim(), url: process.env.PARERGON_GITHUB_URL });
 else await client.connect(new StdioClientTransport({ command: args[0], args: args.slice(1), env: process.env, stderr: "inherit" }));

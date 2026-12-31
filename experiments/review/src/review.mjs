@@ -3,6 +3,7 @@
  *
  * - An assistant can propose and can ask how it went. It cannot sign: that takes a key which only the page is given.
  * - What is signed is a list, and exactly that list is carried out, once.
+ * - What a person turned down or undid is not proposed again, until the issue says something new or the person asks for it.
  * - A write that got no answer is not tried again. It is looked up, and is "unknown" when that does not settle it.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -42,6 +43,9 @@ export function createReview({ on, folder, only, now = Date.now }) {
   const load = (id) => {
     if (typeof id !== "string" || !/^[a-z0-9]{8}$/.test(id) || !existsSync(file(id))) refuse("There is no such proposal");
     const p = mine.get(id) ?? JSON.parse(readFileSync(file(id), "utf8"));
+    // The first version kept one key, and not when it was signed.
+    p.keys ??= [p.key];
+    if (p.state !== "open") p.signed ??= p.made;
     if (p.state === "running" && !mine.has(id) && now() - p.touched > SILENT) {
       for (const r of p.rows) if (r.end === "writing") Object.assign(r, { end: "unknown", note: "The app was closed while this was written. Look at the issue." }); else if (r.end === "waiting") Object.assign(r, { end: "skipped", note: "The app was closed before its turn" });
       p.state = "done";
@@ -51,18 +55,40 @@ export function createReview({ on, folder, only, now = Date.now }) {
   };
   const withKey = ({ id, key }) => {
     const p = load(id);
-    if (typeof key !== "string" || !timingSafeEqual(hash(key), Buffer.from(p.key, "hex"))) refuse("Only the page that shows this proposal can do that");
+    if (typeof key !== "string" || !p.keys.some((k) => timingSafeEqual(hash(key), Buffer.from(k, "hex")))) refuse("Only the page that shows this proposal can do that");
     return p;
   };
   /** What the page may see. */
-  const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept }) => ({ id, repo, state, known, fresh, undoes, rules, kept, rows });
+  const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept, fine }) => ({ id, repo, state, known, fresh, undoes, rules, kept, fine: fine?.length ?? 0, rows });
+  const all = () => readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).map((f) => load(f.slice(0, 8))).sort((a, b) => a.made - b.made);
+  const of = (repo) => all().filter((p) => p.repo.toLowerCase() === repo.toLowerCase());
+  const waits = (p) => p.state === "open" && now() - p.made <= (p.rules?.hours ?? 24) * HOUR;
+  const moves = (before, to) => [...to.filter((l) => !has(before, l)).map((l) => ["add", l]), ...before.filter((l) => !has(to, l)).map((l) => ["remove", l])];
+  /** What the person said no to, by issue, kind and label, with what the issue said then. A later yes takes it back. */
+  function noes(repo) {
+    const no = new Map();
+    const at = (issue, how, label) => `${issue} ${how} ${label.toLowerCase()}`;
+    for (const p of of(repo).filter((x) => x.state !== "open").sort((a, b) => a.signed - b.signed)) {
+      for (const r of p.rows.filter((x) => x.end === "done")) for (const [how, l] of moves(r.before, r.after)) {
+        no.delete(at(r.issue, how, l));
+        if (p.undoes) no.set(at(r.issue, how === "add" ? "remove" : "add", l), { about: r.about, when: p.signed, undone: true });
+      }
+      if (!p.undoes) for (const d of p.declined ?? []) no.set(at(d.issue, d.how, d.label), { about: d.about, when: p.signed });
+    }
+    return (issue, how, label, about) => { const n = no.get(at(issue, how, label)); return n?.about === about ? n : undefined; };
+  }
 
   const rulesOf = async (repo) => { try { return await on.rules(repo); } catch (e) { return refuse(e.message.replace(/\.$/, "")); } };
 
-  async function propose({ repo, changes } = {}, undoes) {
+  const named = (repo) => {
     if (typeof repo !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(repo)) refuse('"repo" has to be like "owner/name"');
     if (only && !only.some((r) => r.toLowerCase() === repo.toLowerCase())) refuse(`${repo} is not among the repositories that may be changed here (${only.join(", ") || "none"}). The person can add it in the settings of this extension`);
+  };
+
+  async function propose({ repo, changes, fine = [], again = false } = {}, undoes) {
+    named(repo);
     if (!Array.isArray(changes) || !changes.length) refuse('"changes" has to be a list with at least one change');
+    if (!Array.isArray(fine) || fine.length > 100 || fine.some((n) => !Number.isInteger(n) || n < 1)) refuse('"fine" has to be a list of at most 100 issue numbers');
     if (changes.length > MOST) refuse(`At most ${MOST} changes go in one proposal, and these are ${changes.length}. Propose the most important first`);
     const asked = changes.map((c) => {
       if (!Number.isInteger(c?.issue) || c.issue < 1) refuse('Each change needs "issue", the number of an issue');
@@ -78,27 +104,33 @@ export function createReview({ on, folder, only, now = Date.now }) {
     const unread = [];
     const read = await some(asked, 5, async (c) => { try { return { ...c, ...(await on.read(repo, c.issue)) }; } catch (e) { unread.push(`${c.issue} (${e.message})`); } });
     if (unread.length) refuse(`These issues could not be read, so nothing was proposed: ${unread.join(", ")}`);
+    const looked = await some([...new Set(fine)].filter((n) => !asked.some((c) => c.issue === n)), 5, async (issue) => { try { return { issue, about: (await on.read(repo, issue)).about }; } catch { return null; } });
     const there = await on.all(repo);
+    const no = undoes || again ? () => undefined : noes(repo);
     if (!rules.newLabels && !there) refuse(`The rules of ${repo} allow no new labels, and which ones it has could not be read`);
     // What the rules forbid is taken out and told, and the rest is still proposed.
     const kept = [];
-    const free = (issue, before, list, adding) => list.filter((l) => {
+    const free = (issue, about, before, list, adding) => list.filter((l) => {
       if (has(before, l) === adding) return true;
       const why = has(rules.protect, l) ? "protected" : adding && !rules.newLabels && !has(there, l) ? "new" : "";
-      if (why) kept.push({ issue, label: l, why });
-      return !why;
+      if (why) { kept.push({ issue, label: l, why }); return false; }
+      const said = no(issue, adding ? "add" : "remove", l, about);
+      if (said) kept.push({ issue, label: l, why: said.undone ? "undone" : "turned down", how: adding ? "add" : "remove", when: said.when });
+      return !said;
     });
-    const rows = read.map(({ issue, title, labels: before, add, remove, why }) => ({ issue, title, before, after: after(before, free(issue, before, add, true), free(issue, before, remove, false)), why })).filter((r) => !same(r.before, r.after));
+    const rows = read.map(({ issue, title, about, labels: before, add, remove, why }) => ({ issue, title, about, before, after: after(before, free(issue, about, before, add, true), free(issue, about, before, remove, false)), why })).filter((r) => !same(r.before, r.after));
+    const ruled = kept.filter((k) => !k.when);
+    if (!rows.length && kept.length > ruled.length) refuse(`The person turned this down or undid it before, and the issues say nothing new since, so it is not proposed again: ${kept.filter((k) => k.when).map((k) => `${k.how} "${k.label}" at #${k.issue}`).join(", ")}. Only if the person asks for it now, set "again" to true`);
     if (!rows.length && kept.length) refuse(`The rules of ${repo} allow none of it: ${kept.map((k) => `"${k.label}" is ${k.why === "new" ? "a new label" : "protected"} (issue ${k.issue})`).join(", ")}`);
     if (!rows.length) refuse(undoes ? "There is nothing left to undo. The labels it added are gone, and those it took away are back" : "All of those issues have these labels already. There is nothing to change");
     const id = randomBytes(8).toString("hex").slice(0, 8);
     const key = randomBytes(24).toString("base64url");
-    const named = rows.flatMap((r) => [...r.before, ...r.after]);
-    const known = [...(there ?? []), ...named].filter((l, i, all) => all.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i).sort((a, b) => a.localeCompare(b));
+    const names = rows.flatMap((r) => [...r.before, ...r.after]);
+    const known = [...(there ?? []), ...names].filter((l, i, all) => all.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i).sort((a, b) => a.localeCompare(b));
     const fresh = there ? known.filter((l) => !has(there, l)) : [];
-    const p = { id, key: hash(key).toString("hex"), repo, state: "open", made: now(), rows, known, fresh, undoes, rules, kept };
+    const p = { id, keys: [hash(key).toString("hex")], repo, state: "open", made: now(), rows, known, fresh, undoes, rules, kept, fine: looked.filter(Boolean), looked: [...read, ...looked.filter(Boolean)].map(({ issue, about }) => ({ issue, about })) };
     keep(p);
-    return { ...view(p), key, without: asked.length - rows.length };
+    return { ...view(p), key, without: read.filter((r) => !rows.some((x) => x.issue === r.issue) && !kept.some((k) => k.issue === r.issue)).length };
   }
 
   /**
@@ -111,6 +143,26 @@ export function createReview({ on, folder, only, now = Date.now }) {
     const done = p.rows.filter((r) => r.end === "done");
     if (!done.length) refuse("Nothing of that proposal was changed, so there is nothing to undo");
     return propose({ repo: p.repo, changes: done.map((r) => ({ issue: r.issue, add: r.before.filter((l) => !has(r.after, l)), remove: r.after.filter((l) => !has(r.before, l)) })) }, id);
+  }
+  /** The open issues that were in no signed list yet, or that say something new since. */
+  async function news({ repo } = {}) {
+    named(repo);
+    let at;
+    try { at = await on.open(repo); } catch (e) { refuse(`The issues could not be listed: ${e.message}`); }
+    const [seen, waiting] = [new Map(), new Set()];
+    for (const p of of(repo)) for (const l of p.looked ?? []) if (p.state !== "open") seen.set(l.issue, l.about); else if (waits(p)) waiting.add(l.issue);
+    const fresh = at.issues.filter((i) => !waiting.has(i.issue) && seen.get(i.issue) !== i.about);
+    return { whole: at.whole, open: at.issues.length, waiting: at.issues.filter((i) => waiting.has(i.issue)).length, issues: fresh.slice(0, MOST).map(({ about, ...i }) => ({ ...i, body: i.body.slice(0, 1500), is: seen.has(i.issue) ? "changed since" : "new" })), more: Math.max(0, fresh.length - MOST) };
+  }
+  /** Shows a list again, such as in another chat. The page there gets a key of its own. */
+  function reopen({ id } = {}) {
+    const p = load(id);
+    if (p.state === "running" || (p.state === "open" && existsSync(`${file(id)}.signed`))) refuse("It is being carried out right now. Ask again in a moment");
+    if (p.state === "open" && !waits(p)) refuse("This proposal is too old to be signed. Make a new one");
+    const key = randomBytes(24).toString("base64url");
+    p.keys = [...p.keys.slice(-9), hash(key).toString("hex")];
+    keep(p);
+    return { ...view(p), key };
   }
   const undoSigned = (input = {}) => undo({ id: withKey(input).id });
 
@@ -140,6 +192,8 @@ export function createReview({ on, folder, only, now = Date.now }) {
     // Made only if it is not there: of two that sign at once, also from two processes, one gets through.
     try { closeSync(openSync(`${file(id)}.signed`, "wx")); } catch { refuse("This proposal was signed already"); }
     p.rules = rules;
+    p.signed = now();
+    p.declined = p.rows.flatMap((r) => { const to = final.find((f) => f.issue === r.issue)?.after ?? r.before; return moves(r.before, r.after).filter(([how, l]) => has(to, l) !== (how === "add")).map(([how, label]) => ({ issue: r.issue, how, label, about: r.about })); });
     p.left = p.rows.filter((r) => !seen.has(r.issue)).map((r) => r.issue);
     p.rows = final;
     p.state = "running";
@@ -175,8 +229,7 @@ export function createReview({ on, folder, only, now = Date.now }) {
   /** For the assistant, in words. It needs no key and changes nothing. */
   const tell = ({ id } = {}) => {
     if (id === undefined) {
-      const all = readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).map((f) => load(f.slice(0, 8))).sort((a, b) => b.made - a.made).slice(0, 10);
-      return all.map((p) => `${p.id}, ${new Date(p.made).toISOString().slice(0, 16).replace("T", " ")} UTC, ${p.repo}${p.undoes ? `, undoes ${p.undoes}` : ""}: ${p.state === "open" ? `${p.rows.length} proposed, not signed` : `${p.rows.filter((r) => r.end === "done").length} of ${p.rows.length} changed`}`).join("\n") || "There are no proposals yet.";
+      return all().reverse().slice(0, 10).map((p) => `${p.id}, ${new Date(p.made).toISOString().slice(0, 16).replace("T", " ")} UTC, ${p.repo}${p.undoes ? `, undoes ${p.undoes}` : ""}: ${p.state === "open" ? `${p.rows.length} proposed, ${waits(p) ? "waits for the person" : "not signed and too old now"}` : `${p.rows.filter((r) => r.end === "done").length} of ${p.rows.length} changed`}`).join("\n") || "There are no proposals yet.";
     }
     const p = load(id);
     if (p.state === "open") return `Nothing of proposal ${id} is changed. The person has not signed it.`;
@@ -191,5 +244,5 @@ export function createReview({ on, folder, only, now = Date.now }) {
     if (edited.length) parts.push(`The person changed your proposal for ${edited.map((r) => `#${r.issue}`).join(", ")}`);
     return `${p.state === "running" ? "Still at work. " : ""}${parts.join(".\n")}.`;
   };
-  return { propose, undo, undoSigned, sign, stop, look, tell };
+  return { propose, news, reopen, undo, undoSigned, sign, stop, look, tell };
 }

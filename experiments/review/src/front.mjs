@@ -16,13 +16,15 @@ const OURS = [
     title: "Propose changes",
     description: `Proposes changes to the labels of up to ${MOST} issues at once. It is the only way to change labels here, and it changes nothing by itself: the person sees all of them as one list in the chat, can edit it and leave some out, and signs it. Only what is signed is carried out.
 
-Read the issues first. Then call this once with every change, and not once for each issue. Give only the labels to add and to remove. All others stay.
+Read the issues first, with whats_new when it is about sorting what came in. Then call this once with every change, and not once for each issue. Give only the labels to add and to remove. All others stay.
 
 After it, say in a sentence or two what you propose and what you were unsure of. Do not write the list out again, and do not say that anything is changed.`,
     inputSchema: {
       type: "object",
       properties: {
         repo: { type: "string", description: "owner/name" },
+        fine: { type: "array", maxItems: 100, items: { type: "integer" }, description: "The issues you looked at that need no change. They are then not new any more" },
+        again: { type: "boolean", description: "True only if the person now asks for something they turned down or undid before. Otherwise that is left out" },
         changes: { type: "array", maxItems: MOST, items: { type: "object", properties: { issue: { type: "integer", description: "Its number" }, add: { type: "array", items: { type: "string" } }, remove: { type: "array", items: { type: "string" } }, why: { type: "string", description: "The reason, in a few words" } }, required: ["issue"] } },
       },
       required: ["repo", "changes"],
@@ -30,6 +32,8 @@ After it, say in a sentence or two what you propose and what you were unsure of.
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     _meta: { ui: { resourceUri: VIEW }, "ui/resourceUri": VIEW },
   },
+  { name: "whats_new", title: "What is new", description: "The open issues of a repository that were in no signed list yet, or that were rewritten or commented on since. Use it to sort what came in, and not to look for one issue", inputSchema: { type: "object", properties: { repo: { type: "string", description: "owner/name" } }, required: ["repo"] }, annotations: { readOnlyHint: true } },
+  { name: "open_changes", title: "Open changes", description: "Shows a proposal or its receipt again, such as one from another chat that still waits to be signed. Call check_changes without an id to find the id", inputSchema: { type: "object", properties: { id: { type: "string", description: "Of the proposal" } }, required: ["id"] }, annotations: { readOnlyHint: true }, _meta: { ui: { resourceUri: VIEW }, "ui/resourceUri": VIEW } },
   { name: "check_changes", title: "Check changes", description: "What became of a proposal: whether the person signed it, and how each change ended. Without an id it lists the latest ones, also from other chats", inputSchema: { type: "object", properties: { id: { type: "string", description: "Of the proposal" } } }, annotations: { readOnlyHint: true } },
   { name: "propose_undo", title: "Propose to undo", description: "Proposes to undo what was signed and carried out before, also in another chat or on another day. Like propose_changes it changes nothing by itself: the person sees the way back as a list, can edit it, and signs it. Only the labels that were changed then are turned round, and what people did to the issues since stays. Call check_changes without an id to find the id", inputSchema: { type: "object", properties: { id: { type: "string", description: "Of the proposal to undo" } }, required: ["id"] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, _meta: { ui: { resourceUri: VIEW }, "ui/resourceUri": VIEW } },
   { name: "undo_changes", description: "For the page only", inputSchema: page, _meta: forPage },
@@ -62,13 +66,21 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
   const does = {
     propose_changes: async (a) => {
       const { without, ...p } = await review.propose(a);
-      const kept = p.kept.length ? ` The rules of this repository (.parergon.yml) took out: ${p.kept.map((k) => `"${k.label}" at #${k.issue}, ${k.why === "new" ? "a new label" : "protected"}`).join("; ")}. Say so.` : "";
+      const before = p.kept.filter((k) => k.when);
+      const ruled = p.kept.filter((k) => !k.when);
+      const kept = (before.length ? ` Left out, because the person turned it down or undid it before: ${before.map((k) => `${k.how} "${k.label}" at #${k.issue}`).join("; ")}.` : "") + (ruled.length ? ` The rules of this repository (.parergon.yml) took out: ${ruled.map((k) => `"${k.label}" at #${k.issue}, ${k.why === "new" ? "a new label" : "protected"}`).join("; ")}. Say so.` : "");
       return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     propose_undo: async (a) => {
       const { without, ...p } = await review.undo(a);
       return say(`Proposal ${p.id} would undo ${p.undoes} in ${p.rows.length} issue${p.rows.length === 1 ? "" : "s"} and is now before the person, to edit and sign. NOTHING IS UNDONE YET.${without ? ` In ${without} more there is nothing left to undo.` : ""} When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
+    whats_new: async (a) => {
+      const { issues, ...n } = await review.news(a);
+      const head = `${issues.length + n.more} of ${n.open}${n.whole ? "" : " or more"} open issues are new or changed since they were last in a signed list.${n.waiting ? ` ${n.waiting} are in a proposal that still waits for the person: call check_changes without an id.` : ""}${n.more ? ` These are the newest ${issues.length}. The others come after these are signed.` : ""}`;
+      return say(issues.length ? `${head}\n${JSON.stringify(issues)}` : head);
+    },
+    open_changes: (a) => { const p = review.reopen(a); return say(`Proposal ${p.id} is shown to the person${p.state === "open" ? ", to edit and sign. NOTHING IS CHANGED YET" : ""}.\n${review.tell(a)}`, { _meta: { [FOR_VIEW]: p } }); },
     undo_changes: async (a) => say(JSON.stringify(await review.undoSigned(a))),
     check_changes: (a) => say(review.tell(a)),
     sign_changes: async (a) => { const { ended, ...p } = await review.sign(a); ended.catch((e) => process.stderr.write(`${e.stack}\n`)); return say(JSON.stringify(p)); },

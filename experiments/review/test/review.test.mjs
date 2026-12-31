@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,8 +10,8 @@ import { rulesFrom } from "../src/rules.mjs";
 import { practice, REPO, RULES } from "../src/practice.mjs";
 
 /** A chat app, the front, and the practice repository, each talking to the next as they would. */
-async function set({ trouble, now, only, rules = null, folder = mkdtempSync(join(tmpdir(), "review-")) } = {}) {
-  const repo = practice({ file: join(folder, "practice.json"), trouble, rules });
+async function set({ trouble, now, only, more, rules = null, folder = mkdtempSync(join(tmpdir(), "review-")) } = {}) {
+  const repo = practice({ file: join(folder, "practice.json"), trouble, rules, more });
   const behind = new Client({ name: "front", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await repo.server.connect(b); await behind.connect(a);
@@ -20,7 +20,7 @@ async function set({ trouble, now, only, rules = null, folder = mkdtempSync(join
   const [c, d] = InMemoryTransport.createLinkedPair();
   await server.connect(d); await app.connect(c);
   const call = (name, args) => app.callTool({ name, arguments: args });
-  const propose = async (changes) => { const r = await call("propose_changes", { repo: REPO, changes }); return { r, p: r._meta?.[FOR_VIEW] }; };
+  const propose = async (changes, more = {}) => { const r = await call("propose_changes", { repo: REPO, changes, ...more }); return { r, p: r._meta?.[FOR_VIEW] }; };
   const sign = (p, rows = p.rows) => call("sign_changes", { id: p.id, key: p.key, rows: rows.map((r) => ({ issue: r.issue, after: r.after })) });
   const ended = async (p) => { for (let i = 0; i < 200; i++) { const s = JSON.parse((await call("look_at_changes", { id: p.id, key: p.key })).content[0].text); if (s.state === "done") return Object.fromEntries(s.rows.map((x) => [x.issue, x.end])); await new Promise((r) => setTimeout(r, 10)); } throw new Error("It did not end"); };
   return { app, call, propose, sign, ended, repo, folder };
@@ -31,7 +31,7 @@ const no = (r, about) => { assert.ok(r.isError, "it was let through"); assert.ma
 test("the assistant finds reading and proposing, and no tool that writes or signs", async () => {
   const { app, call, repo } = await set();
   const { tools } = await app.listTools();
-  assert.deepEqual(tools.filter((t) => !t._meta?.ui?.visibility || t._meta.ui.visibility.includes("model")).map((t) => t.name).sort(), ["check_changes", "issue_read", "list_issues", "list_label", "propose_changes", "propose_undo"]);
+  assert.deepEqual(tools.filter((t) => !t._meta?.ui?.visibility || t._meta.ui.visibility.includes("model")).map((t) => t.name).sort(), ["check_changes", "issue_read", "list_issues", "list_label", "open_changes", "propose_changes", "propose_undo", "whats_new"]);
   no(await call("issue_write", { method: "update", owner: "harbour-notes", repo: "app", issue_number: 101, labels: ["x"] }), /kept back/);
   assert.equal(repo.writes.length, 0);
   assert.equal((await app.readResource({ uri: VIEW })).contents[0].mimeType, "text/html;profile=mcp-app");
@@ -40,7 +40,7 @@ test("a proposal changes nothing, and its key is only where the page looks", asy
   const { propose, repo, folder } = await set();
   const { r, p } = await propose(three);
   assert.equal(p.rows.length, 3);
-  assert.deepEqual(p.rows[1], { issue: 103, title: "Notes are gone after signing in on a second phone", before: ["needs-info"], after: ["bug", "priority: high"], why: "" });
+  assert.deepEqual({ ...p.rows[1], about: 0 }, { about: 0, issue: 103, title: "Notes are gone after signing in on a second phone", before: ["needs-info"], after: ["bug", "priority: high"], why: "" });
   assert.equal(repo.writes.length, 0);
   assert.ok(!JSON.stringify([r.content, r.structuredContent ?? ""]).includes(p.key));
   for (const f of readdirSync(join(folder, "proposals"))) assert.ok(!readFileSync(join(folder, "proposals", f), "utf8").includes(p.key), "the key is kept in a file");
@@ -206,4 +206,85 @@ test("only the repositories that the person named are changed", async () => {
   const { propose, call } = await set({ only: ["else/where"] });
   no((await propose(three)).r, /not among the repositories/);
   assert.ok(!(await call("list_issues", { owner: "harbour-notes", repo: "app" })).isError);
+});
+
+const numbers = async (call) => { const text = (await call("whats_new", { repo: REPO })).content[0].text; return { text, list: text.includes("\n") ? JSON.parse(text.slice(text.indexOf("\n"))).map((i) => i.issue).sort() : [] }; };
+test("a no is kept until the issue says something new, the person asks for it, or says yes", async () => {
+  const { propose, sign, ended, repo } = await set();
+  const { p } = await propose(three);
+  await sign(p, [{ issue: 101, after: ["bug"] }, { issue: 103, after: ["bug"] }]);
+  await ended(p);
+  const next = await propose([{ issue: 103, add: ["priority: high"] }, { issue: 104, add: ["Enhancement"] }, { issue: 105, add: ["priority: low"] }]);
+  assert.deepEqual(next.p.rows.map((r) => r.issue), [105]);
+  assert.deepEqual(next.p.kept.map((k) => [k.issue, k.how, k.label, k.why]), [[103, "add", "priority: high", "turned down"], [104, "add", "Enhancement", "turned down"]]);
+  assert.match(next.r.content[0].text, /turned it down or undid it before: add "priority: high" at #103/);
+  no((await propose([{ issue: 104, add: ["enhancement"] }])).r, /says? nothing new since/);
+  repo.issue(104).comments = 1;
+  assert.deepEqual((await propose([{ issue: 104, add: ["enhancement"] }])).p.rows.map((r) => r.issue), [104]);
+  const again = (await propose([{ issue: 103, add: ["priority: high"] }], { again: true })).p;
+  await sign(again); await ended(again);
+  repo.issue(103).labels = ["bug"];
+  assert.equal((await propose([{ issue: 103, add: ["priority: high"] }])).p.rows.length, 1);
+});
+test("what was undone does not come back by itself, and an undo is never held back", async () => {
+  const { propose, sign, ended, call } = await set();
+  const { p } = await propose(three);
+  await sign(p); await ended(p);
+  const back = (await call("propose_undo", { id: p.id }))._meta[FOR_VIEW];
+  await sign(back); await ended(back);
+  const { r } = await propose(three);
+  no(r, /undid it before/);
+  const redo = (await call("propose_undo", { id: back.id }))._meta[FOR_VIEW];
+  assert.equal(redo.rows.length, 3);
+});
+test("what is new: not what was signed or found fine, and again what changed", async () => {
+  const { propose, sign, ended, repo, call } = await set();
+  assert.equal((await numbers(call)).list.length, 40);
+  const { p } = await propose(three, { fine: [105, 123] });
+  assert.equal(p.fine, 2);
+  const waiting = await numbers(call);
+  assert.equal(waiting.list.length, 35);
+  assert.match(waiting.text, /5 are in a proposal that still waits/);
+  await sign(p, p.rows.slice(1)); await ended(p);
+  assert.equal((await numbers(call)).list.length, 35);
+  repo.issue(105).body = "It got worse";
+  repo.issue(101).labels = ["bug"];
+  const { text, list } = await numbers(call);
+  assert.deepEqual(list.filter((n) => n < 106), [102, 105]);
+  assert.match(text, /"issue":105,.*?"is":"changed since"/);
+});
+test("a list that waits is opened again elsewhere, and both pages can sign, but once", async () => {
+  let time = Date.now();
+  const one = await set({ now: () => time });
+  const { p } = await one.propose(three);
+  const two = await set({ folder: one.folder, now: () => time });
+  assert.match((await two.call("check_changes", {})).content[0].text, new RegExp(`${p.id}.*3 proposed, waits`));
+  const r = await two.call("open_changes", { id: p.id });
+  const q = r._meta[FOR_VIEW];
+  assert.notEqual(q.key, p.key);
+  assert.ok(!r.content[0].text.includes(q.key));
+  assert.ok(!(await two.sign(q)).isError);
+  await two.ended(q);
+  no(await one.sign(p), /signed already/);
+  assert.equal((await one.call("open_changes", { id: p.id }))._meta[FOR_VIEW].state, "done");
+  const old = (await one.propose([{ issue: 106, add: ["question"] }])).p;
+  time += 25 * 60 * 60 * 1000;
+  no(await one.call("open_changes", { id: old.id }), /too old/);
+});
+test("what the first version kept can still be signed and read", async () => {
+  const one = await set();
+  const { p } = await one.propose(three);
+  const file = join(one.folder, "proposals", `${p.id}.json`);
+  const { keys, looked, fine, ...old } = JSON.parse(readFileSync(file, "utf8"));
+  writeFileSync(file, JSON.stringify({ ...old, key: keys[0], rows: old.rows.map(({ about, ...r }) => r) }));
+  assert.ok(!(await one.sign(p, p.rows.slice(1))).isError);
+  await one.ended(p);
+  assert.equal((await one.propose([{ issue: 101, add: ["bug"] }])).p.rows.length, 1);
+  assert.equal((await numbers(one.call)).list.length, 39);
+});
+test("labels beyond the first page are not taken for new ones", async () => {
+  const more = Array.from({ length: 230 }, (_, i) => `area ${i}`);
+  const { propose } = await set({ more, rules: RULES });
+  const { p } = await propose([{ issue: 101, add: ["area 229"] }]);
+  assert.deepEqual([p.rows[0].after, p.kept, p.fresh], [["area 229"], [], []]);
 });

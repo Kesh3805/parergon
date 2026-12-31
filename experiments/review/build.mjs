@@ -12,13 +12,13 @@ const code = served.output.filter((o) => o.type === "chunk");
 
 const both = {
   manifest_version: "0.3",
-  version: "0.1.0",
+  version: "0.2.0",
   author: { name: "Ostrium Labs", url: "https://parergon.ostriumlabs.org" },
   repository: { type: "git", url: "https://github.com/Kesh3805/parergon.git" },
   license: "Apache-2.0",
   tools: [
     { name: "list_issues", description: "The issues of a repository" }, { name: "issue_read", description: "One issue" }, { name: "list_label", description: "The labels there are" },
-    { name: "propose_changes", description: "Propose changes as one list to edit and sign" }, { name: "propose_undo", description: "Propose the way back, as a list to edit and sign" }, { name: "check_changes", description: "What became of a proposal" },
+    { name: "whats_new", description: "Only the issues that are new or changed since your last signed list" }, { name: "open_changes", description: "Show a list or a receipt again" }, { name: "propose_changes", description: "Propose changes as one list to edit and sign" }, { name: "propose_undo", description: "Propose the way back, as a list to edit and sign" }, { name: "check_changes", description: "What became of a proposal" },
   ],
   compatibility: { platforms: ["darwin", "win32", "linux"], runtimes: { node: ">=20" } },
 };
