@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light dark;
+  /* The colours of the chat app, where it says them. */
+  --prg-brand-l-surface: var(--color-background-primary, #ffffff);
+  --prg-brand-l-text: var(--color-text-primary, #1c1f23);
+  --prg-brand-l-muted: var(--color-text-secondary, #5a6270);
+  --prg-brand-l-border: var(--color-border-tertiary, var(--color-border-secondary, #d6dae0));
+  --prg-brand-d-surface: var(--color-background-primary, #262624);
+  --prg-brand-d-text: var(--color-text-primary, #ececea);
+  --prg-brand-d-muted: var(--color-text-secondary, #aeaca6);
+  --prg-brand-d-border: var(--color-border-tertiary, var(--color-border-secondary, #403f3c));
+}
+html, body { margin: 0; background: transparent; }
+body { font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif); }
+#root { padding: 4px 4px 12px; }
+.fold[data-folded] { overflow: hidden; margin: -4px -4px 0; padding: 4px 4px 0; mask-image: linear-gradient(#000 calc(100% - 96px), transparent); }
+.more { display: block; margin: 10px 0 0; min-height: 38px; padding: 0 16px; font: inherit; font-size: 15px; color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 0; border-radius: 999px; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.more:active { transform: scale(0.97); }
+.more:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) { .more:hover { background: color-mix(in srgb, currentColor 13%, transparent); } }
+.from { margin: 10px 4px 0; font-size: 12.5px; color: var(--color-text-secondary, #6b6f76); }
+.from summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 28px; padding: 0 10px; margin-left: -10px; border-radius: 999px; cursor: pointer; list-style: none; }
+.from summary::-webkit-details-marker { display: none; }
+.from summary::before { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.from[open] summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+.from summary:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (hover: hover) { .from summary:hover { background: color-mix(in srgb, currentColor 10%, transparent); } }
+@media (prefers-color-scheme: dark) { .from { color: var(--color-text-secondary, #aeaca6); } }
+[data-theme="dark"] .from { color: var(--color-text-secondary, #aeaca6); }
+[data-theme="light"] .from { color: var(--color-text-secondary, #6b6f76); }
+.from pre { max-height: 320px; overflow: auto; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, currentColor 8%, transparent); }
+.from code { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .from summary::before, .more { transition: none; } }
