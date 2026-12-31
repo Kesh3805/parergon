@@ -2,7 +2,7 @@
 
 An assistant that changes forty things asks forty times, or not at all. Here it proposes all of them as one list, in the chat. You take labels off, add others, leave issues out, and sign. Only what you signed is carried out, and each change ends with a receipt. What was signed can be undone the same way.
 
-It works for one kind of change so far: labels on GitHub issues. This is an experiment. It has been tried with the made-up repository that comes with it, and against a stand-in for GitHub's server, but not yet with a real repository.
+It works for one kind of change so far: labels on GitHub issues. This is an experiment. It has been tried with the made-up repository that comes with it, and once with a small private repository on GitHub: signing, the receipt, an edit by somebody else, and undo. There a script did the signing, not a person in a chat app.
 
 ## Try it
 
@@ -66,6 +66,7 @@ It stands between the chat app and a server with the tools of [GitHub's own](htt
 - Signing takes a key. It is given to the page only, in the part of the answer that is not for the assistant.
 - An issue is read again right before it is written. If somebody changed its labels meanwhile, it is left alone.
 - After a write it is read once more. "Changed" means that the server then held the signed labels.
+- A label put in place of another is one change. If the rules or an earlier no hold the new one back, the old one stays.
 - A write that got no answer is not tried again. If reading does not settle it, the receipt says "Not known".
 - An undo turns round only the labels that were changed, on the issue as it is today.
 

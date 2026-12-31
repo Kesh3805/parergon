@@ -118,7 +118,11 @@ export function createReview({ on, folder, only, now = Date.now }) {
       if (said) kept.push({ issue, label: l, why: said.undone ? "undone" : "turned down", how: adding ? "add" : "remove", when: said.when });
       return !said;
     });
-    const rows = read.map(({ issue, title, about, labels: before, add, remove, why }) => ({ issue, title, about, before, after: after(before, free(issue, about, before, add, true), free(issue, about, before, remove, false)), why })).filter((r) => !same(r.before, r.after));
+    // A label put in place of another is one change. If none of the new ones may come, the old one stays, or the issue would be left bare.
+    const rows = read.map(({ issue, title, about, labels: before, add, remove, why }) => {
+      const [come, go] = [free(issue, about, before, add, true), free(issue, about, before, remove, false)];
+      return { issue, title, about, before, after: after(before, come, add.length && !come.length ? [] : go), why };
+    }).filter((r) => !same(r.before, r.after));
     const ruled = kept.filter((k) => !k.when);
     if (!rows.length && kept.length > ruled.length) refuse(`The person turned this down or undid it before, and the issues say nothing new since, so it is not proposed again: ${kept.filter((k) => k.when).map((k) => `${k.how} "${k.label}" at #${k.issue}`).join(", ")}. Only if the person asks for it now, set "again" to true`);
     if (!rows.length && kept.length) refuse(`The rules of ${repo} allow none of it: ${kept.map((k) => `"${k.label}" is ${k.why === "new" ? "a new label" : "protected"} (issue ${k.issue})`).join(", ")}`);

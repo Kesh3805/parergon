@@ -26,7 +26,7 @@ function Check({ on, mixed, label, ...rest }) {
 
 const Lock = () => <svg className="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><rect x="1" y="6" width="10" height="7.4" rx="2.4" fill="currentColor" /></svg>;
 /** The rules of the repository in one line, and what they took out of this proposal. */
-function Rules({ rules, kept: all }) {
+function Rules({ rules, kept: all, rows }) {
   const kept = all?.filter((k) => !k.when);
   if (!rules?.file) return null;
   const parts = [`at most ${many(rules.changes, "change")} at once`, rules.protect.length ? `${rules.protect.join(", ")} protected` : "", rules.newLabels ? "" : "no new labels", `sign within ${many(rules.hours, "hour")}`].filter(Boolean);
@@ -34,7 +34,7 @@ function Rules({ rules, kept: all }) {
     <details className="rules">
       <summary><Lock />Repository rules{kept?.length ? <b>{many(kept.length, "label")} held back</b> : null}</summary>
       <p>From .parergon.yml: {parts.join(", ")}.</p>
-      {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.label} {k.why === "new" ? "would be a new label" : "is protected"}</li>)}</ul> : null}
+      {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.label} {k.why === "new" ? "would be a new label" : "is protected"}{rows.some((r) => r.issue === k.issue) ? "" : ", so this issue stays as it is"}</li>)}</ul> : null}
     </details>
   );
 }
@@ -182,7 +182,7 @@ function Review({ first, next }) {
         <h1>{title}</h1>
         <p>{now.repo}{open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) : rest ? `. ${rest}.` : ""}</p>
       </header>
-      {open ? <><Rules rules={now.rules} kept={now.kept} /><Before kept={now.kept} /></> : null}
+      {open ? <><Rules rules={now.rules} kept={now.kept} rows={now.rows} /><Before kept={now.kept} /></> : null}
       {open && now.fresh?.length ? <p className="fresh">{now.fresh.join(", ")} {now.fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {now.fresh.length === 1 ? "it" : "them"}.</p> : null}
       {groups.length > 1 ? (
         <div className="groups" role="group" aria-label="Show">

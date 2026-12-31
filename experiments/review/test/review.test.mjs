@@ -176,6 +176,19 @@ test("the rules: protected and new labels are taken out and told, and the rest i
   assert.deepEqual(repo.issue(110).labels, ["security", "bug"]);
   no((await propose([{ issue: 105, add: ["security"] }])).r, /allow none of it/);
 });
+test("a label in place of another is one change: if the new one may not come, the old one stays", async () => {
+  const { propose, sign, ended, repo } = await set({ rules: RULES });
+  const swap = { issue: 103, add: ["crash"], remove: ["needs-info"] };
+  no((await propose([swap])).r, /allow none of it/);
+  const { r, p } = await propose([swap, { issue: 101, add: ["bug"] }]);
+  assert.deepEqual(p.rows.map((x) => x.issue), [101]);
+  assert.match(r.content[0].text, /#103 stays as it is/);
+  await sign(p); await ended(p);
+  assert.deepEqual(repo.issue(103).labels, ["needs-info"]);
+  // One of two may come, or it is there already: then the old one goes.
+  assert.deepEqual((await propose([{ ...swap, add: ["crash", "bug"] }])).p.rows[0].after, ["bug"]);
+  assert.deepEqual((await propose([{ ...swap, add: [] }])).p.rows[0].after, []);
+});
 test("the rules count as they are at the signing", async () => {
   const { propose, sign, repo } = await set({ rules: RULES });
   const { p } = await propose(three);

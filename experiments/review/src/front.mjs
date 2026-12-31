@@ -69,7 +69,8 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
       const before = p.kept.filter((k) => k.when);
       const ruled = p.kept.filter((k) => !k.when);
       const kept = (before.length ? ` Left out, because the person turned it down or undid it before: ${before.map((k) => `${k.how} "${k.label}" at #${k.issue}`).join("; ")}.` : "") + (ruled.length ? ` The rules of this repository (.parergon.yml) took out: ${ruled.map((k) => `"${k.label}" at #${k.issue}, ${k.why === "new" ? "a new label" : "protected"}`).join("; ")}. Say so.` : "");
-      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
+      const stay = [...new Set(p.kept.map((k) => k.issue))].filter((n) => !p.rows.some((r) => r.issue === n));
+      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept}${stay.length ? ` ${stay.map((n) => `#${n}`).join(", ")} ${stay.length === 1 ? "stays as it is" : "stay as they are"}, also where a label was to go, because nothing may come in its place.` : ""} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     propose_undo: async (a) => {
       const { without, ...p } = await review.undo(a);

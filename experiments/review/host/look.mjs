@@ -25,7 +25,8 @@ await Promise.all([[760, false], [375, true]].map(async ([width, dark]) => {
   const client = new Client({ name: "look", version: "1" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [at("../dist/practice/server/main.mjs"), "--practice"], env: { ...process.env, PARERGON_REVIEW_FOLDER: folder } }));
   const html = (await client.readResource({ uri: "ui://parergon/review.html" })).contents[0].text;
-  const input = { repo: REPO, changes };
+  // One more that the rules hold back whole: its new label may not come, so the issue stays as it is.
+  const input = { repo: REPO, changes: [...changes, { issue: 105, add: ["crash"], remove: ["needs-info"] }] };
   const result = await client.callTool({ name: "propose_changes", arguments: input });
   assert.ok(!result.isError, result.content[0].text);
   const context = await browser.newContext({ viewport: { width, height: 860 } });
