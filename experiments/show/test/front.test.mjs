@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { pick, spread } from "../src/shape.mjs";
-import { FOR_VIEW, VIEW } from "../src/show.mjs";
+import { createShow, FOR_VIEW, VIEW } from "../src/show.mjs";
 
 const [front, shop] = ["../front.mjs", "./shop.mjs"].map((p) => fileURLToPath(new URL(p, import.meta.url)));
 const open = async (args, ui = true) => {
@@ -30,7 +30,7 @@ test("the page is there, and needs nothing from outside", async () => {
   assert.equal(page.mimeType, "text/html;profile=mcp-app");
   assert.doesNotMatch(page.text.slice(0, 2000), /<(script|link)[^>]+(src|href)=/);
 });
-test("figures are worked out from the rows, and the rows are not told to the model", async () => {
+test("figures are worked out from the rows, and the rows behind them are not told to the model", async () => {
   const r = await call(fronted, "show", { tool: "list_invoices", ask: { want: "rank", of: "amount_usd", how: "sum", by: "customer", where: [{ field: "status", not: ["draft"] }] } });
   assert.ok(!r.isError, r.content[0].text);
   const rows = JSON.parse((await call(plain, "list_invoices", { region: "EU" })).content[0].text).invoices.filter((x) => x.status !== "draft");
@@ -73,4 +73,26 @@ test("a result is put in shape without a value being changed", () => {
   const rows = [{ name: "A", photo: "https://x.test/a.webp", link: "https://x.test/a" }];
   assert.deepEqual(pick({ rows }), { rows: [{ name: "A", link: "https://x.test/a" }] });
   assert.deepEqual(pick({ total: 1, rows }, ["link", "name"]), { rows: [{ link: "https://x.test/a", name: "A" }] });
+});
+test("the name a chat app gives a tool is understood, and never taken for another", async () => {
+  const s = createShow();
+  s.keep("list", {}, { content: [{ type: "text", text: JSON.stringify({ rows: [{ team: "A", n: 2 }, { team: "B", n: 5 }, { team: "A", n: 4 }] }) }] });
+  const ask = { want: "rank", of: "n", how: "sum", by: "team" };
+  assert.ok(!s.show({ tool: "mcp__shop__list", ask }).isError);
+  assert.ok(s.show({ tool: "get_list", ask }).isError);
+});
+test("the assistant is told every figure that is drawn, so that it need not guess one", async () => {
+  const s = createShow();
+  s.keep("list", {}, { content: [{ type: "text", text: JSON.stringify({ rows: "ABCDE".split("").map((team, i) => ({ team, n: 100 + i * 7 })) }) }] });
+  const r = s.show({ tool: "list", ask: { want: "rank", of: "n" } });
+  assert.ok(!r.isError, r.content[0].text);
+  for (const n of [100, 107, 114, 121, 128]) assert.match(r.content[0].text, new RegExp(`\\b${n}\\b`));
+});
+test("a share with no figure named counts the rows", () => {
+  const s = createShow();
+  s.keep("list", {}, { content: [{ type: "text", text: JSON.stringify({ tickets: [{ id: "T1", state: "open" }, { id: "T2", state: "closed" }, { id: "T3", state: "open" }, { id: "T4", state: "open" }] }) }] });
+  const r = s.show({ tool: "list", ask: { want: "share", by: "state" } });
+  assert.ok(!r.isError, r.content[0].text);
+  assert.deepEqual(r._meta[FOR_VIEW].answer.message.data.items.map((x) => [x.name, x.value]), [["open", 3], ["closed", 1]]);
+  console.log(r.content[0].text, JSON.stringify(Object.values(r._meta[FOR_VIEW].answer.message.parts[1].surface.nodes)[0].props));
 });

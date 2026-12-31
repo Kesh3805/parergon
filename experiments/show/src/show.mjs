@@ -21,9 +21,9 @@ const PROPERTIES = { ...ALL, of: FIGURE, where: { ...ALL.where, items: { ...ALL.
 export const describe = (name) => ({
   name,
   title: "Show",
-  description: `Shows the person a result that another tool here has already given you, as a chart, a table or figures they can change themselves. Use it once, for the result your answer rests on, when seeing it helps: rows to compare, a trend, a ranking, a breakdown. Not for a single fact, for words, or for a step on the way.
+  description: `Shows the person a result that another tool here has already given you, as a chart, a table or figures they can change themselves. Use it once, for the result your answer rests on, when seeing it helps: rows to compare, a trend, a ranking, a breakdown. Not for words or for a step on the way. When the answer is one number, one name or one date, say it and do not call this, not even to confirm it.
 
-You pass no data and no figures. Name the tool whose result to show. Say what the person needs of it: with "ask", or with "fields" for a list of things with just the fields that matter here, three to six. With neither, all of the result is laid out, which is seldom what helps. With "ask" the figures are worked out from its rows, and the text you get back holds them, so do not work them out yourself:
+You pass no data and no figures. Name the tool whose result to show. Say what the person needs of it: with "ask", or with "fields" for a list of things with just the fields that matter here, three to six. With neither, all of the result is laid out, which is seldom what helps. With "ask" the figures are worked out from its rows, and you get back every figure that is shown. Take figures for your words from there or from the results, never from an estimate:
 - "want": "rank" a figure for each thing, "share" parts of a total, "trend" a figure for each date, "value" one figure, "change" two ends compared, "rows" the rows themselves
 - "of": the field with the figure. Leave it out to count rows. "how": sum, avg, median, min, max, count, distinct
 - "by": the field to group by. "grain": day, week, month, quarter or year, for dates
@@ -53,6 +53,32 @@ const short = (v) => { const s = JSON.stringify(v ?? {}); return s.length > 200 
 /** JSON sent as text is data as well. Words are not. */
 const dataOf = (result) => { const sent = mcpOutput(result); return sent && !sent.failed ? sent.data : undefined; };
 
+/** A chat app may put its own name for the server before a tool's, as in "mcp__shop__list_orders". That is the name the assistant knows. */
+const bareName = (tool, names) => {
+  if (typeof tool !== "string" || names.includes(tool)) return tool;
+  return names.filter((n) => ["__", ".", ":", "/"].some((mark) => tool.endsWith(mark + n))).sort((a, b) => b.length - a.length)[0] ?? tool;
+};
+/** The one column a trend, a rank or a share can go by, when there is no other. With two it is not for us to say. */
+const onlyBy = (ask, sheet) => {
+  const role = { trend: "time", rank: "name", share: "name" }[ask.want];
+  const could = role ? (sheet?.columns ?? []).filter((c) => c.role === role) : [];
+  return ask.by === undefined && could.length === 1 ? { by: could[0].key } : {};
+};
+/** "of" left out counts the rows, as the description says, also for the parts of a total. */
+const counted = (ask) => (ask.want === "share" && ask.of === undefined && typeof ask.by === "string" ? { of: ask.by, how: "count" } : {});
+const TOLD = 24;
+/**
+ * What is drawn, for the assistant to speak from. Without it, it has seen that figures exist and not what they are, and it
+ * was seen to make them up. Reading them costs it little. It still writes none of them for the drawing.
+ */
+const drawn = (message) => {
+  const { items, rows, value } = message?.data ?? {};
+  const list = items ?? rows;
+  if (!Array.isArray(list)) return value === undefined ? "" : `\nFigure shown: ${JSON.stringify(value)}`;
+  const more = list.length - TOLD;
+  return `\nAll that is shown, exactly:\n${list.slice(0, TOLD).map((x) => JSON.stringify(x)).join("\n")}${more > 0 ? `\nand ${more} more, which you have not been told. Do not state figures for them.` : ""}`;
+};
+
 export function createShow({ today = () => new Date().toISOString().slice(0, 10) } = {}) {
   let calls = [];
   let count = 0;
@@ -68,7 +94,8 @@ export function createShow({ today = () => new Date().toISOString().slice(0, 10)
   };
 
   /** The call that is meant, or why it cannot be said. Never the latest on a guess: it may be another region's. */
-  const find = ({ tool, with: args, call }) => {
+  const find = ({ tool: asked, with: args, call }) => {
+    const tool = bareName(asked, [...new Set(calls.map((c) => c.tool))]);
     const of = calls.filter((c) => c.tool === tool);
     if (!of.length) {
       const names = [...new Set(calls.map((c) => c.tool))];
@@ -109,14 +136,16 @@ export function createShow({ today = () => new Date().toISOString().slice(0, 10)
     }
     const { desk, holds } = desks.get(at.n);
     // With one list there is no doubt which is meant. Else its path, as the result has it.
-    const over = typeof input.ask.over === "string" ? input.ask.over : sheets.sheets.length === 1 ? sheets.sheets[0].path : undefined;
-    const answer = desk.tool.execute({ ...input.ask, ...(over === undefined ? {} : { over: `/data${over === "/" ? "" : over}` }) });
+    const named = [input.ask.over, input.over].find((x) => typeof x === "string");
+    const over = named !== undefined ? `/${named.replace(/^\//, "")}` : sheets.sheets.length === 1 ? sheets.sheets[0].path : undefined;
+    const sheet = sheets.sheets.find((s) => s.path === over);
+    const answer = desk.tool.execute({ ...input.ask, ...onlyBy(input.ask, sheet), ...counted({ ...input.ask, ...onlyBy(input.ask, sheet) }), ...(over === undefined ? {} : { over: `/data${over === "/" ? "" : over}` }) });
     if ("problems" in answer) {
       const told = answer.problems.join(" ").replaceAll('"/data', '"');
       return say(`Not shown yet. ${told} Put that right and call it again.\n\nThe data:\n${holds}`, true);
     }
     if (!answer.ok && !answer.next) return say(`Not shown. ${answer.text}`, true);
-    return { ...say(answer.ok ? `The person now sees this, and can change it: ${answer.text}${answer.notes?.length ? ` Not used: ${answer.notes.join(" ")}` : ""}` : `The person has been asked: ${answer.text}`), _meta: { [FOR_VIEW]: { kind: "answer", answer, data, from } } };
+    return { ...say(answer.ok ? `The person now sees this, and can change it: ${answer.text}${answer.notes?.length ? ` Not used: ${answer.notes.join(" ")}` : ""}${drawn(answer.message)}` : `The person has been asked: ${answer.text}`), _meta: { [FOR_VIEW]: { kind: "answer", answer, data, from } } };
   };
   return { keep, show };
 }

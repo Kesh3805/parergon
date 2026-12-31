@@ -47,12 +47,14 @@ export function score(events, task, arm) {
   const show = createShow();
   const shown = [];
   let [refused, words] = [0, ""];
+  const told = [];
   for (const m of events) for (const c of m.message?.content ?? []) {
     if (c.type === "tool_use") calls.set(c.id, { name: c.name.replace(/^mcp__company__/, ""), input: c.input });
     if (c.type !== "tool_result") continue;
     const call = calls.get(c.tool_use_id);
     if (!call) continue;
     const content = typeof c.content === "string" ? [{ type: "text", text: c.content }] : c.content;
+    told.push(...content.map((x) => x.text ?? ""));
     if (call.name === "draw") { if (c.is_error) refused++; else shown.push(call.input.rows); }
     else if (call.name === "show") {
       const r = show.show(call.input);
@@ -60,11 +62,16 @@ export function score(events, task, arm) {
       if (r.isError) refused++; else shown.push(rowsOf(r._meta[FOR_VIEW]));
     } else show.keep(call.name, call.input, { content, ...(c.is_error ? { isError: true } : {}) });
   }
+  const heard = numbers([...told].flatMap((s) => [...s.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map(([x]) => Number(x.replaceAll(",", "")))));
   const end = events.findLast((m) => m.type === "result");
   if (!end || end.is_error) return { failed: end?.result ?? "no end" };
   words = end.result ?? "";
+  // Figures in the closing words that came from no tool and are not among the right ones. Each is read by hand, in every arm:
+  // a sum or a share the assistant worked out itself may be right. Added after the first six tasks, where one was made up.
+  const right_ = [...known, ...heard, ...numbers([task.shows ?? {}, task.or ?? {}])];
+  const unsure = [...words.matchAll(/\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?/g)].map(([x]) => ({ x, k: /k$/i.test(x), n: Number.parseFloat(x.replaceAll(",", "")) * (/k$/i.test(x) ? 1000 : 1) })).filter(({ n }) => n >= 100 && !(n >= 2020 && n <= 2030)).filter(({ n, k }) => !right_.some((r) => Math.abs(r - n) <= (k ? (Math.abs(n) >= 10000 ? 510 : 60) : 0.51))).map(({ x }) => x);
   const should = !!task.shows;
   const right = should && shown.some((rows) => fits(rows, task));
   const said = (want) => [...numbers(Object.values(want))].every((n) => [...words.matchAll(/\d[\d,]*(?:\.\d+)?/g)].some(([x]) => near(Number(x.replaceAll(",", "")), n))) && Object.entries(want).filter(([, v]) => typeof v === "string").every(([k]) => words.includes(k));
-  return { arm, task: task.id, should, shown: shown.length, right, needless: !should && shown.length > 0, refused, strange: shown.flatMap((rows) => strange(rows, task)), correct: should ? right || said(task.shows) || (!!task.or && said(task.or)) : task.says.every((r) => r.test(words)), out: end.usage.output_tokens, in: end.usage.input_tokens + (end.usage.cache_read_input_tokens ?? 0) + (end.usage.cache_creation_input_tokens ?? 0), ms: end.duration_ms, cost: end.total_cost_usd, words };
+  return { arm, task: task.id, should, shown: shown.length, right, unsure, needless: !should && shown.length > 0, refused, strange: shown.flatMap((rows) => strange(rows, task)), correct: should ? right || said(task.shows) || (!!task.or && said(task.or)) : task.says.every((r) => r.test(words)), out: end.usage.output_tokens, in: end.usage.input_tokens + (end.usage.cache_read_input_tokens ?? 0) + (end.usage.cache_creation_input_tokens ?? 0), ms: end.duration_ms, cost: end.total_cost_usd, words };
 }
