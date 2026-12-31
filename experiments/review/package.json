@@ -1,0 +1,22 @@
+{
+  "name": "@parergon/review",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Many changes an assistant proposes, as one list a person edits and signs in the chat.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}
