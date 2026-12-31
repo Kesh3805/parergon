@@ -31,7 +31,7 @@ const no = (r, about) => { assert.ok(r.isError, "it was let through"); assert.ma
 test("the assistant finds reading and proposing, and no tool that writes or signs", async () => {
   const { app, call, repo } = await set();
   const { tools } = await app.listTools();
-  assert.deepEqual(tools.filter((t) => !t._meta?.ui?.visibility || t._meta.ui.visibility.includes("model")).map((t) => t.name).sort(), ["check_changes", "issue_read", "list_issues", "list_label", "open_changes", "propose_changes", "propose_undo", "whats_new"]);
+  assert.deepEqual(tools.filter((t) => !t._meta?.ui?.visibility || t._meta.ui.visibility.includes("model")).map((t) => t.name).sort(), ["check_changes", "issue_read", "list_issues", "list_label", "open_changes", "propose_changes", "propose_undo", "whats_new", "whats_quiet"]);
   no(await call("issue_write", { method: "update", owner: "harbour-notes", repo: "app", issue_number: 101, labels: ["x"] }), /kept back/);
   assert.equal(repo.writes.length, 0);
   assert.equal((await app.readResource({ uri: VIEW })).contents[0].mimeType, "text/html;profile=mcp-app");
@@ -168,7 +168,7 @@ test("the rules: protected and new labels are taken out and told, and the rest i
   const { r, p } = await propose([{ issue: 101, add: ["bug", "security", "crash"] }, { issue: 110, add: ["bug"], remove: ["Security", "question"] }]);
   assert.deepEqual(p.rows.map((x) => x.after), [["bug"], ["security", "bug"]]);
   assert.deepEqual(p.kept, [{ issue: 101, label: "security", why: "protected" }, { issue: 101, label: "crash", why: "new" }, { issue: 110, label: "Security", why: "protected" }]);
-  assert.match(r.content[0].text, /took out: "security" at #101, protected/);
+  assert.match(r.content[0].text, /held something back at #101, because "security" is protected/);
   no(await sign(p, [{ issue: 101, after: ["bug", "security"] }]), /protected/);
   no(await sign(p, [{ issue: 110, after: ["bug"] }]), /protected/);
   assert.equal(repo.writes.length, 0);
@@ -214,7 +214,7 @@ test("rules hold for an undo as well", async () => {
 });
 test("a rules file that is not understood stops everything", () => {
   const ok = rulesFrom(RULES);
-  assert.deepEqual(ok, { file: true, changes: 40, protect: ["security"], newLabels: false, hours: 8 });
+  assert.deepEqual(ok, { file: true, changes: 40, protect: ["security"], newLabels: false, closing: true, hours: 8 });
   for (const bad of ["", "limits: {changes: 3}", "version: 2", "version: 1\nlimits: {changes: 0}", "version: 1\nlimits: {changes: 500}", "version: 1\nlimits: {changes: '9'}", "version: 1\nprotect: [security]", "version: 1\nprotect: {labels: security}", "version: 1\nprotect: {labels: [1]}", "version: 1\nnew_labels: no", "version: 1\nreview: {expires_in: soon}", "version: 1\nreview: {second_approval_above: 20}", "version: 1\nversion: 1", "version: 1\nlimits: &a {changes: 3}\nprotect: *a", "- 1", "version: [1"]) assert.throws(() => rulesFrom(bad), /cannot be used/, bad);
 });
 test("only the repositories that the person named are changed", async () => {
@@ -234,7 +234,7 @@ test("a no is kept until the issue says something new, the person asks for it, o
   assert.deepEqual(next.p.kept.map((k) => [k.issue, k.how, k.label, k.why]), [[103, "add", "priority: high", "turned down"], [104, "add", "Enhancement", "turned down"]]);
   assert.match(next.r.content[0].text, /turned it down or undid it before: add "priority: high" at #103/);
   no((await propose([{ issue: 104, add: ["enhancement"] }])).r, /says? nothing new since/);
-  repo.issue(104).comments = 1;
+  repo.issue(104).comments = 2;
   assert.deepEqual((await propose([{ issue: 104, add: ["enhancement"] }])).p.rows.map((r) => r.issue), [104]);
   const again = (await propose([{ issue: 103, add: ["priority: high"] }], { again: true })).p;
   await sign(again); await ended(again);

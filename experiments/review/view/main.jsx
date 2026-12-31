@@ -1,7 +1,7 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { has, same } from "../src/sets.mjs";
+import { act, has, isClosed, same, words } from "../src/sets.mjs";
 import "./view.css";
 
 const FOR_VIEW = "org.ostriumlabs.parergon/review";
@@ -18,6 +18,8 @@ const ENDS = { waiting: "Waiting", writing: "Changing", done: "Changed", failed:
 /** What needs a look comes first. */
 const ORDER = ["failed", "unknown", "skipped", "writing", "waiting", "done"];
 
+const Name = (l) => { const w = act("add", l); return w[0].toUpperCase() + w.slice(1); };
+
 function Check({ on, mixed, label, ...rest }) {
   const box = useRef(null);
   useEffect(() => { box.current.indeterminate = !!mixed; }, [mixed]);
@@ -29,12 +31,12 @@ const Lock = () => <svg className="lock" viewBox="0 0 12 14" width="10" height="
 function Rules({ rules, kept: all, rows }) {
   const kept = all?.filter((k) => !k.when);
   if (!rules?.file) return null;
-  const parts = [`at most ${many(rules.changes, "change")} at once`, rules.protect.length ? `${rules.protect.join(", ")} protected` : "", rules.newLabels ? "" : "no new labels", `sign within ${many(rules.hours, "hour")}`].filter(Boolean);
+  const parts = [`at most ${many(rules.changes, "change")} at once`, rules.protect.length ? `${rules.protect.join(", ")} protected` : "", rules.newLabels ? "" : "no new labels", rules.closing === false ? "no closing" : "", `sign within ${many(rules.hours, "hour")}`].filter(Boolean);
   return (
     <details className="rules">
-      <summary><Lock />Repository rules{kept?.length ? <b>{many(kept.length, "label")} held back</b> : null}</summary>
+      <summary><Lock />Repository rules{kept?.length ? <b>{kept.length} held back</b> : null}</summary>
       <p>From .parergon.yml: {parts.join(", ")}.</p>
-      {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.label} {k.why === "new" ? "would be a new label" : "is protected"}{rows.some((r) => r.issue === k.issue) ? "" : ", so this issue stays as it is"}</li>)}</ul> : null}
+      {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.why === "closing" ? "closing is off" : k.why === "with protected" ? "not closed, a protected label is on it" : `${k.label} ${k.why === "new" ? "would be a new label" : "is protected"}`}{rows.some((r) => r.issue === k.issue) ? "" : ", so this issue stays as it is"}</li>)}</ul> : null}
     </details>
   );
 }
@@ -48,7 +50,7 @@ function Before({ kept }) {
     <details className="rules">
       <summary>{no.length} left out<b>you said no before</b></summary>
       <p>They come back if the issue changes, or if you ask for them.</p>
-      <ul>{no.map((k) => <li key={k.issue + k.how + k.label}>#{k.issue}: {k.how === "add" ? "add" : "take away"} {k.label}, {k.why} on {day(k.when)}</li>)}</ul>
+      <ul>{no.map((k) => <li key={k.issue + k.how + k.label}>#{k.issue}: {isClosed(k.label) ? act(k.how, k.label) : `${k.how === "add" ? "add" : "take away"} ${k.label}`}, {k.why} on {day(k.when)}</li>)}</ul>
     </details>
   );
 }
@@ -58,7 +60,7 @@ const receipt = ({ repo, rows, id }) => {
   const plain = (s) => s.replace(/[\\`*_[\]<>|#@]/g, "\\$&").replace(/\s+/g, " ");
   const ticks = (s) => `\`${s.replaceAll("`", "'")}\``;
   const line = (r) => {
-    const did = [...r.after.filter((l) => !has(r.before, l)).map((l) => `+ ${ticks(l)}`), ...r.before.filter((l) => !has(r.after, l)).map((l) => `− ${ticks(l)}`)].join(", ");
+    const did = [...r.after.filter((l) => !has(r.before, l)).map((l) => (isClosed(l) ? act("add", l) : `+ ${ticks(l)}`)), ...r.before.filter((l) => !has(r.after, l)).map((l) => (isClosed(l) ? "reopen" : `− ${ticks(l)}`))].join(", ");
     return `| ${repo}#${r.issue} ${plain(r.title)} | ${did} | ${ENDS[r.end]} |`;
   };
   const count = ORDER.filter((k) => rows.some((r) => r.end === k)).map((k) => `${rows.filter((r) => r.end === k).length} ${ENDS[k].toLowerCase()}`).reverse().join(", ");
@@ -75,7 +77,18 @@ async function copy(text) {
 
 /** The labels of an issue as they would be: kept, new, and taken away. A new one is dropped and a taken one is given back by pressing it. */
 function Labels({ row, to, known, change, fixed, held }) {
-  const gone = row.before.filter((l) => !has(to, l));
+  // To close an issue or open it again is no label. It stands first, and says what it does.
+  const [shut, was] = [[...to, ...row.after].find(isClosed), row.before.find(isClosed)];
+  const on = !!shut && has(to, shut);
+  const state = was && has(row.after, was)
+    ? <span className="label">{words(was)[0].toUpperCase() + words(was).slice(1)}</span>
+    : was || shut ? (() => {
+      const [does, text] = was ? [!has(to, was), "Reopen"] : [on, Name(shut)];
+      const other = was ? [...to.filter((l) => !isClosed(l)), ...(does ? [was] : [])] : does ? to.filter((l) => !isClosed(l)) : [...to, shut];
+      if (fixed) return <span className="label" data-state={was ? "open" : "shut"} data-idle={!does || undefined}>{row.end !== "done" ? text : was ? "Reopened" : words(shut)[0].toUpperCase() + words(shut).slice(1)}</span>;
+      return <button type="button" className="label" data-state={was ? "open" : "shut"} data-idle={!does || undefined} aria-label={`${does ? text : was ? "Stays closed" : "Stays open"}, issue ${row.issue}. Press to ${does ? `leave it ${was ? "closed" : "open"}` : was ? "reopen it" : act("add", shut)}`} onClick={() => change(other)}>{does ? text : was ? "Stays closed" : "Stays open"}<i aria-hidden="true">{does ? "×" : "↺"}</i></button>;
+    })() : null;
+  const gone = row.before.filter((l) => !has(to, l) && !isClosed(l));
   /** Without the last new label, what was to make room for it stays. To say no to "bug" is not to say yes to nothing at all. */
   const without = (l) => {
     const left = to.filter((x) => x !== l);
@@ -84,7 +97,8 @@ function Labels({ row, to, known, change, fixed, held }) {
   };
   return (
     <div className="labels">
-      {to.map((l) => {
+      {state}
+      {to.filter((l) => !isClosed(l)).map((l) => {
         const old = has(row.before, l);
         if (!fixed && old && has(held, l)) return <span key={l} className="label" data-held><Lock />{l}<span className="unseen">, protected</span></span>;
         if (fixed) return <span key={l} className="label" data-new={!old || undefined}>{old ? null : <b aria-hidden="true">+</b>}{old ? "" : <span className="unseen">added </span>}{l}</span>;
@@ -98,7 +112,7 @@ function Labels({ row, to, known, change, fixed, held }) {
           <span aria-hidden="true">Add</span>
           <select aria-label={`Add a label to issue ${row.issue}`} value="" onChange={(e) => change([...to, e.target.value])}>
             <option value="" disabled>Add a label</option>
-            {known.filter((l) => !has(to, l) && (!has(held, l) || has(row.before, l))).map((l) => <option key={l}>{l}</option>)}
+            {known.filter((l) => !isClosed(l) && !has(to, l) && (!has(held, l) || has(row.before, l))).map((l) => <option key={l}>{l}</option>)}
           </select>
         </span>
       )}
@@ -204,13 +218,13 @@ function Review({ first, next }) {
       {fresh.length ? <p className="fresh">{fresh.join(", ")} {fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {fresh.length === 1 ? "it" : "them"}.</p> : null}
       {groups.length > 1 ? (
         <div className="groups" role="group" aria-label="Show">
-          {[["all", rows.length], ...groups].map(([k, n]) => <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k)}>{k === "all" ? "All" : open ? k : ENDS[k]} <span>{n}</span></button>)}
+          {[["all", rows.length], ...groups].map(([k, n]) => <button key={k} type="button" aria-pressed={only === k} onClick={() => setOnly(k)}>{k === "all" ? "All" : open ? (isClosed(k) ? Name(k) : k) : ENDS[k]} <span>{n}</span></button>)}
         </div>
       ) : null}
       {open ? (
         <div className="every">
           <Check on={seenOn === seen.length} mixed={seenOn > 0 && seenOn < seen.length} label={`Choose all ${seen.length} shown`} onChange={(e) => set(seen, { on: e.target.checked })} />
-          <span>{seen.filter((r) => chosen.includes(r)).length} of {seen.length} chosen{only === "all" ? "" : ` with ${only}`}</span>
+          <span>{seen.filter((r) => chosen.includes(r)).length} of {seen.length} chosen{only === "all" ? "" : isClosed(only) ? ` to ${act("add", only)}` : ` with ${only}`}</span>
         </div>
       ) : now.state === "running" ? <div className="bar" role="progressbar" aria-label="Changes carried out" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={over}><span style={{ transform: `scaleX(${over / rows.length})` }} /></div> : null}
       <ul ref={list} tabIndex={0} aria-label="Issues" onWheel={() => { free.current = true; }} onPointerDown={() => { free.current = true; }} onKeyDown={() => { free.current = true; }}>
@@ -223,6 +237,7 @@ function Review({ first, next }) {
               <div>
                 <h2><span>#{r.issue}</span> {r.title}</h2>
                 {open && p.on && same(p.to, r.before) ? <p>Stays as it is</p> : open && r.why ? <p>{r.why}</p> : null}
+                {open && p.on && r.mind && p.to.some(isClosed) ? <p className="note mind">{r.mind.join(". ")}.</p> : null}
                 <Labels row={r} to={open ? p.to : r.after} known={now.known} held={now.rules?.protect ?? []} fixed={!open || off} change={(to) => set([r], { to })} />
                 {r.note ? <p className="note"><b>{ENDS[r.end]}.</b> {r.note}</p> : null}
                 {r.end ? <span className="unseen">{ENDS[r.end]}</span> : null}

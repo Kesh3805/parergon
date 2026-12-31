@@ -2,7 +2,7 @@
 
 An assistant that changes forty things asks forty times, or not at all. Here it proposes all of them as one list, in the chat. You take labels off, add others, leave issues out, and sign. Only what you signed is carried out, and each change ends with a receipt. What was signed can be undone the same way.
 
-It works for one kind of change so far: labels on GitHub issues. This is an experiment. It has been tried with the made-up repository that comes with it, and once with a small private repository on GitHub: signing, the receipt, an edit by somebody else, and undo. There a script did the signing, not a person in a chat app.
+It works for two kinds of change so far, both on GitHub issues: their labels, and closing them. This is an experiment. It has been tried with the made-up repository that comes with it, and once with a small private repository on GitHub: signing, the receipt, an edit by somebody else, closing, and undo. There a script did the signing, not a person in a chat app.
 
 ## Try it
 
@@ -38,6 +38,16 @@ It goes through [GitHub's own server](https://github.com/github/github-mcp-serve
 
 All of this comes from the files of signed lists on your computer. Another computer does not know of them.
 
+## Old issues
+
+> Which old issues in owner/name can be closed?
+
+- `whats_quiet` gives the open issues where nothing happened for 90 days, or as many as you say, with the last comment. GitHub counts a new label as something.
+- That an issue is quiet does not close it. The assistant proposes, with "completed" or "not planned" as the reason, and you sign.
+- The list warns you where the reporter wrote last, where somebody has the issue, where it is in a milestone, and where a pull request is linked.
+- An issue with a protected label is not closed through this. No comment is written on an issue that is closed.
+- To undo it is to open the issue again. The people who follow it have had their mail by then.
+
 ## Rules of a repository
 
 Put `.parergon.yml` on the default branch, and it holds for everybody who proposes changes through this:
@@ -49,6 +59,7 @@ limits:
 protect:
   labels: [security]   # only people add or remove these
 new_labels: false      # only labels the repository has
+closing: true          # false: no issue is closed through this
 review:
   expires_in: 8h       # an old proposal cannot be signed, 24h at most
 ```
@@ -61,17 +72,17 @@ The rules bind this tool. They do not bind somebody who changes labels on GitHub
 
 It stands between the chat app and a server with the tools of [GitHub's own](https://github.com/github/github-mcp-server).
 
-- The assistant gets the tools that read labels and issues, and those named here: `whats_new`, `propose_changes`, `propose_undo`, `open_changes` and `check_changes`. Every other tool of the server is kept back and refused.
+- The assistant gets the tools that read labels and issues, and those named here: `whats_new`, `whats_quiet`, `propose_changes`, `propose_undo`, `open_changes` and `check_changes`. Every other tool of the server is kept back and refused.
 - The labels as they are now are read from the server, and not taken from the assistant.
 - Signing takes a key. It is given to the page only, in the part of the answer that is not for the assistant.
-- An issue is read again right before it is written. If somebody changed its labels meanwhile, it is left alone.
-- After a write it is read once more. "Changed" means that the server then held the signed labels.
+- An issue is read again right before it is written. If somebody changed its labels, closed it or opened it again meanwhile, it is left alone.
+- After a write it is read once more. "Changed" means that the server then held what was signed.
 - A label put in place of another is one change. If the new one may not come, the old one stays, and one for one also the other way round.
 - An issue that was rewritten or commented on since the proposal is left alone, and is new again. An edit of a comment is not noticed.
 - What failed, was left alone or is not known is new again the next time. What was undone once is not undone a second time.
 - What you edit is kept while the list waits. With nothing chosen you can turn the whole list down, and it is remembered as a no.
 - A write that got no answer is not tried again. If reading does not settle it, the receipt says "Not known".
-- An undo turns round only the labels that were changed, on the issue as it is today.
+- An undo turns round only what was changed, on the issue as it is today.
 
 ## What it does not do
 

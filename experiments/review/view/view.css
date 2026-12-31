@@ -10,6 +10,8 @@
   --gone: light-dark(#a1331f, #f3a493);
   --gone-soft: light-dark(#fbe7e2, #43251e);
   --wait: light-dark(#8a5a00, #eac27a);
+  --shut: light-dark(#6a3fb0, #cdb4f5);
+  --shut-soft: light-dark(#efe8fb, #35294a);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 * { box-sizing: border-box; }
@@ -75,6 +77,10 @@ li .note b { font-weight: 600; color: var(--text); }
 .label b { font-weight: 600; margin-right: -1px; }
 .label i { font-style: normal; font-size: 15px; opacity: 0.7; }
 .label[data-new] { background: var(--new-soft); color: var(--new); font-weight: 550; }
+.label[data-state="shut"] { background: var(--shut-soft); color: var(--shut); font-weight: 550; }
+.label[data-state="open"] { background: var(--new-soft); color: var(--new); font-weight: 550; }
+.label[data-state][data-idle] { background: var(--soft); color: var(--muted); font-weight: 400; }
+li .mind { margin-top: 2px; color: var(--wait); }
 .label[data-gone] { background: var(--gone-soft); color: var(--gone); }
 button.label { cursor: pointer; transition: transform 160ms var(--ease), background-color 160ms ease; }
 button.label::before { content: ""; position: absolute; inset: -5px -3px; }

@@ -12,13 +12,13 @@ const code = served.output.filter((o) => o.type === "chunk");
 
 const both = {
   manifest_version: "0.3",
-  version: "0.3.0",
+  version: "0.4.0",
   author: { name: "Ostrium Labs", url: "https://parergon.ostriumlabs.org" },
   repository: { type: "git", url: "https://github.com/Kesh3805/parergon.git" },
   license: "Apache-2.0",
   tools: [
     { name: "list_issues", description: "The issues of a repository" }, { name: "issue_read", description: "One issue" }, { name: "list_label", description: "The labels there are" },
-    { name: "whats_new", description: "Only the issues that are new or changed since your last signed list" }, { name: "open_changes", description: "Show a list or a receipt again" }, { name: "propose_changes", description: "Propose changes as one list to edit and sign" }, { name: "propose_undo", description: "Propose the way back, as a list to edit and sign" }, { name: "check_changes", description: "What became of a proposal" },
+    { name: "whats_new", description: "Only the issues that are new or changed since your last signed list" }, { name: "whats_quiet", description: "Open issues where nothing happened for long" }, { name: "open_changes", description: "Show a list or a receipt again" }, { name: "propose_changes", description: "Propose changes as one list to edit and sign" }, { name: "propose_undo", description: "Propose the way back, as a list to edit and sign" }, { name: "check_changes", description: "What became of a proposal" },
   ],
   compatibility: { platforms: ["darwin", "win32", "linux"], runtimes: { node: ">=20" } },
 };
@@ -29,15 +29,15 @@ const packs = {
     name: "parergon-review-practice",
     display_name: "Parergon Review (practice)",
     description: "Many changes an assistant proposes, as one list you edit and sign in the chat. With a made-up repository to practise on.",
-    long_description: "Ask Claude to sort the open issues of harbour-notes/app. It proposes labels, you edit the list and sign it, and only what you signed is carried out. The repository is made up and kept in a file on this computer. Nothing is sent anywhere, and no account is needed.",
+    long_description: "Ask Claude to sort the open issues of harbour-notes/app. It proposes labels, or ask which old issues can be closed. You edit the list and sign it, and only what you signed is carried out. The repository is made up and kept in a file on this computer. Nothing is sent anywhere, and no account is needed.",
     server: server(["--practice"]),
   },
   github: {
     ...both,
     name: "parergon-review-github",
     display_name: "Parergon Review for GitHub",
-    description: "Label many GitHub issues at once: Claude proposes, you edit and sign one list in the chat, and only that is carried out.",
-    long_description: "Claude reads the issues and proposes labels as one list. You edit it and sign it, and only what you signed is written, with a receipt and a way back. It works through GitHub's own MCP server.\n\nIt needs a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories you choose, with the permissions **Issues: read and write** and **Contents: read**. The token is sent to GitHub and to nobody else. What you proposed and signed is kept in a file on this computer.",
+    description: "Label or close many GitHub issues at once: Claude proposes, you edit and sign one list in the chat, and only that is carried out.",
+    long_description: "Claude reads the issues and proposes labels, or which to close, as one list. You edit it and sign it, and only what you signed is written, with a receipt and a way back. It works through GitHub's own MCP server.\n\nIt needs a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories you choose, with the permissions **Issues: read and write** and **Contents: read**. The token is sent to GitHub and to nobody else. What you proposed and signed is kept in a file on this computer.",
     server: server(["--github"], { GITHUB_TOKEN: "${user_config.token}", PARERGON_REPOSITORIES: "${user_config.repositories}" }),
     user_config: {
       token: { type: "string", title: "GitHub token", description: "A fine-grained token with Issues: read and write, and Contents: read", sensitive: true, required: true },

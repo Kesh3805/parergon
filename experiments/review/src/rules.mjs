@@ -5,7 +5,7 @@
 import { parseDocument } from "yaml";
 
 export const FILE = ".parergon.yml";
-export const NONE = { file: false, changes: 50, protect: [], newLabels: true, hours: 24 };
+export const NONE = { file: false, changes: 50, protect: [], newLabels: true, closing: true, hours: 24 };
 const bad = (why) => { throw new Error(`${FILE} of this repository cannot be used, so nothing can be changed: ${why}`); };
 const only = (at, name, allowed) => {
   if (at === undefined) return {};
@@ -21,7 +21,7 @@ export function rulesFrom(text) {
   if (doc.errors.length) bad(doc.errors[0].message.split("\n")[0]);
   let top;
   try { top = doc.toJS({ maxAliasCount: 0 }); } catch (e) { bad(e.message); }
-  const all = only(top, "", ["version", "limits", "protect", "new_labels", "review"]);
+  const all = only(top, "", ["version", "limits", "protect", "new_labels", "closing", "review"]);
   if (all.version !== 1) bad('it needs "version: 1"');
   const limits = only(all.limits, "limits", ["changes"]);
   const protect = only(all.protect, "protect", ["labels"]);
@@ -29,13 +29,14 @@ export function rulesFrom(text) {
   const labels = protect.labels === undefined ? [] : protect.labels;
   if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !l.trim())) bad('"protect.labels" has to be a list of names');
   if (all.new_labels !== undefined && typeof all.new_labels !== "boolean") bad('"new_labels" has to be true or false');
+  if (all.closing !== undefined && typeof all.closing !== "boolean") bad('"closing" has to be true or false');
   let hours = NONE.hours;
   if (review.expires_in !== undefined) {
     const m = /^(\d+)h$/.exec(String(review.expires_in));
     if (!m) bad('"review.expires_in" has to be hours, like "8h"');
     hours = whole(Number(m[1]), "review.expires_in", 24);
   }
-  return { file: true, changes: limits.changes === undefined ? NONE.changes : whole(limits.changes, "limits.changes", 50), protect: labels.map((l) => l.trim()), newLabels: all.new_labels ?? true, hours };
+  return { file: true, changes: limits.changes === undefined ? NONE.changes : whole(limits.changes, "limits.changes", 50), protect: labels.map((l) => l.trim()), newLabels: all.new_labels ?? true, closing: all.closing ?? true, hours };
 }
 
 /** The file through GitHub's `get_file_contents`. No `ref` is given, so it is the one on the default branch. */

@@ -174,3 +174,76 @@ test("a no to all writes nothing, is remembered, and cannot be signed after", as
   assert.equal((await propose({ issue: 101, add: ["bug"] })).p.rows.length, 1);
   assert.equal(repo.writes.length, 0);
 });
+
+const quiet = async (call, more) => { const r = await call("whats_quiet", { repo: REPO, ...more }); const t = r.content[0].text; return { t, list: t.includes("\n") ? JSON.parse(t.slice(t.indexOf("\n"))) : [] }; };
+test("an issue is closed with its reason, only when signed, and opened again by an undo", async () => {
+  const { propose, signed, undo, call, repo } = await set();
+  const { r, p } = await propose({ issue: 113, close: "completed", remove: ["enhancement"], why: "It came with 4.0" }, { issue: 132, close: "not_planned" }, { issue: 101, add: ["bug"] });
+  assert.ok(!/\u0001/.test(r.content[0].text));
+  assert.equal(repo.writes.length, 0);
+  assert.deepEqual((await signed(p)).map((x) => x.end), ["done", "done", "done"]);
+  assert.deepEqual(repo.writes, [{ issue: 113, labels: [], state: "closed", reason: "completed" }, { issue: 132, labels: undefined, state: "closed", reason: "not_planned" }, { issue: 101, labels: ["bug"] }]);
+  assert.match((await call("check_changes", { id: p.id })).content[0].text, /#113 closed as completed; #132 closed as not planned; #101 bug/);
+  const back = (await undo(p)).p;
+  await signed(back);
+  assert.deepEqual([113, 132, 101].map((n) => [repo.issue(n).state, repo.issue(n).labels]), [["OPEN", ["enhancement"]], ["OPEN", []], ["OPEN", []]]);
+  no((await propose({ issue: 132, close: "completed" }, { issue: 132, close: "nope" })).r, /completed/);
+  no((await propose({ issue: 113, close: "completed" })).r, /undid it before.*close as completed at #113/);
+  const redo = (await undo(back)).p;
+  await signed(redo);
+  assert.deepEqual([repo.issue(113).state, repo.issue(113).state_reason], ["CLOSED", "completed"]);
+});
+test("an issue that somebody closed, reopened or answered since is left alone", async () => {
+  const { propose, signed, undo, repo } = await set();
+  const { p } = await propose({ issue: 113, close: "completed" }, { issue: 132, close: "not_planned" }, { issue: 126, close: "completed" });
+  Object.assign(repo.issue(113), { state: "CLOSED", state_reason: "completed" });
+  repo.issue(132).comments = 2;
+  const rows = await signed(p);
+  assert.deepEqual(rows.map((r) => r.end), ["skipped", "skipped", "done"]);
+  assert.match(rows[0].note, /Somebody closed it since/);
+  repo.issue(126).state = "OPEN";
+  no((await undo(p)).r, /nothing left to undo/);
+});
+test("closed is closed: not again for another reason, and labels on it can still change", async () => {
+  const { propose, signed, repo } = await set();
+  Object.assign(repo.issue(113), { state: "CLOSED", state_reason: "completed" });
+  no((await propose({ issue: 113, close: "not_planned" })).r, /like that already/);
+  const { p } = await propose({ issue: 113, add: ["question"] });
+  await signed(p);
+  assert.deepEqual(repo.writes, [{ issue: 113, labels: ["enhancement", "question"] }]);
+});
+test("the rules: no closing at all, and none where a protected label is", async () => {
+  const { propose, call, page, repo } = await set({ rules: RULES });
+  no((await propose({ issue: 110, close: "completed" })).r, /protected label, so people close it/);
+  const { p } = await propose({ issue: 113, close: "completed" }, { issue: 101, add: ["bug"] });
+  repo.rule("version: 1\nclosing: false");
+  no(await call("sign_changes", { id: p.id, key: p.key, rows: p.rows }), /keep issue 113 from being closed/);
+  no((await propose({ issue: 132, close: "not_planned" })).r, /closing is off/);
+  assert.match((await quiet(call)).t, /allow no closing/);
+  await page("decline_changes", p);
+  assert.equal(repo.writes.length, 0);
+});
+test("nobody closes what was not proposed to be closed", async () => {
+  const { propose, call, page } = await set();
+  const { p } = await propose({ issue: 101, add: ["bug"] }, { issue: 113, close: "completed" });
+  const mark = p.rows[1].after.at(-1);
+  no(await call("sign_changes", { id: p.id, key: p.key, rows: [{ issue: 101, after: ["bug", mark] }] }), /Nobody proposed to close/);
+  no((await propose({ issue: 102, add: [mark] })).r, /list of label names/);
+  await page("keep_draft", p, { rows: [{ issue: 113, on: true, after: ["enhancement"] }] });
+  assert.deepEqual((await call("open_changes", { id: p.id }))._meta[FOR_VIEW].draft[0].after, ["enhancement"]);
+});
+test("what is quiet: the longest first, who spoke last, and not what the person wanted open", async () => {
+  const { propose, call, page } = await set({ now: () => Date.parse("2026-12-31T00:00:00Z"), rules: RULES });
+  const { t, list } = await quiet(call);
+  assert.match(t, /^10 open issues are quiet for 90 days/);
+  assert.deepEqual(list.map((i) => i.quiet_since), list.map((i) => i.quiet_since).toSorted());
+  const of = (n) => list.find((i) => i.issue === n);
+  assert.deepEqual([of(121).last_comment.by, of(113).last_comment.by, of(130).last_comment, of(109).mind], ["the reporter", "somebody else", undefined, ["Assigned to sam"]]);
+  no(await call("whats_quiet", { repo: REPO, days: 3 }), /at least 14/);
+  const { p } = await propose({ issue: 121, close: "not_planned" }, { issue: 109, close: "not_planned" }, { issue: 113, close: "completed" });
+  assert.deepEqual(p.rows.map((r) => r.mind), [["The reporter wrote last, on 2025-08-12"], ["Assigned to sam"], undefined]);
+  await page("decline_changes", p);
+  const left = await quiet(call);
+  assert.match(left.t, /3 are not here/);
+  assert.ok(!left.list.some((i) => [109, 113, 121].includes(i.issue)));
+});

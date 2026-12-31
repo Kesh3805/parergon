@@ -47,6 +47,21 @@ const ISSUES = [
   ["Link previews are blank", "For every site I tried.", ["bug", "needs-info"]],
   ["Sort by date made", "Now it is only by date changed.", []],
 ].map(([title, body, labels], i) => ({ number: 101 + i, title, body, state: "OPEN", labels }));
+/** When each was last touched, who has it, and what was said. The older half went quiet long ago. */
+const TALK = {
+  104: [["ines-h", "Any news on this?", "2025-11-20"]],
+  113: [["harbour-team", "Tables came with version 4.0. Does that do it for you?", "2025-09-02"]],
+  117: [],
+  121: [["harbour-team", "Which kind, Brazil or Portugal?", "2025-08-11"], ["lia-p", "Brazil. I can start next week, just tell me where.", "2025-08-12"]],
+  126: [["harbour-team", "You can choose OpenDyslexic since 4.1, under Reading.", "2025-10-05"]],
+  132: [["harbour-team", "We talked about it and will not build this.", "2025-07-19"]],
+};
+const QUIET = [104, 109, 113, 117, 121, 126, 130, 132, 136, 140];
+const more = (i) => {
+  const talk = TALK[i.number] ?? [];
+  const on = talk.at(-1)?.[2] ?? (QUIET.includes(i.number) ? `2025-06-${String(i.number - 100).padStart(2, "0").slice(-2).replace(/^[3-9]/, "2")}` : "2026-12-01");
+  return { user: { login: talk.find(([who]) => who !== "harbour-team")?.[0] ?? "a-reader" }, created_at: "2025-06-01T08:00:00Z", updated_at: `${on}T08:00:00Z`, comments: talk.length, assignees: i.number === 109 ? [{ login: "sam" }] : [], ...i };
+};
 /** What comes in after the first list was signed, so that there is something new to look at. */
 const LATER = [
   ["App forgets the folder I was in", "Every start opens 'All notes' again.", []],
@@ -67,19 +82,20 @@ review:
 
 const TOOLS = [
   { name: "list_issues", description: `List the issues of a repository. Here there is one, ${REPO}. It is made up, for practice`, inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" }, state: { type: "string", enum: ["OPEN", "CLOSED"] }, perPage: { type: "number" }, after: { type: "string", description: "The endCursor of the page before" } }, required: ["owner", "repo"] }, annotations: { readOnlyHint: true } },
-  { name: "issue_read", description: "Get one issue", inputSchema: { type: "object", properties: { method: { type: "string", enum: ["get"] }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" } }, required: ["method", "owner", "repo", "issue_number"] }, annotations: { readOnlyHint: true } },
+  { name: "issue_read", description: "Get one issue", inputSchema: { type: "object", properties: { method: { type: "string", enum: ["get", "get_comments"] }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" } }, required: ["method", "owner", "repo", "issue_number"] }, annotations: { readOnlyHint: true } },
   { name: "list_label", description: "List the labels of a repository", inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" } }, required: ["owner", "repo"] }, annotations: { readOnlyHint: true } },
   { name: "get_file_contents", description: "Get a file", inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" }, path: { type: "string" } }, required: ["owner", "repo", "path"] }, annotations: { readOnlyHint: true } },
-  { name: "issue_write", description: "Create or update an issue", inputSchema: { type: "object", properties: { method: { type: "string" }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" }, labels: { type: "array", items: { type: "string" } } }, required: ["method", "owner", "repo"] } },
+  { name: "issue_write", description: "Create or update an issue", inputSchema: { type: "object", properties: { method: { type: "string" }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" }, labels: { type: "array", items: { type: "string" } }, state: { type: "string", enum: ["open", "closed"] }, state_reason: { type: "string" } }, required: ["method", "owner", "repo"] } },
 ];
 
 /** `pause` is how long a write takes, so that it is seen at work. `trouble` is for tests: what a write to an issue does. */
-export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows = false, more = [] }) {
+export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows = false, more: extra = [] }) {
   let yml = rules;
   let issues = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : structuredClone(ISSUES);
+  issues = issues.map(more);
   if (grows && existsSync(file) && !issues.some((i) => i.number === LATER[0].number)) {
-    issues.push(...structuredClone(LATER));
-    issues.find((i) => i.number === 104).comments = 1;
+    issues.push(...structuredClone(LATER).map(more));
+    Object.assign(issues.find((i) => i.number === 104), { body: "Please. My eyes. Even a dim one would do.", updated_at: "2026-12-20T08:00:00Z" });
     writeFileSync(file, JSON.stringify(issues));
   }
   const page = (list, field, a) => { const from = Number(a.after ?? 0); const to = from + (a.perPage ?? 30); return json({ [field]: list.slice(from, to), totalCount: list.length, pageInfo: { hasNextPage: to < list.length, endCursor: String(to) } }); };
@@ -92,7 +108,7 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
   server.setRequestHandler(CallToolRequestSchema, async ({ params: { name, arguments: a = {} } }) => {
     if (`${a.owner}/${a.repo}` !== REPO) return no(`There is only ${REPO} here`);
     if (name === "list_issues") return page([...issues].reverse().filter((i) => !a.state || i.state === a.state), "issues", a);
-    if (name === "list_label") return page([...LABELS, ...more].filter((l) => !hooks.gone?.includes(l)).map((l) => ({ name: l })), "labels", a);
+    if (name === "list_label") return page([...LABELS, ...extra].filter((l) => !hooks.gone?.includes(l)).map((l) => ({ name: l })), "labels", a);
     if (name === "get_file_contents") {
       if (yml instanceof Error) return no(yml.message);
       if (a.path !== ".parergon.yml" || yml === null) return no("Failed to get file contents. The path does not point to a file or directory, or the file does not exist in the repository.");
@@ -100,15 +116,17 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     }
     const issue = issues.find((i) => i.number === a.issue_number);
     if (!issue) return no("Not Found");
+    if (name === "issue_read" && a.method === "get_comments") { const [n, at] = [a.perPage ?? 30, a.page ?? 1]; return json((TALK[issue.number] ?? []).slice((at - 1) * n, at * n).map(([login, body, on]) => ({ body, user: { login }, created_at: `${on}T08:00:00Z` }))); }
     if (name === "issue_read") { await hooks.read?.(issue, writes); return hooks.blind?.(issue, writes) ? no("Bad gateway") : json(issue); }
     if (name !== "issue_write" || a.method !== "update") return no("Not here");
-    writes.push({ issue: a.issue_number, labels: a.labels });
+    writes.push({ issue: a.issue_number, labels: a.labels, ...(a.state ? { state: a.state, reason: a.state_reason } : {}) });
     const how = trouble[a.issue_number];
     if (how === "overtaken") { issue.labels = a.labels; return no("Conflict"); }
     if (how === "refuse") return no("Resource not accessible by personal access token");
     if (how === "silent") return new Promise(() => {});
     if (pause) await new Promise((r) => setTimeout(r, pause));
     if (a.labels) issue.labels = a.labels;
+    if (a.state) { issue.state = a.state.toUpperCase(); issue.state_reason = a.state === "open" ? "reopened" : a.state_reason; }
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(issues));
     if (how === "silent after") return new Promise(() => {});
