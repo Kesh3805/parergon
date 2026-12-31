@@ -115,6 +115,7 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     }
     const issue = issues.find((i) => i.number === a.issue_number);
     if (!issue) return no("Not Found");
+    if (name === "issue_read" && a.method === "get_comments" && hooks.mute) return no("Bad gateway");
     if (name === "issue_read" && a.method === "get_comments") { const [n, at] = [a.perPage ?? 30, a.page ?? 1]; return json((TALK[issue.number] ?? []).slice((at - 1) * n, at * n).map(([login, body, on]) => ({ body, user: { login }, created_at: `${on}T08:00:00Z` }))); }
     if (name === "issue_read") { await hooks.read?.(issue, writes); return hooks.blind?.(issue, writes) ? no("Bad gateway") : json(issue); }
     if (name !== "issue_write" || a.method !== "update") return no("Not here");
@@ -125,7 +126,7 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     if (how === "silent") return new Promise(() => {});
     if (pause) await new Promise((r) => setTimeout(r, pause));
     if (a.labels) issue.labels = a.labels;
-    if (a.state) { issue.state = a.state.toUpperCase(); issue.state_reason = a.state === "open" ? "reopened" : a.state_reason; }
+    if (a.state) { issue.state = a.state.toUpperCase(); issue.state_reason = a.state === "open" ? "reopened" : a.state_reason; issue.closed_at = a.state === "open" ? undefined : new Date().toISOString(); }
     box.write(file, JSON.stringify(issues));
     hooks.wrote?.(issue);
     if (how === "silent after") return new Promise(() => {});

@@ -48,9 +48,13 @@ All of this comes from the files of signed lists on your computer. Another compu
 
 - `whats_quiet` gives the open issues where nothing happened for 90 days, or as many as you say, with the last comment. GitHub counts a new label as something.
 - That an issue is quiet does not close it. The assistant proposes, with "completed" or "not planned" as the reason, and you sign.
-- The list warns you where the reporter wrote last, where somebody has the issue, where it is in a milestone, and where a pull request is linked.
+- The list warns you where the reporter wrote last, where somebody has the issue, where it is in a milestone, and where a pull request is linked. Such a closing is not chosen by itself: you choose it.
+- When something happened on an issue after the list was made, such as an edited comment or somebody who took it on, it is not closed.
+- Labels that were proposed together with a closing do not come without it.
+- A closing that is out of view because of a filter is shown before you can sign.
+- A pull request is not closed or labelled through this.
 - An issue with a protected label is not closed through this. No comment is written on an issue that is closed.
-- To undo it is to open the issue again. The people who follow it have had their mail by then.
+- To undo it is to open the issue again. If people opened and closed it again meanwhile, it stays closed. The people who follow it have had their mail by then.
 
 ## Rules of a repository
 
@@ -82,10 +86,10 @@ It stands between the chat app and a server with the tools of [GitHub's own](htt
 - An issue is read again right before it is written. If somebody changed its labels, closed it or opened it again meanwhile, it is left alone.
 - After a write it is read once more. "Changed" means that the server then held what was signed.
 - A label put in place of another is one change. If the new one may not come, the old one stays, and one for one also the other way round.
-- An issue that was rewritten or commented on since the proposal is left alone, and is new again. An edit of a comment is not noticed.
+- An issue that was rewritten or commented on since the proposal is left alone, and is new again. An edited comment stops a closing, but not a change of labels.
 - What failed, was left alone or is not known is new again the next time. What was undone once is not undone a second time.
 - What you edit is kept while the list waits. With nothing chosen you can turn the whole list down, and it is remembered as a no.
-- A write that got no answer is not tried again. If reading does not settle it, the receipt says "Not known".
+- A write that got no answer is not tried again. If reading does not settle it, the receipt says "Not known". If the issue is then as you signed it, the receipt says "Changed" and that no answer came.
 - An undo turns round only what was changed, on the issue as it is today.
 
 ## What it does not do

@@ -78,8 +78,8 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
     },
     propose_undo: async (a) => {
       const { without, ...p } = await review.undo(a);
-      const { unsure } = p;
-      return say(`Proposal ${p.id} would undo ${p.undoes} in ${p.rows.length} issue${p.rows.length === 1 ? "" : "s"} and is now before the person, to edit and sign. NOTHING IS UNDONE YET.${without ? ` In ${without} more there is nothing left to undo.` : ""}${unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so ${unsure.length === 1 ? "it is" : "they are"} not in it. Say so.` : ""} When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
+      const { unsure, theirs } = p;
+      return say(`Proposal ${p.id} would undo ${p.undoes} in ${p.rows.length} issue${p.rows.length === 1 ? "" : "s"} and is now before the person, to edit and sign. NOTHING IS UNDONE YET.${without ? ` In ${without} more there is nothing left to undo.` : ""}${theirs.length ? ` ${theirs.map((n) => `#${n}`).join(", ")} ${theirs.length === 1 ? "was" : "were"} opened and closed again since, so ${theirs.length === 1 ? "it is" : "they are"} left alone. Say so.` : ""}${unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so ${unsure.length === 1 ? "it is" : "they are"} not in it. Say so.` : ""} When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     whats_new: async (a) => {
       const { issues, ...n } = await review.news(a);

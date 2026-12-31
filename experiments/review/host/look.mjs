@@ -122,6 +122,14 @@ await Promise.all([[760, false], [375, true]].map(async ([width, dark]) => {
   await view.getByRole("heading", { name: "5 proposed changes" }).waitFor();
   await page.waitForTimeout(300);
   await shot("10-close"); await axe("close");
+  // The two with a warning are not chosen by themselves.
+  await view.getByText("3 of 5 chosen").waitFor();
+  await view.getByText(/The reporter wrote last.*Choose it if/).waitFor();
+  await view.getByRole("button", { name: /^Close as completed 2/ }).click();
+  assert.equal(await view.getByRole("button", { name: /^Sign/ }).count(), 0);
+  await view.getByRole("button", { name: "Show all 5 to sign" }).click();
+  await view.getByRole("checkbox", { name: /^Issue 109/ }).check({ force: true });
+  await view.getByRole("checkbox", { name: /^Issue 121/ }).check({ force: true });
   await view.getByRole("button", { name: "Close as not planned, issue 121. Press to leave it open" }).click();
   await view.getByRole("button", { name: /^Stays open, issue 121/ }).waitFor();
   await page.waitForTimeout(250);

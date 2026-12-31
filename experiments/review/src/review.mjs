@@ -66,6 +66,7 @@ export function createReview({ on, folder, only, now = Date.now }) {
   const hoursOf = (p, rules = p.rules) => Math.min(p.rules?.hours ?? 24, rules?.hours ?? 24);
   const waits = (p) => p.state === "open" && now() - p.made <= hoursOf(p) * HOUR;
   const at = (issue, how, label) => `${issue} ${how} ${label.toLowerCase()}`;
+  const closes = (r) => r.after.some(isClosed) && !r.before.some(isClosed);
   const moves = (before, to) => [...to.filter((l) => !has(before, l)).map((l) => ["add", l]), ...before.filter((l) => !has(to, l)).map((l) => ["remove", l])];
   /** What was undone already and is still undone: "issue how label" of the first proposal. To undo an undo brings it back. */
   function undone(id, list = all()) {
@@ -119,13 +120,16 @@ export function createReview({ on, folder, only, now = Date.now }) {
     // The labels as they are now come from the server, and not from what the assistant remembers.
     const unread = [];
     const read = await some(asked, 5, async (c) => { try { return { ...c, ...(await on.read(repo, c.issue)) }; } catch (e) { unread.push(`${c.issue} (${e.message})`); } });
-    if (unread.length) refuse(`These issues could not be read, so nothing was proposed: ${unread.join(", ")}`);
     // What is closed already is not closed again for another reason.
-    for (const r of read) if (!undoes && r.labels.some(isClosed)) r.add = r.add.filter((l) => !isClosed(l));
-    await some(read.filter((r) => r.add.some(isClosed)), 5, async (r) => {
-      const last = await on.last(repo, r);
-      if (last?.reporter) r.mind.unshift(`The reporter wrote last, on ${last.on}`);
+    for (const r of read) if (r && !undoes && r.labels.some(isClosed)) r.add = r.add.filter((l) => !isClosed(l));
+    for (const r of read) if (r) r.work = r.mind;
+    await some(undoes ? [] : read.filter((r) => r?.add.some(isClosed)), 5, async (r) => {
+      try {
+        const last = await on.last(repo, r);
+        if (last?.reporter) r.mind = [`The reporter wrote last, on ${last.on}`, ...r.mind];
+      } catch (e) { unread.push(`${r.issue} (${e.message})`); }
     });
+    if (unread.length) refuse(`These issues could not be read, so nothing was proposed: ${unread.join(", ")}`);
     const looked = await some([...new Set(fine)].filter((n) => !asked.some((c) => c.issue === n)), 5, async (issue) => { try { return { issue, about: (await on.read(repo, issue)).about }; } catch { return null; } });
     const there = await on.all(repo);
     const no = undoes || again ? () => undefined : noes(repo);
@@ -142,13 +146,15 @@ export function createReview({ on, folder, only, now = Date.now }) {
     });
     // A label put in place of another is one change. If none of the new ones may come, the old one stays, or the issue would be left bare.
     // One for one it holds the other way round as well, or an issue would have two priorities.
-    const rows = read.map(({ issue, title, about, labels: before, add, remove, why, mind }) => {
+    // What goes with a closing was meant for a closed issue. If it may not be closed, all of it stays as it is.
+    const rows = read.map(({ issue, title, about, labels: before, add, remove, why, mind, work, changed, shut }) => {
       const [come, go] = [free(issue, about, before, add, true), free(issue, about, before, remove, false)];
       const [wanted, comes] = [add, come].map((list) => list.filter((l) => !has(before, l)));
       const stuck = remove.filter((l) => has(before, l) && !has(go, l));
       const half = !undoes && wanted.length === 1 && remove.length === 1 && stuck.length === 1;
-      return { issue, title, about, before, after: half ? before : after(before, come, wanted.length && !comes.length ? [] : go), why, mind };
-    }).map(({ mind, ...r }) => (r.after.some(isClosed) && !r.before.some(isClosed) && mind.length ? { ...r, mind } : r)).filter((r) => !same(r.before, r.after));
+      const stays = half || (wanted.some(isClosed) && !comes.some(isClosed));
+      return { issue, title, about, before, after: stays ? before : after(before, come, wanted.length && !comes.length ? [] : go), why, facts: { mind, work, changed, shut } };
+    }).map(({ facts: { mind, work, changed, shut }, ...r }) => ({ ...r, ...(closes(r) ? { work, changed, ...(mind.length ? { mind } : {}) } : {}), ...(shut && r.before.some(isClosed) ? { shut } : {}) })).filter((r) => !same(r.before, r.after));
     const ruled = kept.filter((k) => !k.when);
     if (!rows.length && kept.length > ruled.length) refuse(`The person turned this down or undid it before, and the issues say nothing new since, so it is not proposed again: ${kept.filter((k) => k.when).map((k) => `${act(k.how, k.label)} at #${k.issue}`).join(", ")}. Only if the person asks for it now, set "again" to true`);
     if (!rows.length && kept.length) refuse(`The rules of ${repo} allow none of it: ${kept.map((k) => `${held(k)} (issue ${k.issue})`).join(", ")}`);
@@ -167,7 +173,7 @@ export function createReview({ on, folder, only, now = Date.now }) {
    * The way back is a proposal like any other: it is shown, edited and signed. Only the labels that were changed are turned round,
    * on the issue as it is today, so what people did to it since stays.
    */
-  function undo({ id } = {}) {
+  async function undo({ id } = {}) {
     const p = load(id);
     if (p.state === "running") refuse("It is still under way. Wait until it is done, or stop it");
     const done = p.rows.filter((r) => r.end === "done");
@@ -176,7 +182,15 @@ export function createReview({ on, folder, only, now = Date.now }) {
     const was = undone(id);
     const changes = done.map((r) => { const left = moves(r.before, r.after).filter(([how, l]) => !was.has(at(r.issue, how, l))); const of = (k) => left.filter(([how]) => how === k).map(([, l]) => l); return { issue: r.issue, add: of("remove"), remove: of("add") }; }).filter((c) => c.add.length + c.remove.length);
     if (!changes.length) refuse("All of it was undone already, so there is nothing left to undo. What people changed since stays");
-    return propose({ repo: p.repo, changes }, id).then((r) => ({ ...r, unsure: p.rows.filter((x) => x.end === "unknown").map((x) => x.issue) }));
+    // An issue that was opened and closed again since looks as we left it, and is not. That closing is somebody else's.
+    const theirs = [];
+    await some(changes.filter((c) => c.remove.some(isClosed)), 5, async (c) => {
+      const ours = done.find((r) => r.issue === c.issue).shut;
+      try { const { shut } = await on.read(p.repo, c.issue); if (ours && shut && shut !== ours) theirs.push(c.issue); } catch { /* It is read again below, and told there. */ }
+    });
+    const left = changes.filter((c) => !theirs.includes(c.issue));
+    if (!left.length) refuse(`There is nothing left to undo. ${theirs.map((n) => `#${n}`).join(", ")} ${theirs.length === 1 ? "was" : "were"} opened and closed again since, and that is not ours`);
+    return propose({ repo: p.repo, changes: left }, id).then((r) => ({ ...r, theirs, unsure: p.rows.filter((x) => x.end === "unknown").map((x) => x.issue) }));
   }
   /** The open issues that were in no signed list yet, or that say something new since. */
   async function news({ repo } = {}) {
@@ -206,7 +220,7 @@ export function createReview({ on, folder, only, now = Date.now }) {
     const no = noes(repo);
     const free = old.filter((i) => !barred(rules, i.labels) && !["completed", "not_planned"].some((r) => no(i.issue, "add", closed(r), i.about)));
     const some30 = await some(free.slice(0, 30), 5, async (i) => {
-      try { const at = await on.read(repo, i.issue); const last = await on.last(repo, { ...at, issue: i.issue }); return { issue: i.issue, title: i.title, body: i.body.slice(0, 600), labels: i.labels, quiet_since: String(i.changed).slice(0, 10), comments: at.comments, ...(last ? { last_comment: { on: last.on, by: last.reporter ? "the reporter" : last.bot ? "a bot" : "somebody else", text: last.text } } : {}), ...(at.mind.length ? { mind: at.mind } : {}) }; } catch { return null; }
+      try { const at = await on.read(repo, i.issue); const last = await on.last(repo, { ...at, issue: i.issue }).catch((e) => { at.mind.unshift(e.message); return null; }); return { issue: i.issue, title: i.title, body: i.body.slice(0, 600), labels: i.labels, quiet_since: String(i.changed).slice(0, 10), comments: at.comments, ...(last ? { last_comment: { on: last.on, by: last.reporter ? "the reporter" : last.bot ? "a bot" : "somebody else", text: last.text } } : {}), ...(at.mind.length ? { mind: at.mind } : {}) }; } catch { return null; }
     });
     return { issues: some30.filter(Boolean), old: old.length, kept: old.length - free.length, more: Math.max(0, free.length - 30), whole: got.whole, closing: rules.closing };
   }
@@ -302,16 +316,24 @@ export function createReview({ on, folder, only, now = Date.now }) {
       if (!same(at.labels, row.before)) { end(row, "skipped", at.labels.some(isClosed) !== row.before.some(isClosed) ? `Somebody ${at.labels.some(isClosed) ? "closed" : "reopened"} it since` : `Its labels were changed since: ${at.labels.map(words).join(", ") || "none now"}`); continue; }
       // Words that were written since can make the change wrong. The way back does not hang on them.
       if (!p.undoes && row.about && at.about !== row.about) { end(row, "skipped", "Somebody rewrote it or commented since. It is worth another look."); continue; }
+      if (!p.undoes && closes(row)) {
+        // Closing says that nothing is left to do. What was not known when it was signed can make that wrong.
+        const news = at.mind.filter((m) => !(row.work ?? at.mind).includes(m));
+        if (news.length) { end(row, "skipped", `${news.join(". ")}. That is new since the list was made.`); continue; }
+        if (row.changed && at.changed !== row.changed) { end(row, "skipped", "Something happened on it since, such as an edited comment. It is worth another look."); continue; }
+      }
+      if (p.undoes && row.before.some(isClosed) && !row.after.some(isClosed) && row.shut && at.shut && at.shut !== row.shut) { end(row, "skipped", "It was opened and closed again since, and that is not ours to undo."); continue; }
       if (p.stopped) { end(row, "skipped", "You stopped before its turn"); continue; }
       let answer;
       try { answer = await on.write(p.repo, row.issue, row.after, row.before); } catch (e) { answer = { lost: e.message }; }
       // What the server says of a write is not the proof. What it holds afterwards is.
       let holds;
-      try { holds = (await on.read(p.repo, row.issue)).labels; } catch { /* It stays unknown. */ }
+      try { const is = await on.read(p.repo, row.issue); holds = is.labels; if (is.shut) row.shut = is.shut; } catch { /* It stays unknown. */ }
       if (answer.refused && holds && same(holds, row.after)) end(row, "skipped", "Somebody else made the same change. Ours was refused, so it is not ours to undo.");
-      else if (holds && same(holds, row.after)) end(row, "done");
+      else if (holds && same(holds, row.after)) end(row, "done", answer.lost ? "No answer came, but the issue is as you signed it." : undefined);
       else if (answer.refused && holds && same(holds, row.before)) end(row, "failed", answer.refused);
       else if (!holds) end(row, "unknown", "It could not be read after the write, so how it ended is not known. Look at the issue.");
+      else if (closes(row) && has(holds, closed())) end(row, "unknown", "It is closed, but GitHub does not say why. Look at the issue.");
       else end(row, "unknown", answer.lost ? "No answer came, and it may still go through. It was not tried again. Look at the issue." : "It is not as it was signed. Look at the issue.");
     }
     p.state = "done";

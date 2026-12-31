@@ -122,7 +122,7 @@ function Labels({ row, to, known, change, fixed, held }) {
 
 function Review({ first, next }) {
   const [now, setNow] = useState(first);
-  const [picks, setPicks] = useState(() => new Map(first.rows.map((r) => { const was = first.draft?.find((d) => d.issue === r.issue); return [r.issue, { on: was?.on ?? true, to: was?.after ?? r.after }]; })));
+  const [picks, setPicks] = useState(() => new Map(first.rows.map((r) => { const was = first.draft?.find((d) => d.issue === r.issue); return [r.issue, { on: was?.on ?? !r.mind, to: was?.after ?? r.after }]; })));
   const touched = useRef(false);
   const [only, setOnly] = useState("all");
   const [busy, setBusy] = useState(false);
@@ -181,8 +181,11 @@ function Review({ first, next }) {
   const seenOn = seen.filter((r) => picks.get(r.issue)?.on).length;
   const set = (list, to) => { touched.current = true; setPicks((was) => { const next = new Map(was); for (const r of list) next.set(r.issue, { ...next.get(r.issue), ...to }); return next; }); };
   const hidden = open ? chosen.filter((r) => !inGroup(r)).length : 0;
+  /** A closing that is out of sight is shown before it is signed. */
+  const unseen = open && chosen.some((r) => !inGroup(r) && picks.get(r.issue).to.some(isClosed) && !r.before.some(isClosed));
   const fresh = open ? (now.fresh ?? []).filter((l) => chosen.some((r) => has(picks.get(r.issue).to, l))) : [];
   const unsure = open ? (now.unsure ?? []) : [];
+  const theirs = open ? (now.theirs ?? []) : [];
   const over = rows.filter((r) => !["waiting", "writing"].includes(r.end)).length;
   const of = (how) => rows.filter((r) => r.end === how).length;
 
@@ -212,7 +215,7 @@ function Review({ first, next }) {
     <section className="card" aria-label="Proposed changes">
       <header>
         <h1>{title}</h1>
-        <p>{now.repo}{now.state === "declined" ? ". Nothing was changed. Ask again if you want them after all." : open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) + (first.draft ? " Your edits were kept." : "") + (unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so look there yourself.` : "") : rest ? `. ${rest}.` : ""}</p>
+        <p>{now.repo}{now.state === "declined" ? ". Nothing was changed. Ask again if you want them after all." : open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : `.${now.fine ? ` ${now.fine} more need nothing.` : ""} Nothing is changed until you sign.`) + (first.draft ? " Your edits were kept." : "") + (theirs.length ? ` ${theirs.map((n) => `#${n}`).join(", ")} ${theirs.length === 1 ? "was" : "were"} opened and closed again since, so ${theirs.length === 1 ? "it stays" : "they stay"} closed.` : "") + (unsure.length ? ` How ${unsure.map((n) => `#${n}`).join(", ")} ended was never known, so look there yourself.` : "") : rest ? `. ${rest}.` : ""}</p>
       </header>
       {open ? <><Rules rules={now.rules} kept={now.kept} rows={now.rows} /><Before kept={now.kept} /></> : null}
       {fresh.length ? <p className="fresh">{fresh.join(", ")} {fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {fresh.length === 1 ? "it" : "them"}.</p> : null}
@@ -237,7 +240,7 @@ function Review({ first, next }) {
               <div>
                 <h2><span>#{r.issue}</span> {r.title}</h2>
                 {open && p.on && same(p.to, r.before) ? <p>Stays as it is</p> : open && r.why ? <p>{r.why}</p> : null}
-                {open && p.on && r.mind && p.to.some(isClosed) ? <p className="note mind">{r.mind.join(". ")}.</p> : null}
+                {open && r.mind && p.to.some(isClosed) ? <p className="note mind">{r.mind.join(". ")}.{p.on ? "" : " Choose it if it can be closed all the same."}</p> : null}
                 <Labels row={r} to={open ? p.to : r.after} known={now.known} held={now.rules?.protect ?? []} fixed={!open || off} change={(to) => set([r], { to })} />
                 {r.note ? <p className="note"><b>{ENDS[r.end]}.</b> {r.note}</p> : null}
                 {r.end ? <span className="unseen">{ENDS[r.end]}</span> : null}
@@ -258,7 +261,8 @@ function Review({ first, next }) {
           {open ? (
             <>
               {chosen.length
-                ? <button type="button" className="sign" disabled={busy} onClick={sign}>{busy ? "Signing" : `Sign ${many(chosen.length, "change")}`}</button>
+                ? unseen ? <button type="button" className="sign" onClick={() => setOnly("all")}>Show all {rows.length} to sign</button>
+                : <button type="button" className="sign" disabled={busy} onClick={sign}>{busy ? "Signing" : `Sign ${many(chosen.length, "change")}`}</button>
                 : <button type="button" className="stop" disabled={busy} onClick={decline}>{now.undoes ? "Undo nothing" : `Turn down all ${rows.length}`}</button>}
               <span aria-live="polite">{[hidden ? `${hidden} of them not in this view` : "", rows.length - chosen.length ? `${rows.length - chosen.length} left out` : "", edited ? `${edited} edited by you` : ""].filter(Boolean).join(", ")}</span>
             </>
