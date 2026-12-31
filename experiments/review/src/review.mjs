@@ -13,8 +13,8 @@ import { after, has, same } from "./sets.mjs";
 
 export const MOST = 50;
 const HOUR = 60 * 60 * 1000;
-/** Another process may be at it. After this long without a sign of life it is not. */
-const SILENT = 90_000;
+/** Another process may be at it. After this long without a sign of life it is not. One issue takes up to six calls of 20 seconds each. */
+const SILENT = 5 * 60_000;
 const hash = (s) => createHash("sha256").update(s).digest();
 class Refused extends Error {}
 const refuse = (why) => { throw new Refused(why); };
@@ -22,7 +22,7 @@ export const isRefused = (e) => e instanceof Refused;
 
 const labels = (v, what) => {
   if (v === undefined) return [];
-  if (!Array.isArray(v) || v.some((l) => typeof l !== "string" || !l.trim() || l.length > 50 || /[\u0000-\u001f,]/.test(l))) refuse(`${what} has to be a list of label names`);
+  if (!Array.isArray(v) || v.some((l) => typeof l !== "string" || !l.trim() || l.length > 50 || /[\u0000-\u001f]/.test(l))) refuse(`${what} has to be a list of label names`);
   return v.map((l) => l.trim()).filter((l, i, all) => all.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i);
 };
 /** `each` for all of a list, a few at a time, in order of the list. */
@@ -60,7 +60,7 @@ export function createReview({ on, folder, only, now = Date.now }) {
   };
   /** What the page may see. */
   const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept, fine }) => ({ id, repo, state, known, fresh, undoes, rules, kept, fine: fine?.length ?? 0, rows });
-  const all = () => readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).map((f) => load(f.slice(0, 8))).sort((a, b) => a.made - b.made);
+  const all = () => readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).flatMap((f) => { try { return [load(f.slice(0, 8))]; } catch (e) { process.stderr.write(`${f} cannot be read and is passed over: ${e.message}\n`); return []; } }).sort((a, b) => a.made - b.made);
   const of = (repo) => all().filter((p) => p.repo.toLowerCase() === repo.toLowerCase());
   const waits = (p) => p.state === "open" && now() - p.made <= (p.rules?.hours ?? 24) * HOUR;
   const moves = (before, to) => [...to.filter((l) => !has(before, l)).map((l) => ["add", l]), ...before.filter((l) => !has(to, l)).map((l) => ["remove", l])];

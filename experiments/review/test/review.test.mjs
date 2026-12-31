@@ -118,6 +118,8 @@ test("a run that broke off with its process is told as it is", async () => {
   await one.ended(p);
   (await import("node:fs")).writeFileSync(file, broken);
   time += 100_000;
+  assert.equal(JSON.parse((await (await set({ folder: one.folder, now: () => time })).call("look_at_changes", { id: p.id, key: p.key })).content[0].text).state, "running", "a slow run is not a dead one");
+  time += 300_000;
   const two = await set({ folder: one.folder, now: () => time });
   assert.deepEqual(await two.ended(p), { 101: "unknown", 103: "skipped", 104: "skipped" });
   assert.equal(two.repo.writes.length, 0);
@@ -281,6 +283,20 @@ test("what the first version kept can still be signed and read", async () => {
   await one.ended(p);
   assert.equal((await one.propose([{ issue: 101, add: ["bug"] }])).p.rows.length, 1);
   assert.equal((await numbers(one.call)).list.length, 39);
+});
+test("a damaged file does not stop the rest", async () => {
+  const { propose, call, folder } = await set();
+  writeFileSync(join(folder, "proposals", "deadbeef.json"), '{"id":"dead');
+  assert.equal((await propose(three)).p.rows.length, 3);
+  assert.equal((await numbers(call)).list.length, 37);
+});
+test("a label with a comma in it is a label", async () => {
+  const { propose, sign, ended, repo } = await set();
+  repo.issue(101).labels = ["good, first"];
+  const { p } = await propose([{ issue: 101, add: ["bug"] }]);
+  assert.ok(!(await sign(p)).isError);
+  await ended(p);
+  assert.deepEqual(repo.issue(101).labels, ["good, first", "bug"]);
 });
 test("labels beyond the first page are not taken for new ones", async () => {
   const more = Array.from({ length: 230 }, (_, i) => `area ${i}`);
