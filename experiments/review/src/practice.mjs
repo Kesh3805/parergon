@@ -15,7 +15,7 @@ const ISSUES = [
   ["Sync stops for good after the phone was offline", "Only signing out and in again helps. Edits made meanwhile are lost.", []],
   ["Docs: the link to the API guide leads nowhere", "404 on /docs/api-guide.", []],
   ["Let me pin a note to the top", "Every other app has it.", []],
-  ["Shared notes can be read by anyone with an old link", "I took back access and the link still works without signing in.", ["question"]],
+  ["Shared notes can be read by anyone with an old link", "I took back access and the link still works without signing in.", ["question", "security"]],
   ["Button says 'Sumbit'", "On the feedback page.", []],
   ["Editor loses the last sentence when I switch apps fast", "About one time in ten. iPhone 15.", []],
   ["Support for tables", "At least simple ones.", ["enhancement"]],
@@ -47,17 +47,29 @@ const ISSUES = [
   ["Link previews are blank", "For every site I tried.", ["bug", "needs-info"]],
   ["Sort by date made", "Now it is only by date changed.", []],
 ].map(([title, body, labels], i) => ({ number: 101 + i, title, body, state: "OPEN", labels }));
-const LABELS = ["bug", "enhancement", "question", "documentation", "needs-info", "priority: high", "priority: low"];
+const LABELS = ["bug", "enhancement", "question", "documentation", "needs-info", "priority: high", "priority: low", "security"];
+/** What a repository can say in `.parergon.yml`. */
+export const RULES = `version: 1
+limits:
+  changes: 40          # in one proposal
+protect:
+  labels: [security]   # only people add or remove these
+new_labels: false      # only labels the repository has
+review:
+  expires_in: 8h       # an old proposal cannot be signed
+`;
 
 const TOOLS = [
   { name: "list_issues", description: `List the issues of a repository. Here there is one, ${REPO}. It is made up, for practice`, inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" }, perPage: { type: "number" } }, required: ["owner", "repo"] }, annotations: { readOnlyHint: true } },
   { name: "issue_read", description: "Get one issue", inputSchema: { type: "object", properties: { method: { type: "string", enum: ["get"] }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" } }, required: ["method", "owner", "repo", "issue_number"] }, annotations: { readOnlyHint: true } },
   { name: "list_label", description: "List the labels of a repository", inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" } }, required: ["owner", "repo"] }, annotations: { readOnlyHint: true } },
+  { name: "get_file_contents", description: "Get a file", inputSchema: { type: "object", properties: { owner: { type: "string" }, repo: { type: "string" }, path: { type: "string" } }, required: ["owner", "repo", "path"] }, annotations: { readOnlyHint: true } },
   { name: "issue_write", description: "Create or update an issue", inputSchema: { type: "object", properties: { method: { type: "string" }, owner: { type: "string" }, repo: { type: "string" }, issue_number: { type: "number" }, labels: { type: "array", items: { type: "string" } } }, required: ["method", "owner", "repo"] } },
 ];
 
 /** `pause` is how long a write takes, so that it is seen at work. `trouble` is for tests: what a write to an issue does. */
-export function practice({ file, pause = 0, trouble = {} }) {
+export function practice({ file, pause = 0, trouble = {}, rules = RULES }) {
+  let yml = rules;
   let issues = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : structuredClone(ISSUES);
   const server = new Server({ name: "practice-repository", version: "1.0.0" }, { capabilities: { tools: {} } });
   const writes = [];
@@ -68,6 +80,11 @@ export function practice({ file, pause = 0, trouble = {} }) {
     if (`${a.owner}/${a.repo}` !== REPO) return no(`There is only ${REPO} here`);
     if (name === "list_issues") return json({ issues, totalCount: issues.length });
     if (name === "list_label") return json({ labels: LABELS.map((l) => ({ name: l })) });
+    if (name === "get_file_contents") {
+      if (yml instanceof Error) return no(yml.message);
+      if (a.path !== ".parergon.yml" || yml === null) return no("Failed to get file contents. The path does not point to a file or directory, or the file does not exist in the repository.");
+      return { content: [{ type: "text", text: "successfully downloaded text file" }, { type: "resource", resource: { uri: `repo://${REPO}/contents/.parergon.yml`, mimeType: "text/plain; charset=utf-8", text: yml } }] };
+    }
     const issue = issues.find((i) => i.number === a.issue_number);
     if (!issue) return no("Not Found");
     if (name === "issue_read") return json(issue);
@@ -83,5 +100,5 @@ export function practice({ file, pause = 0, trouble = {} }) {
     if (how === "silent after") return new Promise(() => {});
     return json({ id: String(issue.number), url: `https://example.com/${REPO}/issues/${issue.number}` });
   });
-  return { server, writes, issue: (n) => issues.find((i) => i.number === n) };
+  return { server, writes, rule: (text) => { yml = text; }, issue: (n) => issues.find((i) => i.number === n) };
 }

@@ -6,15 +6,16 @@ import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { FOR_VIEW, front, VIEW } from "../src/front.mjs";
-import { practice, REPO } from "../src/practice.mjs";
+import { rulesFrom } from "../src/rules.mjs";
+import { practice, REPO, RULES } from "../src/practice.mjs";
 
 /** A chat app, the front, and the practice repository, each talking to the next as they would. */
-async function set({ trouble, now, folder = mkdtempSync(join(tmpdir(), "review-")) } = {}) {
-  const repo = practice({ file: join(folder, "practice.json"), trouble });
+async function set({ trouble, now, only, rules = null, folder = mkdtempSync(join(tmpdir(), "review-")) } = {}) {
+  const repo = practice({ file: join(folder, "practice.json"), trouble, rules });
   const behind = new Client({ name: "front", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await repo.server.connect(b); await behind.connect(a);
-  const { server } = front({ client: behind, html: () => "<html></html>", folder: join(folder, "proposals"), patience: 250, now });
+  const { server } = front({ client: behind, html: () => "<html></html>", folder: join(folder, "proposals"), patience: 250, now, only });
   const app = new Client({ name: "chat", version: "1" });
   const [c, d] = InMemoryTransport.createLinkedPair();
   await server.connect(d); await app.connect(c);
@@ -145,7 +146,7 @@ test("after a day it can no longer be signed", async () => {
   const { propose, sign, repo } = await set({ now: () => time });
   const { p } = await propose(three);
   time += 25 * 60 * 60 * 1000;
-  no(await sign(p), /more than a day/);
+  no(await sign(p), /more than 24 hours/);
   assert.equal(repo.writes.length, 0);
 });
 test("a proposal that makes no sense is refused with the reason, and nothing is left behind", async () => {
@@ -158,4 +159,51 @@ test("a proposal that makes no sense is refused with the reason, and nothing is 
   no((await propose([{ issue: 105, add: ["Bug"] }])).r, /already/);
   no((await propose(Array.from({ length: 51 }, (_, i) => ({ issue: i + 1, add: ["bug"] })))).r, /At most 50/);
   no(await call("propose_changes", { repo: "a/b/c", changes: three }), /owner\/name/);
+});
+
+test("the rules: protected and new labels are taken out and told, and the rest is proposed", async () => {
+  const { propose, sign, ended, repo } = await set({ rules: RULES });
+  const { r, p } = await propose([{ issue: 101, add: ["bug", "security", "crash"] }, { issue: 110, add: ["bug"], remove: ["Security", "question"] }]);
+  assert.deepEqual(p.rows.map((x) => x.after), [["bug"], ["security", "bug"]]);
+  assert.deepEqual(p.kept, [{ issue: 101, label: "security", why: "protected" }, { issue: 101, label: "crash", why: "new" }, { issue: 110, label: "Security", why: "protected" }]);
+  assert.match(r.content[0].text, /took out: "security" at #101, protected/);
+  no(await sign(p, [{ issue: 101, after: ["bug", "security"] }]), /protected/);
+  no(await sign(p, [{ issue: 110, after: ["bug"] }]), /protected/);
+  assert.equal(repo.writes.length, 0);
+  await sign(p); await ended(p);
+  assert.deepEqual(repo.issue(110).labels, ["security", "bug"]);
+  no((await propose([{ issue: 105, add: ["security"] }])).r, /allow none of it/);
+});
+test("the rules count as they are at the signing", async () => {
+  const { propose, sign, repo } = await set({ rules: RULES });
+  const { p } = await propose(three);
+  repo.rule("version: 1\nlimits: {changes: 2}");
+  no(await sign(p), /allow 2 changes/);
+  repo.rule("version: 1\nprotect: {labels: [BUG]}");
+  no(await sign(p), /"bug" is protected/);
+  repo.rule("version: 1\nprotekt: {labels: [bug]}");
+  no(await sign(p), /"protekt", which this version does not know/);
+  repo.rule(new Error("failed to get git tree: 403"));
+  no(await sign(p), /could not be found out/);
+  assert.equal(repo.writes.length, 0);
+  repo.rule(null);
+  assert.ok(!(await sign(p)).isError);
+});
+test("rules hold for an undo as well", async () => {
+  const { propose, sign, ended, repo, call } = await set();
+  const { p } = await propose(three);
+  await sign(p); await ended(p);
+  repo.rule("version: 1\nprotect: {labels: [bug]}");
+  const back = (await call("propose_undo", { id: p.id }))._meta[FOR_VIEW];
+  assert.deepEqual(back.rows.map((r) => [r.issue, r.after]), [[103, ["bug", "needs-info"]], [104, []]]);
+});
+test("a rules file that is not understood stops everything", () => {
+  const ok = rulesFrom(RULES);
+  assert.deepEqual(ok, { file: true, changes: 40, protect: ["security"], newLabels: false, hours: 8 });
+  for (const bad of ["", "limits: {changes: 3}", "version: 2", "version: 1\nlimits: {changes: 0}", "version: 1\nlimits: {changes: 500}", "version: 1\nlimits: {changes: '9'}", "version: 1\nprotect: [security]", "version: 1\nprotect: {labels: security}", "version: 1\nprotect: {labels: [1]}", "version: 1\nnew_labels: no", "version: 1\nreview: {expires_in: soon}", "version: 1\nreview: {second_approval_above: 20}", "version: 1\nversion: 1", "version: 1\nlimits: &a {changes: 3}\nprotect: *a", "- 1", "version: [1"]) assert.throws(() => rulesFrom(bad), /cannot be used/, bad);
+});
+test("only the repositories that the person named are changed", async () => {
+  const { propose, call } = await set({ only: ["else/where"] });
+  no((await propose(three)).r, /not among the repositories/);
+  assert.ok(!(await call("list_issues", { owner: "harbour-notes", repo: "app" })).isError);
 });

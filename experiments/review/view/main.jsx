@@ -1,7 +1,7 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps/app-with-deps";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { has, same } from "../src/labels.mjs";
+import { has, same } from "../src/sets.mjs";
 import "./view.css";
 
 const FOR_VIEW = "org.ostriumlabs.parergon/review";
@@ -24,6 +24,20 @@ function Check({ on, mixed, label, ...rest }) {
   return <label className="check"><input ref={box} type="checkbox" checked={on} aria-label={label} {...rest} /><span aria-hidden="true" /></label>;
 }
 
+const Lock = () => <svg className="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><rect x="1" y="6" width="10" height="7.4" rx="2.4" fill="currentColor" /></svg>;
+/** The rules of the repository in one line, and what they took out of this proposal. */
+function Rules({ rules, kept }) {
+  if (!rules?.file) return null;
+  const parts = [`at most ${many(rules.changes, "change")} at once`, rules.protect.length ? `${rules.protect.join(", ")} protected` : "", rules.newLabels ? "" : "no new labels", `sign within ${many(rules.hours, "hour")}`].filter(Boolean);
+  return (
+    <details className="rules">
+      <summary><Lock />Repository rules{kept?.length ? <b>{many(kept.length, "label")} held back</b> : null}</summary>
+      <p>From .parergon.yml: {parts.join(", ")}.</p>
+      {kept?.length ? <ul>{kept.map((k) => <li key={k.issue + k.label}>#{k.issue}: {k.label} {k.why === "new" ? "would be a new label" : "is protected"}</li>)}</ul> : null}
+    </details>
+  );
+}
+
 /** What was done, to paste into an issue, a pull request or a chat. */
 const receipt = ({ repo, rows, id }) => {
   const plain = (s) => s.replace(/[\\`*_[\]<>|#@]/g, "\\$&").replace(/\s+/g, " ");
@@ -44,12 +58,13 @@ async function copy(text) {
 }
 
 /** The labels of an issue as they would be: kept, new, and taken away. A new one is dropped and a taken one is given back by pressing it. */
-function Labels({ row, to, known, change, fixed }) {
+function Labels({ row, to, known, change, fixed, held }) {
   const gone = row.before.filter((l) => !has(to, l));
   return (
     <div className="labels">
       {to.map((l) => {
         const old = has(row.before, l);
+        if (!fixed && old && has(held, l)) return <span key={l} className="label" data-held><Lock />{l}<span className="unseen">, protected</span></span>;
         if (fixed) return <span key={l} className="label" data-new={!old || undefined}>{old ? null : <b aria-hidden="true">+</b>}{old ? "" : <span className="unseen">added </span>}{l}</span>;
         return <button key={l} type="button" className="label" data-new={!old || undefined} aria-label={`${old ? "Take away" : "Do not add"} ${l}, issue ${row.issue}`} onClick={() => change(to.filter((x) => x !== l))}>{old ? null : <b aria-hidden="true">+</b>}{l}<i aria-hidden="true">×</i></button>;
       })}
@@ -61,7 +76,7 @@ function Labels({ row, to, known, change, fixed }) {
           <span aria-hidden="true">Add</span>
           <select aria-label={`Add a label to issue ${row.issue}`} value="" onChange={(e) => change([...to, e.target.value])}>
             <option value="" disabled>Add a label</option>
-            {known.filter((l) => !has(to, l)).map((l) => <option key={l}>{l}</option>)}
+            {known.filter((l) => !has(to, l) && (!has(held, l) || has(row.before, l))).map((l) => <option key={l}>{l}</option>)}
           </select>
         </span>
       )}
@@ -152,6 +167,7 @@ function Review({ first, next }) {
         <h1>{title}</h1>
         <p>{now.repo}{open ? (now.undoes ? ". What others changed since stays. Nothing is undone until you sign." : ". Nothing is changed until you sign.") : rest ? `. ${rest}.` : ""}</p>
       </header>
+      {open ? <Rules rules={now.rules} kept={now.kept} /> : null}
       {open && now.fresh?.length ? <p className="fresh">{now.fresh.join(", ")} {now.fresh.length === 1 ? "is a new label" : "are new labels"} in this repository. Signing makes {now.fresh.length === 1 ? "it" : "them"}.</p> : null}
       {groups.length > 1 ? (
         <div className="groups" role="group" aria-label="Show">
@@ -174,7 +190,7 @@ function Review({ first, next }) {
               <div>
                 <h2><span>#{r.issue}</span> {r.title}</h2>
                 {open && r.why ? <p>{r.why}</p> : null}
-                <Labels row={r} to={open ? p.to : r.after} known={now.known} fixed={!open || off} change={(to) => set([r], { to })} />
+                <Labels row={r} to={open ? p.to : r.after} known={now.known} held={now.rules?.protect ?? []} fixed={!open || off} change={(to) => set([r], { to })} />
                 {r.note ? <p className="note"><b>{ENDS[r.end]}.</b> {r.note}</p> : null}
                 {open ? null : <span className="unseen">{ENDS[r.end]}</span>}
               </div>

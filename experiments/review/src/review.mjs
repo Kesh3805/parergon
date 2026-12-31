@@ -8,10 +8,10 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, has, same } from "./labels.mjs";
+import { after, has, same } from "./sets.mjs";
 
 export const MOST = 50;
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 /** Another process may be at it. After this long without a sign of life it is not. */
 const SILENT = 90_000;
 const hash = (s) => createHash("sha256").update(s).digest();
@@ -32,7 +32,8 @@ async function some(list, n, each) {
   return out;
 }
 
-export function createReview({ on, folder, now = Date.now }) {
+/** `only` are the repositories that the person let it change. Without it there is no such limit. */
+export function createReview({ on, folder, only, now = Date.now }) {
   mkdirSync(folder, { recursive: true });
   const file = (id) => join(folder, `${id}.json`);
   /** The runs that this process carries out. */
@@ -54,10 +55,13 @@ export function createReview({ on, folder, now = Date.now }) {
     return p;
   };
   /** What the page may see. */
-  const view = ({ id, repo, state, rows, known, fresh, undoes }) => ({ id, repo, state, known, fresh, undoes, rows });
+  const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept }) => ({ id, repo, state, known, fresh, undoes, rules, kept, rows });
+
+  const rulesOf = async (repo) => { try { return await on.rules(repo); } catch (e) { return refuse(e.message.replace(/\.$/, "")); } };
 
   async function propose({ repo, changes } = {}, undoes) {
     if (typeof repo !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(repo)) refuse('"repo" has to be like "owner/name"');
+    if (only && !only.some((r) => r.toLowerCase() === repo.toLowerCase())) refuse(`${repo} is not among the repositories that may be changed here (${only.join(", ") || "none"}). The person can add it in the settings of this extension`);
     if (!Array.isArray(changes) || !changes.length) refuse('"changes" has to be a list with at least one change');
     if (changes.length > MOST) refuse(`At most ${MOST} changes go in one proposal, and these are ${changes.length}. Propose the most important first`);
     const asked = changes.map((c) => {
@@ -68,19 +72,31 @@ export function createReview({ on, folder, now = Date.now }) {
     });
     const twice = asked.find((c, i) => asked.findIndex((x) => x.issue === c.issue) !== i);
     if (twice) refuse(`Issue ${twice.issue} is in the list twice. Put its labels in one change`);
+    const rules = await rulesOf(repo);
+    if (asked.length > rules.changes) refuse(`The rules of ${repo} allow ${rules.changes} changes in one proposal, and these are ${asked.length}. Propose the most important first`);
     // The labels as they are now come from the server, and not from what the assistant remembers.
     const unread = [];
     const read = await some(asked, 5, async (c) => { try { return { ...c, ...(await on.read(repo, c.issue)) }; } catch (e) { unread.push(`${c.issue} (${e.message})`); } });
     if (unread.length) refuse(`These issues could not be read, so nothing was proposed: ${unread.join(", ")}`);
-    const rows = read.map(({ issue, title, labels: before, add, remove, why }) => ({ issue, title, before, after: after(before, add, remove), why })).filter((r) => !same(r.before, r.after));
+    const there = await on.all(repo);
+    if (!rules.newLabels && !there) refuse(`The rules of ${repo} allow no new labels, and which ones it has could not be read`);
+    // What the rules forbid is taken out and told, and the rest is still proposed.
+    const kept = [];
+    const free = (issue, before, list, adding) => list.filter((l) => {
+      if (has(before, l) === adding) return true;
+      const why = has(rules.protect, l) ? "protected" : adding && !rules.newLabels && !has(there, l) ? "new" : "";
+      if (why) kept.push({ issue, label: l, why });
+      return !why;
+    });
+    const rows = read.map(({ issue, title, labels: before, add, remove, why }) => ({ issue, title, before, after: after(before, free(issue, before, add, true), free(issue, before, remove, false)), why })).filter((r) => !same(r.before, r.after));
+    if (!rows.length && kept.length) refuse(`The rules of ${repo} allow none of it: ${kept.map((k) => `"${k.label}" is ${k.why === "new" ? "a new label" : "protected"} (issue ${k.issue})`).join(", ")}`);
     if (!rows.length) refuse(undoes ? "There is nothing left to undo. The labels it added are gone, and those it took away are back" : "All of those issues have these labels already. There is nothing to change");
     const id = randomBytes(8).toString("hex").slice(0, 8);
     const key = randomBytes(24).toString("base64url");
-    const there = await on.all(repo);
     const named = rows.flatMap((r) => [...r.before, ...r.after]);
     const known = [...(there ?? []), ...named].filter((l, i, all) => all.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i).sort((a, b) => a.localeCompare(b));
     const fresh = there ? known.filter((l) => !has(there, l)) : [];
-    const p = { id, key: hash(key).toString("hex"), repo, state: "open", made: now(), rows, known, fresh, undoes };
+    const p = { id, key: hash(key).toString("hex"), repo, state: "open", made: now(), rows, known, fresh, undoes, rules, kept };
     keep(p);
     return { ...view(p), key, without: asked.length - rows.length };
   }
@@ -98,10 +114,13 @@ export function createReview({ on, folder, now = Date.now }) {
   }
   const undoSigned = (input = {}) => undo({ id: withKey(input).id });
 
-  function sign({ id, key, rows: signed } = {}) {
+  async function sign({ id, key, rows: signed } = {}) {
     const p = withKey({ id, key });
     if (p.state !== "open") refuse("This proposal was signed already");
-    if (now() - p.made > DAY) refuse("This proposal is more than a day old. Ask for a new one");
+    // They are read again: the ones of today count, and not those of when it was proposed.
+    const rules = await rulesOf(p.repo);
+    if (now() - p.made > rules.hours * HOUR) refuse(`This proposal is more than ${rules.hours} hours old. Ask for a new one`);
+    if (signed?.length > rules.changes) refuse(`The rules of ${p.repo} allow ${rules.changes} changes at once`);
     if (!Array.isArray(signed) || !signed.length) refuse("Nothing was chosen");
     const seen = new Set();
     const final = signed.map((s) => {
@@ -110,11 +129,17 @@ export function createReview({ on, folder, now = Date.now }) {
       seen.add(s.issue);
       const to = labels(s.after, `"after" of issue ${s.issue}`);
       if (to.some((l) => !has(p.known, l))) refuse(`Issue ${s.issue} has a label that is neither in the repository nor in the proposal`);
+      const moved = [...to.filter((l) => !has(row.before, l)), ...row.before.filter((l) => !has(to, l))];
+      const held = moved.find((l) => has(rules.protect, l));
+      if (held) refuse(`"${held}" is protected by the rules of ${p.repo}, and issue ${s.issue} would change it`);
+      const made = !rules.newLabels && to.find((l) => has(p.fresh, l));
+      if (made) refuse(`The rules of ${p.repo} allow no new labels, and "${made}" is one`);
       if (same(to, row.before)) refuse(`Issue ${s.issue} would stay as it is`);
       return { ...row, edited: !same(to, row.after), after: to, end: "waiting" };
     });
     // Made only if it is not there: of two that sign at once, also from two processes, one gets through.
     try { closeSync(openSync(`${file(id)}.signed`, "wx")); } catch { refuse("This proposal was signed already"); }
+    p.rules = rules;
     p.left = p.rows.filter((r) => !seen.has(r.issue)).map((r) => r.issue);
     p.rows = final;
     p.state = "running";

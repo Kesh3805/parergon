@@ -16,14 +16,14 @@ const out = process.argv[2] ?? "shots";
 const REPO = "harbour-notes/app";
 const add = { bug: [101, 103, 107, 110, 112, 114, 116, 120, 122, 125, 128, 129, 131, 133, 134, 137], enhancement: [104, 109, 117, 121, 126, 132, 140], question: [106, 115, 124, 135], documentation: [102, 108, 111, 119, 127, 138] };
 const high = { 103: "People lose notes", 107: "Edits are lost", 110: "Private notes are open to strangers", 114: "Does not start for a whole office", 122: "Locked out of the account", 137: "Edits are lost", 131: "Cannot be used with a screen reader" };
-const changes = Object.entries(add).flatMap(([l, list]) => list.map((issue) => ({ issue, add: high[issue] ? [l, "priority: high"] : [l], ...(issue === 103 ? { remove: ["needs-info"] } : issue === 110 ? { remove: ["question"] } : {}), ...(high[issue] ? { why: high[issue] } : {}) }))).sort((a, b) => a.issue - b.issue);
+const changes = Object.entries(add).flatMap(([l, list]) => list.map((issue) => ({ issue, add: high[issue] ? [l, "priority: high", ...(issue === 137 ? ["security"] : [])] : [l], ...(issue === 103 ? { remove: ["needs-info"] } : issue === 110 ? { remove: ["question"] } : {}), ...(high[issue] ? { why: high[issue] } : {}) }))).sort((a, b) => a.issue - b.issue);
 const vite = await createServer({ root: at("."), logLevel: "error", server: { port: Number(process.env.PORT ?? 5217), strictPort: true } });
 await vite.listen();
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
 await Promise.all([[760, false], [375, true]].map(async ([width, dark]) => {
   const folder = mkdtempSync(join(tmpdir(), "review-look-"));
   const client = new Client({ name: "look", version: "1" });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [at("../dist/pack/server/main.mjs"), "--practice"], env: { ...process.env, PARERGON_REVIEW_FOLDER: folder } }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [at("../dist/practice/server/main.mjs"), "--practice"], env: { ...process.env, PARERGON_REVIEW_FOLDER: folder } }));
   const html = (await client.readResource({ uri: "ui://parergon/review.html" })).contents[0].text;
   const input = { repo: REPO, changes };
   const result = await client.callTool({ name: "propose_changes", arguments: input });
@@ -43,6 +43,10 @@ await Promise.all([[760, false], [375, true]].map(async ([width, dark]) => {
   await view.getByRole("heading", { name: `${changes.length} proposed changes` }).waitFor();
   await page.waitForTimeout(500);
   await shot("1-open"); await axe("open");
+  await view.getByText("Repository rules").click();
+  await page.waitForTimeout(250);
+  await shot("1b-rules"); await axe("rules");
+  await view.getByText("Repository rules").click();
   await view.getByRole("button", { name: /^priority: high/ }).click();
   await view.getByRole("button", { name: "Do not add priority: high, issue 131" }).click();
   await view.getByLabel("Add a label to issue 131").selectOption("enhancement");

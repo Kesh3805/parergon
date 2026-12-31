@@ -40,17 +40,18 @@ After it, say in a sentence or two what you propose and what you were unsure of.
 const say = (text, more = {}) => ({ content: [{ type: "text", text }], ...more });
 
 /** `client` is connected to the server behind. `html` gives the page. */
-export function front({ client, html, folder, patience = 20_000, now }) {
+export function front({ client, html, folder, only, patience = 20_000, now }) {
   const ask = (name, args) => client.request({ method: "tools/call", params: { name, arguments: args } }, CallToolResultSchema, { timeout: patience });
-  const review = createReview({ on: labelsOf(ask), folder, now });
+  const review = createReview({ on: labelsOf(ask), folder, only, now });
   const server = new Server({ name: "parergon-review", version: "0.0.0" }, { capabilities: { tools: {}, resources: {} } });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const all = [];
     let cursor;
-    do { const r = await client.listTools(cursor ? { cursor } : {}); all.push(...r.tools); cursor = r.nextCursor; } while (cursor);
-    const missing = ["issue_read", "issue_write"].filter((n) => !all.some((t) => t.name === n));
-    if (missing.length) throw new Error(`The server behind has no ${missing.join(" and no ")}, so nothing can be proposed`);
+    // When the server behind is not there, such as with an old token, each call says so. A list that fails says nothing to anybody.
+    try { do { const r = await client.listTools(cursor ? { cursor } : {}); all.push(...r.tools); cursor = r.nextCursor; } while (cursor); } catch (e) { process.stderr.write(`${e.message}\n`); return { tools: OURS }; }
+    const missing = ["issue_read", "issue_write", "get_file_contents"].filter((n) => !all.some((t) => t.name === n));
+    if (missing.length) throw new Error(`The server behind has no ${missing.join(" and no ")}, so nothing can be proposed. A token may lack the right to read and write issues and to read contents`);
     return { tools: [...all.filter((t) => READS.includes(t.name)), ...OURS] };
   });
   server.setRequestHandler(ListResourcesRequestSchema, () => ({ resources: [{ uri: VIEW, name: "Review", mimeType: PAGE }] }));
@@ -61,7 +62,8 @@ export function front({ client, html, folder, patience = 20_000, now }) {
   const does = {
     propose_changes: async (a) => {
       const { without, ...p } = await review.propose(a);
-      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
+      const kept = p.kept.length ? ` The rules of this repository (.parergon.yml) took out: ${p.kept.map((k) => `"${k.label}" at #${k.issue}, ${k.why === "new" ? "a new label" : "protected"}`).join("; ")}. Say so.` : "";
+      return say(`Proposal ${p.id}: ${p.rows.length} change${p.rows.length === 1 ? "" : "s"} in ${p.repo} ${p.rows.length === 1 ? "is" : "are"} now before the person, to edit and sign. NOTHING IS CHANGED YET.${without ? ` ${without} of yours made no difference and ${without === 1 ? "is" : "are"} not in it.` : ""}${kept} Do not propose them again, and do not wait. When the person asks how it went, call check_changes with "${p.id}".`, { _meta: { [FOR_VIEW]: p } });
     },
     propose_undo: async (a) => {
       const { without, ...p } = await review.undo(a);
@@ -69,7 +71,7 @@ export function front({ client, html, folder, patience = 20_000, now }) {
     },
     undo_changes: async (a) => say(JSON.stringify(await review.undoSigned(a))),
     check_changes: (a) => say(review.tell(a)),
-    sign_changes: (a) => { const { ended, ...p } = review.sign(a); ended.catch((e) => process.stderr.write(`${e.stack}\n`)); return say(JSON.stringify(p)); },
+    sign_changes: async (a) => { const { ended, ...p } = await review.sign(a); ended.catch((e) => process.stderr.write(`${e.stack}\n`)); return say(JSON.stringify(p)); },
     look_at_changes: (a) => say(JSON.stringify({ ...review.look(a), told: review.tell(a) })),
     stop_changes: (a) => say(JSON.stringify(review.stop(a))),
   };
@@ -83,7 +85,7 @@ export function front({ client, html, folder, patience = 20_000, now }) {
     }
     // Only what is known to read goes through. A server's own word that a tool only reads is not taken for it.
     if (!READS.includes(params.name)) return say(`"${params.name}" is kept back here. Labels are changed with propose_changes.`, { isError: true });
-    return client.request({ method: "tools/call", params }, CallToolResultSchema, { timeout: 60_000 });
+    try { return await client.request({ method: "tools/call", params }, CallToolResultSchema, { timeout: 60_000 }); } catch (e) { return say(`${e.message.replace(/\.$/, "")}.`, { isError: true }); }
   });
   return { server, review };
 }

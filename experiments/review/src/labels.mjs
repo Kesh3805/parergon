@@ -1,15 +1,12 @@
 /** The one kind of change there is: labels on the issues of a repository, through the tools of GitHub's own server. */
+import { readRules } from "./rules.mjs";
+
 export const READS = ["list_issues", "search_issues", "issue_read", "list_label", "get_label"];
 const plain = (l) => String(typeof l === "object" && l ? l.name : l);
-const low = (s) => s.toLowerCase();
-/** GitHub takes "Bug" and "bug" for one label. */
-export const has = (list, label) => list.some((l) => low(l) === low(label));
-export const same = (a, b) => a.length === b.length && a.every((l) => has(b, l));
-export const after = (before, add, remove) => [...before.filter((l) => !has(remove, l)), ...add.filter((l) => !has(before, l))];
-
 const said = (r) => (r.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
 /** `call(name, args)` asks the server. It throws when no answer came. */
 export const labelsOf = (call) => ({
+  rules: (repo) => readRules(call, repo),
   /** The labels there are, or null where the server does not tell. GitHub makes a label that is not there without a word, so it matters. */
   async all(repo) {
     const [owner, name] = repo.split("/");

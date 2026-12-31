@@ -2,13 +2,13 @@
 
 An assistant that changes forty things asks forty times, or not at all. Here it proposes all of them as one list, in the chat. You take labels off, add others, leave issues out, and sign. Only what you signed is carried out, and each change ends with a receipt. What was signed can be undone the same way.
 
-It works for one kind of change so far: labels on GitHub issues. This is an experiment, and it has only been tried with the made-up repository that comes with it.
+It works for one kind of change so far: labels on GitHub issues. This is an experiment. It has been tried with the made-up repository that comes with it, and against a stand-in for GitHub's server, but not yet with a real repository.
 
 ## Try it
 
 ```
 pnpm --filter @parergon/review build
-npx @anthropic-ai/mcpb pack experiments/review/dist/pack experiments/review/dist/parergon-review.mcpb
+npx @anthropic-ai/mcpb pack experiments/review/dist/practice experiments/review/dist/parergon-review-practice.mcpb
 ```
 
 Open the file with Claude Desktop, or choose it under Settings, Extensions, Install Extension. Then ask:
@@ -16,6 +16,36 @@ Open the file with Claude Desktop, or choose it under Settings, Extensions, Inst
 > Sort the open issues of harbour-notes/app with labels, and mark what is urgent.
 
 The repository is made up and kept in `.parergon-review` in your own folder. No account is needed.
+
+## With GitHub
+
+```
+npx @anthropic-ai/mcpb pack experiments/review/dist/github experiments/review/dist/parergon-review-github.mcpb
+```
+
+It goes through [GitHub's own server](https://github.com/github/github-mcp-server), where GitHub runs it. The extension asks for two things:
+
+- a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the repositories you choose, with Issues: read and write, and Contents: read
+- the repositories it may change. Any other is refused, whatever the token allows.
+
+## Rules of a repository
+
+Put `.parergon.yml` on the default branch, and it holds for everybody who proposes changes through this:
+
+```yaml
+version: 1
+limits:
+  changes: 40          # in one proposal, 50 at most
+protect:
+  labels: [security]   # only people add or remove these
+new_labels: false      # only labels the repository has
+review:
+  expires_in: 8h       # an old proposal cannot be signed, 24h at most
+```
+
+All but `version` can be left out. What the rules forbid is taken out of a proposal and told. They are read again when you sign. A file with a mistake in it, or one that cannot be read, stops every change until it is put right.
+
+The rules bind this tool. They do not bind somebody who changes labels on GitHub itself.
 
 ## How it works
 
