@@ -1,5 +1,5 @@
 /** The changes there are: labels on the issues of a repository, and closing them, through the tools of GitHub's own server. */
-import { createHash } from "node:crypto";
+import { digest } from "#box";
 import { readRules } from "./rules.mjs";
 import { closed, isClosed, reasonOf, same } from "./sets.mjs";
 
@@ -7,7 +7,7 @@ export const READS = ["list_issues", "search_issues", "issue_read", "list_label"
 const plain = (l) => String(typeof l === "object" && l ? l.name : l);
 const said = (r) => (r.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
 /** What an issue says, in short. It differs when somebody rewrote it or commented, and not when its labels change. */
-const about = (i) => createHash("sha256").update(JSON.stringify([i.title ?? "", i.body ?? "", i.comments ?? 0])).digest("base64url").slice(0, 16);
+const about = (i) => digest(JSON.stringify([i.title ?? "", i.body ?? "", i.comments ?? 0]), "base64url").slice(0, 16);
 /** What somebody should know before it is closed. */
 const mind = (i) => [
   i.assignees?.length ? `Assigned to ${i.assignees.map((a) => a?.login ?? a).slice(0, 3).join(", ")}` : "",

@@ -151,12 +151,16 @@ function askText(): string {
   return `<h1>Ask questions about data</h1><p>A model says what a question means. Parergon checks that against the question and the data, works out the figures, writes the sentence and picks the chart. The model is shown the fields and some of their values, not the list of rows, and it writes no figure.</p><p>Here you can ask about a cloud bill, a shop's orders and a support queue, all made up, or paste JSON of your own. The questions were read by a model once and recorded; everything after that runs in the page.</p><p>The page needs JavaScript. <a href="${urlOf("ask")}">How it works, with the code</a>, <a href="${SITE}showcase/">Showcase</a>, <a href="${SITE}">What Parergon is</a></p>`;
 }
 
+function reviewText(): string {
+  return `<h1>Parergon Review</h1><p>Claude proposes many changes to GitHub issues as one list. You edit it and sign it. Only what you signed is carried out, each change ends with a receipt, and you can undo it.</p><p>Here you can try it on a made-up repository, with nothing to install. Claude's proposal was recorded once. The list, the server behind it and the repository run in the page. You can change an issue as a teammate before you sign, and see that Review leaves it alone.</p><p>It is an experiment, for labels and for closing issues. The page needs JavaScript. <a href="${REPO}/tree/main/experiments/review">How it works, and how to use it with GitHub</a>, <a href="${SITE}showcase/">Showcase</a>, <a href="${SITE}">What Parergon is</a></p>`;
+}
+
 /** What scripts/site.mjs puts in the head and in the empty root of the landing page, the showcase and the Studio. */
-export function appPage(app: "landing" | "showcase" | "studio" | "ask"): { readonly head: string; readonly text?: string } {
+export function appPage(app: "landing" | "showcase" | "studio" | "ask" | "review"): { readonly head: string; readonly text?: string } {
   if (app === "landing") return { head: `  ${social(SITE)}\n    <link rel="alternate" type="text/plain" href="${SITE}llms.txt" title="For language models" />\n    ${ld(SOFTWARE, WEBSITE)}` };
-  const url = app === "ask" ? `${SITE}showcase/ask/` : `${SITE}${app}/`;
-  const name = { showcase: "Showcase", studio: "Studio", ask: "Ask your data" }[app];
-  return { head: `  ${social(url)}\n    ${ld({ "@type": "WebPage", "@id": `${url}#page`, name: `Parergon ${name}`, url, isPartOf: { "@id": WEBSITE["@id"] }, about: { "@id": SOFTWARE["@id"] } }, crumbs([["Parergon", SITE], [name, url]]), WEBSITE, SOFTWARE)}`, text: standIn({ showcase: showcaseText, studio: studioText, ask: askText }[app]()) };
+  const url = app === "ask" || app === "review" ? `${SITE}showcase/${app}/` : `${SITE}${app}/`;
+  const name = { showcase: "Showcase", studio: "Studio", ask: "Ask your data", review: "Review" }[app];
+  return { head: `  ${social(url)}\n    ${ld({ "@type": "WebPage", "@id": `${url}#page`, name: `Parergon ${name}`, url, isPartOf: { "@id": WEBSITE["@id"] }, about: { "@id": SOFTWARE["@id"] } }, crumbs([["Parergon", SITE], [name, url]]), WEBSITE, SOFTWARE)}`, text: standIn({ showcase: showcaseText, studio: studioText, ask: askText, review: reviewText }[app]()) };
 }
 
 /* Files at the root of the site ----------------------------------------------------------------- */
@@ -176,7 +180,7 @@ Sitemap: ${SITE}sitemap.xml
 `;
 const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[SITE, `${SITE}showcase/`, `${SITE}showcase/ask/`, `${SITE}studio/`, ...ALL.filter(listed).map((p) => urlOf(p.path))].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+${[SITE, `${SITE}showcase/`, `${SITE}showcase/ask/`, `${SITE}showcase/review/`, `${SITE}studio/`, ...ALL.filter(listed).map((p) => urlOf(p.path))].map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
 </urlset>
 `;
 
@@ -207,6 +211,7 @@ ${GROUPS.map((g) => `## ${g.title}\n\n${g.pages.map(link).join("\n")}`).join("\n
 
 - [Showcase](${SITE}showcase/): recorded answers, drawn by the engine
 - [Ask your data](${SITE}showcase/ask/): questions about three made-up results or JSON of your own
+- [Review](${SITE}showcase/review/): many changes to issues that an assistant proposes, as one list to edit and sign
 - [Studio](${SITE}studio/): an answer event by event, and a playground for each component
 - [Source code](${REPO}): Apache-2.0
 `;

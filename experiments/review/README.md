@@ -6,6 +6,10 @@ It works for two kinds of change so far, both on GitHub issues: their labels, an
 
 ## Try it
 
+In the browser, with nothing to install: [parergon.ostriumlabs.org/showcase/review](https://parergon.ostriumlabs.org/showcase/review/). Claude's proposal is recorded there. The rest is this code.
+
+In Claude Desktop:
+
 ```
 pnpm --filter @parergon/review build
 npx @anthropic-ai/mcpb pack experiments/review/dist/practice experiments/review/dist/parergon-review-practice.mcpb

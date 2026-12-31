@@ -36,9 +36,9 @@ writeFileSync(`${root}_site/404.html`, readFileSync(`${root}_site/404.html`, "ut
 // Search in the docs, and anyone who guesses, asks for it among the docs.
 writeFileSync(`${root}_site/_redirects`, "/docs/agents /agents/ 301\n/docs/agents/* /agents/:splat 301\n");
 
-// The other three pages get their address and what they are about, and the two drawn by script get text to read without it.
+// The other pages get their address and what they are about, and those drawn by script get text to read without it.
 const { appPage } = await import(pathToFileURL(`${root}apps/docs/.server/render.js`).href);
-for (const [app, at] of [["landing", ""], ["showcase", "showcase/"], ["ask", "showcase/ask/"], ["studio", "studio/"]]) {
+for (const [app, at] of [["landing", ""], ["showcase", "showcase/"], ["ask", "showcase/ask/"], ["review", "showcase/review/"], ["studio", "studio/"]]) {
   const file = `${root}_site/${at}index.html`;
   const { head, text } = appPage(app);
   let html = readFileSync(file, "utf8").replace("</head>", () => `${head}\n  </head>`);

@@ -1,0 +1,305 @@
+{
+ "model": "Claude Sonnet 5.6",
+ "on": "2026-12-31",
+ "sort": {
+  "input": {
+   "repo": "harbour-notes/app",
+   "changes": [
+    {
+     "issue": 110,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "remove": [
+      "question"
+     ],
+     "why": "Revoked link still opens shared notes without sign-in"
+    },
+    {
+     "issue": 137,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Concurrent editing loses work"
+    },
+    {
+     "issue": 107,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Sync stops and offline edits are lost"
+    },
+    {
+     "issue": 103,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "All notes vanished for a day; needs-info stays"
+    },
+    {
+     "issue": 112,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Typed text is lost"
+    },
+    {
+     "issue": 114,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Crash on start after 4.2, several people"
+    },
+    {
+     "issue": 101,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Crash; the note cannot be opened again"
+    },
+    {
+     "issue": 129,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Import silently drops notes past 1,000"
+    },
+    {
+     "issue": 122,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Reporter is locked out"
+    },
+    {
+     "issue": 118,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "remove": [
+      "question"
+     ],
+     "why": "Charged twice; someone should check the payment"
+    },
+    {
+     "issue": 125,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Late reminders; an appointment was missed"
+    },
+    {
+     "issue": 131,
+     "add": [
+      "bug",
+      "priority: high"
+     ],
+     "why": "Editor unusable with TalkBack"
+    },
+    {
+     "issue": 134,
+     "add": [
+      "bug"
+     ],
+     "why": "Large uploads fail silently"
+    },
+    {
+     "issue": 133,
+     "add": [
+      "bug"
+     ],
+     "why": "Wrong date shown"
+    },
+    {
+     "issue": 128,
+     "add": [
+      "bug"
+     ],
+     "why": "Undo removes too much since 4.1"
+    },
+    {
+     "issue": 120,
+     "add": [
+      "bug"
+     ],
+     "why": "Stutter in long notes"
+    },
+    {
+     "issue": 116,
+     "add": [
+      "bug"
+     ],
+     "why": "Keyboard hides text"
+    },
+    {
+     "issue": 111,
+     "add": [
+      "bug"
+     ],
+     "why": "Typo on a button"
+    },
+    {
+     "issue": 102,
+     "add": [
+      "bug"
+     ],
+     "why": "Typo on the pricing page"
+    },
+    {
+     "issue": 138,
+     "add": [
+      "documentation"
+     ],
+     "why": "Example uses a removed function"
+    },
+    {
+     "issue": 127,
+     "add": [
+      "documentation"
+     ],
+     "why": "Outdated README screenshots"
+    },
+    {
+     "issue": 119,
+     "add": [
+      "documentation"
+     ],
+     "why": "Restoring notes is not explained"
+    },
+    {
+     "issue": 108,
+     "add": [
+      "documentation"
+     ],
+     "why": "Broken docs link"
+    },
+    {
+     "issue": 135,
+     "add": [
+      "question"
+     ],
+     "why": "Asks where invoices are"
+    },
+    {
+     "issue": 124,
+     "add": [
+      "question"
+     ],
+     "why": "Asks about a family plan"
+    },
+    {
+     "issue": 115,
+     "add": [
+      "question"
+     ],
+     "why": "Asks about two computers"
+    },
+    {
+     "issue": 106,
+     "add": [
+      "question"
+     ],
+     "why": "Asks how to export"
+    },
+    {
+     "issue": 140,
+     "add": [
+      "enhancement"
+     ],
+     "why": "New sort option"
+    },
+    {
+     "issue": 136,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Wants to skip the tour"
+    },
+    {
+     "issue": 132,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Feature idea"
+    },
+    {
+     "issue": 126,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Custom font, for dyslexia"
+    },
+    {
+     "issue": 121,
+     "add": [
+      "enhancement"
+     ],
+     "why": "New language; offers to translate"
+    },
+    {
+     "issue": 117,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Feature request"
+    },
+    {
+     "issue": 109,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Feature request"
+    },
+    {
+     "issue": 104,
+     "add": [
+      "enhancement"
+     ],
+     "why": "Feature request"
+    }
+   ],
+   "fine": [
+    139,
+    130,
+    123,
+    113,
+    105
+   ]
+  },
+  "said": "I've put 35 label changes before you to edit and sign, with 12 marked `priority: high`; nothing changes until you do. Look first at #110, where an old link still opens a shared note after access was taken back, and #118 (charged twice) and #122 (locked out) may need a direct reply, since I can't write comments.\n\nJudgment calls to check:\n- **Not marked urgent:** #134 (attachments over 25 MB fail silently) is the closest call, so raise it if people could think the file was saved.\n- **#118:** I swapped `question` for `bug`, though it could turn out to be a one-off billing matter rather than a fault in the app.\n- **No new label:** #139, #130, #123, #113 and #105 already have labels that fit.\n- **Basis:** I checked comments on 14 issues, mostly the urgent candidates, and found none; the rest I sorted from title and description. I proposed no closures and no `priority: low`."
+ },
+ "close": {
+  "input": {
+   "repo": "harbour-notes/app",
+   "changes": [
+    {
+     "issue": 132,
+     "close": "not_planned",
+     "why": "The team said on 2025-07-19 that it will not build this."
+    },
+    {
+     "issue": 113,
+     "close": "completed",
+     "why": "The team said tables came in 4.0 and asked if that is enough. No reply since 2025-09-02."
+    },
+    {
+     "issue": 126,
+     "close": "completed",
+     "why": "The team said OpenDyslexic can be chosen under Reading since 4.1."
+    }
+   ]
+  },
+  "said": "I've proposed closing three issues for you to edit and sign: #132 as not planned, and #113 and #126 as completed, based on the team's own comments. The one I'm least sure of is #113, because the reporter never answered whether the tables in 4.0 are enough.\n\nI only checked open issues with no activity for 90 days or more. I'd keep the other seven of those open, since I saw nothing showing they're done or dropped. Two of them are waiting on the team:\n\n- **#121 (Portuguese):** the reporter offered on 2025-08-12 to start translating and asked where to begin.\n- **#104 (dark mode for the editor):** the reporter asked for news on 2025-11-20."
+ }
+}

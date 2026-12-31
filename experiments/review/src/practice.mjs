@@ -1,6 +1,5 @@
 /** A repository to practise on: made up, kept in a file, and with the tools of GitHub's server that are needed, by the same names. */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import * as box from "#box";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
@@ -91,12 +90,12 @@ const TOOLS = [
 /** `pause` is how long a write takes, so that it is seen at work. `trouble` is for tests: what a write to an issue does. */
 export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows = false, more: extra = [] }) {
   let yml = rules;
-  let issues = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : structuredClone(ISSUES);
+  let issues = box.has(file) ? JSON.parse(box.read(file)) : structuredClone(ISSUES);
   issues = issues.map(more);
-  if (grows && existsSync(file) && !issues.some((i) => i.number === LATER[0].number)) {
+  if (grows && box.has(file) && !issues.some((i) => i.number === LATER[0].number)) {
     issues.push(...structuredClone(LATER).map(more));
     Object.assign(issues.find((i) => i.number === 104), { body: "Please. My eyes. Even a dim one would do.", updated_at: "2026-12-20T08:00:00Z" });
-    writeFileSync(file, JSON.stringify(issues));
+    box.write(file, JSON.stringify(issues));
   }
   const page = (list, field, a) => { const from = Number(a.after ?? 0); const to = from + (a.perPage ?? 30); return json({ [field]: list.slice(from, to), totalCount: list.length, pageInfo: { hasNextPage: to < list.length, endCursor: String(to) } }); };
   const server = new Server({ name: "practice-repository", version: "1.0.0" }, { capabilities: { tools: {} } });
@@ -127,10 +126,10 @@ export function practice({ file, pause = 0, trouble = {}, rules = RULES, grows =
     if (pause) await new Promise((r) => setTimeout(r, pause));
     if (a.labels) issue.labels = a.labels;
     if (a.state) { issue.state = a.state.toUpperCase(); issue.state_reason = a.state === "open" ? "reopened" : a.state_reason; }
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(issues));
+    box.write(file, JSON.stringify(issues));
+    hooks.wrote?.(issue);
     if (how === "silent after") return new Promise(() => {});
     return json({ id: String(issue.number), url: `https://example.com/${REPO}/issues/${issue.number}` });
   });
-  return { server, writes, hooks, rule: (text) => { yml = text; }, issue: (n) => issues.find((i) => i.number === n) };
+  return { server, writes, hooks, rule: (text) => { yml = text; }, issue: (n) => issues.find((i) => i.number === n), all: () => issues };
 }

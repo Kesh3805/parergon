@@ -1,12 +1,9 @@
 /** The page in one file and the server in one file. With a manifest each makes an extension of Claude Desktop: `dist/practice` and `dist/github`. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { build } from "vite";
+import { one, reviewPage } from "./page.mjs";
 const at = (p) => new URL(p, import.meta.url);
-const one = { rolldownOptions: { output: { codeSplitting: false } }, write: false, target: "es2022", cssTarget: ["chrome123", "firefox120", "safari17.5"] };
-const { output } = await build({ root: "view", logLevel: "error", build: { ...one, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false } });
-const js = output.filter((o) => o.type === "chunk").map((o) => o.code).join("\n").replaceAll("</script", "<\\/script");
-const css = output.filter((o) => o.fileName.endsWith(".css")).map((o) => o.source).join("\n");
-const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Review</title><style>${css}</style></head><body><div id="root"></div><script type="module">${js}</script></body></html>`;
+const page = await reviewPage();
 const served = await build({ logLevel: "error", ssr: { noExternal: true }, build: { ...one, ssr: "src/main.mjs" } });
 const code = served.output.filter((o) => o.type === "chunk");
 

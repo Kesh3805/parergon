@@ -6,16 +6,13 @@
  * - What a person turned down or undid is not proposed again, until the issue says something new or the person asks for it.
  * - A write that got no answer is not tried again. It is looked up, and is "unknown" when that does not settle it.
  */
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import * as box from "#box";
 import { act, after, closed, has, isClosed, same, words } from "./sets.mjs";
 
 export const MOST = 50;
 const HOUR = 60 * 60 * 1000;
 /** Another process may be at it. After this long without a sign of life it is not. One issue takes up to six calls of 20 seconds each. */
 const SILENT = 5 * 60_000;
-const hash = (s) => createHash("sha256").update(s).digest();
 class Refused extends Error {}
 const refuse = (why) => { throw new Refused(why); };
 /** Why the rules held something back, in words. */
@@ -38,14 +35,14 @@ async function some(list, n, each) {
 
 /** `only` are the repositories that the person let it change. Without it there is no such limit. */
 export function createReview({ on, folder, only, now = Date.now }) {
-  mkdirSync(folder, { recursive: true });
-  const file = (id) => join(folder, `${id}.json`);
+  box.list(folder);
+  const file = (id) => box.join(folder, `${id}.json`);
   /** The runs that this process carries out. */
   const mine = new Map();
-  const keep = (p) => { p.touched = now(); writeFileSync(`${file(p.id)}.new`, JSON.stringify(p)); renameSync(`${file(p.id)}.new`, file(p.id)); };
+  const keep = (p) => { p.touched = now(); box.write(file(p.id), JSON.stringify(p)); };
   const load = (id) => {
-    if (typeof id !== "string" || !/^[a-z0-9]{8}$/.test(id) || !existsSync(file(id))) refuse("There is no such proposal");
-    const p = mine.get(id) ?? JSON.parse(readFileSync(file(id), "utf8"));
+    if (typeof id !== "string" || !/^[a-z0-9]{8}$/.test(id) || !box.has(file(id))) refuse("There is no such proposal");
+    const p = mine.get(id) ?? JSON.parse(box.read(file(id)));
     // The first version kept one key, and not when it was signed.
     p.keys ??= [p.key];
     if (p.state !== "open") p.signed ??= p.made;
@@ -58,12 +55,12 @@ export function createReview({ on, folder, only, now = Date.now }) {
   };
   const withKey = ({ id, key }) => {
     const p = load(id);
-    if (typeof key !== "string" || !p.keys.some((k) => timingSafeEqual(hash(key), Buffer.from(k, "hex")))) refuse("Only the page that shows this proposal can do that");
+    if (typeof key !== "string" || !p.keys.some((k) => box.equal(box.digest(key), k))) refuse("Only the page that shows this proposal can do that");
     return p;
   };
   /** What the page may see. */
   const view = ({ id, repo, state, rows, known, fresh, undoes, rules, kept, fine, draft }) => ({ id, repo, state, known, fresh, undoes, rules, kept, fine: fine?.length ?? 0, rows, draft });
-  const all = () => readdirSync(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).flatMap((f) => { try { return [load(f.slice(0, 8))]; } catch (e) { process.stderr.write(`${f} cannot be read and is passed over: ${e.message}\n`); return []; } }).sort((a, b) => a.made - b.made);
+  const all = () => box.list(folder).filter((f) => /^[a-z0-9]{8}\.json$/.test(f)).flatMap((f) => { try { return [load(f.slice(0, 8))]; } catch (e) { console.error(`${f} cannot be read and is passed over: ${e.message}`); return []; } }).sort((a, b) => a.made - b.made);
   const of = (repo) => all().filter((p) => p.repo.toLowerCase() === repo.toLowerCase());
   /** The shorter of the time there was when it was proposed and what the rules say now. What is too old does not come to life again. */
   const hoursOf = (p, rules = p.rules) => Math.min(p.rules?.hours ?? 24, rules?.hours ?? 24);
@@ -156,12 +153,12 @@ export function createReview({ on, folder, only, now = Date.now }) {
     if (!rows.length && kept.length > ruled.length) refuse(`The person turned this down or undid it before, and the issues say nothing new since, so it is not proposed again: ${kept.filter((k) => k.when).map((k) => `${act(k.how, k.label)} at #${k.issue}`).join(", ")}. Only if the person asks for it now, set "again" to true`);
     if (!rows.length && kept.length) refuse(`The rules of ${repo} allow none of it: ${kept.map((k) => `${held(k)} (issue ${k.issue})`).join(", ")}`);
     if (!rows.length) refuse(undoes ? "There is nothing left to undo. The labels it added are gone, and those it took away are back" : "All of those issues are like that already. There is nothing to change");
-    const id = randomBytes(8).toString("hex").slice(0, 8);
-    const key = randomBytes(24).toString("base64url");
+    const id = box.number();
+    const key = box.secret();
     const names = rows.flatMap((r) => [...r.before, ...r.after]);
     const known = [...(there ?? []), ...names].filter((l, i, all) => all.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i).sort((a, b) => a.localeCompare(b));
     const fresh = there ? known.filter((l) => !has(there, l) && !isClosed(l)) : [];
-    const p = { id, keys: [hash(key).toString("hex")], repo, state: "open", made: now(), rows, known, fresh, undoes, rules, kept, fine: looked.filter(Boolean), looked: [...read, ...looked.filter(Boolean)].map(({ issue, about }) => ({ issue, about })) };
+    const p = { id, keys: [box.digest(key)], repo, state: "open", made: now(), rows, known, fresh, undoes, rules, kept, fine: looked.filter(Boolean), looked: [...read, ...looked.filter(Boolean)].map(({ issue, about }) => ({ issue, about })) };
     keep(p);
     return { ...view(p), key, without: read.filter((r) => !rows.some((x) => x.issue === r.issue) && !kept.some((k) => k.issue === r.issue)).length };
   }
@@ -216,22 +213,22 @@ export function createReview({ on, folder, only, now = Date.now }) {
   /** Shows a list again, such as in another chat. The page there gets a key of its own. */
   function reopen({ id } = {}) {
     const p = load(id);
-    if (p.state === "running" || (p.state === "open" && existsSync(`${file(id)}.signed`))) refuse("It is being carried out right now. Ask again in a moment");
+    if (p.state === "running" || (p.state === "open" && box.has(`${file(id)}.signed`))) refuse("It is being carried out right now. Ask again in a moment");
     if (p.state === "open" && !waits(p)) refuse("This proposal is too old to be signed. Make a new one");
-    const key = randomBytes(24).toString("base64url");
-    p.keys = [...p.keys.slice(-9), hash(key).toString("hex")];
+    const key = box.secret();
+    p.keys = [...p.keys.slice(-9), box.digest(key)];
     keep(p);
     return { ...view(p), key };
   }
   const undoSigned = (input = {}) => undo({ id: withKey(input).id });
 
-  const takeOnce = (id) => { try { closeSync(openSync(`${file(id)}.signed`, "wx")); } catch { refuse("This proposal was signed already"); } };
+  const takeOnce = (id) => { try { box.once(`${file(id)}.signed`); } catch { refuse("This proposal was signed already"); } };
   const stillOpen = (p) => { if (p.state === "declined") refuse("This proposal was turned down already"); if (p.state !== "open") refuse("This proposal was signed already"); };
   /** What the person has edited so far, so that it is there when the list is opened again. It decides nothing. */
   function draft({ id, key, rows } = {}) {
     const p = withKey({ id, key });
     stillOpen(p);
-    if (existsSync(`${file(id)}.signed`)) refuse("This proposal was signed already");
+    if (box.has(`${file(id)}.signed`)) refuse("This proposal was signed already");
     if (!Array.isArray(rows)) refuse("There is no list to keep");
     p.draft = rows.filter((r) => p.rows.some((x) => x.issue === r?.issue)).map((r) => ({ issue: r.issue, on: r.on !== false, after: labels(r.after, `"after" of issue ${r.issue}`, true).filter((l) => has(p.known, l)) }));
     keep(p);

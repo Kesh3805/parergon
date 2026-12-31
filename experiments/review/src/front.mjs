@@ -57,7 +57,7 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
     const all = [];
     let cursor;
     // When the server behind is not there, such as with an old token, each call says so. A list that fails says nothing to anybody.
-    try { do { const r = await client.listTools(cursor ? { cursor } : {}); all.push(...r.tools); cursor = r.nextCursor; } while (cursor); } catch (e) { process.stderr.write(`${e.message}\n`); return { tools: OURS }; }
+    try { do { const r = await client.listTools(cursor ? { cursor } : {}); all.push(...r.tools); cursor = r.nextCursor; } while (cursor); } catch (e) { console.error(e.message); return { tools: OURS }; }
     const missing = ["issue_read", "issue_write", "get_file_contents"].filter((n) => !all.some((t) => t.name === n));
     if (missing.length) throw new Error(`The server behind has no ${missing.join(" and no ")}, so nothing can be proposed. A token may lack the right to read and write issues and to read contents`);
     return { tools: [...all.filter((t) => READS.includes(t.name)), ...OURS] };
@@ -90,12 +90,12 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
       const q = await review.quiet(a);
       if (!q.closing) return say("The rules of this repository (.parergon.yml) allow no closing here. Say so.");
       const head = `${q.old} open issue${q.old === 1 ? "" : "s"} ${q.old === 1 ? "is" : "are"} quiet for ${a.days ?? 90} days or more.${q.whole ? "" : " Not all issues could be listed, so there may be more."}${q.kept ? ` ${q.kept} ${q.kept === 1 ? "is" : "are"} not here: the person said no to closing ${q.kept === 1 ? "it" : "them"}, or a protected label is on.` : ""}${q.more ? ` These are the ${q.issues.length} that are quiet the longest.` : ""}`;
-      return say(q.issues.length ? `${head}\n${JSON.stringify(q.issues)}` : head);
+      return say(q.issues.length ? `${head} When some can be closed, put them before the person with propose_changes and "close": it only proposes. No comment can be written here, so offer none.\n${JSON.stringify(q.issues)}` : head);
     },
     open_changes: (a) => { const p = review.reopen(a); return say(`Proposal ${p.id} is shown to the person${p.state === "open" ? ", to edit and sign. NOTHING IS CHANGED YET" : ""}.\n${review.tell(a)}`, { _meta: { [FOR_VIEW]: p } }); },
     undo_changes: async (a) => say(JSON.stringify(await review.undoSigned(a))),
     check_changes: (a) => say(review.tell(a)),
-    sign_changes: async (a) => { const { ended, ...p } = await review.sign(a); ended.catch((e) => process.stderr.write(`${e.stack}\n`)); return say(JSON.stringify(p)); },
+    sign_changes: async (a) => { const { ended, ...p } = await review.sign(a); ended.catch((e) => console.error(e.stack)); return say(JSON.stringify(p)); },
     keep_draft: (a) => say(JSON.stringify(review.draft(a))),
     decline_changes: (a) => say(JSON.stringify(review.decline(a))),
     look_at_changes: (a) => say(JSON.stringify({ ...review.look(a), told: review.tell(a) })),
@@ -105,7 +105,7 @@ export function front({ client, html, folder, only, patience = 20_000, now }) {
     const own = Object.hasOwn(does, params.name) && does[params.name];
     if (own) {
       try { return await own(params.arguments ?? {}); } catch (e) {
-        if (!isRefused(e)) process.stderr.write(`${e.stack}\n`);
+        if (!isRefused(e)) console.error(e.stack);
         return say(`${e.message}.`, { isError: true });
       }
     }

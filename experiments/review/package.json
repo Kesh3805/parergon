@@ -5,6 +5,17 @@
   "description": "Many changes an assistant proposes, as one list a person edits and signs in the chat.",
   "license": "Apache-2.0",
   "type": "module",
+  "imports": {
+    "#box": {
+      "browser": "./src/box.browser.mjs",
+      "default": "./src/box.mjs"
+    }
+  },
+  "exports": {
+    "./front": "./src/front.mjs",
+    "./practice": "./src/practice.mjs",
+    "./page": "./page.mjs"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs"
