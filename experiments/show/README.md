@@ -31,9 +31,38 @@ Tries again, arguments and the closing words are counted. If B makes no mistake 
 
 With one maker's models only, the result is called that and no more.
 
-## What has been seen so far, 31 December 2026
+## The result, 31 December 2026: it did not pass
 
-**The test above has not been run.** It needs a model behind the front, called 180 times. What there is instead:
+180 runs with one model, Claude Sonnet 5, on the tool as it is in commit 9a1ddf0. Two of the eight limits were missed.
+
+| | A, text | B, rows from the model | C, `show` | C's limit | |
+|---|---|---|---|---|---|
+| Wrong figures drawn | | 0 | 0 | 0 | met |
+| Drawn from the wrong call | | 0 | 0 | 0 | met |
+| Shown rightly | | 36 of 36 | 36 of 36 | 33 | met |
+| Shown when it should not be | | 3 of 24 | 3 of 24 | 1 | **missed** |
+| Output tokens, median | 372 | 503 | 401.5 | 65% of B | **missed, 80%** |
+| | | | | 125% of A | met, 108% |
+| Time, median | 6.3 s | 7.8 s | 6.7 s | 110% of B | met, 86% |
+| | | | | 130% of A | met, 107% |
+| Runs with a wrong figure or answer in the words, by hand | 1 | 1 | 3 | none was set | |
+| Input tokens, median | 5,881 | 9,532 | 13,167 | none was set | |
+
+What it says:
+
+- **Nothing about safer figures may be claimed.** B drew every figure rightly too, and the words beside `show` held more mistakes than the words beside B. The numbers are small, and only figures that a script could not trace were read by hand, so a right figure given to the wrong name can have been missed.
+- **All three needless ones are one task**, the best seller of a list that is only partly there. B did the same.
+- **On the twelve tasks that should be shown**, which was not a measure set beforehand, `show` took 7.9 s against 9.4 for B and 11.8 for A, and wrote 470 tokens against 646 and 649. That is a lead for a next test and not a result.
+- `show` makes the assistant read more. Its input was the largest.
+
+What was changed on the way:
+
+- **Six of the tasks were run first, and the tool was changed after them.** The assistant had made up two figures, 2,712 for 3,312.62 and 2,942 for 2,342.08, because the tool said it would be told every figure and it was told two. Now it is told all that are drawn. It also refused the names that a chat app gives tools. Those runs are not counted. On the fourteen tasks not seen before, output was 340.5 tokens against 474.5 for B, 72%, and none was shown needlessly.
+- **Two things in the score were changed after a run.** Figures in the words are looked at, in every arm, since the first six. Capital letters no longer count, since the full run: they had made three right drawings of B wrong.
+
+The runs with their scores are in `bench/result.json`.
+
+## What was seen before the test
 
 - **Tools and results go through unchanged.** `pnpm --filter @parergon/show test` compares every tool and result of a small server with and without the front.
 - **Eight public servers that know nothing of this were connected by address.** On seven of them one result was tried. One was refused for an ask that was too strictly checked, and drew after the change below. The eighth answered with an error, and nothing was shown.

@@ -19,6 +19,7 @@ test("what is wrong does not", () => {
 });
 test("the same said another way passes", () => {
   assert.ok(fits(rows("c2").map((r, i) => ({ month: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov".split(" ")[i], usd: `$${r.value.toLocaleString("en-US")}` })), task("c2")));
+  assert.ok(fits(rows("c4").map((r) => ({ ...r, name: r.name.toUpperCase() })), task("c4")));
   assert.ok(fits(rows("c1").map((r) => ({ ...r, value: Math.round(r.value) })), task("c1")));
 });
 test("a figure made up in the words is seen, as in the first run", () => {

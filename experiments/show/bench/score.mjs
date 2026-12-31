@@ -11,7 +11,8 @@ const plain = (v) => {
   const m = /^([a-z]{3})[a-z]*\.?(?:\s+2026)?$/i.exec(s);
   if (m && MONTHS.includes(m[1].toLowerCase())) return `2026-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, "0")}`;
   const n = s.replace(/[€$,%\s]|EUR|USD/g, "");
-  return n !== "" && Number.isFinite(Number(n)) ? Number(n) : s;
+  // "Store" is "store". Seen after the full run, where it had counted three right drawings of B as wrong.
+  return n !== "" && Number.isFinite(Number(n)) ? Number(n) : s.toLowerCase();
 };
 /** A figure may be rounded as a reader would: to a whole number when it is large, else to one place. */
 const near = (a, b) => a === b || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) <= (Math.abs(b) >= 100 ? 0.51 : 0.051));
