@@ -12,7 +12,7 @@ const code = served.output.filter((o) => o.type === "chunk");
 
 const both = {
   manifest_version: "0.3",
-  version: "0.2.0",
+  version: "0.2.1",
   author: { name: "Ostrium Labs", url: "https://parergon.ostriumlabs.org" },
   repository: { type: "git", url: "https://github.com/Kesh3805/parergon.git" },
   license: "Apache-2.0",
