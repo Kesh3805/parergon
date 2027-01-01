@@ -169,6 +169,11 @@ describe("numbers that are not amounts", () => {
     expect(fields).toEqual({ port: { unit: "plain" }, cost_centre: { unit: "plain" }, visitors: { unit: "plain" }, load_kg: { label: "Load", unit: "kg" } });
     expect(formatField("x", [2026, 5060, -4100])).toBe("2026, 5060, \u22124100".replace("4100", "4,100"));
   });
+  it("reads power, temperature, area, speed and length from the end of a name", () => {
+    const units = readResult({ of: "x", power_kw: 3, temp_c: 21, area_m2: 40, speed_kmh: 90, width_cm: 5, plan_c: 7 }).descriptors[0]!.fields;
+    expect(units).toMatchObject({ power_kw: { label: "Power", unit: "kW" }, temp_c: { label: "Temp", unit: "°C" }, area_m2: { label: "Area", unit: "m²" }, speed_kmh: { label: "Speed", unit: "km/h" }, width_cm: { label: "Width", unit: "cm" } });
+    expect(units.plan_c?.unit).not.toBe("°C");
+  });
   const notes = (o: object) => readResult({ of: "x", ...o }).descriptors[0]!.fields;
   it("never get a comma", () => {
     expect(notes({ year_opened: 1874, launched: 1902, dealer_no: 770214, lat: 41.90278, floor_area: 2450 })).toEqual({ year_opened: { unit: "plain" }, launched: { unit: "plain" }, dealer_no: { unit: "plain" }, lat: { unit: "plain" }, floor_area: { unit: "plain" } });
